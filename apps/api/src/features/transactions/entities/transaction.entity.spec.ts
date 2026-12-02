@@ -30,7 +30,10 @@ describe('Transaction PostgreSQL metadata', () => {
 });
 
 describe('Transaction.fromNordigenDto', () => {
-  const transaction = (dates: { bookingDateTime?: string; bookingDate?: string }) =>
+  const transaction = (dates: {
+    bookingDateTime?: string;
+    bookingDate?: string;
+  }) =>
     Transaction.fromNordigenDto('account-id', {
       transactionId: 'external-id',
       transactionAmount: { amount: '12.34', currency: 'EUR' },
@@ -54,8 +57,28 @@ describe('Transaction.fromNordigenDto', () => {
     );
   });
 
+  it('falls back to the booking date when the timestamp is invalid', () => {
+    expect(
+      transaction({
+        bookingDateTime: 'not-a-date',
+        bookingDate: '2025-04-03',
+      }).date.toISOString(),
+    ).toBe('2025-04-03T00:00:00.000Z');
+  });
+
+  it('falls back to the booking date when the timestamp has no offset', () => {
+    expect(
+      transaction({
+        bookingDateTime: '2025-04-03T10:15:30',
+        bookingDate: '2025-04-03',
+      }).date.toISOString(),
+    ).toBe('2025-04-03T00:00:00.000Z');
+  });
+
   it.each([
     {},
+    { bookingDateTime: '2025-04-03T10:15:30' },
+    { bookingDateTime: '2025-02-30T10:15:30Z' },
     { bookingDate: '2025-02-30' },
     { bookingDateTime: 'not-a-date' },
   ])('rejects missing or invalid booking dates: %o', (dates) => {

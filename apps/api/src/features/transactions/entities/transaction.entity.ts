@@ -12,45 +12,56 @@ import {
 import type { Relation } from 'typeorm';
 import { TransactionMetadata } from './transaction-metadata.model';
 
-function parseNordigenDate(value: string | undefined, transactionId: string): Date {
-  const invalidDate = () =>
-    new Error(
-      `Nordigen transaction ${transactionId} has no valid bookingDateTime or bookingDate`,
+function utcCalendarDate(year: number, month: number, day: number) {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const isValid =
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+  return isValid ? date : null;
+}
+
+function parseNordigenBookingDate(value: string | undefined): Date | null {
+  if (!value) return null;
+
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  return utcCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]));
+}
+
+function parseNordigenBookingDateTime(value: string | undefined): Date | null {
+  if (!value) return null;
+
+  // Require an explicit offset so the instant does not depend on server time.
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(
+      value,
     );
-
-  if (!value) throw invalidDate();
-
-  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (dateOnlyMatch) {
-    const [, yearText, monthText, dayText] = dateOnlyMatch;
-    const year = Number(yearText);
-    const month = Number(monthText);
-    const day = Number(dayText);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    if (
-      date.getUTCFullYear() !== year ||
-      date.getUTCMonth() !== month - 1 ||
-      date.getUTCDate() !== day
-    ) {
-      throw invalidDate();
-    }
-    return date;
+  if (!match) return null;
+  if (!utcCalendarDate(Number(match[1]), Number(match[2]), Number(match[3]))) {
+    return null;
   }
 
-  const timestampDate = new Date(value);
-  if (!/^\d{4}-\d{2}-\d{2}T/.test(value) || Number.isNaN(timestampDate.getTime())) {
-    throw invalidDate();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function parseNordigenDate(
+  transaction: Pick<
+    NordigenTransactionDto,
+    'transactionId' | 'bookingDate' | 'bookingDateTime'
+  >,
+): Date {
+  const date =
+    parseNordigenBookingDateTime(transaction.bookingDateTime) ??
+    parseNordigenBookingDate(transaction.bookingDate);
+  if (!date) {
+    throw new Error(
+      `Nordigen transaction ${transaction.transactionId} has no valid bookingDateTime or bookingDate`,
+    );
   }
-  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
-  const calendarDate = new Date(Date.UTC(year, month - 1, day));
-  if (
-    calendarDate.getUTCFullYear() !== year ||
-    calendarDate.getUTCMonth() !== month - 1 ||
-    calendarDate.getUTCDate() !== day
-  ) {
-    throw invalidDate();
-  }
-  return timestampDate;
+  return date;
 }
 
 @Entity('transactions')
@@ -111,10 +122,7 @@ export class Transaction extends BaseDbEntity {
     entity.amount = Number(nordigenTransaction.transactionAmount.amount);
     entity.currency = nordigenTransaction.transactionAmount.currency;
     entity.accountId = account_id;
-    entity.date = parseNordigenDate(
-      nordigenTransaction.bookingDateTime ?? nordigenTransaction.bookingDate,
-      nordigenTransaction.transactionId,
-    );
+    entity.date = parseNordigenDate(nordigenTransaction);
 
     entity.description = nordigenTransaction.remittanceInformationUnstructured;
 
