@@ -15,11 +15,16 @@ export type ExportFormat = 'csv' | 'ofe' | 'json';
 
 @ValidatorConstraint({ name: 'validExportDateRange', async: false })
 class ValidExportDateRange implements ValidatorConstraintInterface {
-  validate(endDate: string | undefined, args: ValidationArguments) {
-    const { startDate } = args.object as { startDate?: string };
-    return (
-      !startDate || !endDate || startDate.slice(0, 10) <= endDate.slice(0, 10)
-    );
+  validate(endDate: unknown, args: ValidationArguments) {
+    const { startDate } = args.object as { startDate?: unknown };
+    if (startDate === undefined || endDate === undefined) {
+      return true;
+    }
+    // Non-string values fail @IsISO8601; avoid throwing on them here.
+    if (typeof startDate !== 'string' || typeof endDate !== 'string') {
+      return true;
+    }
+    return startDate.slice(0, 10) <= endDate.slice(0, 10);
   }
 
   defaultMessage() {
