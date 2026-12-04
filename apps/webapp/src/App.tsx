@@ -11,7 +11,7 @@ import '@mantine/dropzone/styles.css';
 import { GualletThemeProvider } from '@guallet/ui-react';
 import { Notifications } from '@mantine/notifications';
 import { RouterProvider } from '@tanstack/react-router';
-import { SessionQueryProvider } from '@/components/Providers/SessionQueryProvider';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { GualletClientProvider } from '@guallet/api-react';
 import { router, TanStackRouterDevtools } from './router.tsx';
@@ -24,6 +24,9 @@ import { AuthProvider } from '@guallet/auth';
 // Init i18n
 import i18next from './i18n/i18n';
 
+// Create a Query client
+const queryClient = new QueryClient();
+
 export default function App() {
   return (
     <GualletThemeProvider>
@@ -34,7 +37,7 @@ export default function App() {
       >
         <Notifications />
         <AuthProvider authClient={authClient}>
-          <SessionQueryProvider>
+          <QueryClientProvider client={queryClient}>
             <GualletClientProvider client={gualletClient}>
               <RouterProvider router={router} />
               {/* Tanstack Dev Tools */}
@@ -42,7 +45,7 @@ export default function App() {
               <ReactQueryDevtools initialIsOpen={false} />
               {/* END Tanstack Dev Tools */}
             </GualletClientProvider>
-          </SessionQueryProvider>
+          </QueryClientProvider>
         </AuthProvider>
       </DatesProvider>
     </GualletThemeProvider>

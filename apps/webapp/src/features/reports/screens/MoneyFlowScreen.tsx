@@ -20,7 +20,6 @@ import { DatePickerInput } from '@mantine/dates';
 import { IconCalendar } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { useAccounts, useMoneyFlowReport } from '@guallet/api-react';
-import { useAuth } from '@guallet/auth';
 import { Currency, ISO4217Currencies, Money } from '@guallet/money';
 import { useTheme } from '@guallet/ui-react';
 import dayjs from 'dayjs';
@@ -38,7 +37,6 @@ import {
 export function MoneyFlowScreen() {
   const { t, i18n } = useTranslation();
   const { colors, spacing, typography } = useTheme();
-  const { userId } = useAuth();
   const defaultCurrency = useDefaultCurrency();
   const [dateRange, setDateRange] = useState<[string, string]>(() => {
     const today = dayjs();
@@ -53,14 +51,11 @@ export function MoneyFlowScreen() {
   const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
 
   const accountsQuery = useAccounts();
-  const report = useMoneyFlowReport(
-    {
-      startDate: dateRange[0],
-      endDate: dateRange[1],
-      accounts: accountIds.toSorted((a, b) => a.localeCompare(b)),
-    },
-    userId,
-  );
+  const report = useMoneyFlowReport({
+    startDate: dateRange[0],
+    endDate: dateRange[1],
+    accounts: accountIds.toSorted((a, b) => a.localeCompare(b)),
+  });
 
   const title = t('screens.reports.moneyFlow.title', 'Money flow');
   const hasMissingCurrency = report.data?.rows.some(

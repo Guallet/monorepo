@@ -4,16 +4,12 @@ import { useGualletClient } from './../GualletClientProvider';
 
 const REPORTS_QUERY_KEY = 'reports';
 
-export function useMoneyFlowReport(
-  filters: MoneyFlowFilters,
-  userId: string | null,
-) {
+export function useMoneyFlowReport(filters: MoneyFlowFilters) {
   const gualletClient = useGualletClient();
 
   return useQuery({
-    queryKey: [REPORTS_QUERY_KEY, 'money-flow', userId, filters],
+    queryKey: [REPORTS_QUERY_KEY, 'money-flow', filters],
     queryFn: () => gualletClient.reports.getMoneyFlowReport(filters),
-    enabled: userId !== null,
   });
 }
 
