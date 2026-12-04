@@ -13,7 +13,7 @@ function ReportsPage() {
     <Stack style={{ height: 'calc(100dvh - 92px)' }}>
       {/* HEADER */}
       <Stack>
-        <h1>Reports Page</h1>
+        <h1>{t('screens.reports.title', 'Reports')}</h1>
       </Stack>
 
       {/* MAIN CONTENT */}
@@ -29,7 +29,7 @@ function ReportsPage() {
               year: new Date().getUTCFullYear(),
             }}
           >
-            Cashflow
+            {t('screens.reports.cashflow.title', 'Cashflow')}
           </Link>
           <Link to="/reports/money-flow">
             {t('screens.reports.moneyFlow.title', 'Money flow')}

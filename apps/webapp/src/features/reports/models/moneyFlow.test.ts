@@ -70,6 +70,45 @@ describe('money flow amounts', () => {
     ]);
   });
 
+  it('labels subcategories that share a name with their full path', () => {
+    const transport = { id: 'transport', name: 'Transport' };
+    const rows: MoneyFlowRowDto[] = [
+      {
+        currency: 'GBP',
+        category: food,
+        subcategory: { id: 'food-other', name: 'Other' },
+        moneyIn: '0',
+        moneyOut: '1',
+      },
+      {
+        currency: 'GBP',
+        category: transport,
+        subcategory: { id: 'transport-other', name: 'Other' },
+        moneyIn: '0',
+        moneyOut: '2',
+      },
+      {
+        currency: 'GBP',
+        category: food,
+        subcategory: groceries,
+        moneyIn: '0',
+        moneyOut: '3',
+      },
+    ];
+
+    const { categories } = getMoneyFlowAmounts(
+      rows,
+      currency,
+      '2',
+      'Uncategorised',
+    );
+    expect(categories.map(({ name }) => name)).toEqual([
+      'Food / Other',
+      'Transport / Other',
+      'Groceries',
+    ]);
+  });
+
   it.each(['0.004', '0.005'])(
     'preserves two £%s entries through aggregation and rounds only the display',
     (value) => {

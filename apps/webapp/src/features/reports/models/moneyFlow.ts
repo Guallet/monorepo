@@ -66,9 +66,21 @@ export function getMoneyFlowAmounts(
     categories.set(id, amounts);
   }
 
+  const visibleCategories = [...categories.values()].filter(
+    (category) => category.moneyIn > 0n || category.moneyOut > 0n,
+  );
+  // Subcategories can share a name under different parents; label those with
+  // their full path so they can be told apart.
+  const nameCounts = new Map<string, number>();
+  for (const { name } of visibleCategories) {
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
+
   return {
-    categories: [...categories.values()].filter(
-      (category) => category.moneyIn > 0n || category.moneyOut > 0n,
+    categories: visibleCategories.map((category) =>
+      (nameCounts.get(category.name) ?? 0) > 1
+        ? { ...category, name: category.fullName }
+        : category,
     ),
     decimalPlaces,
     moneyIn,

@@ -7,6 +7,7 @@ import {
   Card,
   Container,
   Group,
+  Loader,
   MultiSelect,
   SegmentedControl,
   Select,
@@ -75,7 +76,7 @@ export function MoneyFlowScreen() {
     ? Currency.fromISOCode(currencyCode)
     : undefined;
   const amounts =
-    report.data && currency && (!hasMissingCurrency || currencyCodes.length > 0)
+    report.data && currency
       ? getMoneyFlowAmounts(
           report.data.rows,
           currency,
@@ -125,7 +126,18 @@ export function MoneyFlowScreen() {
           </Text>
         </Breadcrumbs>
         <Group justify="space-between">
-          <Title order={1}>{title}</Title>
+          <Group gap="sm">
+            <Title order={1}>{title}</Title>
+            {report.isPlaceholderData && (
+              <Loader
+                size="sm"
+                aria-label={t(
+                  'screens.reports.moneyFlow.loading',
+                  'Loading money flow',
+                )}
+              />
+            )}
+          </Group>
           <Group gap="sm">
             <DatePickerInput
               type="range"

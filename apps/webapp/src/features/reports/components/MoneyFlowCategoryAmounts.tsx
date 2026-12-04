@@ -15,8 +15,11 @@ export function MoneyFlowCategoryAmounts<Multiple extends boolean = false>({
 }: Readonly<Props<Multiple>>) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const sortedCategories = [...categories].sort((a, b) =>
-    a.fullName.localeCompare(b.fullName),
+  // Keep uncategorised amounts last, after the named categories.
+  const sortedCategories = [...categories].sort(
+    (a, b) =>
+      Number(a.id === null) - Number(b.id === null) ||
+      a.fullName.localeCompare(b.fullName),
   );
 
   return (

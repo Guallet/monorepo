@@ -1209,6 +1209,9 @@
         "levelTwo": "Level 2",
         "empty": "No money moved in the selected period.",
         "missingCurrency": "Transactions with missing currency are excluded from the totals."
+      },
+      "cashflow": {
+        "title": "Cashflow"
       }
     },
     "rules": {

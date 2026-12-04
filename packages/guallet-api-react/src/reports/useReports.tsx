@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { MoneyFlowFilters } from '@guallet/api-client';
 import { useGualletClient } from './../GualletClientProvider';
 
@@ -10,6 +10,8 @@ export function useMoneyFlowReport(filters: MoneyFlowFilters) {
   return useQuery({
     queryKey: [REPORTS_QUERY_KEY, 'money-flow', filters],
     queryFn: () => gualletClient.reports.getMoneyFlowReport(filters),
+    // Keep the last report on screen while a filter change loads.
+    placeholderData: keepPreviousData,
   });
 }
 
