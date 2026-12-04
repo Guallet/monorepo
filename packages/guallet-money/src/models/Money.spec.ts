@@ -332,6 +332,18 @@ describe('Money', () => {
       );
     });
 
+    it('formats negative decimal strings', () => {
+      expect(Money.formatDecimal('-1234.5', gbp, 'en-GB')).toBe('-£1,234.50');
+    });
+
+    it('shows a positive sign only when the rounded amount is not zero', () => {
+      const options = { locale: 'en-GB', showPositiveSign: true };
+      expect(Money.formatDecimal('1.5', gbp, options)).toBe('+£1.50');
+      expect(Money.formatDecimal('0.001', gbp, options)).toBe('£0.00');
+      expect(Money.formatDecimal('0', gbp, options)).toBe('£0.00');
+      expect(Money.formatDecimal('-2', gbp, options)).toBe('-£2.00');
+    });
+
     it('should format with default options', () => {
       const money = Money.from({ amount: 1234.56, currency: gbp });
       const formatted = money.format();

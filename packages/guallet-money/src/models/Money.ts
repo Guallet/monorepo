@@ -177,19 +177,16 @@ export class Money {
     const showPositiveSign =
       typeof options === 'object' ? (options.showPositiveSign ?? false) : false;
 
-    const formatted = new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currency.code,
       currencySign: 'standard',
       currencyDisplay: useSymbol ? 'narrowSymbol' : 'code',
       useGrouping,
+      // Decide the sign from the rounded amount, so a value that displays as
+      // zero never gets a plus sign.
+      signDisplay: showPositiveSign ? 'exceptZero' : 'auto',
     }).format(amount);
-
-    if (showPositiveSign && Number(amount) > 0) {
-      return '+' + formatted;
-    }
-
-    return formatted;
   }
 
   /**
