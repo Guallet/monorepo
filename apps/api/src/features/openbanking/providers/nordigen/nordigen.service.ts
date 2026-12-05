@@ -24,6 +24,7 @@ import { ConnectedAccount } from '../../entities/connected-account.entity';
 import { NordigenClient } from './nordigen.client';
 import { getAccountTypeFrom } from './dto/ExternalCashAccountType1Code.helper';
 import { getBalanceFrom } from './dto/nordigen-balances.helper';
+import { parseNordigenTransactionDate } from './nordigen-transaction-date';
 import {
   connectionStatusFromProvider,
   validDate,
@@ -326,14 +327,8 @@ export class NordigenService implements BankProviderAdapter {
     link = saved.link;
     const occurrences = new Map<string, number>();
     const rows = remoteTransactions.map((transaction) => {
-      const date = new Date(
-        transaction.bookingDateTime ||
-          transaction.bookingDate ||
-          transaction.valueDate ||
-          '',
-      );
-      if (!Number.isFinite(date.getTime()))
-        throw new BadRequestException('Transaction date is invalid');
+      const date = parseNordigenTransactionDate(transaction);
+      if (!date) throw new BadRequestException('Transaction date is invalid');
       let id = transaction.transactionId || transaction.entryReference;
       if (!id) {
         const hash = createHash('sha256')
