@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { Text, View } from 'react-native';
@@ -49,46 +50,53 @@ export default function EditAccountScreen() {
     );
   }
 
+  // Mount the form only with loaded data so defaults never stand in.
+  let content: React.ReactNode = null;
+  if (!isLoading && !account) {
+    content = (
+      <View
+        style={{
+          alignItems: 'center',
+          flex: 1,
+          gap: 12,
+          justifyContent: 'center',
+          padding: 24,
+        }}
+      >
+        <Text
+          style={{
+            color: colors.text.primary,
+            fontSize: typography.sizes.lg,
+            fontWeight: '700',
+          }}
+        >
+          Account not found
+        </Text>
+        <Button onClick={() => router.back()} variant="outline">
+          Go back
+        </Button>
+      </View>
+    );
+  } else if (!isLoading) {
+    content = (
+      <AccountForm
+        key={id}
+        account={account}
+        onCancel={() => router.back()}
+        onSaved={(savedAccount) =>
+          router.replace(`/accounts/${savedAccount.id}`)
+        }
+      />
+    );
+  }
+
   return (
     <AppScreen
       headerTitle="Edit account"
       isLoading={isLoading}
       loadingMessage="Loading account…"
     >
-      {/* Mount the form only with loaded data so defaults never stand in. */}
-      {isLoading ? null : !account ? (
-        <View
-          style={{
-            alignItems: 'center',
-            flex: 1,
-            gap: 12,
-            justifyContent: 'center',
-            padding: 24,
-          }}
-        >
-          <Text
-            style={{
-              color: colors.text.primary,
-              fontSize: typography.sizes.lg,
-              fontWeight: '700',
-            }}
-          >
-            Account not found
-          </Text>
-          <Button onClick={() => router.back()} variant="outline">
-            Go back
-          </Button>
-        </View>
-      ) : (
-        <AccountForm
-          key={id}
-          account={account}
-          onCancel={() => router.back()}
-          onSaved={(savedAccount) =>
-            router.replace(`/accounts/${savedAccount.id}`)
-          }
-        />
-      )}
+      {content}
     </AppScreen>
   );
 }

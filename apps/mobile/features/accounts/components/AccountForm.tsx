@@ -114,6 +114,7 @@ export function AccountForm({
     setError(null);
     setShowInstitutionPicker(false);
   }
+  const idleSubmitLabel = account ? 'Save changes' : 'Add account';
   async function submitForm() {
     if (form.state.isSubmitting) return;
     await form.handleSubmit();
@@ -389,11 +390,7 @@ export function AccountForm({
                 onClick={() => void submitForm()}
                 style={styles.actionButton}
               >
-                {submitting
-                  ? 'Saving…'
-                  : account
-                    ? 'Save changes'
-                    : 'Add account'}
+                {submitting ? 'Saving…' : idleSubmitLabel}
               </Button>
             )}
           </form.Subscribe>
