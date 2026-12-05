@@ -8,13 +8,14 @@ import {
   TextInput,
   useTheme,
 } from '@guallet/luna-mobile';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   Platform,
   Pressable,
   StyleSheet,
   Text,
+  TextInput as NativeTextInput,
   View,
 } from 'react-native';
 import { CurrencyInput } from '@/components/CurrencyInput';
@@ -41,6 +42,7 @@ export function AccountForm({
   const institutionsQuery = useInstitutions({ enabled: Boolean(account) });
   const [showInstitutionPicker, setShowInstitutionPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const balanceInputRef = useRef<NativeTextInput>(null);
   const form = useForm({
     defaultValues: {
       name: account?.name ?? '',
@@ -169,9 +171,11 @@ export function AccountForm({
                   autoCapitalize="words"
                   disabled={isPending}
                   label="Account name"
-                  onSubmitEditing={() => void submitForm()}
+                  // "Next" moves to the balance; only the last field submits.
+                  onSubmitEditing={() => balanceInputRef.current?.focus()}
                   placeholder="e.g. Everyday current account"
                   returnKeyType="next"
+                  submitBehavior="submit"
                   value={field.state.value}
                   onChangeText={field.handleChange}
                   onBlur={field.handleBlur}
@@ -258,6 +262,7 @@ export function AccountForm({
                       : 'decimal-pad'
                   }
                   label="Current balance"
+                  ref={balanceInputRef}
                   onSubmitEditing={() => void submitForm()}
                   placeholder="0.00"
                   returnKeyType="done"
