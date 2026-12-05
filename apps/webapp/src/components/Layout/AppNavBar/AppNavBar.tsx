@@ -13,6 +13,8 @@ import {
   Icon,
 } from '@tabler/icons-react';
 import { AppShell, Divider, ScrollArea } from '@mantine/core';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { LinksGroup } from './NavbarLinksGroup';
 
 type MenuData = {
@@ -23,7 +25,7 @@ type MenuData = {
   subLinks?: { label: string; link: string }[];
 };
 
-const menuData: MenuData[] = [
+const getMenuData = (t: TFunction): MenuData[] => [
   {
     label: 'Dashboard',
     icon: IconGauge,
@@ -72,7 +74,16 @@ const menuData: MenuData[] = [
     label: 'Reports',
     icon: IconPresentationAnalytics,
     link: '/reports',
-    subLinks: [{ label: 'Cashflow', link: '/reports/cashflow' }],
+    subLinks: [
+      {
+        label: t('screens.reports.cashflow.title', 'Cashflow'),
+        link: '/reports/cashflow',
+      },
+      {
+        label: t('screens.reports.moneyFlow.title', 'Money flow'),
+        link: '/reports/money-flow',
+      },
+    ],
   },
   {
     label: 'AI Assistant',
@@ -96,9 +107,11 @@ interface Props {
 }
 
 export function AppNavBar({ onItemSelected }: Readonly<Props>) {
+  const { t } = useTranslation();
+
   return (
     <AppShell.Section grow my="md" component={ScrollArea}>
-      {menuData.map((item) => (
+      {getMenuData(t).map((item) => (
         <Fragment key={item.label}>
           <LinksGroup {...item} onItemSelected={onItemSelected} />
           {item.label === 'Subscriptions' && <Divider my="xs" mx="xs" />}
