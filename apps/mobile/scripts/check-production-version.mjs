@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 
-// Usage: node scripts/check-production-version.mjs <previous-app.config.ts>
-// The workflow extracts the previously released config with git, so this
-// script only reads files and never spawns a process.
+// Usage: git show <sha>:apps/mobile/app.config.ts |
+//   node scripts/check-production-version.mjs
+// The previous release config arrives on stdin, so the script opens only its
+// own fixed config path and never spawns a process.
 const configPath = 'app.config.ts';
-const previousConfigPath = process.argv[2];
+const previousConfig = readFileSync(0, 'utf8');
 
-if (!previousConfigPath) {
-  throw new Error('Pass the previous app.config.ts path as the first argument');
+if (!previousConfig.trim()) {
+  throw new Error('Pipe the previous app.config.ts to stdin');
 }
 
 function readVersion(config, source) {
@@ -22,10 +23,7 @@ const currentVersion = readVersion(
   readFileSync(configPath, 'utf8'),
   configPath,
 );
-const previousVersion = readVersion(
-  readFileSync(previousConfigPath, 'utf8'),
-  previousConfigPath,
-);
+const previousVersion = readVersion(previousConfig, 'the previous config');
 
 if (currentVersion === previousVersion) {
   throw new Error(

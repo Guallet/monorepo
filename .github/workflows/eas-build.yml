@@ -78,13 +78,13 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
         run: |
-          previous_config="$RUNNER_TEMP/previous-app.config.ts"
+          set -o pipefail
           if ! git cat-file -e "$BEFORE_SHA:apps/mobile/app.config.ts" 2>/dev/null; then
             echo "No previous production config at $BEFORE_SHA; skipping version check."
             exit 0
           fi
-          git show "$BEFORE_SHA:apps/mobile/app.config.ts" > "$previous_config"
-          node scripts/check-production-version.mjs "$previous_config"
+          git show "$BEFORE_SHA:apps/mobile/app.config.ts" |
+            node scripts/check-production-version.mjs
 
       - name: Build production Android app
         id: build
