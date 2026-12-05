@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { MoneyFlowReport } from '../models/money-flow.model';
 
 export class MoneyFlowCategoryDto {
   @ApiProperty({ format: 'uuid' })
@@ -42,4 +43,20 @@ export class MoneyFlowRowDto {
 export class MoneyFlowReportDto {
   @ApiProperty({ type: () => [MoneyFlowRowDto] })
   rows: MoneyFlowRowDto[];
+
+  // The report sums amounts exactly as decimal strings; converting each total
+  // to a number once here is the only rounding.
+  static fromDomain(report: MoneyFlowReport): MoneyFlowReportDto {
+    return {
+      rows: report.rows.map(
+        ({ currency, category, subcategory, moneyIn, moneyOut }) => ({
+          currency,
+          category,
+          subcategory,
+          moneyIn: { amount: Number(moneyIn), currency },
+          moneyOut: { amount: Number(moneyOut), currency },
+        }),
+      ),
+    };
+  }
 }

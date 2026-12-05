@@ -87,16 +87,15 @@ describe('ReportsService', () => {
         currency: 'GBP',
         category: { id: 'food', name: 'Food' },
         subcategory: { id: 'groceries', name: 'Groceries' },
-        // Summed exactly before conversion, so 0.1 + 0.2 is exactly 0.3.
-        moneyIn: { amount: 0.3, currency: 'GBP' },
-        moneyOut: { amount: 0.255, currency: 'GBP' },
+        moneyIn: '0.3',
+        moneyOut: '0.255',
       },
       {
         currency: 'USD',
         category: null,
         subcategory: null,
-        moneyIn: { amount: 0, currency: 'USD' },
-        moneyOut: { amount: 100, currency: 'USD' },
+        moneyIn: '0',
+        moneyOut: '100',
       },
     ]);
   });

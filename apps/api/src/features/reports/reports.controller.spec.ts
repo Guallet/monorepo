@@ -63,6 +63,35 @@ describe('ReportsController', () => {
       });
     });
 
+    it('maps exact report totals to money amount objects', async () => {
+      const category = { id: accountId, name: 'Food' };
+      mockReportsService.getMoneyFlowReport.mockResolvedValue({
+        rows: [
+          {
+            currency: 'GBP',
+            category,
+            subcategory: null,
+            moneyIn: '0.3',
+            moneyOut: '1234.56',
+          },
+        ],
+      });
+
+      await expect(
+        controller.getMoneyFlowReport(mockUser, start, end),
+      ).resolves.toEqual({
+        rows: [
+          {
+            currency: 'GBP',
+            category,
+            subcategory: null,
+            moneyIn: { amount: 0.3, currency: 'GBP' },
+            moneyOut: { amount: 1234.56, currency: 'GBP' },
+          },
+        ],
+      });
+    });
+
     it('allows the same calendar date at both ends of the range', async () => {
       await controller.getMoneyFlowReport(mockUser, start, start);
 

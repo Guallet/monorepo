@@ -92,12 +92,14 @@ export class ReportsController {
       );
     }
 
-    return this.reportsService.getMoneyFlowReport({
+    const report = await this.reportsService.getMoneyFlowReport({
       user_id: user.id,
       startDate: start,
       endDate: end,
       accounts: parseIds(accounts),
     });
+
+    return MoneyFlowReportDto.fromDomain(report);
   }
 }
 

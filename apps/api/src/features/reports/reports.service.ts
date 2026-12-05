@@ -9,7 +9,11 @@ import {
   CategoryDataRowDto,
   SubCategoryDataRow,
 } from './cashflow/cashflowData.dto';
-import { MoneyFlowCategoryDto, MoneyFlowReportDto } from './dto/money-flow.dto';
+import {
+  MoneyFlowCategory,
+  MoneyFlowReport,
+  MoneyFlowReportQuery,
+} from './models/money-flow.model';
 
 interface MoneyFlowAggregate {
   currency: string;
@@ -36,12 +40,7 @@ export class ReportsService {
     startDate,
     endDate,
     accounts,
-  }: {
-    user_id: string;
-    startDate: string;
-    endDate: string;
-    accounts?: string[];
-  }): Promise<MoneyFlowReportDto> {
+  }: MoneyFlowReportQuery): Promise<MoneyFlowReport> {
     const [transactions, categories] = await Promise.all([
       this.transactionsRepository.find({
         select: { currency: true, categoryId: true, amount: true },
@@ -89,18 +88,11 @@ export class ReportsService {
       categories.map((category) => [category.id, category]),
     );
 
-    // Totals are summed exactly as decimal strings and converted to numbers
-    // once, so the only rounding is the final conversion.
     return {
-      rows: Array.from(
-        aggregates.values(),
-        ({ currency, categoryId, moneyIn, moneyOut }) => ({
-          currency,
-          ...getMoneyFlowCategoryPath(categoryId, categoriesById),
-          moneyIn: { amount: Number(moneyIn), currency },
-          moneyOut: { amount: Number(moneyOut), currency },
-        }),
-      ),
+      rows: Array.from(aggregates.values(), ({ categoryId, ...amounts }) => ({
+        ...amounts,
+        ...getMoneyFlowCategoryPath(categoryId, categoriesById),
+      })),
     };
   }
 
@@ -265,8 +257,8 @@ function getMoneyFlowCategoryPath(
   id: string | null,
   categories: Map<string, Category>,
 ): {
-  category: MoneyFlowCategoryDto | null;
-  subcategory: MoneyFlowCategoryDto | null;
+  category: MoneyFlowCategory | null;
+  subcategory: MoneyFlowCategory | null;
 } {
   let current = id ? categories.get(id) : undefined;
   if (!current) return { category: null, subcategory: null };
