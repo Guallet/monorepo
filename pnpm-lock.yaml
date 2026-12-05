@@ -712,6 +712,9 @@ importers:
       vite:
         specifier: 8.4.1
         version: 8.4.1(@types/node@26.4.1)(esbuild@0.27.2)(jiti@2.7.0)(sugarss@5.0.0(postcss@8.5.34))(terser@5.51.2)(tsx@4.21.0)(yaml@2.8.1)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.4.1)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.4.1)(esbuild@0.27.2)(jiti@2.7.0))
 
   packages/guallet-api-client:
     devDependencies:

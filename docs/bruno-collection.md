@@ -26,8 +26,9 @@ the Swagger UI rather than replacing it.
 ## Authentication and environment handling
 
 - The API uses Better Auth with session cookies (7 day sessions). The
-  collection signs in with the email OTP flow (`Send sign-in OTP` then `Sign
-  in with OTP`); Bruno's cookie jar then authenticates every other request.
+  collection signs in with the email OTP flow (`Send sign-in OTP` then
+  `Sign in with OTP`); Bruno's cookie jar then authenticates every other
+  request.
   The magic-link flow also works but completes in a browser, so OTP is the
   documented path for API exploration.
 - The Swagger setup declares bearer auth, but no endpoint currently issues

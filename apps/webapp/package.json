@@ -9,6 +9,7 @@
     "build": "pnpm typecheck && vite build",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "oxlint .",
+    "test": "vitest run",
     "preview": "vite preview",
     "prebuild": "pnpm i18n:extract",
     "i18n:extract": "i18next 'src/**/*.{js,jsx,ts,tsx}'"
@@ -67,6 +68,7 @@
     "postcss-preset-mantine": "workspace:*",
     "postcss-simple-vars": "workspace:*",
     "typescript": "workspace:*",
-    "vite": "workspace:*"
+    "vite": "workspace:*",
+    "vitest": "workspace:*"
   }
 }
