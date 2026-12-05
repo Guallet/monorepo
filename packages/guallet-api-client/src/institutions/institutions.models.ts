@@ -12,7 +12,7 @@ export type CreateInstitutionRequest = {
 };
 
 export type UpdateInstitutionRequest = {
-  name: string;
+  name?: string;
   image_src?: string;
   country?: string;
 };

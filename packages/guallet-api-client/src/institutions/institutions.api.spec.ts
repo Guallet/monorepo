@@ -9,7 +9,11 @@ describe('institution API contract', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('patches the institution using its partial update request', async () => {
-    const response: InstitutionDto = { id: 'institution', name: 'Bank' };
+    const response: InstitutionDto = {
+      id: 'institution',
+      name: 'Bank',
+      user_id: 'user',
+    };
     const request: UpdateInstitutionRequest = {
       image_src: 'https://bank.example/logo.png',
     };
