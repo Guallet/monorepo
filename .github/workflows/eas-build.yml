@@ -1,26 +1,23 @@
 name: EAS Build
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - develop
-    paths:
-      - 'apps/mobile/**'
-      - 'packages/guallet-api-client/**'
-      - 'packages/guallet-api-react/**'
-      - 'packages/guallet-auth/**'
-      - 'packages/guallet-calculators/**'
-      - 'packages/guallet-luna-mobile/**'
-      - 'packages/guallet-money/**'
-      - 'packages/guallet-theme/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.npmrc'
-      - '.oxlintrc.json'
-      - '.oxfmtrc.json'
-      - 'turbo.json'
-      - '.github/workflows/mobile-ci.yml'
+    inputs:
+      profile:
+        description: EAS build profile (rebuild preview after native changes)
+        type: choice
+        default: preview
+        options:
+          - preview
+          - production
+          - development
+      platform:
+        description: Native platform
+        type: choice
+        default: all
+        options:
+          - all
+          - android
+          - ios
 
 permissions:
   contents: read
@@ -34,29 +31,30 @@ jobs:
     name: EAS build
     needs: validate
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [24.20.x]
     steps:
       - name: Check for EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
-          echo "You must provide an EXPO_TOKEN secret linked to this project's Expo account in this repo's secrets. Learn more: https://docs.expo.dev/eas-update/github-actions"
-          exit 1
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Add EXPO_TOKEN to the repository's Actions secrets."
+            exit 1
           fi
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 12.4.1
 
-      - name: Setup Node ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 24.20.x
           cache: 'pnpm'
 
       - name: Setup EAS
@@ -66,28 +64,13 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install dependencies
-        working-directory: apps/mobile
-        run: pnpm install
-
-      - name: Create PROD .env file
-        working-directory: apps/mobile
-        run: |
-          touch .env
-          echo "${{ secrets.MOBILE_ENV_FILE_PROD }}" >> .env
-
-      - name: Create Firebase Android config file
-        working-directory: apps/mobile/auth/firebase
-        run: |
-          touch google-services.json
-          echo "${{ secrets.FIREBASE_ANDROID_FILE_PROD }}" >> google-services.json
-
-      - name: Create Firebase iOS config file
-        working-directory: apps/mobile/auth/firebase
-        run: |
-          touch GoogleService-Info.plist
-          echo "${{ secrets.FIREBASE_IOS_FILE_PROD }}" >> GoogleService-Info.plist
+        run: pnpm install --frozen-lockfile
 
       - name: Build on EAS
-        run: eas build --platform android --non-interactive --no-wait
-        # run: eas build --platform all --non-interactive --no-wait
         working-directory: apps/mobile
+        env:
+          BUILD_PROFILE: ${{ inputs.profile }}
+          BUILD_PLATFORM: ${{ inputs.platform }}
+        run: >-
+          eas build --profile "$BUILD_PROFILE" --platform "$BUILD_PLATFORM"
+          --non-interactive --no-wait
