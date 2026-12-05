@@ -13,6 +13,7 @@ describe('institution API contract', () => {
       id: 'institution',
       name: 'Bank',
       user_id: 'user',
+      countries: [],
     };
     const request: UpdateInstitutionRequest = {
       image_src: 'https://bank.example/logo.png',

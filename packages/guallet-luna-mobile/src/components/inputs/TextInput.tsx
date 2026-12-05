@@ -11,6 +11,8 @@ export interface TextInputProps extends React.ComponentProps<
   disabled?: boolean;
   error?: string | null;
   rightSection?: React.ReactNode;
+  /** Forwarded to the native input, e.g. to move focus between fields. */
+  ref?: React.Ref<RNTextInput>;
 }
 
 export function TextInput({

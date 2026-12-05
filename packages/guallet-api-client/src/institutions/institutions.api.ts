@@ -14,9 +14,9 @@ export class InstitutionsApi {
     return await this.client.get<InstitutionDto[]>({ path: INSTITUTIONS_PATH });
   }
 
-  async get(accountId: string): Promise<InstitutionDto> {
+  async get(institutionId: string): Promise<InstitutionDto> {
     return await this.client.get<InstitutionDto>({
-      path: `${INSTITUTIONS_PATH}/${accountId}`,
+      path: `${INSTITUTIONS_PATH}/${institutionId}`,
     });
   }
 
@@ -27,13 +27,24 @@ export class InstitutionsApi {
     });
   }
 
-  async edit(
+  async update(
     institutionId: string,
     request: UpdateInstitutionRequest,
   ): Promise<InstitutionDto> {
     return await this.client.patch<InstitutionDto, UpdateInstitutionRequest>({
       path: `${INSTITUTIONS_PATH}/${institutionId}`,
       payload: request,
+    });
+  }
+
+  /** Retained for callers using the original edit method. */
+  async edit(institutionId: string, request: UpdateInstitutionRequest) {
+    return await this.update(institutionId, request);
+  }
+
+  async delete(institutionId: string): Promise<void> {
+    await this.client.fetch_delete<InstitutionDto>({
+      path: `${INSTITUTIONS_PATH}/${institutionId}`,
     });
   }
 }
