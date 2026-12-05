@@ -34,7 +34,7 @@ export default function InstitutionDetailsScreen() {
   const router = useRouter();
   const toast = useToast();
   const { colors, spacing, typography } = useTheme();
-  const query = useInstitution(id);
+  const query = useInstitution(id, { refetchOnMount: true });
   const accountsQuery = useAccounts();
   const { deleteInstitutionMutation } = useInstitutionMutations();
   const [showDelete, setShowDelete] = useState(false);

@@ -34,7 +34,10 @@ export function useInstitutions(options: { enabled?: boolean } = {}) {
   };
 }
 
-export function useInstitution(id: string | null | undefined) {
+export function useInstitution(
+  id: string | null | undefined,
+  options: { refetchOnMount?: boolean } = {},
+) {
   const gualletClient = useGualletClient();
 
   const query = useQuery({
@@ -45,6 +48,8 @@ export function useInstitution(id: string | null | undefined) {
     },
     staleTime: Infinity,
     gcTime: Infinity,
+    // Detail screens opt in so edits from other clients appear on reopen.
+    refetchOnMount: options.refetchOnMount ? 'always' : true,
   });
 
   return { institution: query.data ?? null, ...query };

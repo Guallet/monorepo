@@ -2,7 +2,8 @@ import type {
   CreateInstitutionRequest,
   UpdateInstitutionRequest,
 } from '@guallet/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import { useUserScopedMutation } from '../userScopedMutation';
 import { useGualletClient } from '../GualletClientProvider';
 
 const INSTITUTIONS_QUERY_KEY = 'institutions';
@@ -13,7 +14,7 @@ export function useInstitutionMutations() {
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: [INSTITUTIONS_QUERY_KEY] });
 
-  const createInstitutionMutation = useMutation({
+  const createInstitutionMutation = useUserScopedMutation({
     mutationFn: ({ request }: { request: CreateInstitutionRequest }) =>
       client.institutions.create(request),
     onSuccess: (institution) => {
@@ -24,7 +25,7 @@ export function useInstitutionMutations() {
       void invalidate();
     },
   });
-  const updateInstitutionMutation = useMutation({
+  const updateInstitutionMutation = useUserScopedMutation({
     mutationFn: ({
       id,
       request,
@@ -40,7 +41,7 @@ export function useInstitutionMutations() {
       void invalidate();
     },
   });
-  const deleteInstitutionMutation = useMutation({
+  const deleteInstitutionMutation = useUserScopedMutation({
     mutationFn: ({ id }: { id: string }) => client.institutions.delete(id),
     onSuccess: (_, { id }) => {
       queryClient.removeQueries({

@@ -100,8 +100,10 @@ export function AccountForm({
   );
 
   useEffect(() => {
+    // Follow the saved default until the user picks a currency. Leave field
+    // metadata untouched so a fallback value is replaced once settings load.
     if (!account && !form.getFieldMeta('currency')?.isTouched) {
-      form.setFieldValue('currency', defaultCurrency);
+      form.setFieldValue('currency', defaultCurrency, { dontUpdateMeta: true });
     }
   }, [account, defaultCurrency, form]);
 

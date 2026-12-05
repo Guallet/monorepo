@@ -31,16 +31,28 @@ vi.mock(
     }),
   }),
 );
+/** Mutations skip callbacks unless they carry the user scope from onMutate. */
+type MutationContext = { userCacheScope: number };
 type UpdateOptions = {
   mutationFn: (args: {
     id: string;
     request: UpdateInstitutionRequest;
   }) => Promise<InstitutionDto>;
-  onSuccess: (institution: InstitutionDto) => void;
+  onMutate: () => MutationContext;
+  onSuccess: (
+    institution: InstitutionDto,
+    args: undefined,
+    context: MutationContext,
+  ) => void;
 };
 type DeleteOptions = {
   mutationFn: (args: { id: string }) => Promise<void>;
-  onSuccess: (result: undefined, args: { id: string }) => void;
+  onMutate: () => MutationContext;
+  onSuccess: (
+    result: undefined,
+    args: { id: string },
+    context: MutationContext,
+  ) => void;
 };
 beforeEach(() => vi.clearAllMocks());
 describe('Institution mutation hooks', () => {
@@ -58,7 +70,7 @@ describe('Institution mutation hooks', () => {
       id: 'bank',
       request: { name: 'Bank' },
     });
-    options.onSuccess(updated);
+    options.onSuccess(updated, undefined, options.onMutate());
     expect(mocks.update).toHaveBeenCalledWith('bank', { name: 'Bank' });
     expect(mocks.accountUpdate).not.toHaveBeenCalled();
     expect(mocks.setQueryData).toHaveBeenCalledWith(
@@ -73,7 +85,7 @@ describe('Institution mutation hooks', () => {
     useInstitutionMutations();
     const options = mocks.mutation.mock.calls[2]?.[0] as DeleteOptions;
     await options.mutationFn({ id: 'bank' });
-    options.onSuccess(undefined, { id: 'bank' });
+    options.onSuccess(undefined, { id: 'bank' }, options.onMutate());
     expect(mocks.remove).toHaveBeenCalledWith('bank');
     expect(mocks.removeQueries).toHaveBeenCalledWith({
       queryKey: ['institutions', 'bank'],

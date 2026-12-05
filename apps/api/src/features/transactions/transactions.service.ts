@@ -7,10 +7,17 @@ import {
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, In, IsNull, Repository } from 'typeorm';
+import {
+  Between,
+  In,
+  IsNull,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
 import { Transaction } from './entities/transaction.entity';
 import { InboxTransaction } from './entities/inbox-transaction.model';
-import { AccountsService } from '../accounts/accounts.service';
+import { Account } from '../accounts/entities/account.entity';
 
 @Injectable()
 export class TransactionsService {
@@ -19,7 +26,8 @@ export class TransactionsService {
   constructor(
     @InjectRepository(Transaction)
     private readonly repository: Repository<Transaction>,
-    private readonly accountService: AccountsService,
+    @InjectRepository(Account)
+    private readonly accountRepository: Repository<Account>,
   ) {}
 
   async findUserTransaction({
@@ -191,10 +199,12 @@ export class TransactionsService {
     dto: CreateTransactionDto;
   }): Promise<Transaction> {
     // Validate the user can access the account
-    const account = await this.accountService.getUserAccount(
-      userId,
-      dto.accountId,
-    );
+    const account = await this.accountRepository.findOne({
+      where: { id: dto.accountId, user_id: userId },
+    });
+    if (!account) {
+      throw new NotFoundException();
+    }
 
     const entity = this.repository.create({
       accountId: dto.accountId,
@@ -244,7 +254,12 @@ export class TransactionsService {
     }
 
     if (dto.accountId && dto.accountId !== dbEntity.accountId) {
-      await this.accountService.getUserAccount(user_id, dto.accountId);
+      const account = await this.accountRepository.findOne({
+        where: { id: dto.accountId, user_id },
+      });
+      if (!account) {
+        throw new NotFoundException();
+      }
     }
 
     const updatedEntity = {
@@ -355,7 +370,13 @@ export class TransactionsService {
       where: {
         account: { user_id: userId },
         ...(accounts && accounts.length > 0 && { accountId: In(accounts) }),
-        ...(startDate && endDate && { date: Between(startDate, endDate) }),
+        ...(startDate && endDate
+          ? { date: Between(startDate, endDate) }
+          : startDate
+            ? { date: MoreThanOrEqual(startDate) }
+            : endDate
+              ? { date: LessThanOrEqual(endDate) }
+              : {}),
       },
       order: {
         date: 'DESC',

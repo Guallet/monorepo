@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUserScopedMutation } from '../userScopedMutation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from '../GualletClientProvider';
 import { CreateBudgetRequest, UpdateBudgetRequest } from '@guallet/api-client';
 
@@ -8,21 +9,21 @@ export function useBudgetMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const createBudgetMutation = useMutation({
+  const createBudgetMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: CreateBudgetRequest }) => {
       return await gualletClient.budgets.create({ request });
     },
-    onSuccess: async (data, variables) => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({
         queryKey: [BUDGETS_QUERY_KEY],
       });
     },
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });
 
-  const updateBudgetMutation = useMutation({
+  const updateBudgetMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -35,26 +36,26 @@ export function useBudgetMutations() {
         budget: request,
       });
     },
-    onSuccess: async (data, variables) => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({
         queryKey: [BUDGETS_QUERY_KEY],
       });
     },
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });
 
-  const deleteBudgetMutation = useMutation({
+  const deleteBudgetMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.budgets.delete({ budgetId: id });
     },
-    onSuccess: async (data, variables) => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({
         queryKey: [BUDGETS_QUERY_KEY],
       });
     },
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });
