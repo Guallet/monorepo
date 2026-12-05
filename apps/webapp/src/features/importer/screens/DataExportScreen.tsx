@@ -46,12 +46,8 @@ export function DataExportScreen() {
     try {
       setError(null);
       await exportMutation.mutateAsync({
-        startDate: dateRange[0]
-          ? new Date(dateRange[0]).toISOString()
-          : undefined,
-        endDate: dateRange[1]
-          ? new Date(dateRange[1]).toISOString()
-          : undefined,
+        startDate: dateRange[0] ?? undefined,
+        endDate: dateRange[1] ?? undefined,
         accounts:
           selectedAccountIds.length > 0 ? selectedAccountIds : undefined,
         format: exportFormat,
@@ -130,7 +126,7 @@ export function DataExportScreen() {
               withBorder
               shadow="sm"
               radius="lg"
-              padding={{ base: 'md', sm: 'lg' }}
+              p={{ base: 'md', sm: 'lg' }}
             >
               <Stack gap={spacing.md}>
                 <Text fw={600} size="sm">
@@ -196,7 +192,7 @@ export function DataExportScreen() {
               withBorder
               shadow="sm"
               radius="lg"
-              padding={{ base: 'md', sm: 'lg' }}
+              p={{ base: 'md', sm: 'lg' }}
             >
               <Stack gap="sm">
                 <Text fw={600} size="sm">

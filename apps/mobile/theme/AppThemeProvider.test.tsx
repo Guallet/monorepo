@@ -1,5 +1,10 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { createElement, useEffect, useSyncExternalStore } from 'react';
+import {
+  createElement,
+  type ElementType,
+  useEffect,
+  useSyncExternalStore,
+} from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({
@@ -55,6 +60,9 @@ import { AppThemeProvider, useThemePreference } from './AppThemeProvider';
 import { useThemeMode } from '../../../packages/guallet-luna-mobile/src/theme/ThemeProvider';
 import { ThemePreferenceRow } from '../features/settings/components/ThemePreferenceRow';
 
+/** Mocked host components are string tags that React Native types do not list. */
+const host = (name: string) => name as unknown as ElementType;
+
 let renderer: ReactTestRenderer;
 let api: ReturnType<typeof useThemePreference>;
 const mounted = vi.fn();
@@ -101,7 +109,7 @@ describe('AppThemeProvider', () => {
     vi.mocked(AsyncStorage.getItem).mockResolvedValue('dark');
     await mount();
     expect(api.preference).toBe('dark');
-    expect(renderer.root.findByType('probe').props.mode).toBe('dark');
+    expect(renderer.root.findByType(host('probe')).props.mode).toBe('dark');
     expect(Appearance.setColorScheme).toHaveBeenCalledWith('dark');
   });
 
@@ -111,16 +119,16 @@ describe('AppThemeProvider', () => {
       native.system = 'dark';
       for (const listener of native.listeners) listener();
     });
-    expect(renderer.root.findByType('probe').props.mode).toBe('dark');
+    expect(renderer.root.findByType(host('probe')).props.mode).toBe('dark');
     await act(async () => {
       await api.savePreference('light');
     });
-    expect(renderer.root.findByType('probe').props.mode).toBe('light');
+    expect(renderer.root.findByType(host('probe')).props.mode).toBe('light');
     await act(async () => {
       await api.savePreference('system');
     });
     expect(Appearance.setColorScheme).toHaveBeenLastCalledWith('unspecified');
-    expect(renderer.root.findByType('probe').props.mode).toBe('dark');
+    expect(renderer.root.findByType(host('probe')).props.mode).toBe('dark');
     expect(mounted).toHaveBeenCalledOnce();
   });
 
@@ -128,7 +136,7 @@ describe('AppThemeProvider', () => {
     Platform.OS = 'web';
     vi.mocked(AsyncStorage.getItem).mockResolvedValue('dark');
     await mount();
-    expect(renderer.root.findByType('probe').props.mode).toBe('dark');
+    expect(renderer.root.findByType(host('probe')).props.mode).toBe('dark');
     act(() => renderer.unmount());
     expect(Appearance.setColorScheme).not.toHaveBeenCalled();
   });
@@ -157,10 +165,12 @@ describe('AppThemeProvider', () => {
     await mount();
     vi.mocked(AsyncStorage.setItem).mockRejectedValue(new Error('Disk full'));
     await act(async () => {
-      renderer.root.findByType('selection-sheet').props.onSelect('dark');
+      renderer.root.findByType(host('selection-sheet')).props.onSelect('dark');
     });
     expect(api.preference).toBe('system');
-    expect(renderer.root.findByType('settings-row').props.disabled).toBe(false);
+    expect(renderer.root.findByType(host('settings-row')).props.disabled).toBe(
+      false,
+    );
     expect(showAlert).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Couldn’t save theme' }),
     );
@@ -187,7 +197,7 @@ describe('AppThemeProvider', () => {
       finishRead('dark');
     });
     expect(api.preference).toBe('light');
-    expect(renderer.root.findByType('probe').props.mode).toBe('light');
+    expect(renderer.root.findByType(host('probe')).props.mode).toBe('light');
   });
 
   it('preserves the context identity when its parent rerenders', async () => {

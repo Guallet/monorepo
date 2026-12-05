@@ -1,3 +1,4 @@
+import type { ElementType } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +17,9 @@ vi.mock('@guallet/luna-mobile', async () => {
 });
 
 import { SelectionSheet } from './SelectionSheet';
+
+/** Mocked host components are string tags that React Native types do not list. */
+const host = (name: string) => name as unknown as ElementType;
 let renderer: ReactTestRenderer;
 beforeEach(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }));
 afterEach(() => {
@@ -39,7 +43,7 @@ describe('SelectionSheet', () => {
         />,
       );
     });
-    const rows = renderer.root.findAllByType('pressable');
+    const rows = renderer.root.findAllByType(host('pressable'));
     expect(rows.map((row) => row.props.accessibilityState.checked)).toEqual([
       false,
       true,
@@ -49,9 +53,10 @@ describe('SelectionSheet', () => {
       'radio',
     ]);
     expect(
-      renderer.root.findByType('check-icon').props.importantForAccessibility,
+      renderer.root.findByType(host('check-icon')).props
+        .importantForAccessibility,
     ).toBe('no');
-    for (const label of renderer.root.findAllByType('text')) {
+    for (const label of renderer.root.findAllByType(host('text'))) {
       expect(label.props.numberOfLines).toBeUndefined();
     }
   });
@@ -75,8 +80,27 @@ describe('SelectionSheet', () => {
         />,
       );
     });
-    act(() => renderer.root.findByType('pressable').props.onPress());
+    act(() => renderer.root.findByType(host('pressable')).props.onPress());
     expect(onSelect).toHaveBeenCalledWith(null);
     expect(events).toEqual(['select', 'close']);
+  });
+
+  it('notifies the owner when the sheet is dismissed natively', () => {
+    const onClose = vi.fn();
+    act(() => {
+      renderer = create(
+        <SelectionSheet
+          visible
+          title="Theme"
+          options={[{ id: 'system', label: 'System' }]}
+          selectedId="system"
+          onSelect={() => {}}
+          onClose={onClose}
+        />,
+      );
+    });
+    // Luna's BottomSheet routes native swipe dismissal through onClose.
+    act(() => renderer.root.findByType(host('bottom-sheet')).props.onClose());
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,0 +1,32 @@
+meta {
+  name: Create connection
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/openbanking/connections
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "providerId": "lunchflow",
+    "credentials": {
+      "apiKey": "your-provider-api-key"
+    }
+  }
+}
+
+vars:post-response {
+  connectionId: res.body.id
+}
+
+docs {
+  Validates the credentials with the provider, then saves them encrypted.
+  One connection per provider and user.
+  Lunch Flow, BankSync and Synci take an apiKey; Nordigen takes secretId
+  and secretKey instead.
+  The returned id is stored in the connectionId variable.
+}
