@@ -1,8 +1,9 @@
+import { useUserScopedMutation } from '../userScopedMutation';
 import {
   CreateInstitutionRequest,
   UpdateInstitutionRequest,
 } from '@guallet/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from '../GualletClientProvider';
 
 const INSTITUTIONS_QUERY_KEY = 'institutions';
@@ -11,7 +12,7 @@ export function useInstitutionMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const createInstitutionMutation = useMutation({
+  const createInstitutionMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: CreateInstitutionRequest }) => {
       return await gualletClient.institutions.create(request);
     },
@@ -25,7 +26,7 @@ export function useInstitutionMutations() {
     },
   });
 
-  const updateInstitutionMutation = useMutation({
+  const updateInstitutionMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,

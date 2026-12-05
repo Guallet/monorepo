@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@guallet/auth';
 import { useQueryClient } from '@tanstack/react-query';
+import { startUserCacheScope } from '@guallet/api-react';
 import { authClient } from './auth';
 import { getQueryCacheUserChange } from './queryCacheUserChange';
 
@@ -31,6 +32,11 @@ function QueryCacheUserScope({ children }: Readonly<Props>) {
     const change = getQueryCacheUserChange(previousUserId.current, userId);
     previousUserId.current = userId;
 
+    if (change !== 'none') {
+      // Mutations still in flight for the previous user must not write their
+      // responses into the next user's cache.
+      startUserCacheScope(queryClient);
+    }
     if (change === 'clear') {
       queryClient.clear();
     } else if (change === 'reset') {
