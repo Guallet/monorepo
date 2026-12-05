@@ -315,7 +315,7 @@ export class OpenbankingService {
     if (!credential)
       throw new NotFoundException('Provider credentials not found');
     const accountIds = owner.accountIds
-      ? [...new Set(owner.accountIds)].sort()
+      ? [...new Set(owner.accountIds)].sort((a, b) => a.localeCompare(b))
       : undefined;
     const selection = createHash('sha256')
       .update(JSON.stringify(accountIds ?? []))
