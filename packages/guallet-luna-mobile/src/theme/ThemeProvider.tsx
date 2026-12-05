@@ -8,6 +8,7 @@ import {
 import { type GualletTheme, type GualletThemeOverrides } from '@guallet/theme';
 import { Platform, useColorScheme } from 'react-native';
 import { UnistylesRuntime } from 'react-native-unistyles';
+// Runtime-empty module that registers the Luna Unistyles theme types.
 import './unistyles';
 import { DefaultTheme } from './DefaultTheme';
 import { resolveTheme } from './resolveTheme';

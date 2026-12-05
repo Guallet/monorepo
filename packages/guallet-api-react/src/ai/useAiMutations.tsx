@@ -1,10 +1,11 @@
+import { useUserScopedMutation } from '../userScopedMutation';
 import {
   CreateAiAgentRequest,
   CreateAiProviderConnectionRequest,
   UpdateAiAgentRequest,
   UpdateAiProviderConnectionRequest,
 } from '@guallet/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from '../GualletClientProvider';
 import {
   AI_AGENTS_QUERY_KEY,
@@ -26,7 +27,7 @@ export function useAiMutations() {
     await queryClient.invalidateQueries({ queryKey: [AI_AGENTS_QUERY_KEY] });
   };
 
-  const createProviderConnectionMutation = useMutation({
+  const createProviderConnectionMutation = useUserScopedMutation({
     mutationFn: async (request: CreateAiProviderConnectionRequest) => {
       return await gualletClient.ai.createProviderConnection(request);
     },
@@ -35,7 +36,7 @@ export function useAiMutations() {
     },
   });
 
-  const updateProviderConnectionMutation = useMutation({
+  const updateProviderConnectionMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -53,7 +54,7 @@ export function useAiMutations() {
     },
   });
 
-  const deleteProviderConnectionMutation = useMutation({
+  const deleteProviderConnectionMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteProviderConnection(id);
     },
@@ -64,14 +65,14 @@ export function useAiMutations() {
     },
   });
 
-  const createAgentMutation = useMutation({
+  const createAgentMutation = useUserScopedMutation({
     mutationFn: async (request: CreateAiAgentRequest) => {
       return await gualletClient.ai.createAgent(request);
     },
     onSuccess: invalidateAgents,
   });
 
-  const updateAgentMutation = useMutation({
+  const updateAgentMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -84,7 +85,7 @@ export function useAiMutations() {
     onSuccess: invalidateAgents,
   });
 
-  const deleteAgentMutation = useMutation({
+  const deleteAgentMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteAgent(id);
     },

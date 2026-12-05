@@ -1,0 +1,17 @@
+meta {
+  name: Get account connection
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/accounts/{{accountId}}/connection
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the bank connection an imported account syncs through:
+  providerId, remoteAccountId, lastRefresh, daysRemaining (consent days
+  left, or null) and status. Returns {} for accounts that are not linked.
+}

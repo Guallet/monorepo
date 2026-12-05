@@ -1,0 +1,16 @@
+meta {
+  name: Unlink account
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/accounts/{{remoteAccountId}}/link
+  body: none
+  auth: none
+}
+
+docs {
+  Stops syncing the provider account. The Guallet account and its
+  transactions are kept. Returns 204.
+}

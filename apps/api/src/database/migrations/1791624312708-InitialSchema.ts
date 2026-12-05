@@ -6,7 +6,7 @@ export class InitialSchema1791624312708 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
     await queryRunner.query(
-      `CREATE TABLE "institutions" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "name" character varying NOT NULL, "image_src" character varying, "user_id" character varying, "nordigen_id" character varying, "countries" text, CONSTRAINT "UQ_d2c9753bf4a8d160e1f6e3ee1b5" UNIQUE ("nordigen_id"), CONSTRAINT "PK_0be7539dcdba335470dc05e9690" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "institutions" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "name" character varying NOT NULL, "image_src" character varying, "user_id" character varying, "countries" text, CONSTRAINT "PK_0be7539dcdba335470dc05e9690" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE TABLE "budgets" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "name" text NOT NULL, "amount" numeric NOT NULL, "currency" character varying NOT NULL, "colour" text, "icon" text, CONSTRAINT "PK_9c8a51748f82387644b773da482" PRIMARY KEY ("id"))`,
@@ -45,22 +45,28 @@ export class InitialSchema1791624312708 implements MigrationInterface {
       `CREATE TABLE "ai_chat_messages" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "session_id" uuid NOT NULL, "role" text NOT NULL, "content" text NOT NULL, CONSTRAINT "PK_68e330d1b2a3c5368bf6d2f67cb" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "nordigen_token" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" SERIAL NOT NULL, "access" character varying NOT NULL, "refresh" character varying NOT NULL, "access_expires_on" TIMESTAMP NOT NULL, "refresh_expires_on" TIMESTAMP NOT NULL, CONSTRAINT "PK_bc2732184c5778e6380add85a17" PRIMARY KEY ("id"))`,
-    );
-    await queryRunner.query(
       `CREATE TYPE "public"."notifications_type_enum" AS ENUM('info', 'warning', 'important', 'action_required')`,
     );
     await queryRunner.query(
       `CREATE TABLE "notifications" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" character varying NOT NULL, "message" character varying NOT NULL, "icon" character varying, "type" "public"."notifications_type_enum" NOT NULL DEFAULT 'info', "action" character varying, "is_read" boolean NOT NULL DEFAULT false, CONSTRAINT "PK_notifications" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "nordigen_requisitions" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" character varying NOT NULL, "created" TIMESTAMP NOT NULL, "redirect" character varying NOT NULL, "status" character varying NOT NULL, "institution_id" character varying NOT NULL, "agreement" character varying NOT NULL, "reference" character varying NOT NULL, "user_id" character varying NOT NULL, "accounts" text NOT NULL, "user_language" character varying, "link" character varying NOT NULL, "ssn" character varying, "account_selection" boolean, "redirect_immediate" boolean, CONSTRAINT "PK_877df2653dcdba274df1e50e62f" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "users" ("id" text NOT NULL, "name" text NOT NULL, "email" text NOT NULL, "email_verified" boolean NOT NULL DEFAULT false, "profile_image_url" text, "roles" text DEFAULT '', "default_currency" character varying, "preferred_currencies" text DEFAULT '', "date_format" character varying, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, CONSTRAINT "UQ_97672ac88f789774dd47f7c8be3" UNIQUE ("email"), CONSTRAINT "PK_a3ffb1c0c8416b9fc6f907b7433" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TYPE "public"."nordigen_accounts_cashaccounttype_enum" AS ENUM('CACC', 'CARD', 'CASH', 'CHAR', 'CISH', 'COMM', 'CPAC', 'LLSV', 'LOAN', 'MGLD', 'MOMA', 'NREX', 'ODFT', 'ONDP', 'OTHR', 'SACC', 'SLRY', 'SVGS', 'TAXE', 'TRAN', 'TRAS', 'VACC', 'NFCA', 'UNKNOWN')`,
+      `CREATE TABLE "bank_connections" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "provider_id" text NOT NULL, "accounts" jsonb NOT NULL DEFAULT '[]', "accounts_refreshed_at" TIMESTAMP, "last_synced_at" TIMESTAMP, "last_error" jsonb, CONSTRAINT "PK_e819ec14a4c20543aec5749da80" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "nordigen_accounts" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" character varying NOT NULL, "resource_id" character varying, "created" TIMESTAMP, "last_accessed" TIMESTAMP, "last_refreshed" TIMESTAMP, "iban" character varying, "institution_id" character varying NOT NULL, "status" character varying, "bic" character varying, "owner_name" character varying, "metadata_status" character varying, "metadata_raw" jsonb, "details_raw" jsonb, "currency" character varying, "name" character varying, "product" character varying, "cashAccountType" "public"."nordigen_accounts_cashaccounttype_enum" DEFAULT 'UNKNOWN', "maskedPan" character varying, "details" character varying, "linked_account_id" character varying, CONSTRAINT "PK_0694e94eb8c80d33698f181dcf0" PRIMARY KEY ("id"))`,
+      `CREATE UNIQUE INDEX "bank_connections_owner_provider_unique" ON "bank_connections"  ("user_id", "provider_id") `,
+    );
+    await queryRunner.query(
+      `CREATE TABLE "bank_authorizations" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "connection_id" uuid NOT NULL, "remote_id" text NOT NULL, "account_ids" jsonb NOT NULL DEFAULT '[]', "completed_at" TIMESTAMP, "expires_at" TIMESTAMP NOT NULL, CONSTRAINT "PK_ef476a3303d1280e4801e4023c3" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE TABLE "connected_accounts" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "provider" text NOT NULL, "remote_account_id" text NOT NULL, "remote_connection_id" text, "guallet_account_id" uuid NOT NULL, "is_linked" boolean NOT NULL DEFAULT true, "last_synced_at" TIMESTAMP WITH TIME ZONE, "raw" jsonb, CONSTRAINT "PK_70416f1da0be645bb31da01c774" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX "connected_accounts_owner_provider_remote_unique" ON "connected_accounts"  ("user_id", "provider", "remote_account_id") `,
     );
     await queryRunner.query(
       `CREATE TYPE "public"."regular_payments_type_enum" AS ENUM('subscription', 'regular_payment', 'regular_income')`,
@@ -81,7 +87,10 @@ export class InitialSchema1791624312708 implements MigrationInterface {
       `CREATE TABLE "saving_goals" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "name" character varying NOT NULL, "description" character varying, "target_amount" integer NOT NULL, "target_date" TIMESTAMP, "priority" integer, "accounts" text NOT NULL, "userId" character varying NOT NULL, CONSTRAINT "PK_5193f14c1c3a38e6657a159795e" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "users" ("id" text NOT NULL, "name" text NOT NULL, "email" text NOT NULL, "email_verified" boolean NOT NULL DEFAULT false, "profile_image_url" text, "roles" text DEFAULT '', "default_currency" character varying, "preferred_currencies" text DEFAULT '', "date_format" character varying, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, CONSTRAINT "UQ_97672ac88f789774dd47f7c8be3" UNIQUE ("email"), CONSTRAINT "PK_a3ffb1c0c8416b9fc6f907b7433" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "user_credentials" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "key" text NOT NULL, "encrypted_credentials" text NOT NULL, "hint" text, "version" integer NOT NULL DEFAULT '1', CONSTRAINT "PK_5cadc04d03e2d9fe76e1b44eb34" PRIMARY KEY ("id"))`,
+    );
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX "user_credentials_owner_key_unique" ON "user_credentials"  ("user_id", "key") `,
     );
     await queryRunner.query(
       `CREATE TABLE "auth_accounts" ("id" text NOT NULL, "accountId" text NOT NULL, "providerId" text NOT NULL, "userId" text NOT NULL, "accessToken" text, "refreshToken" text, "idToken" text, "accessTokenExpiresAt" TIMESTAMP WITH TIME ZONE, "refreshTokenExpiresAt" TIMESTAMP WITH TIME ZONE, "scope" text, "password" text, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL, CONSTRAINT "PK_8c9dc84256aeaa852e4d87d782b" PRIMARY KEY ("id"))`,
@@ -132,10 +141,28 @@ export class InitialSchema1791624312708 implements MigrationInterface {
       `ALTER TABLE "ai_chat_messages" ADD CONSTRAINT "FK_b7ae07cefc0a6e7f8e29302141a" FOREIGN KEY ("session_id") REFERENCES "ai_chat_sessions"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
+      `ALTER TABLE "bank_connections" ADD CONSTRAINT "bank_connections_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "bank_authorizations" ADD CONSTRAINT "bank_authorizations_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "bank_authorizations" ADD CONSTRAINT "bank_authorizations_connection" FOREIGN KEY ("connection_id") REFERENCES "bank_connections"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "connected_accounts" ADD CONSTRAINT "connected_accounts_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "connected_accounts" ADD CONSTRAINT "connected_accounts_account" FOREIGN KEY ("guallet_account_id") REFERENCES "accounts"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
       `ALTER TABLE "regular_payments" ADD CONSTRAINT "FK_94c693211773f5231cb916e95dc" FOREIGN KEY ("categoryId") REFERENCES "categories"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE "rule_conditions" ADD CONSTRAINT "FK_77f0ebb17bd9c95e18e4b39c6d7" FOREIGN KEY ("ruleId") REFERENCES "categorization_rules"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "user_credentials" ADD CONSTRAINT "user_credentials_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE "auth_accounts" ADD CONSTRAINT "FK_e9b58c75aefe162ac7c026b761a" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -165,10 +192,28 @@ export class InitialSchema1791624312708 implements MigrationInterface {
       `ALTER TABLE "auth_accounts" DROP CONSTRAINT "FK_e9b58c75aefe162ac7c026b761a"`,
     );
     await queryRunner.query(
+      `ALTER TABLE "user_credentials" DROP CONSTRAINT "user_credentials_owner"`,
+    );
+    await queryRunner.query(
       `ALTER TABLE "rule_conditions" DROP CONSTRAINT "FK_77f0ebb17bd9c95e18e4b39c6d7"`,
     );
     await queryRunner.query(
       `ALTER TABLE "regular_payments" DROP CONSTRAINT "FK_94c693211773f5231cb916e95dc"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "connected_accounts" DROP CONSTRAINT "connected_accounts_account"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "connected_accounts" DROP CONSTRAINT "connected_accounts_owner"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "bank_authorizations" DROP CONSTRAINT "bank_authorizations_connection"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "bank_authorizations" DROP CONSTRAINT "bank_authorizations_owner"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "bank_connections" DROP CONSTRAINT "bank_connections_owner"`,
     );
     await queryRunner.query(
       `ALTER TABLE "ai_chat_messages" DROP CONSTRAINT "FK_b7ae07cefc0a6e7f8e29302141a"`,
@@ -206,7 +251,10 @@ export class InitialSchema1791624312708 implements MigrationInterface {
     await queryRunner.query(`DROP TABLE "session"`);
     await queryRunner.query(`DROP INDEX "public"."auth_accounts_userId_idx"`);
     await queryRunner.query(`DROP TABLE "auth_accounts"`);
-    await queryRunner.query(`DROP TABLE "users"`);
+    await queryRunner.query(
+      `DROP INDEX "public"."user_credentials_owner_key_unique"`,
+    );
+    await queryRunner.query(`DROP TABLE "user_credentials"`);
     await queryRunner.query(`DROP TABLE "saving_goals"`);
     await queryRunner.query(`DROP TABLE "rule_conditions"`);
     await queryRunner.query(`DROP TABLE "categorization_rules"`);
@@ -215,14 +263,18 @@ export class InitialSchema1791624312708 implements MigrationInterface {
       `DROP TYPE "public"."regular_payments_cadence_enum"`,
     );
     await queryRunner.query(`DROP TYPE "public"."regular_payments_type_enum"`);
-    await queryRunner.query(`DROP TABLE "nordigen_accounts"`);
     await queryRunner.query(
-      `DROP TYPE "public"."nordigen_accounts_cashaccounttype_enum"`,
+      `DROP INDEX "public"."connected_accounts_owner_provider_remote_unique"`,
     );
-    await queryRunner.query(`DROP TABLE "nordigen_requisitions"`);
+    await queryRunner.query(`DROP TABLE "connected_accounts"`);
+    await queryRunner.query(`DROP TABLE "bank_authorizations"`);
+    await queryRunner.query(
+      `DROP INDEX "public"."bank_connections_owner_provider_unique"`,
+    );
+    await queryRunner.query(`DROP TABLE "bank_connections"`);
+    await queryRunner.query(`DROP TABLE "users"`);
     await queryRunner.query(`DROP TABLE "notifications"`);
     await queryRunner.query(`DROP TYPE "public"."notifications_type_enum"`);
-    await queryRunner.query(`DROP TABLE "nordigen_token"`);
     await queryRunner.query(`DROP TABLE "ai_chat_messages"`);
     await queryRunner.query(`DROP TABLE "ai_chat_sessions"`);
     await queryRunner.query(`DROP TABLE "ai_agents"`);

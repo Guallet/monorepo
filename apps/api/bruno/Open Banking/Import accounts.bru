@@ -1,0 +1,27 @@
+meta {
+  name: Import accounts
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/accounts/import
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "accountIds": ["{{remoteAccountId}}"]
+  }
+}
+
+vars:post-response {
+  jobId: res.body.jobId
+}
+
+docs {
+  Queues an import of up to 100 discovered accounts and their
+  transactions. The ids must come from the last refresh. Poll Get job for
+  the result.
+}

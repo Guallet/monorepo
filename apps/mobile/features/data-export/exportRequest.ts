@@ -28,6 +28,14 @@ export function snapshotExportSelection(
   };
 }
 
+/** Format a picked day as the user's local calendar date (YYYY-MM-DD). */
+function toLocalCalendarDate(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function buildExportRequest(
   selection: ExportSelection,
 ): DataExportRequest {
@@ -44,8 +52,8 @@ export function buildExportRequest(
   return {
     ...(accountIds.length > 0 && { accounts: [...accountIds] }),
     ...(dateRange && {
-      startDate: dateRange.startDate.toISOString(),
-      endDate: dateRange.endDate.toISOString(),
+      startDate: toLocalCalendarDate(dateRange.startDate),
+      endDate: toLocalCalendarDate(dateRange.endDate),
     }),
     format,
   };

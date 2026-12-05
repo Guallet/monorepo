@@ -1,0 +1,29 @@
+meta {
+  name: Start authorization
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/authorizations
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "institutionId": "{{institutionId}}",
+    "redirectUrl": "http://localhost:3000/bank-connections/callback"
+  }
+}
+
+vars:post-response {
+  authorizationId: res.body.id
+}
+
+docs {
+  Only for providers that use bank authorization (Nordigen). The
+  redirectUrl origin must be listed in ALLOWED_CORS_ORIGINS.
+  Open the returned redirectUrl in a browser to approve access at the bank,
+  then run Complete authorization.
+}
