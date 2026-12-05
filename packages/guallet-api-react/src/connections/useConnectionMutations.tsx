@@ -1,6 +1,7 @@
+import { useUserScopedMutation } from '../userScopedMutation';
 import { ObConnectionRequest } from '@guallet/api-client';
 import { useGualletClient } from './../GualletClientProvider';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 
 const CONNECTIONS_QUERY_KEY = 'connections';
 
@@ -8,7 +9,7 @@ export function useConnectionMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const createConnectionMutation = useMutation({
+  const createConnectionMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: ObConnectionRequest }) => {
       return await gualletClient.connections.createOpenBankingConnection(
         request,
@@ -24,7 +25,7 @@ export function useConnectionMutations() {
     },
   });
 
-  const linkObAccountsMutation = useMutation({
+  const linkObAccountsMutation = useUserScopedMutation({
     mutationFn: async ({ accountIds }: { accountIds: string[] }) => {
       return await gualletClient.connections.linkObAccounts(accountIds);
     },

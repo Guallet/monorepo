@@ -1,8 +1,9 @@
+import { useUserScopedMutation } from '../userScopedMutation';
 import {
   CreateCategoryRequest,
   UpdateCategoryRequest,
 } from '@guallet/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 
 const CATEGORIES_QUERY_KEY = 'categories';
@@ -11,7 +12,7 @@ export function useCategoryMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const createCategoryMutation = useMutation({
+  const createCategoryMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: CreateCategoryRequest }) => {
       return await gualletClient.categories.create(request);
     },
@@ -25,7 +26,7 @@ export function useCategoryMutations() {
     },
   });
 
-  const updateCategoryMutation = useMutation({
+  const updateCategoryMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -48,7 +49,7 @@ export function useCategoryMutations() {
     },
   });
 
-  const deleteCategoryMutation = useMutation({
+  const deleteCategoryMutation = useUserScopedMutation({
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.categories.delete(id);
     },
@@ -73,7 +74,7 @@ export function useSeedDefaultCategoriesMutation() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  return useMutation({
+  return useUserScopedMutation({
     mutationFn: async () => {
       return await gualletClient.categories.seedDefaults();
     },

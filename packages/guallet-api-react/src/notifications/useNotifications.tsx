@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import { NotificationDto } from '@guallet/api-client';
+import { primeQueryCache } from '../primeQueryCache';
 
 export const NOTIFICATIONS_QUERY_KEY = 'notifications';
 export const UNREAD_NOTIFICATIONS_QUERY_KEY = 'notifications-unread';
@@ -11,16 +12,14 @@ export function useNotifications() {
 
   const query = useQuery({
     queryKey: [NOTIFICATIONS_QUERY_KEY],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const notifications = await gualletClient.notifications.getAll();
 
       // Prime the cache for each notification by ID
-      notifications?.forEach((notification) => {
-        queryClient.setQueryData(
-          [NOTIFICATIONS_QUERY_KEY, notification.id],
-          notification,
-        );
-      });
+      primeQueryCache(queryClient, signal, notifications, (notification) => [
+        NOTIFICATIONS_QUERY_KEY,
+        notification.id,
+      ]);
 
       return notifications;
     },

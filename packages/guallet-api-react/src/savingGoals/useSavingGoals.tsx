@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import { SavingGoalDto } from '@guallet/api-client/src/savingGoals';
+import { primeQueryCache } from '../primeQueryCache';
 
 const SAVING_GOALS_QUERY_KEY = 'savingGoals';
 
@@ -10,12 +11,13 @@ export function useSavingGoals() {
 
   const query = useQuery({
     queryKey: [SAVING_GOALS_QUERY_KEY],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const goals = await gualletClient.savingGoals.getAll();
       // Fill the cache with individual goals
-      goals.forEach((goal) => {
-        queryClient.setQueryData([SAVING_GOALS_QUERY_KEY, goal.id], goal);
-      });
+      primeQueryCache(queryClient, signal, goals, (goal) => [
+        SAVING_GOALS_QUERY_KEY,
+        goal.id,
+      ]);
       return goals;
     },
   });
