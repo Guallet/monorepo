@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { IsNull } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
 import { BankConnection as BankConnectionEntity } from './entities/bank-connection.entity';
 import { OpenbankingService } from './openbanking.service';
@@ -14,21 +15,13 @@ function setup() {
     accounts: [],
     updated_at: new Date('2026-11-01T00:00:00Z'),
   } as unknown as BankConnection;
-  const query = {
-    addSelect: vi.fn().mockReturnThis(),
-    where: vi.fn().mockReturnThis(),
-    setLock: vi.fn().mockReturnThis(),
-    getOne: vi.fn().mockResolvedValue(connection),
-    update: vi.fn().mockReturnThis(),
-    set: vi.fn().mockReturnThis(),
-    andWhere: vi.fn().mockReturnThis(),
-    setParameter: vi.fn().mockReturnThis(),
-    execute: vi.fn().mockResolvedValue({ affected: 1 }),
+  const repository = {
+    findOne: vi.fn().mockResolvedValue(connection),
+    update: vi.fn().mockResolvedValue({ affected: 1 }),
   };
   const manager = {
-    getRepository: () => ({ createQueryBuilder: () => query }),
+    getRepository: () => repository,
     save: vi.fn().mockResolvedValue(connection),
-    createQueryBuilder: () => query,
     delete: vi.fn().mockResolvedValue({ affected: 1 }),
   };
   const repositoryManager = {
@@ -99,7 +92,7 @@ function setup() {
     manager,
     connection,
     connections,
-    query,
+    repository,
     userCredentials,
   };
 }
@@ -226,7 +219,7 @@ describe('bank connection refresh state', () => {
     expect(connection.accounts[0].lastRefresh).toBeTruthy();
   });
   it('stores original account JSON on the owned provider link, outside public discovery metadata', async () => {
-    const { service, adapter, data, connection, query } = setup();
+    const { service, adapter, data, connection, repository } = setup();
     const raw = { id: 'remote', extra: { debug: true } };
     adapter.listAccounts.mockResolvedValue([
       {
@@ -239,12 +232,15 @@ describe('bank connection refresh state', () => {
       },
     ]);
     await service.process({ ...data, operation: 'refresh' });
-    expect(query.where).toHaveBeenCalledWith({
-      user_id: 'user',
-      provider: 'synci',
-      remote_account_id: 'remote',
-    });
-    expect(query.setParameter).toHaveBeenCalledWith('raw', JSON.stringify(raw));
+    expect(repository.update).toHaveBeenCalledWith(
+      {
+        user_id: 'user',
+        provider: 'synci',
+        remote_account_id: 'remote',
+        deleted_at: IsNull(),
+      },
+      { raw },
+    );
     expect(connection.accounts[0]).not.toHaveProperty('raw');
     expect(
       (await service.accounts({ userId: 'user', id: 'connection' }))

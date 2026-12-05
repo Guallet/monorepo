@@ -125,6 +125,61 @@ describe('keyed credential storage', () => {
       where: { user_id: 'user', key: 'settings:secret' },
     });
   });
+  function writeRepository(insertedRows: unknown[], existing: unknown) {
+    const insert = {
+      insert: vi.fn().mockReturnThis(),
+      values: vi.fn().mockReturnThis(),
+      orIgnore: vi.fn().mockReturnThis(),
+      returning: vi.fn().mockReturnThis(),
+      execute: vi.fn().mockResolvedValue({ raw: insertedRows }),
+    };
+    const repository = {
+      createQueryBuilder: vi.fn(() => insert),
+      findOne: vi.fn().mockResolvedValue(existing),
+      update: vi.fn().mockResolvedValue({ affected: 1 }),
+      restore: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
+    const manager = { getRepository: () => repository };
+    return { insert, repository, manager };
+  }
+  it('inserts new credentials encrypted at version 1', async () => {
+    const { insert, repository, manager } = writeRepository(
+      [{ id: 'new' }],
+      null,
+    );
+    const service = new UserCredentialsService(createConfig(), {} as never);
+    await service.setCredentials(owner, 'secret', 'cret', manager as never);
+    const values = insert.values.mock.calls[0][0];
+    expect(values).toMatchObject({
+      user_id: 'user',
+      key: 'settings:secret',
+      hint: 'cret',
+      version: 1,
+    });
+    expect(service.decrypt(values.encrypted_credentials)).toBe('secret');
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+  it('updates, versions and restores existing credentials', async () => {
+    const { repository, manager } = writeRepository([], {
+      id: 'credential',
+      version: 4,
+      deleted_at: new Date(),
+    });
+    const service = new UserCredentialsService(createConfig(), {} as never);
+    await service.setCredentials(owner, 'secret', null, manager as never);
+    expect(repository.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user_id: 'user', key: 'settings:secret' },
+        withDeleted: true,
+        lock: { mode: 'pessimistic_write' },
+      }),
+    );
+    expect(repository.update).toHaveBeenCalledWith(
+      { id: 'credential' },
+      expect.objectContaining({ hint: null, version: 5 }),
+    );
+    expect(repository.restore).toHaveBeenCalledWith({ id: 'credential' });
+  });
   it('removes only credentials for the requested user and key', async () => {
     const repository = { delete: vi.fn().mockResolvedValue({ affected: 1 }) };
     const service = new UserCredentialsService(

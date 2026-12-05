@@ -13,7 +13,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { InjectQueue } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { EntityManager, QueryFailedError, Repository } from 'typeorm';
+import { EntityManager, IsNull, QueryFailedError, Repository } from 'typeorm';
 import { Queue } from 'bullmq';
 import { createHash, randomUUID } from 'node:crypto';
 import { UserCredentialsService } from 'src/features/user-credentials/user-credentials.service';
@@ -450,18 +450,15 @@ export class OpenbankingService {
             result.accountsDiscovered = connection.accounts.length;
           for (const account of discovered) {
             if (account.raw !== undefined) {
-              await manager
-                .createQueryBuilder()
-                .update(ConnectedAccount)
-                .set({ raw: () => ':raw' })
-                .where({
+              await manager.getRepository(ConnectedAccount).update(
+                {
                   user_id: connection.user_id,
                   provider: connection.provider_id,
                   remote_account_id: account.id,
-                })
-                .andWhere('deleted_at IS NULL')
-                .setParameter('raw', JSON.stringify(account.raw))
-                .execute();
+                  deleted_at: IsNull(),
+                },
+                { raw: account.raw },
+              );
             }
           }
           await manager.save(connection);
@@ -636,15 +633,10 @@ export class OpenbankingService {
   ): Promise<T> {
     // Serializes jobs, credential changes and disconnects across API/worker replicas.
     return await this.connections.manager.transaction(async (manager) => {
-      const connection = await manager
-        .getRepository(BankConnection)
-        .createQueryBuilder('connection')
-        .where('connection.id = :id AND connection.user_id = :userId', {
-          id,
-          userId,
-        })
-        .setLock('pessimistic_write')
-        .getOne();
+      const connection = await manager.getRepository(BankConnection).findOne({
+        where: { id, user_id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!connection) throw new NotFoundException();
       return await operation(connection, manager);
     });

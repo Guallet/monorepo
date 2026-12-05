@@ -68,18 +68,48 @@ export class UserCredentialsService {
     hint: string | null,
     manager?: EntityManager,
   ): Promise<void> {
-    await this.repository(manager).query(
-      `INSERT INTO "user_credentials"
-        ("user_id", "key", "encrypted_credentials", "hint", "version")
-        VALUES ($1, $2, $3, $4, 1)
-        ON CONFLICT ("user_id", "key") DO UPDATE SET
-          "encrypted_credentials" = EXCLUDED."encrypted_credentials",
-          "hint" = EXCLUDED."hint",
-          "version" = "user_credentials"."version" + 1,
-          "updated_at" = CURRENT_TIMESTAMP,
-          "deleted_at" = NULL`,
-      [owner.userId, owner.key, this.encrypt(value), hint],
-    );
+    const encrypted = this.encrypt(value);
+    const write = async (transaction: EntityManager) => {
+      const repository = transaction.getRepository(UserCredential);
+      const inserted = await repository
+        .createQueryBuilder()
+        .insert()
+        .values({
+          user_id: owner.userId,
+          key: owner.key,
+          encrypted_credentials: encrypted,
+          hint,
+          version: 1,
+        })
+        .orIgnore()
+        .returning(['id'])
+        .execute();
+      if (inserted.raw.length > 0) return;
+
+      // The owner already has a row, possibly soft-deleted: lock it so
+      // concurrent writers bump the version one after another.
+      const existing = await repository.findOne({
+        where: { user_id: owner.userId, key: owner.key },
+        select: { id: true, version: true, deleted_at: true },
+        withDeleted: true,
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!existing) {
+        throw new InternalServerErrorException('Credentials were not saved');
+      }
+      await repository.update(
+        { id: existing.id },
+        {
+          encrypted_credentials: encrypted,
+          hint,
+          version: existing.version + 1,
+        },
+      );
+      if (existing.deleted_at) await repository.restore({ id: existing.id });
+    };
+
+    if (manager) await write(manager);
+    else await this.credentials.manager.transaction(write);
   }
 
   async removeCredentials(
