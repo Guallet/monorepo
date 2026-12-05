@@ -28,6 +28,7 @@ describe('toDecimalString', () => {
     [0.1, '0.1'],
     [1234.56, '1234.56'],
     [1e-7, '0.0000001'],
+    [2.5e-10, '0.00000000025'],
     [1e21, '1000000000000000000000'],
   ])('writes %s as %s', (amount, decimal) => {
     expect(toDecimalString(amount)).toBe(decimal);

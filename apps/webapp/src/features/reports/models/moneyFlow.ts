@@ -103,8 +103,13 @@ export function toDecimalString(amount: number): string {
   const decimal = String(amount);
   if (!decimal.includes('e')) return decimal;
 
-  // Very small amounts print with an exponent; expand them instead.
-  return amount.toFixed(20).replace(/\.?0+$/, '');
+  // Very small amounts print with an exponent; expand them instead and trim
+  // the trailing zeros.
+  const fixed = amount.toFixed(20);
+  let end = fixed.length;
+  while (fixed[end - 1] === '0') end--;
+  if (fixed[end - 1] === '.') end--;
+  return fixed.slice(0, end);
 }
 
 // The exponent places the decimal point without converting the scaled integer.
