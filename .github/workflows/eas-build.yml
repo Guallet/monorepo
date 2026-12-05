@@ -39,6 +39,8 @@ jobs:
   build:
     name: Build production Android app
     needs: validate
+    # Manual runs can pick any ref; only main may produce a store release.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       build_id: ${{ steps.build.outputs.build_id }}

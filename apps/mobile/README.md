@@ -90,13 +90,15 @@ the `development` and `production` environments:
   `EXPO_PUBLIC_VEXO_KEY` with the matching environment values
 - `GOOGLE_SERVICES_JSON` as a secret file variable containing the matching
   Firebase `google-services.json`
+- `SENTRY_AUTH_TOKEN` as a secret, so remote EAS builds can upload native
+  source maps (optional)
 
 Configure these GitHub secrets:
 
 - `EXPO_TOKEN`
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` with a Google Play service-account JSON
   key that can release the production application
-- `SENTRY_AUTH_TOKEN` (optional, for source-map uploads)
+- `SENTRY_AUTH_TOKEN` (optional, for OTA update source-map uploads)
 
 Create the `io.guallet.mobile` application in Google Play Console, grant the
 service account release permissions, and configure the protected `production`
