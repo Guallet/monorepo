@@ -1,36 +1,32 @@
 import { readFileSync } from 'node:fs';
 
-// Usage: git show <sha>:apps/mobile/app.config.ts |
-//   node scripts/check-production-version.mjs
-// The previous release config arrives on stdin, so the script opens only its
-// own fixed config path and never spawns a process.
+// Usage: git tag --list 'mobile-v*' | node scripts/check-production-version.mjs
+// Released versions arrive on stdin as `mobile-v<version>` tags, one per line.
+// Prints the app version when it has not been released yet; fails otherwise.
+// The script opens only its own fixed config path and never spawns a process.
 const configPath = 'app.config.ts';
-const previousConfig = readFileSync(0, 'utf8');
+const tagPrefix = 'mobile-v';
 
-if (!previousConfig.trim()) {
-  throw new Error('Pipe the previous app.config.ts to stdin');
-}
-
-function readVersion(config, source) {
-  const match = config.match(/\bversion:\s*['"]([^'"]+)['"]/);
-  if (!match) {
-    throw new Error(`Could not find version in ${source}`);
-  }
-  return match[1];
-}
-
-const currentVersion = readVersion(
-  readFileSync(configPath, 'utf8'),
-  configPath,
+const match = readFileSync(configPath, 'utf8').match(
+  /\bversion:\s*['"]([^'"]+)['"]/,
 );
-const previousVersion = readVersion(previousConfig, 'the previous config');
+if (!match) {
+  throw new Error(`Could not find version in ${configPath}`);
+}
+const version = match[1];
 
-if (currentVersion === previousVersion) {
+const releasedVersions = new Set(
+  readFileSync(0, 'utf8')
+    .split('\n')
+    .map((tag) => tag.trim())
+    .filter((tag) => tag.startsWith(tagPrefix))
+    .map((tag) => tag.slice(tagPrefix.length)),
+);
+
+if (releasedVersions.has(version)) {
   throw new Error(
-    `Production version must change from ${previousVersion} before releasing`,
+    `Version ${version} was already released (${tagPrefix}${version}); bump version in ${configPath}`,
   );
 }
 
-console.log(
-  `Production version changed: ${previousVersion} -> ${currentVersion}`,
-);
+process.stdout.write(version);

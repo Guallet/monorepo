@@ -108,8 +108,9 @@ builds rather than a public store listing.
 
 All three workflows run the shared mobile validation job first. The production
 workflow expects the user-facing `version` in `app.config.ts` to change on every
-`main` release: it compares the version with the config before the push, and
-skips the check for the first release, when no earlier config exists on `main`. Android `versionCode` values are managed
+release. After a successful Google Play submission it tags the released commit
+`mobile-v<version>`, and every later push or manual run fails before building if
+that version already has a tag. The first release has no tags, so it passes. Android `versionCode` values are managed
 and incremented remotely by EAS.
 
 ## Built with

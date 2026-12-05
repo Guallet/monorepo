@@ -44,11 +44,12 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build_id: ${{ steps.build.outputs.build_id }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          # Full history so the previous release config can be read.
+          # Fetch tags so earlier releases are visible to the version check.
           fetch-depth: 0
           persist-credentials: false
 
@@ -72,21 +73,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Compare with the config before this push, not HEAD^, so multi-commit
-      # pushes are checked as a whole. The first release has nothing to compare.
-      - name: Check production version bump
-        if: ${{ github.event_name == 'push' }}
+      # Runs for pushes and manual runs alike: each release is tagged
+      # mobile-v<version>, so a version that already has a tag cannot ship.
+      - name: Check production version is unreleased
+        id: version
         working-directory: apps/mobile
-        env:
-          BEFORE_SHA: ${{ github.event.before }}
         run: |
           set -o pipefail
-          if ! git cat-file -e "$BEFORE_SHA:apps/mobile/app.config.ts" 2>/dev/null; then
-            echo "No previous production config at $BEFORE_SHA; skipping version check."
-            exit 0
-          fi
-          git show "$BEFORE_SHA:apps/mobile/app.config.ts" |
-            node scripts/check-production-version.mjs
+          version="$(git tag --list 'mobile-v*' |
+            node scripts/check-production-version.mjs)"
+          echo "Releasing version $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build production Android app
         id: build
@@ -149,3 +146,25 @@ jobs:
           printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > google-play-service-account.json
           trap 'rm -f google-play-service-account.json' EXIT
           eas submit --platform android --profile production --id "${{ needs.build.outputs.build_id }}" --non-interactive
+
+  # Records the release only after a successful submission. Holds write access
+  # to create the tag, but never checks out or runs repository code.
+  tag:
+    name: Tag production release
+    needs:
+      - build
+      - submit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh api -X POST "repos/$REPO/git/refs" \
+            -f ref="refs/tags/mobile-v$VERSION" -f sha="$RELEASE_SHA" > /dev/null
+          echo "Tagged $RELEASE_SHA as mobile-v$VERSION"
