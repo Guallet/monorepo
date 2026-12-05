@@ -1,7 +1,11 @@
+import type { MoneyFormatOptions } from '@guallet/money';
+import { formatMoney } from '@/utils/formatMoney';
 import { StyleSheet, Text, View } from 'react-native';
 import { TransactionDto } from '@guallet/api-client';
 import { useCategory } from '@guallet/api-react';
-import { useTheme } from '@guallet/ui-react-native';
+import { useTheme } from '@guallet/luna-mobile';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
 
 function getAvatarColor(
   text: string,
@@ -22,16 +26,16 @@ function getAvatarColor(
   return avatarColors[codePoint % avatarColors.length];
 }
 
-function formatCurrency(amount: number, currency: string): string {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-  }).format(Math.abs(amount));
-}
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+function formatCurrency(
+  amount: number,
+  currency: string,
+  options?: MoneyFormatOptions,
+): string {
+  return formatMoney(Math.abs(amount), currency, {
+    locale: 'en-GB',
+    useSymbol: false,
+    ...options,
+  });
 }
 
 interface TransactionListItemProps {
@@ -50,6 +54,7 @@ function CategoryLabel({ categoryId }: { categoryId: string | null }) {
 
 export function TransactionListItem({ transaction }: TransactionListItemProps) {
   const { colors, spacing, typography } = useTheme();
+  const { dateFormat } = useMobileUserPreferences();
   const isIncome = transaction.amount > 0;
   const description = transaction.description?.trim() || 'Unknown transaction';
   const initial = description[0].toUpperCase();
@@ -94,7 +99,7 @@ export function TransactionListItem({ transaction }: TransactionListItemProps) {
               { color: colors.text.secondary, fontSize: typography.sizes.xs },
             ]}
           >
-            {formatDate(transaction.date)}
+            {formatPreferenceDate(transaction.date, dateFormat)}
           </Text>
         </View>
       </View>

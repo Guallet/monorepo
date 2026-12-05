@@ -9,8 +9,8 @@ export class TransactionDto {
   accountId: string;
   @ApiProperty()
   description: string;
-  @ApiProperty({ required: false })
-  notes?: string;
+  @ApiProperty({ type: String, nullable: true })
+  notes: string | null;
   @ApiProperty()
   amount: number;
   @ApiProperty()
@@ -18,6 +18,7 @@ export class TransactionDto {
   @ApiProperty({ type: String, format: 'date-time' })
   date: Date;
   @ApiProperty({
+    type: String,
     required: false,
     format: 'uuid',
     nullable: true,

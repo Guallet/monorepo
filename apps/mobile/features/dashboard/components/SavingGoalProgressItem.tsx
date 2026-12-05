@@ -1,25 +1,26 @@
+import type { MoneyFormatOptions } from '@guallet/money';
+import { formatMoney } from '@/utils/formatMoney';
 import { StyleSheet, Text, View } from 'react-native';
 import { SavingGoalDto } from '@guallet/api-client';
-import { useTheme } from '@guallet/ui-react-native';
+import { useTheme } from '@guallet/luna-mobile';
 
-function formatCurrency(amount: number, currency: string): string {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
+function formatCurrency(
+  amount: number,
+  currency: string,
+  options?: MoneyFormatOptions,
+): string {
+  return formatMoney(amount, currency, { locale: 'en-GB', ...options });
 }
 
 interface SavingGoalProgressItemProps {
   goal: SavingGoalDto;
-  currency?: string;
+  currency: string;
 }
 
 export function SavingGoalProgressItem({
   goal,
-  currency = 'GBP',
-}: SavingGoalProgressItemProps) {
+  currency,
+}: Readonly<SavingGoalProgressItemProps>) {
   const { colors, spacing, typography } = useTheme();
   const progressPct = Math.min(100, Math.max(0, goal.progressPercentage));
 

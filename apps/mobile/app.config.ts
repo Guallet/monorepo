@@ -21,6 +21,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   android: {
+    softwareKeyboardLayoutMode: 'resize',
     // TODO: enable once we have the icons
     // adaptiveIcon: {
     //   backgroundColor: "#E6F4FE",
@@ -40,6 +41,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    [
+      'expo-build-properties',
+      {
+        ios: {
+          enableSceneSupport: true,
+        },
+      },
+    ],
     [
       'expo-splash-screen',
       {

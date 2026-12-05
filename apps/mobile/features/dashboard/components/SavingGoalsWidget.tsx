@@ -1,19 +1,18 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useSavingGoals } from '@guallet/api-react';
-import { useTheme } from '@guallet/ui-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useAccounts, useSavingGoals } from '@guallet/api-react';
+import { useTheme } from '@guallet/luna-mobile';
 import { SavingGoalProgressItem } from './SavingGoalProgressItem';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 
 const MAX_GOALS = 3;
 
-interface SavingGoalsWidgetProps {
-  currency?: string;
-}
-
-export function SavingGoalsWidget({
-  currency = 'GBP',
-}: SavingGoalsWidgetProps) {
+export function SavingGoalsWidget() {
+  const router = useRouter();
   const { colors, borderRadius, spacing, typography } = useTheme();
-  const { savingGoals, isLoading } = useSavingGoals();
+  const { savingGoals, isLoading, isError } = useSavingGoals();
+  const { accounts } = useAccounts();
+  const { defaultCurrency } = useMobileUserPreferences();
 
   if (isLoading) {
     return (
@@ -44,31 +43,58 @@ export function SavingGoalsWidget({
         },
       ]}
     >
-      <Text
-        style={[
-          styles.title,
-          { color: colors.text.primary, fontSize: typography.sizes.lg },
-        ]}
-      >
-        Saving goals
-      </Text>
+      <View style={styles.header}>
+        <Text
+          style={[
+            styles.title,
+            { color: colors.text.primary, fontSize: typography.sizes.lg },
+          ]}
+        >
+          Saving goals
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="See all saving goals"
+          onPress={() => router.push('/saving-goals')}
+          style={styles.link}
+        >
+          <Text style={{ color: colors.accent.primary, fontWeight: '600' }}>
+            See all
+          </Text>
+        </Pressable>
+      </View>
 
-      {goals.length === 0 ? (
+      {isError && (
+        <Text style={{ color: colors.text.secondary }}>
+          Couldn’t load goals. Open saving goals to try again.
+        </Text>
+      )}
+      {!isError && goals.length === 0 ? (
         <Text
           style={[
             styles.emptyText,
             { color: colors.text.secondary, fontSize: typography.sizes.sm },
           ]}
         >
-          No saving goals yet
+          No saving goals yet. Create your first goal to track progress.
         </Text>
       ) : (
+        !isError &&
         goals.map((goal) => (
-          <SavingGoalProgressItem
+          <Pressable
             key={goal.id}
-            goal={goal}
-            currency={currency}
-          />
+            accessibilityRole="button"
+            accessibilityLabel={`View ${goal.name} goal`}
+            onPress={() => router.push(`/saving-goals/${goal.id}`)}
+          >
+            <SavingGoalProgressItem
+              goal={goal}
+              currency={
+                accounts.find((account) => goal.accounts.includes(account.id))
+                  ?.currency ?? defaultCurrency
+              }
+            />
+          </Pressable>
         ))
       )}
     </View>
@@ -85,6 +111,12 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: '600',
   },
+  header: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  link: { justifyContent: 'center', minHeight: 44 },
   emptyText: {
     textAlign: 'center',
     paddingVertical: 8,

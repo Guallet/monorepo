@@ -8,8 +8,8 @@ export class InboxTransactionDto {
   accountId: string;
   @ApiProperty()
   description: string;
-  @ApiProperty({ required: false })
-  notes?: string;
+  @ApiProperty({ type: String, nullable: true })
+  notes: string | null;
   @ApiProperty()
   amount: number;
   @ApiProperty()

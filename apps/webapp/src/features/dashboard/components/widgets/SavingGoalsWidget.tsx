@@ -14,6 +14,7 @@ import {
 import { IconPigMoney, IconFlag } from '@tabler/icons-react';
 import { useTheme } from '@guallet/ui-react';
 import { useRouter } from '@tanstack/react-router';
+import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 
 const MAX_ITEMS = 5;
 
@@ -22,6 +23,7 @@ export function SavingGoalsWidget() {
   const { accounts, isLoading: accountsLoading } = useAccounts();
   const { colors } = useTheme();
   const router = useRouter();
+  const defaultCurrency = useDefaultCurrency();
 
   const isLoading = goalsLoading || accountsLoading;
 
@@ -36,7 +38,7 @@ export function SavingGoalsWidget() {
         0,
       );
 
-      const currency = goalAccounts[0]?.currency || 'GBP';
+      const currency = goalAccounts[0]?.currency || defaultCurrency;
 
       return {
         ...goal,
@@ -46,11 +48,8 @@ export function SavingGoalsWidget() {
       };
     })
     .sort((a, b) => {
-      const priorityOrder = { high: 1, medium: 2, low: 3 };
-      const aPriority =
-        priorityOrder[a.priority as keyof typeof priorityOrder] ?? 3;
-      const bPriority =
-        priorityOrder[b.priority as keyof typeof priorityOrder] ?? 3;
+      const aPriority = a.priority ?? 3;
+      const bPriority = b.priority ?? 3;
       if (aPriority !== bPriority) return aPriority - bPriority;
       if (a.isCompleted !== b.isCompleted) return b.isCompleted ? -1 : 1;
       return b.progressPercentage - a.progressPercentage;

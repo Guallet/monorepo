@@ -1,0 +1,25 @@
+meta {
+  name: Refresh accounts
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/accounts/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+vars:post-response {
+  jobId: res.body.jobId
+}
+
+docs {
+  Queues account discovery and returns 202 with a jobId (stored in the
+  jobId variable). Poll Get job until it completes, then run List
+  discovered accounts.
+}

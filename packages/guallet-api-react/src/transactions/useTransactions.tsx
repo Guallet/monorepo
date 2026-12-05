@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
+import { primeQueryCache } from '../primeQueryCache';
 
 const TRANSACTIONS_QUERY_KEY = 'transactions';
 const TRANSACTIONS_DEFAULT_PAGE_SIZE = 50;
@@ -34,22 +35,36 @@ export function useTransactions() {
   };
 }
 
-export function useInfiniteTransactions() {
+export type TransactionFilters = {
+  accounts?: string[] | null;
+  categories?: string[] | null;
+  startDate?: Date | null;
+  endDate?: Date | null;
+};
+
+export function useInfiniteTransactions(filters: TransactionFilters = {}) {
   const gualletClient = useGualletClient();
 
+  const queryKey = [
+    TRANSACTIONS_QUERY_KEY,
+    '-infinite',
+    filters.accounts?.join(',') ?? null,
+    filters.categories?.join(',') ?? null,
+    filters.startDate?.toISOString() ?? null,
+    filters.endDate?.toISOString() ?? null,
+  ];
+
   const query = useInfiniteQuery({
-    queryKey: [TRANSACTIONS_QUERY_KEY, '-infinite'],
+    queryKey,
     queryFn: async ({ pageParam }) => {
-      console.log('queryFn', pageParam);
       return await gualletClient.transactions.loadTransactions({
         page: pageParam,
         pageSize: TRANSACTIONS_DEFAULT_PAGE_SIZE,
+        ...filters,
       });
     },
     initialPageParam: 1,
-    getNextPageParam: (lastPage, pages) => {
-      console.log('getNextPageParam', lastPage);
-      console.log('getNextPageParam: pages', pages);
+    getNextPageParam: (lastPage) => {
       if (lastPage === undefined) return undefined;
       const { meta } = lastPage;
       if (meta.hasMore) {
@@ -135,7 +150,7 @@ export function useInfiniteTransactionInbox() {
       });
     },
     initialPageParam: 1,
-    getNextPageParam: (lastPage, pages) => {
+    getNextPageParam: (lastPage) => {
       if (lastPage === undefined) return undefined;
       const { meta } = lastPage;
       if (meta.hasMore) {
@@ -175,18 +190,21 @@ export function useTransactionsWithFilter(filters: {
 
   const query = useQuery({
     queryKey: [TRANSACTIONS_QUERY_KEY, 'filter', filters],
-    queryFn: async ({ queryKey }) => {
+    queryFn: async ({ signal }) => {
       const transactions = await gualletClient.transactions.loadTransactions({
         ...filters,
       });
 
       // Add the individual transactions to the cache
-      transactions.transactions.forEach((transaction: TransactionDto) => {
-        queryClient.setQueryData(
-          [TRANSACTIONS_QUERY_KEY, transaction.id],
-          transaction,
-        );
-      });
+      primeQueryCache(
+        queryClient,
+        signal,
+        transactions.transactions,
+        (transaction: TransactionDto) => [
+          TRANSACTIONS_QUERY_KEY,
+          transaction.id,
+        ],
+      );
 
       return transactions;
     },

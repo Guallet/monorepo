@@ -19,9 +19,9 @@ import {
   IconCoin,
   IconCreditCard,
   IconFileText,
+  IconKey,
   IconLock,
   IconRefresh,
-  IconShieldCheck,
   IconTarget,
 } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
@@ -144,11 +144,14 @@ export function LandingScreen() {
       ),
     },
     {
-      icon: <IconShieldCheck size={24} />,
-      title: t('landing.features.openBanking.title', 'Open Banking'),
+      icon: <IconKey size={24} />,
+      title: t(
+        'landing.features.personalProviderKeys.title',
+        'Connect with your own provider credentials',
+      ),
       description: t(
-        'landing.features.openBanking.description',
-        'Connect to thousands of banks and institutions via open banking APIs.',
+        'landing.features.personalProviderKeys.supportedProviders',
+        'Connect through BankSync, Lunch Flow, Synci, or Nordigen using your own credentials. Guallet encrypts them for your account.',
       ),
     },
   ];
@@ -278,7 +281,7 @@ export function LandingScreen() {
               </Stack>
             </div>
 
-            <Grid gutter="md">
+            <Grid gap="md">
               {features.map((feature, index) => (
                 <Grid.Col key={feature.title} span={{ base: 12, sm: 6, lg: 3 }}>
                   <FeatureCard

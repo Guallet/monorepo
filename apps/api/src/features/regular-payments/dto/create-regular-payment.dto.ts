@@ -36,7 +36,7 @@ export class CreateRegularPaymentDto {
   @IsString()
   imageUrl?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ format: 'uuid', required: false })
   @IsOptional()
   @IsUUID()
   categoryId?: string;
@@ -46,10 +46,15 @@ export class CreateRegularPaymentDto {
   @IsNotEmpty()
   cadence: RecurrenceCadence;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({
+    description: 'The start date as an ISO 8601 date or date-time string',
+    required: false,
+    type: String,
+    nullable: true,
+  })
   @IsOptional()
   @IsDateString()
-  startDate?: string;
+  startDate?: string | null;
 
   @ApiProperty({ enum: RecurringPaymentType })
   @IsEnum(RecurringPaymentType)

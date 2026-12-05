@@ -90,17 +90,6 @@
         }
       }
     },
-    "connectionCard": {
-      "status": {
-        "unknown": "desconocido"
-      },
-      "created": "Creado:",
-      "updated": "Actualizado:",
-      "accountsLinked_one": "",
-      "accountsLinked_many": "{{count}} cuentas vinculadas",
-      "accountsLinked_other": "",
-      "noAccountsLinked": "Sin cuentas vinculadas"
-    },
     "preferredCurrenciesRow": {
       "notifications": {
         "success": {
@@ -179,11 +168,6 @@
           "income": "Income",
           "spending": "Spending"
         },
-        "openBanking": {
-          "title": "Open Banking connection",
-          "synced": "Synced",
-          "lastSynced": "Last synced: {{date}}"
-        },
         "transactions": {
           "title": "Latest transactions",
           "viewAll": "View all",
@@ -198,7 +182,7 @@
         },
         "emptyState": {
           "title": "No accounts yet",
-          "description": "Track all your bank accounts, credit cards and savings in one place. Connect through open banking, or add an account manually if your provider isn't supported.",
+          "description": "Track your bank accounts, credit cards and savings in one place. Import accounts from a supported provider with your own credentials, or add an account manually.",
           "connectBank": "Connect a bank",
           "addManually": "Add manually",
           "trait1": {
@@ -258,15 +242,6 @@
             "message": "A network or server error occurred. Please try again."
           }
         },
-        "obRedirect": {
-          "error": {
-            "title": "Connection failed",
-            "message": "Could not start the bank connection. Please try again."
-          },
-          "title": "Connecting to {{bank}}",
-          "subtitle": "You'll be redirected to your bank's secure login page. Return to Guallet when done.",
-          "goToBank": "Go to {{bank}}"
-        },
         "institutionPicker": {
           "placeholder": "Search for a bank…",
           "searchPlaceholder": "Type to search…",
@@ -274,15 +249,8 @@
         },
         "chooseMethod": {
           "title": "Add an account",
-          "subtitle": "Choose how you'd like to connect your account",
-          "openBanking": {
-            "title": "Connect via Open Banking",
-            "desc": "Securely link your bank account. Balances and transactions sync automatically. Read-only — Guallet never moves money."
-          },
-          "recommended": "Recommended",
           "manual": {
-            "title": "Add manually",
-            "desc": "Enter your account details by hand. Perfect for cash wallets, crypto, foreign accounts or any bank not yet supported."
+            "title": "Add manually"
           }
         },
         "fields": {
@@ -358,29 +326,6 @@
           "title": "What type of account?",
           "subtitle": "This helps Guallet categorise balances and transactions correctly."
         },
-        "obSteps": {
-          "country": "Country",
-          "bank": "Bank",
-          "connecting": "Connecting"
-        },
-        "obBank": {
-          "title": "Select your bank",
-          "subtitle": "You'll be redirected to your bank's secure login. Guallet only requests read-only access.",
-          "searchPlaceholder": "Search bank…",
-          "noResults": "No banks found for \"{{search}}\"",
-          "noInstitutions": "No institutions available for this country",
-          "psd2Notice": "You'll be redirected to {{bank}}'s secure website. Guallet requests read-only access via PSD2 Open Banking and never sees your login credentials.",
-          "psd2NoticeGeneric": "Guallet requests read-only access via PSD2 Open Banking and never sees your login credentials.",
-          "connectTo": "Connect to {{bank}}",
-          "selectBank": "Select a bank to continue"
-        },
-        "obCountry": {
-          "title": "Where is your bank?",
-          "subtitle": "Select the country where your bank is based.",
-          "searchPlaceholder": "Search country…",
-          "noResults": "No results for \"{{search}}\"",
-          "continueWith": "Continue with {{name}}"
-        },
         "typeDesc": {
           "current": "Everyday spending & income",
           "savings": "Pots, ISAs, easy-access",
@@ -443,9 +388,116 @@
   },
   "common": {
     "back": "Back",
+    "retry": "Reintentar",
     "optional": "Optional",
     "continue": "Continue",
-    "startOver": "Start over"
+    "cancel": "Cancel",
+    "loading": "Cargando…",
+    "save": "Save"
+  },
+  "openbanking": {
+    "loadError": "Could not load bank connections.",
+    "import": {
+      "chooseAccounts": "Choose accounts",
+      "chooseHelp": "Choose which accounts to import into Guallet.",
+      "loadError": "Could not load accounts or start the operation. Please try again.",
+      "noAccounts": "No accounts found yet",
+      "empty": "No accounts listed yet. Connect your banks with the provider, then refresh.",
+      "alreadyLinked": "Already linked",
+      "unavailable": "This account is unavailable. Check your bank consent or unlink it and authorize the bank again.",
+      "viewAccounts": "View accounts",
+      "count_one": "Import {{count}} account",
+      "count_many": "",
+      "count_other": "Import {{count}} accounts",
+      "dailySync": "Linked accounts sync daily."
+    },
+    "credentials": {
+      "setup": "Set up {{provider}}",
+      "deleteError": "Could not disconnect. Please try again.",
+      "savedKey": "Saved key",
+      "hidden": "Hidden",
+      "noReveal": "Saved keys cannot be revealed.",
+      "newApiKey": "New API key",
+      "apiKey": "API key or personal access token",
+      "secretId": "Secret ID",
+      "secretKey": "Secret key",
+      "required": "Enter a valid credential.",
+      "saved": "Credentials validated and saved.",
+      "replacementHelp": "Your current key stays active until the replacement is validated.",
+      "help": "Use credentials from your own provider account. They are encrypted before being saved.",
+      "saveError": "Could not save credentials. Check your provider details and try again.",
+      "replace": "Validate and replace",
+      "continue": "Validate and continue",
+      "save": "Save and validate"
+    },
+    "authorization": {
+      "connectBank": "Connect a bank",
+      "redirectHelp": "Choose your bank, then authorise access on its website. You will return here to choose accounts.",
+      "startError": "Could not start bank authorization. Please try again.",
+      "country": "Country",
+      "bank": "Bank",
+      "loadError": "Could not load banks.",
+      "connect": "Authorize a bank",
+      "title": "Bank authorization",
+      "invalid": "The bank authorization link is invalid. Please start again.",
+      "returned": "Continue to confirm your bank authorization and discover your accounts.",
+      "incomplete": "Authorization could not be confirmed. Complete it with your bank, or start again.",
+      "import": "Choose accounts to import"
+    },
+    "refresh": "Refresh accounts",
+    "connections": {
+      "manageAll": "Manage connections",
+      "empty": "No bank providers are available right now.",
+      "saved": "Credentials saved",
+      "provider": "Provider",
+      "credentials": "Credentials",
+      "accounts": "Accounts",
+      "notConfigured": "Not configured",
+      "lastSynced": "Last synced",
+      "neverSynced": "Not synced yet",
+      "manageProvider": "Manage {{provider}}",
+      "manage": "Manage",
+      "setUp": "Set up",
+      "addAccounts": "Add accounts",
+      "security": "Credentials are encrypted. Saved keys cannot be revealed.",
+      "linkedAccounts": "Linked accounts",
+      "accountsError": "Could not load linked accounts.",
+      "noLinkedAccounts": "No accounts imported yet. Choose Add accounts to get started.",
+      "title": "Connections",
+      "back": "Back to settings",
+      "description": "Manage the providers that connect your bank accounts."
+    },
+    "choose": {
+      "help": "Use a saved provider or set up a new one.",
+      "secret": "Set up with a secret ID and key",
+      "apiKey": "Set up with an API key",
+      "manualHelp": "For cash and accounts you track yourself."
+    },
+    "disconnect": {
+      "success": "Provider disconnected. Your imported data has been kept.",
+      "title": "Disconnect bank provider?",
+      "description": "Saved credentials will be deleted and syncing will stop. Imported accounts and transactions will remain in Guallet.",
+      "button": "Disconnect",
+      "provider": "Disconnect provider",
+      "summary": "Stops syncing. Imported accounts and transactions are kept."
+    },
+    "sync": "Sync now",
+    "job": {
+      "startError": "Could not start the operation. Please try again.",
+      "requestError": "Could not check the operation. It may still be running.",
+      "failed": "The operation failed. Check your provider connection, then refresh and try again.",
+      "running": "Working with your bank provider. This can take a few minutes…",
+      "partial": "Some accounts could not be synced. Check their status with your provider and try again.",
+      "completed": "Operation completed."
+    },
+    "unlink": "Unlink",
+    "unlinkTitle": "Unlink this account?",
+    "unlinkDescription": "Syncing will stop for this account. Its imported transactions and account history will remain.",
+    "unlinkError": "Could not unlink the account. Please try again.",
+    "settings": {
+      "title": "Bank connections",
+      "description": "Connect bank accounts using your own provider credentials."
+    }
   },
   "screens": {
     "assistant": {
@@ -761,6 +813,17 @@
           }
         },
         "title": "New budget"
+      },
+      "edit": {
+        "notFound": "Budget not found.",
+        "notifications": {
+          "success": "Budget updated successfully.",
+          "error": {
+            "title": "Could not update budget"
+          }
+        },
+        "title": "Edit budget",
+        "save": "Save changes"
       }
     },
     "categories": {
@@ -798,70 +861,31 @@
         "title": "Edit category"
       }
     },
-    "connections": {
-      "callback": {
-        "cancelled": {
-          "title": "Authorisation cancelled",
-          "description": "No accounts were connected. You cancelled the authorisation. You can try again or add an account manually.",
-          "retry": "Try connecting again",
-          "manual": "Add account manually"
-        },
-        "error": {
-          "connectionFailed": "Connection failed",
-          "description": "Your bank rejected the connection request. This can happen if the session expired or the bank's Open Banking service is temporarily unavailable.",
-          "details": "Error details",
-          "whatToTry": "What to try next",
-          "tip1": "Check your bank app for any pending authorisation requests",
-          "tip2": "Make sure you completed the login process before returning",
-          "tip3": "Try again — the bank's service may now be available",
-          "retry": "Try again",
-          "manual": "Add account manually instead",
-          "title": "Link failed",
-          "message": "Could not link accounts. Please try again.",
-          "unknown": "Unknown error"
-        },
-        "success": {
-          "title": "Accounts found!",
-          "subtitle_one": "Found {{count}} accounts. Choose which to import.",
-          "subtitle_many": "Found {{count}} accounts. Choose which to import.",
-          "subtitle_other": "Found {{count}} accounts. Choose which to import.",
-          "selectedCount": "{{selected}} of {{total}} accounts selected",
-          "import_one": "Import {{count}} account",
-          "import_many": "Import {{count}} account",
-          "import_other": "Import {{count}} accounts",
-          "importNone": "Select accounts to import",
-          "notification": "Accounts linked successfully",
-          "notificationCount_one": "{{count}} accounts linked",
-          "notificationCount_many": "{{count}} accounts linked",
-          "notificationCount_other": "{{count}} accounts linked"
-        },
-        "linking": "Linking accounts…",
-        "loading": "Loading accounts…"
+    "importer": {
+      "status": {
+        "processing": "Procesando",
+        "queued": "En cola",
+        "partial": "Completada con errores",
+        "completed": "Completada",
+        "failed": "Fallida",
+        "statusUnavailable": "No disponible",
+        "background": "Tu importación se está procesando en segundo plano. Puedes seguir usando Guallet mientras se completa.",
+        "noLongerAvailable": "Ya no podemos consultar esta importación. Revisa tus transacciones para ver el resultado.",
+        "finished": "Tu importación ha terminado. Revisa los resultados a continuación.",
+        "stopped": "Tu importación se detuvo antes de terminar. Revisa tus transacciones antes de intentarlo de nuevo.",
+        "title": "Progreso de la importación",
+        "csvTitle": "Importación de CSV",
+        "waiting": "Esperando para empezar",
+        "progressLabel": "Progreso de la importación",
+        "result": "{{processed}} transacciones importadas; {{failed}} filas fallidas.",
+        "failure": "No se pudo completar la importación. Revisa tus transacciones antes de intentarlo de nuevo.",
+        "unavailable": "El estado de la importación no está disponible en este momento. Revisa tus transacciones o inténtalo de nuevo.",
+        "retry": "Reintentar",
+        "email": "Te enviaremos los resultados por correo electrónico cuando termine el procesamiento.",
+        "dashboard": "Ir al panel"
       },
-      "create": {
-        "title": "Connect a bank"
-      },
-      "details": {
-        "title": "Connection",
-        "refreshButton": {
-          "label": "Actualizar conexión"
-        },
-        "updateButton": {
-          "label": "Actualizar cuentas conectadas"
-        },
-        "deleteButton": {
-          "modalTitle": "Eliminar conexión",
-          "modalMessage": "¿Estás seguro de que deseas eliminar esta conexión?",
-          "label": "Eliminar"
-        }
-      },
-      "list": {
-        "title": "Conexiones",
-        "addButton": "Agregar nueva conexión",
-        "emptyState": {
-          "title": "No connections yet",
-          "description": "Connect your bank accounts via open banking to automatically import transactions."
-        }
+      "home": {
+        "title": "Importar datos"
       }
     },
     "dataExport": {
@@ -903,11 +927,6 @@
         "step4": "Puedes continuar usando la aplicación mientras se procesa la exportación"
       },
       "exportButton": "Exportar Transacciones"
-    },
-    "importer": {
-      "home": {
-        "title": "Import data"
-      }
     },
     "tools": {
       "loan": {
@@ -951,6 +970,9 @@
         "tabs": {
           "calculator": "Calculator",
           "compare": "Compare loans"
+        },
+        "errors": {
+          "nonAmortizing": "Increase the loan amount or shorten the term so each payment reduces the balance."
         },
         "overview": {
           "costBreakdown": "Interest as % of loan"
@@ -1150,6 +1172,47 @@
         "emptyState": "No tienes notificaciones"
       }
     },
+    "reports": {
+      "filters": {
+        "clearDateRange": "Limpiar intervalo de fechas"
+      },
+      "title": "Informes",
+      "moneyFlow": {
+        "viewAmounts": "Ver importes por categoría",
+        "category": "Categoría",
+        "moneyIn": "Entradas",
+        "moneyOut": "Salidas",
+        "cashFlow": "Flujo de caja",
+        "leftOver": "Excedente",
+        "shortfall": "Déficit",
+        "incomeAndShortfall": "Ingresos y déficit",
+        "incomeCategories": "Categorías de ingresos",
+        "spendingAndRemainder": "Gastos y excedente",
+        "spendingCategories": "Categorías de gastos",
+        "title": "Flujo de dinero",
+        "uncategorised": "Sin categoría",
+        "netCashFlow": "Flujo de caja neto",
+        "categoryLevel": "Nivel de categoría",
+        "dateRange": "Intervalo de fechas",
+        "accounts": "Cuentas",
+        "allAccounts": "Todas las cuentas",
+        "noAccounts": "No se encontraron cuentas",
+        "currency": "Moneda",
+        "accountsError": "No se pudieron cargar las cuentas.",
+        "retry": "Reintentar",
+        "loading": "Cargando el flujo de dinero",
+        "loadError": "No se pudo cargar el informe de flujo de dinero.",
+        "unsupportedCurrency": "No se pueden mostrar los importes en {{currency}}.",
+        "byCategory": "Flujo de caja por categoría",
+        "levelOne": "Nivel 1",
+        "levelTwo": "Nivel 2",
+        "empty": "No hubo movimientos en el periodo seleccionado.",
+        "missingCurrency": "Las transacciones sin moneda se excluyen de los totales."
+      },
+      "cashflow": {
+        "title": "Flujo de caja"
+      }
+    },
     "rules": {
       "form": {
         "details": {
@@ -1347,8 +1410,17 @@
           },
           "targetAmount": {
             "error": "Target amount must be greater than 0",
+            "precision": "Enter no more than {{precision}} decimal places for {{currency}}.",
             "label": "Target amount",
             "placeholder": "Enter target amount"
+          },
+          "accounts": {
+            "unsupported": "Select accounts with a supported currency.",
+            "required": "Select at least one available account.",
+            "currency": "Linked accounts must use the same currency.",
+            "label": "Linked accounts",
+            "description": "Progress is calculated from the balance of these accounts.",
+            "placeholder": "Select accounts"
           },
           "targetDate": {
             "error": "Target date cannot be in the past",
@@ -1358,11 +1430,6 @@
           "description": {
             "label": "Description",
             "placeholder": "Optional description of your saving goal"
-          },
-          "accounts": {
-            "label": "Linked accounts",
-            "description": "Progress is calculated from the balance of these accounts.",
-            "placeholder": "Select accounts"
           }
         },
         "notifications": {
@@ -1443,6 +1510,13 @@
           "label": "Default currency"
         },
         "language": {
+          "options": {
+            "english": "English",
+            "spanish": "Spanish"
+          },
+          "modal": {
+            "title": "Select language"
+          },
           "label": "Default language"
         },
         "title": "User preferences",
@@ -1906,7 +1980,7 @@
         "line2": "under control."
       },
       "description": "Track every account, card and saving goal in one place — without giving anyone access to your money.",
-      "feature1": "Open Banking sync — read-only",
+      "feature1": "Connect with your own bank provider credentials",
       "feature2": "Multi-currency, multi-account",
       "feature3": "Self-host or secure cloud",
       "license": "Open source · Apache 2.0"
@@ -1953,9 +2027,9 @@
         "title": "Privacidad primero",
         "description": "Tus datos financieros son tuyos. Aloja Guallet tú mismo o usa nuestra nube segura."
       },
-      "openBanking": {
-        "title": "Banca abierta",
-        "description": "Conéctate a miles de bancos e instituciones a través de APIs de banca abierta."
+      "personalProviderKeys": {
+        "title": "Connect with your own provider credentials",
+        "supportedProviders": "Connect through BankSync, Lunch Flow, Synci, or Nordigen using your own credentials. Guallet encrypts them for your account."
       },
       "badge": "Características",
       "title": "Todo lo que necesitas para gestionar tu dinero",

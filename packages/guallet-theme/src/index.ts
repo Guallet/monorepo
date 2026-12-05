@@ -1,6 +1,7 @@
 export type {
   AccentColors,
   ButtonColors,
+  ButtonInteractionColors,
   Colors,
   NeutralColors,
   StatusColors,
@@ -26,3 +27,10 @@ export {
   type GualletTheme,
   type GualletThemeOverrides,
 } from './theme';
+export {
+  categoryIconFallbackName,
+  categoryIconNames,
+  isCategoryIconName,
+  selectableCategoryIconNames,
+  type CategoryIconName,
+} from './categoryIcons';

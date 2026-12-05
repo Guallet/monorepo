@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TransactionsService } from './transactions.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Transaction } from './entities/transaction.entity';
-import { AccountsService } from '../accounts/accounts.service';
+import { Account } from '../accounts/entities/account.entity';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { IsNull } from 'typeorm';
 
@@ -18,8 +18,8 @@ describe('TransactionsService', () => {
     count: vi.fn(),
   };
 
-  const mockAccountsService = {
-    getUserAccount: vi.fn(),
+  const mockAccountRepository = {
+    findOne: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -31,8 +31,8 @@ describe('TransactionsService', () => {
           useValue: mockTransactionRepository,
         },
         {
-          provide: AccountsService,
-          useValue: mockAccountsService,
+          provide: getRepositoryToken(Account),
+          useValue: mockAccountRepository,
         },
       ],
     }).compile();
@@ -271,16 +271,15 @@ describe('TransactionsService', () => {
         date: new Date(createData.dto.date),
       };
 
-      mockAccountsService.getUserAccount.mockResolvedValue(mockAccount);
+      mockAccountRepository.findOne.mockResolvedValue(mockAccount);
       mockTransactionRepository.save.mockResolvedValue(mockTransaction);
 
       const result = await service.create(createData);
 
       expect(result).toEqual(mockTransaction);
-      expect(mockAccountsService.getUserAccount).toHaveBeenCalledWith(
-        createData.userId,
-        createData.dto.accountId,
-      );
+      expect(mockAccountRepository.findOne).toHaveBeenCalledWith({
+        where: { id: createData.dto.accountId, user_id: createData.userId },
+      });
       expect(mockTransactionRepository.save).toHaveBeenCalled();
     });
 
@@ -303,7 +302,7 @@ describe('TransactionsService', () => {
         currency: 'EUR',
       };
 
-      mockAccountsService.getUserAccount.mockResolvedValue(mockAccount);
+      mockAccountRepository.findOne.mockResolvedValue(mockAccount);
       mockTransactionRepository.save.mockResolvedValue({});
 
       await service.create(createData);
@@ -376,6 +375,41 @@ describe('TransactionsService', () => {
 
       expect(result).toEqual(updatedTransaction);
       expect(mockTransactionRepository.save).toHaveBeenCalled();
+    });
+
+    it('should validate and persist an account change', async () => {
+      const updateData = {
+        user_id: 'user-123',
+        transaction_id: 'trans-1',
+        dto: {
+          accountId: 'account-2',
+        },
+      };
+      const existingTransaction: Partial<Transaction> = {
+        id: updateData.transaction_id,
+        accountId: 'account-1',
+        amount: 100,
+      };
+      const updatedTransaction = {
+        ...existingTransaction,
+        accountId: 'account-2',
+      };
+
+      mockTransactionRepository.findOne.mockResolvedValue(existingTransaction);
+      mockAccountRepository.findOne.mockResolvedValue({
+        id: 'account-2',
+      });
+      mockTransactionRepository.save.mockResolvedValue(updatedTransaction);
+
+      const result = await service.updateUserTransaction(updateData);
+
+      expect(mockAccountRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'account-2', user_id: 'user-123' },
+      });
+      expect(mockTransactionRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ accountId: 'account-2' }),
+      );
+      expect(result).toEqual(updatedTransaction);
     });
 
     it('should throw NotFoundException when transaction not found', async () => {
@@ -541,7 +575,7 @@ describe('TransactionsService', () => {
       expect(callArg.where.date._value).toEqual([startDate, endDate]);
     });
 
-    it('should NOT filter by date when only startDate provided', async () => {
+    it('should apply an inclusive lower bound when only startDate is provided', async () => {
       const startDate = new Date('2024-01-01');
       mockTransactionRepository.find.mockResolvedValue(mockTransactions);
 
@@ -551,10 +585,11 @@ describe('TransactionsService', () => {
       });
 
       const callArg = mockTransactionRepository.find.mock.calls[0][0];
-      expect(callArg.where).not.toHaveProperty('date');
+      expect(callArg.where.date._type).toBe('moreThanOrEqual');
+      expect(callArg.where.date._value).toBe(startDate);
     });
 
-    it('should NOT filter by date when only endDate provided', async () => {
+    it('should apply an inclusive upper bound when only endDate is provided', async () => {
       const endDate = new Date('2024-12-31');
       mockTransactionRepository.find.mockResolvedValue(mockTransactions);
 
@@ -564,7 +599,8 @@ describe('TransactionsService', () => {
       });
 
       const callArg = mockTransactionRepository.find.mock.calls[0][0];
-      expect(callArg.where).not.toHaveProperty('date');
+      expect(callArg.where.date._type).toBe('lessThanOrEqual');
+      expect(callArg.where.date._value).toBe(endDate);
     });
 
     it('should combine multiple filters correctly', async () => {

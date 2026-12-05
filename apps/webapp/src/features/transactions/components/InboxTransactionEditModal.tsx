@@ -64,7 +64,9 @@ export function InboxTransactionEditModal({
   });
   const isExpense = amount < 0;
 
+  // Bank transaction dates are calendar days stored at midnight UTC.
   const formattedDate = new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
     weekday: 'short',
     day: 'numeric',
     month: 'short',

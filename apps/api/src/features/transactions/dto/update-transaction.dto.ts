@@ -21,10 +21,10 @@ export class UpdateTransactionDto {
   @IsNotEmpty()
   description?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ type: String, required: false, nullable: true })
   @IsOptional()
   @IsString()
-  notes?: string;
+  notes?: string | null;
 
   @ApiProperty({ required: false })
   @IsOptional()
@@ -37,13 +37,21 @@ export class UpdateTransactionDto {
   @Length(3, 3)
   currency?: string;
 
-  @ApiProperty({ required: false, format: 'date-time' })
+  @ApiProperty({
+    description: 'The transaction date as an ISO 8601 date or date-time string',
+    required: false,
+  })
   @IsOptional()
   @IsDateString()
   date?: string;
 
-  @ApiProperty({ required: false, format: 'uuid' })
+  @ApiProperty({
+    type: String,
+    required: false,
+    format: 'uuid',
+    nullable: true,
+  })
   @IsOptional()
   @IsUUID()
-  categoryId?: string;
+  categoryId?: string | null;
 }

@@ -14,14 +14,18 @@
       },
       "android": {
         "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
       }
     },
     "preview": {
+      "developmentClient": false,
       "distribution": "internal",
-      "channel": "development",
-      "environment": "development",
+      "channel": "preview",
+      "environment": "preview",
       "env": {
-        "APP_VARIANT": "development"
+        "APP_VARIANT": "preview"
       },
       "android": {
         "buildType": "apk"
