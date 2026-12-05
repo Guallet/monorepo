@@ -5,9 +5,14 @@ import {
   getMoneyFlowAmounts,
   getMoneyFlowChartData,
   getMoneyFlowDecimal,
+  toDecimalString,
 } from './moneyFlow';
 
 const currency = Currency.fromISOCode('GBP');
+const money = (amount: string, code: string) => ({
+  amount: Number(amount),
+  currency: code,
+});
 const food = { id: 'food', name: 'Food' };
 const groceries = { id: 'groceries', name: 'Groceries' };
 const labels = {
@@ -16,6 +21,19 @@ const labels = {
   shortfall: 'Shortfall',
 };
 
+describe('toDecimalString', () => {
+  it.each([
+    [0, '0'],
+    [100, '100'],
+    [0.1, '0.1'],
+    [1234.56, '1234.56'],
+    [1e-7, '0.0000001'],
+    [1e21, '1000000000000000000000'],
+  ])('writes %s as %s', (amount, decimal) => {
+    expect(toDecimalString(amount)).toBe(decimal);
+  });
+});
+
 describe('money flow amounts', () => {
   it('keeps each direction, direct parent amounts, and uncategorised activity at both levels', () => {
     const rows: MoneyFlowRowDto[] = [
@@ -23,29 +41,29 @@ describe('money flow amounts', () => {
         currency: 'GBP',
         category: food,
         subcategory: groceries,
-        moneyIn: '0.10',
-        moneyOut: '0.20',
+        moneyIn: money('0.10', 'GBP'),
+        moneyOut: money('0.20', 'GBP'),
       },
       {
         currency: 'GBP',
         category: food,
         subcategory: null,
-        moneyIn: '0.20',
-        moneyOut: '0',
+        moneyIn: money('0.20', 'GBP'),
+        moneyOut: money('0', 'GBP'),
       },
       {
         currency: 'GBP',
         category: null,
         subcategory: null,
-        moneyIn: '0',
-        moneyOut: '0.10',
+        moneyIn: money('0', 'GBP'),
+        moneyOut: money('0.10', 'GBP'),
       },
       {
         currency: 'EUR',
         category: food,
         subcategory: groceries,
-        moneyIn: '100',
-        moneyOut: '200',
+        moneyIn: money('100', 'EUR'),
+        moneyOut: money('200', 'EUR'),
       },
     ];
 
@@ -77,22 +95,22 @@ describe('money flow amounts', () => {
         currency: 'GBP',
         category: food,
         subcategory: { id: 'food-other', name: 'Other' },
-        moneyIn: '0',
-        moneyOut: '1',
+        moneyIn: money('0', 'GBP'),
+        moneyOut: money('1', 'GBP'),
       },
       {
         currency: 'GBP',
         category: transport,
         subcategory: { id: 'transport-other', name: 'Other' },
-        moneyIn: '0',
-        moneyOut: '2',
+        moneyIn: money('0', 'GBP'),
+        moneyOut: money('2', 'GBP'),
       },
       {
         currency: 'GBP',
         category: food,
         subcategory: groceries,
-        moneyIn: '0',
-        moneyOut: '3',
+        moneyIn: money('0', 'GBP'),
+        moneyOut: money('3', 'GBP'),
       },
     ];
 
@@ -117,15 +135,15 @@ describe('money flow amounts', () => {
           currency: 'GBP',
           category: food,
           subcategory: groceries,
-          moneyIn: value,
-          moneyOut: '0',
+          moneyIn: money(value, 'GBP'),
+          moneyOut: money('0', 'GBP'),
         },
         {
           currency: 'GBP',
           category: food,
           subcategory: null,
-          moneyIn: value,
-          moneyOut: '0',
+          moneyIn: money(value, 'GBP'),
+          moneyOut: money('0', 'GBP'),
         },
       ];
       const overview = getMoneyFlowAmounts(
@@ -169,8 +187,8 @@ describe('money flow amounts', () => {
             currency: 'JPY',
             category: food,
             subcategory: null,
-            moneyIn,
-            moneyOut,
+            moneyIn: money(moneyIn, 'JPY'),
+            moneyOut: money(moneyOut, 'JPY'),
           },
         ],
         Currency.fromISOCode('JPY'),

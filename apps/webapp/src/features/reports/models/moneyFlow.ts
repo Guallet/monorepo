@@ -25,7 +25,13 @@ export function getMoneyFlowAmounts(
   level: CategoryLevel,
   uncategorised: string,
 ): MoneyFlowAmounts {
-  const currencyRows = rows.filter((row) => row.currency === currency.code);
+  const currencyRows = rows
+    .filter((row) => row.currency === currency.code)
+    .map((row) => ({
+      ...row,
+      moneyIn: toDecimalString(row.moneyIn.amount),
+      moneyOut: toDecimalString(row.moneyOut.amount),
+    }));
   const decimalPlaces = currencyRows.reduce(
     (places, row) =>
       Math.max(
@@ -87,6 +93,18 @@ export function getMoneyFlowAmounts(
     moneyOut,
     net: moneyIn - moneyOut,
   };
+}
+
+// Writes an amount in plain decimal notation, so rows can be added as scaled
+// integers without the rounding errors of floating-point addition.
+export function toDecimalString(amount: number): string {
+  if (Number.isInteger(amount)) return BigInt(amount).toString();
+
+  const decimal = String(amount);
+  if (!decimal.includes('e')) return decimal;
+
+  // Very small amounts print with an exponent; expand them instead.
+  return amount.toFixed(20).replace(/\.?0+$/, '');
 }
 
 // The exponent places the decimal point without converting the scaled integer.

@@ -8,6 +8,14 @@ export class MoneyFlowCategoryDto {
   name: string;
 }
 
+export class MoneyFlowAmountDto {
+  @ApiProperty()
+  amount: number;
+
+  @ApiProperty({ description: 'ISO 4217 currency code' })
+  currency: string;
+}
+
 export class MoneyFlowRowDto {
   @ApiProperty({ description: 'Transaction currency code' })
   currency: string;
@@ -18,13 +26,17 @@ export class MoneyFlowRowDto {
   @ApiProperty({ type: () => MoneyFlowCategoryDto, nullable: true })
   subcategory: MoneyFlowCategoryDto | null;
 
-  @ApiProperty({ description: 'Gross inflow as a decimal string' })
-  moneyIn: string;
+  @ApiProperty({
+    type: () => MoneyFlowAmountDto,
+    description: 'Gross inflow',
+  })
+  moneyIn: MoneyFlowAmountDto;
 
   @ApiProperty({
-    description: 'Gross outflow as an unsigned decimal string',
+    type: () => MoneyFlowAmountDto,
+    description: 'Gross outflow as an unsigned amount',
   })
-  moneyOut: string;
+  moneyOut: MoneyFlowAmountDto;
 }
 
 export class MoneyFlowReportDto {

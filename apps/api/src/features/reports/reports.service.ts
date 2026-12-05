@@ -89,11 +89,18 @@ export class ReportsService {
       categories.map((category) => [category.id, category]),
     );
 
+    // Totals are summed exactly as decimal strings and converted to numbers
+    // once, so the only rounding is the final conversion.
     return {
-      rows: Array.from(aggregates.values(), ({ categoryId, ...amounts }) => ({
-        ...amounts,
-        ...getMoneyFlowCategoryPath(categoryId, categoriesById),
-      })),
+      rows: Array.from(
+        aggregates.values(),
+        ({ currency, categoryId, moneyIn, moneyOut }) => ({
+          currency,
+          ...getMoneyFlowCategoryPath(categoryId, categoriesById),
+          moneyIn: { amount: Number(moneyIn), currency },
+          moneyOut: { amount: Number(moneyOut), currency },
+        }),
+      ),
     };
   }
 

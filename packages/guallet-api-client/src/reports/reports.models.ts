@@ -33,12 +33,18 @@ export type MoneyFlowCategoryDto = {
   name: string;
 };
 
+export type MoneyFlowAmountDto = {
+  amount: number;
+  currency: string;
+};
+
 export type MoneyFlowRowDto = {
   currency: string;
   category: MoneyFlowCategoryDto | null;
   subcategory: MoneyFlowCategoryDto | null;
-  moneyIn: string;
-  moneyOut: string;
+  moneyIn: MoneyFlowAmountDto;
+  /** Gross outflow as an unsigned amount. */
+  moneyOut: MoneyFlowAmountDto;
 };
 
 export type MoneyFlowReportDto = {

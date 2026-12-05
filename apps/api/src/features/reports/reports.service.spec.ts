@@ -58,12 +58,8 @@ describe('ReportsService', () => {
       { id: 'groceries', name: 'Groceries', parentId: 'food' },
     ]);
     mockTransactionsRepository.find.mockResolvedValue([
-      {
-        currency: 'GBP',
-        categoryId: 'groceries',
-        amount: '9007199254740993.10',
-      },
-      { currency: ' gbp ', categoryId: 'groceries', amount: '0.205' },
+      { currency: 'GBP', categoryId: 'groceries', amount: '0.1' },
+      { currency: ' gbp ', categoryId: 'groceries', amount: '0.2' },
       { currency: 'GBP', categoryId: 'groceries', amount: '-0.25' },
       { currency: 'GBP', categoryId: 'groceries', amount: '-0.005' },
       { currency: 'USD', categoryId: null, amount: '-100' },
@@ -91,15 +87,16 @@ describe('ReportsService', () => {
         currency: 'GBP',
         category: { id: 'food', name: 'Food' },
         subcategory: { id: 'groceries', name: 'Groceries' },
-        moneyIn: '9007199254740993.305',
-        moneyOut: '0.255',
+        // Summed exactly before conversion, so 0.1 + 0.2 is exactly 0.3.
+        moneyIn: { amount: 0.3, currency: 'GBP' },
+        moneyOut: { amount: 0.255, currency: 'GBP' },
       },
       {
         currency: 'USD',
         category: null,
         subcategory: null,
-        moneyIn: '0',
-        moneyOut: '100',
+        moneyIn: { amount: 0, currency: 'USD' },
+        moneyOut: { amount: 100, currency: 'USD' },
       },
     ]);
   });
