@@ -1,4 +1,5 @@
 import { persistBankTransactions } from '../../../transactions/persist-bank-transactions';
+import { parseProviderTransactionDate } from '../../../transactions/provider-transaction-date';
 import {
   BankProviderAdapter,
   ProviderContext,
@@ -493,7 +494,6 @@ export class BankSyncService implements BankProviderAdapter {
       localAccount.balance = balance.amount;
       localAccount.currency = balance.currency;
     }
-    localAccount.name = account.name ?? account.accountName ?? bank.name;
     await this.accounts.save(localAccount);
 
     const transactionIds = new Set(
@@ -519,9 +519,12 @@ export class BankSyncService implements BankProviderAdapter {
     }
     const rows = transactions.map((transaction) => {
       const currency = transaction.currency ?? localAccount.currency;
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(transaction.date)
-        ? new Date(`${transaction.date}T12:00:00.000Z`)
-        : new Date(transaction.date);
+      const date = parseProviderTransactionDate(transaction.date);
+      if (!date) {
+        throw new Error(
+          `Invalid BankSync transaction date for transaction ${transaction.id}`,
+        );
+      }
       return {
         accountId: localAccount.id,
         externalId: `banksync:${mapping.user_id}:${bankId}:${accountId}:${transaction.id}`,

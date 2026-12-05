@@ -1,4 +1,5 @@
 import { persistBankTransactions } from './persist-bank-transactions';
+import { parseProviderTransactionDate } from './provider-transaction-date';
 import { Repository } from 'typeorm';
 import { Transaction } from './entities/transaction.entity';
 import {
@@ -39,9 +40,12 @@ export async function persistPersonalProviderTransactions({
   const externalId = (id: string | number) =>
     `${provider}:${userId}:${remoteAccountId}:${id}`;
   const rows = transactions.map((transaction) => {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(transaction.date)
-      ? new Date(`${transaction.date}T12:00:00.000Z`)
-      : new Date(transaction.date);
+    const date = parseProviderTransactionDate(transaction.date);
+    if (!date) {
+      throw new Error(
+        `Invalid ${provider} transaction date for transaction ${transaction.id}`,
+      );
+    }
     return {
       accountId,
       externalId: externalId(transaction.id),

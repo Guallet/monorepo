@@ -38,9 +38,9 @@ describe('parseNordigenTransactionDate', () => {
   });
 
   it('falls back to the value date when no booking date is valid', () => {
-    expect(
-      parse({ bookingDate: '2025-02-30', valueDate: '2025-04-04' }),
-    ).toBe('2025-04-04T00:00:00.000Z');
+    expect(parse({ bookingDate: '2025-02-30', valueDate: '2025-04-04' })).toBe(
+      '2025-04-04T00:00:00.000Z',
+    );
   });
 
   it.each([

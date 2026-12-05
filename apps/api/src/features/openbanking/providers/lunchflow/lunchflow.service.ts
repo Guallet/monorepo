@@ -290,7 +290,6 @@ export class LunchFlowService implements BankProviderAdapter {
       currentBalance.currency || account.currency || localAccount.currency;
     localAccount.balance = currentBalance.amount;
     localAccount.currency = currency;
-    localAccount.name = account.name;
     await this.accounts.save(localAccount);
     mapping.raw = account;
     mapping.remote_connection_id =

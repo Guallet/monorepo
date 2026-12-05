@@ -291,7 +291,6 @@ export class SynciService implements BankProviderAdapter {
       currentBalance.currency || account.currency || localAccount.currency;
     localAccount.balance = currentBalance.amount;
     localAccount.currency = currency;
-    localAccount.name = account.name;
     await this.accounts.save(localAccount);
     mapping.raw = account.raw;
     mapping.remote_connection_id =
