@@ -1,0 +1,16 @@
+meta {
+  name: Get job
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/jobs/{{jobId}}
+  body: none
+  auth: none
+}
+
+docs {
+  status is queued, running, completed or failed. A completed job carries
+  its result (accountsDiscovered, accountIds, accountsSynced, errors).
+}

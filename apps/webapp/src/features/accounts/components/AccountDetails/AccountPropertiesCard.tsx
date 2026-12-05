@@ -11,6 +11,7 @@ import {
 import { useTheme } from '@guallet/ui-react';
 import { Button, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useNavigate } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 interface PropertyRowProps {
@@ -47,7 +48,7 @@ export function AccountPropertiesCard({
   if (rows.length === 0) return null;
 
   return (
-    <Card withBorder shadow="sm" radius="lg" padding={{ base: 'md', sm: 'lg' }}>
+    <Card withBorder shadow="sm" radius="lg" p={{ base: 'md', sm: 'lg' }}>
       <Group justify="space-between" mb={spacing.sm}>
         <Text fw={600}>
           {t('feature.accounts.details.properties.title', 'Account details')}
@@ -74,7 +75,7 @@ export function AccountPropertiesCard({
 
 function buildPropertyRows(
   account: AccountDto,
-  t: (key: string, fallback: string, opts?: Record<string, unknown>) => string,
+  t: TFunction,
 ): React.ReactNode[] {
   const { type, properties, currency } = account;
 

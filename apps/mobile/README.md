@@ -134,7 +134,8 @@ eas update --channel preview --environment preview --platform all \
   --message "develop <commit-sha>" --non-interactive
 ```
 
-Builds and updates both use the EAS `preview` environment. With the current Expo
+Preview builds and `develop` updates both use the EAS `preview` environment
+and `APP_VARIANT=preview`, so their fingerprints match. With the current Expo
 SDK, the update's `--environment` flag is required; local `.env` files and the old
 `MOBILE_ENV_FILE_DEV`/`MOBILE_ENV_FILE_PROD` GitHub secrets are not used by these
 workflows. The obsolete Firebase config generation has also been removed;
@@ -160,9 +161,14 @@ Pull requests targeting `develop` also run the update workflow, using
 `expo/expo-github-action/preview@v8` from Expo's
 [GitHub Actions example](https://docs.expo.dev/eas-update/github-actions/).
 Each PR publishes Android and iOS updates to its own EAS branch, `pr-<number>`,
-using the `preview` environment. The action adds or updates a PR comment with
-update links and QR codes. It checks out the PR head commit and runs in
-`apps/mobile`, while dependencies are installed at the monorepo root.
+using the `development` environment and `APP_VARIANT=development`. That
+configuration matches the `development` build profile, so the update's
+fingerprint runtime matches the development client that opens it. The publish
+job checks out the PR head commit without persisted Git credentials and runs in
+`apps/mobile`, while dependencies are installed at the monorepo root. It has
+read-only repository permissions. A separate job, which never checks out or runs
+PR code, holds `pull-requests: write` and adds or updates one PR comment with
+the update link and QR code.
 
 These updates do not change the `preview` channel's branch mapping. Use a
 compatible development build to open the PR update from the QR code or the

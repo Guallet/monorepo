@@ -4,7 +4,7 @@ Guallet API — backend for the Guallet personal-finance app (NestJS + TypeScrip
 
 ### Quick summary
 
-- Exposes REST endpoints for accounts, transactions, categories, budgets, rules, reports and integrations (Nordigen, webhooks, CSV importer).
+- Exposes REST endpoints for accounts, transactions, categories, budgets, rules, reports and bank connections (BankSync, Lunch Flow, Synci, Nordigen), webhooks and CSV import.
 - AI features: user-owned provider connections (OpenAI, OpenRouter, Vercel AI Gateway), agents, and a streaming AI Assistant chat grounded on a server-built financial summary. Provider tokens are AES-256-GCM encrypted at rest; chat sessions are purged after 30 days.
 - Authentication via Better-Auth (magic links / OTP / Social).
 - DB: PostgreSQL (TypeORM). Background jobs: BullMQ + Redis. Scheduled jobs via `@nestjs/schedule` cron.
@@ -32,6 +32,14 @@ pnpm start
 
 Open the API docs: http://localhost:5000/docs
 
+### Explore the API with Bruno
+
+A curated [Bruno](https://www.usebruno.com/) collection lives in
+[`apps/api/bruno/`](./bruno/) - open that folder in Bruno, select the `Local`
+environment, and sign in from the `Auth` folder. See
+[`docs/bruno-collection.md`](../../docs/bruno-collection.md) for the reasoning
+and maintenance plan.
+
 ---
 
 ## Environment & configuration 🔧
@@ -43,7 +51,7 @@ cp api.env.sample apps/api/.env       # API runtime env (repo root -> apps/api)
 cp database.env.sample .env           # DB / docker-compose (repo root)
 ```
 
-- Important env vars: `DATABASE_*`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_BASE_URL`, `ALLOWED_CORS_ORIGINS`, `NORDIGEN_*`, `DATABASE_CREDENTIALS_ENCRYPTION_KEY`, `SMTP_*`.
+- Important env vars: `DATABASE_*`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_BASE_URL`, `ALLOWED_CORS_ORIGINS`, `DATABASE_CREDENTIALS_ENCRYPTION_KEY`, `SMTP_*`.
 - The app loads `.env.local` then `.env` (see `ConfigModule` in `src/app.module.ts`).
 
 ---
@@ -56,20 +64,31 @@ Bring up local services with Docker Compose (Postgres + Redis):
 docker-compose up -d
 ```
 
-Prepare DB & auth schema:
+The API schema is managed with TypeORM migrations in
+`src/database/migrations/`. On API startup, TypeORM applies any pending
+migrations before serving requests. The initial migration creates the
+application and Better Auth tables together and is intended for an empty
+database.
+
+To create a migration after changing entities, run this from `apps/api` with
+the configured `DATABASE_*` variables pointing to a database at the current
+migration version:
 
 ```bash
-# from apps/api
-pnpm db:init
+pnpm db:migrations:generate src/database/migrations/DescriptiveChange
 ```
 
-or
+Review the generated migration before committing it. To apply pending
+migrations without starting the API, use:
 
 ```bash
-# from apps/api
-pnpm db:generate    # generate Better-Auth migrations
-pnpm db:migrate     # apply migrations
+pnpm db:migrations:run
 ```
+
+Do not edit or reapply an existing migration to change an already deployed
+schema; add a new migration. The `auth:db:generate` and `auth:db:migrate`
+scripts invoke the Better Auth CLI and are not the application schema migration
+workflow.
 
 ---
 
@@ -78,7 +97,8 @@ pnpm db:migrate     # apply migrations
 - Start (dev/watch): `pnpm --filter api dev` or `cd apps/api && pnpm dev`
 - Build: `pnpm --filter api build`
 - Tests: `pnpm --filter api test` / `pnpm --filter api test:e2e`
-- DB tasks: `pnpm db:generate`, `pnpm db:migrate`, `pnpm db:seed`
+- DB tasks: TypeORM migration commands above; `pnpm auth:db:generate` and
+  `pnpm auth:db:migrate` are Better Auth CLI utilities.
 
 ---
 
@@ -115,9 +135,18 @@ The script reads DB credentials from `apps/api/.env` (`DATABASE_HOST`, `DATABASE
 - Entry point: `src/main.ts` — configures Express, CORS, middleware and Swagger (`/docs`).
 - Configuration: `src/configuration.ts` + `ConfigModule` with Zod validation.
   Unknown environment variables are preserved for modules that consume them directly.
-- Auth: `src/auth/better-auth.ts` integrates Better-Auth for user flows and CLI migrations.
-- Persistence: TypeORM + PostgreSQL; entities auto-loaded, migrations handled via CLI scripts.
+- Auth: `src/auth/better-auth.ts` integrates Better Auth for user flows; its
+  optional schema CLI utilities use the `auth:db:*` scripts.
+- Persistence: TypeORM + PostgreSQL; entities are auto-loaded and pending
+  migrations run at API startup. `src/database/data-source.ts` is the separate
+  TypeORM CLI configuration used for migration generation and manual runs.
 - Background jobs: BullMQ + Redis for async tasks (imports/exports/notifications).
+- Credentials: `src/features/user-credentials` exports `UserCredentialsModule` and
+  its `UserCredentialsService` service for encrypting and decrypting sensitive
+  strings. Feature modules such as AI and open banking import this shared
+  module as needed. It uses
+  `DATABASE_CREDENTIALS_ENCRYPTION_KEY` through the
+  `userCredentials.encryptionKey` configuration setting.
 - Features: implemented as Nest modules — `accounts`, `transactions`, `categories`, `budgets`, `rules`, `reports`, `ai`, `nordigen`, `data-importer`, `notifications`, `webhooks`, `email`, etc.
 - AI: `src/features/ai` — provider connections and agents (CRUD, token encryption), plus the assistant chat: `/ai/chat/sessions` endpoints stream replies through the Vercel AI SDK (`ai` + `@ai-sdk/openai-compatible`). The model only ever sees aggregated finance data (no raw transactions) behind a server-owned policy prompt, and is never given tools. AI endpoints are rate-limited per user via `@nestjs/throttler`.
 - API docs: OpenAPI (Swagger) generated from decorators — visit `/docs`.
@@ -151,3 +180,8 @@ The script reads DB credentials from `apps/api/.env` (`DATABASE_HOST`, `DATABASE
 ## License
 
 This package is covered by the repository Apache-2.0 license — see the root `LICENSE`.
+
+## Bank connections
+
+See [the shared open banking API](../../docs/openbanking.md) for endpoints,
+provider adapters, background jobs, and migration guidance.

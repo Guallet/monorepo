@@ -18,8 +18,7 @@ import { router, TanStackRouterDevtools } from './router.tsx';
 import { gualletClient } from '@/api/gualletClient.ts';
 import { DatesProvider } from '@mantine/dates';
 
-import { authClient } from './auth/auth.ts';
-import { AuthProvider } from '@guallet/auth';
+import { WebAuthProvider } from './auth/WebAuthProvider.tsx';
 
 // Init i18n
 import i18next from './i18n/i18n';
@@ -36,8 +35,8 @@ export default function App() {
         }}
       >
         <Notifications />
-        <AuthProvider authClient={authClient}>
-          <QueryClientProvider client={queryClient}>
+        <QueryClientProvider client={queryClient}>
+          <WebAuthProvider>
             <GualletClientProvider client={gualletClient}>
               <RouterProvider router={router} />
               {/* Tanstack Dev Tools */}
@@ -45,8 +44,8 @@ export default function App() {
               <ReactQueryDevtools initialIsOpen={false} />
               {/* END Tanstack Dev Tools */}
             </GualletClientProvider>
-          </QueryClientProvider>
-        </AuthProvider>
+          </WebAuthProvider>
+        </QueryClientProvider>
       </DatesProvider>
     </GualletThemeProvider>
   );

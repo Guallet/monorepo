@@ -1,0 +1,13 @@
+meta {
+  name: Open Banking
+  seq: 5
+}
+
+docs {
+  Connect a bank provider and import accounts. Typical flow:
+  Create connection, Refresh accounts, Get job until completed,
+  List discovered accounts, Import accounts, Get job.
+  Nordigen connections also need List institutions, Start authorization
+  and Complete authorization before refreshing.
+  Responses fill the connectionId, jobId and authorizationId variables.
+}
