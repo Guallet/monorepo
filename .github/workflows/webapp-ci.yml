@@ -86,6 +86,10 @@ jobs:
         working-directory: apps/webapp
         run: pnpm typecheck
 
+      - name: Run unit tests
+        working-directory: apps/webapp
+        run: pnpm test
+
       - name: Build WEBAPP
         working-directory: apps/webapp
         # i18next-parser needs the compiler API missing from TypeScript 7.0.
