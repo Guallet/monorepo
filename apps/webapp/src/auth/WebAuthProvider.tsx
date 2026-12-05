@@ -1,37 +1,43 @@
-import { useCallback, useRef, type ReactNode } from 'react';
-import { AuthProvider } from '@guallet/auth';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { AuthProvider, useAuth } from '@guallet/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { authClient } from './auth';
+import { getQueryCacheUserChange } from './queryCacheUserChange';
 
 interface Props {
   children: ReactNode;
 }
 
 /**
- * Clears the query cache when the signed-in user changes, so one user's
- * cached data is never shown to the next user in the same tab.
+ * Keeps one user's cached data from being shown to the next user in the same
+ * tab by clearing or resetting the query cache when the signed-in user changes.
  */
 export function WebAuthProvider({ children }: Readonly<Props>) {
-  const queryClient = useQueryClient();
-  const previousUserId = useRef<string | null>(null);
-
-  const handleUserChange = useCallback(
-    (userId: string | null) => {
-      if (
-        previousUserId.current !== null &&
-        previousUserId.current !== userId
-      ) {
-        queryClient.clear();
-      }
-
-      previousUserId.current = userId;
-    },
-    [queryClient],
-  );
-
   return (
-    <AuthProvider authClient={authClient} onUserChange={handleUserChange}>
-      {children}
+    <AuthProvider authClient={authClient}>
+      <QueryCacheUserScope>{children}</QueryCacheUserScope>
     </AuthProvider>
   );
+}
+
+function QueryCacheUserScope({ children }: Readonly<Props>) {
+  const queryClient = useQueryClient();
+  const { userId } = useAuth();
+  const previousUserId = useRef<string | null>(null);
+
+  // A layout effect runs before the browser paints, so the previous user's
+  // data is never shown under the new user's session.
+  useLayoutEffect(() => {
+    const change = getQueryCacheUserChange(previousUserId.current, userId);
+    previousUserId.current = userId;
+
+    if (change === 'clear') {
+      queryClient.clear();
+    } else if (change === 'reset') {
+      queryClient.getMutationCache().clear();
+      void queryClient.resetQueries();
+    }
+  }, [queryClient, userId]);
+
+  return children;
 }
