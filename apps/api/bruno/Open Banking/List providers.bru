@@ -1,0 +1,17 @@
+meta {
+  name: List providers
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/openbanking/providers
+  body: none
+  auth: none
+}
+
+docs {
+  Lists the supported providers (lunchflow, banksync, synci, nordigen),
+  the credential fields each one needs and whether it uses a bank
+  authorization (redirect) flow.
+}

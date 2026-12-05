@@ -71,7 +71,7 @@ or an explicit exemption list. Lightweight options: a paths-filter check on
 
 1. Add the CI alignment check described above.
 2. Add a staging/hosted environment file once a stable URL exists.
-3. Extend coverage to budgets, reports and open banking flows as they
-   stabilise.
+3. Extend coverage to budgets and reports as they stabilise. Open banking
+   flows are covered in the **Open Banking** folder.
 4. Either issue real bearer tokens for API clients or drop `addBearerAuth()`
    from the Swagger setup so the documented auth matches reality.
