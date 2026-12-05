@@ -55,7 +55,8 @@ export default function EditAccountScreen() {
       isLoading={isLoading}
       loadingMessage="Loading account…"
     >
-      {!isLoading && !account ? (
+      {/* Mount the form only with loaded data so defaults never stand in. */}
+      {isLoading ? null : !account ? (
         <View
           style={{
             alignItems: 'center',
@@ -80,6 +81,7 @@ export default function EditAccountScreen() {
         </View>
       ) : (
         <AccountForm
+          key={id}
           account={account}
           onCancel={() => router.back()}
           onSaved={(savedAccount) =>
