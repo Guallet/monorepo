@@ -10,7 +10,7 @@ import { TransactionsService } from '../transactions/transactions.service';
 
 describe('account connection HTTP contract', () => {
   const accountId = '00000000-0000-4000-8000-000000000001';
-  const connections = { getConnectionFoGualletAccount: vi.fn() };
+  const connections = { getConnectionForGualletAccount: vi.fn() };
   let app: INestApplication<Server>;
 
   beforeAll(async () => {
@@ -47,7 +47,7 @@ describe('account connection HTTP contract', () => {
         daysRemaining: null,
         status,
       };
-      connections.getConnectionFoGualletAccount.mockResolvedValue({
+      connections.getConnectionForGualletAccount.mockResolvedValue({
         ...expected,
         lastRefresh: new Date(expected.lastRefresh!),
       });
@@ -56,14 +56,14 @@ describe('account connection HTTP contract', () => {
         .expect(200);
       expect(response.body).toEqual(expected);
       expect(response.body).not.toHaveProperty('connection');
-      expect(connections.getConnectionFoGualletAccount).toHaveBeenCalledWith(
+      expect(connections.getConnectionForGualletAccount).toHaveBeenCalledWith(
         'owner',
         accountId,
       );
     },
   );
   it('returns an empty object for an unlinked account', async () => {
-    connections.getConnectionFoGualletAccount.mockResolvedValue(null);
+    connections.getConnectionForGualletAccount.mockResolvedValue(null);
     const response = await request(app.getHttpServer())
       .get(`/accounts/${accountId}/connection`)
       .expect(200);

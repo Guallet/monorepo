@@ -40,7 +40,7 @@ export class BankAuthorization extends BaseDbEntity {
   @Column({ type: 'text' })
   remote_id: string;
 
-  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  @Column({ type: 'jsonb', default: () => "'[]'" })
   account_ids: string[];
 
   @Column({ type: 'timestamp', nullable: true })

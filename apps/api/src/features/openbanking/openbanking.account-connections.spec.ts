@@ -1,12 +1,27 @@
 import { NotFoundException } from '@nestjs/common';
+import { In } from 'typeorm';
 import { OpenbankingService } from './openbanking.service';
 
-describe('OpenbankingService.getConnectionFoGualletAccount', () => {
+describe('OpenbankingService.getConnectionForGualletAccount', () => {
   const now = new Date('2026-11-07T12:00:00Z');
   const syncedAt = new Date('2026-11-07T10:00:00Z');
   const refreshedAt = new Date('2026-11-07T11:00:00Z');
   const accounts = { findOne: vi.fn() };
-  const connections = { findOne: vi.fn() };
+  const connections = { find: vi.fn() };
+  // Returns the connection for every requested provider, like the database
+  // would for a user with one connection per provider.
+  const mockConnection = (connection: Record<string, unknown> | null) =>
+    connections.find.mockImplementation(
+      ({ where }: { where: { provider_id: { value: string[] } } }) =>
+        Promise.resolve(
+          connection
+            ? where.provider_id.value.map((provider_id) => ({
+                ...connection,
+                provider_id,
+              }))
+            : [],
+        ),
+    );
   const links = { find: vi.fn() };
   let service: OpenbankingService;
 
@@ -14,9 +29,8 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
     accounts.findOne.mockReset().mockResolvedValue({ id: 'account' });
-    connections.findOne
-      .mockReset()
-      .mockResolvedValue({ id: 'connection', accounts: [], last_error: null });
+    connections.find.mockReset();
+    mockConnection({ id: 'connection', accounts: [], last_error: null });
     links.find.mockReset().mockResolvedValue([]);
     service = new OpenbankingService(
       connections as never,
@@ -39,7 +53,7 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
         { provider, remote_account_id: remoteId, last_synced_at: syncedAt },
       ]);
       expect(
-        await service.getConnectionFoGualletAccount('user', 'account'),
+        await service.getConnectionForGualletAccount('user', 'account'),
       ).toEqual({
         id: 'connection',
         providerId: provider,
@@ -56,9 +70,9 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
         },
         order: { created_at: 'ASC', id: 'ASC' },
       });
-      expect(connections.findOne).toHaveBeenCalledWith(
+      expect(connections.find).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { user_id: 'user', provider_id: provider },
+          where: { user_id: 'user', provider_id: In([provider]) },
         }),
       );
     },
@@ -105,7 +119,7 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
           created_at: syncedAt,
         },
       ]);
-      connections.findOne.mockResolvedValue({
+      mockConnection({
         id: 'connection',
         accounts: [
           {
@@ -117,7 +131,7 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
         last_error: error,
       });
       expect(
-        await service.getConnectionFoGualletAccount('user', 'account'),
+        await service.getConnectionForGualletAccount('user', 'account'),
       ).toMatchObject({
         lastRefresh: refreshedAt,
         daysRemaining: days,
@@ -135,7 +149,7 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
       },
     ]);
     expect(
-      await service.getConnectionFoGualletAccount('user', 'account'),
+      await service.getConnectionForGualletAccount('user', 'account'),
     ).toMatchObject({
       lastRefresh: syncedAt,
     });
@@ -144,12 +158,12 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
     links.find.mockResolvedValue([
       { provider: 'synci', remote_account_id: 'remote' },
     ]);
-    connections.findOne.mockResolvedValue({
+    mockConnection({
       id: 'connection',
       accounts: [{ id: 'remote', connectionStatus: 'expired' }],
     });
     expect(
-      await service.getConnectionFoGualletAccount('user', 'account'),
+      await service.getConnectionForGualletAccount('user', 'account'),
     ).toMatchObject({
       status: 'expired',
       daysRemaining: 0,
@@ -157,23 +171,23 @@ describe('OpenbankingService.getConnectionFoGualletAccount', () => {
   });
   it('returns null for unlinked accounts', async () => {
     expect(
-      await service.getConnectionFoGualletAccount('user', 'account'),
+      await service.getConnectionForGualletAccount('user', 'account'),
     ).toBeNull();
-    expect(connections.findOne).not.toHaveBeenCalled();
+    expect(connections.find).not.toHaveBeenCalled();
   });
   it('returns null for removed provider connections', async () => {
     links.find.mockResolvedValue([
       { provider: 'synci', remote_account_id: 'remote' },
     ]);
-    connections.findOne.mockResolvedValue(null);
+    mockConnection(null);
     expect(
-      await service.getConnectionFoGualletAccount('user', 'account'),
+      await service.getConnectionForGualletAccount('user', 'account'),
     ).toBeNull();
   });
   it('rejects other-user or missing accounts before querying links', async () => {
     accounts.findOne.mockResolvedValue(null);
     await expect(
-      service.getConnectionFoGualletAccount('user', 'account'),
+      service.getConnectionForGualletAccount('user', 'account'),
     ).rejects.toThrow(NotFoundException);
     expect(accounts.findOne).toHaveBeenCalledWith({
       where: { user_id: 'user', id: 'account' },

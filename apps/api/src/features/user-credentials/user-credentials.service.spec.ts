@@ -149,7 +149,9 @@ describe('keyed credential storage', () => {
     );
     const service = new UserCredentialsService(createConfig(), {} as never);
     await service.setCredentials(owner, 'secret', 'cret', manager as never);
-    const values = insert.values.mock.calls[0][0];
+    const values = insert.values.mock.calls[0][0] as {
+      encrypted_credentials: string;
+    };
     expect(values).toMatchObject({
       user_id: 'user',
       key: 'settings:secret',

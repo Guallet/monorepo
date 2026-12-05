@@ -510,6 +510,7 @@ export class BankSyncService implements BankProviderAdapter {
     }
     if (removedIds.size > 0) {
       await this.transactions.delete({
+        accountId: localAccount.id,
         externalId: In(
           [...removedIds].map(
             (id) => `banksync:${mapping.user_id}:${bankId}:${accountId}:${id}`,

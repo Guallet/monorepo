@@ -37,7 +37,7 @@ export class BankConnection extends BaseDbEntity {
   @Column({ type: 'text' })
   provider_id: BankProvider;
 
-  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  @Column({ type: 'jsonb', default: () => "'[]'" })
   accounts: ProviderAccount[];
 
   @Column({ type: 'timestamp', nullable: true })

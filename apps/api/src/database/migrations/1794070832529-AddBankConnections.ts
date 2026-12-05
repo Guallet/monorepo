@@ -51,9 +51,21 @@ export class AddBankConnections1794070832529 implements MigrationInterface {
     );
     await queryRunner.query(`DROP TABLE "nordigen_requisitions"`);
     await queryRunner.query(`DROP TABLE "nordigen_token"`);
+    await queryRunner.query(
+      `ALTER TABLE "institutions" DROP CONSTRAINT "UQ_d2c9753bf4a8d160e1f6e3ee1b5"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "institutions" DROP COLUMN "nordigen_id"`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(
+      `ALTER TABLE "institutions" ADD "nordigen_id" character varying`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "institutions" ADD CONSTRAINT "UQ_d2c9753bf4a8d160e1f6e3ee1b5" UNIQUE ("nordigen_id")`,
+    );
     await queryRunner.query(`DROP TABLE "user_credentials"`);
     await queryRunner.query(
       `ALTER TABLE "bank_authorizations" DROP CONSTRAINT "bank_authorizations_connection"`,

@@ -119,7 +119,7 @@ export class AccountsController {
     @Param('id', ParseUUIDPipe) accountId: string,
   ): Promise<AccountConnectionDto | Record<string, never>> {
     const connection =
-      await this.openbankingService.getConnectionFoGualletAccount(
+      await this.openbankingService.getConnectionForGualletAccount(
         user.id,
         accountId,
       );

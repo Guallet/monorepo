@@ -30,7 +30,7 @@ describe('AccountsController', () => {
   };
 
   const mockOpenbankingService = {
-    getConnectionFoGualletAccount: vi.fn(),
+    getConnectionForGualletAccount: vi.fn(),
   };
 
   const mockUser: UserPrincipal = new UserPrincipal(
@@ -171,7 +171,7 @@ describe('AccountsController', () => {
 
   describe('getConnectedAccountDetails', () => {
     it('serializes disconnected accounts as an empty object', async () => {
-      mockOpenbankingService.getConnectionFoGualletAccount.mockResolvedValue(
+      mockOpenbankingService.getConnectionForGualletAccount.mockResolvedValue(
         null,
       );
 
@@ -182,7 +182,7 @@ describe('AccountsController', () => {
 
       expect(JSON.stringify(response)).toBe('{}');
       expect(
-        mockOpenbankingService.getConnectionFoGualletAccount,
+        mockOpenbankingService.getConnectionForGualletAccount,
       ).toHaveBeenCalledWith(mockUser.id, 'account-1');
     });
 
@@ -196,7 +196,7 @@ describe('AccountsController', () => {
         daysRemaining: null,
         status: 'connected',
       };
-      mockOpenbankingService.getConnectionFoGualletAccount.mockResolvedValue(
+      mockOpenbankingService.getConnectionForGualletAccount.mockResolvedValue(
         connection,
       );
 

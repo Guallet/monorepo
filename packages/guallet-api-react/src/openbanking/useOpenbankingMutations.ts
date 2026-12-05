@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   AuthorizeBankRequestDto,
   ReplaceBankCredentialsRequestDto,
@@ -7,6 +7,7 @@ import {
   CreateBankConnectionRequestDto,
 } from '@guallet/api-client';
 import { useGualletClient } from '../GualletClientProvider';
+import { useUserScopedMutation } from '../userScopedMutation';
 import { OPENBANKING_QUERY_KEY, useBankJob } from './useOpenbanking';
 
 export function useBankConnectionMutations() {
@@ -18,13 +19,13 @@ export function useBankConnectionMutations() {
       cache.invalidateQueries({ queryKey: ['accounts'] }),
     ]);
   };
-  const create = useMutation({
+  const create = useUserScopedMutation({
     gcTime: 0,
     mutationFn: (request: CreateBankConnectionRequestDto) =>
       client.openbanking.createConnection(request),
     onSuccess: invalidate,
   });
-  const replaceCredentials = useMutation({
+  const replaceCredentials = useUserScopedMutation({
     gcTime: 0,
     mutationFn: ({
       id,
@@ -33,7 +34,7 @@ export function useBankConnectionMutations() {
       client.openbanking.replaceCredentials(id, { credentials }),
     onSuccess: invalidate,
   });
-  const remove = useMutation({
+  const remove = useUserScopedMutation({
     mutationFn: (id: string) => client.openbanking.deleteConnection(id),
     onSuccess: async (_, id) => {
       cache.removeQueries({
@@ -43,12 +44,12 @@ export function useBankConnectionMutations() {
       await invalidate();
     },
   });
-  const unlink = useMutation({
+  const unlink = useUserScopedMutation({
     mutationFn: ({ id, accountId }: { id: string; accountId: string }) =>
       client.openbanking.unlinkAccount(id, accountId),
     onSuccess: invalidate,
   });
-  const authorize = useMutation({
+  const authorize = useUserScopedMutation({
     mutationFn: ({
       id,
       request,
@@ -57,7 +58,7 @@ export function useBankConnectionMutations() {
       request: AuthorizeBankRequestDto;
     }) => client.openbanking.authorize(id, request),
   });
-  const completeAuthorization = useMutation({
+  const completeAuthorization = useUserScopedMutation({
     mutationFn: ({
       id,
       authorizationId,
@@ -83,7 +84,7 @@ type BankOperationInput =
 
 export function useBankOperation(id?: string) {
   const client = useGualletClient();
-  const start = useMutation({
+  const start = useUserScopedMutation({
     mutationFn: async (request: BankOperationInput) => {
       if (!id) throw new Error('Select a bank connection');
       let job: BankJobAcceptedDto;

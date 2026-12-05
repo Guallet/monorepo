@@ -13,7 +13,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { InjectQueue } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { EntityManager, IsNull, QueryFailedError, Repository } from 'typeorm';
+import {
+  EntityManager,
+  In,
+  IsNull,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
+import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { Queue } from 'bullmq';
 import { createHash, randomUUID } from 'node:crypto';
 import { UserCredentialsService } from 'src/features/user-credentials/user-credentials.service';
@@ -73,7 +80,7 @@ export class OpenbankingService {
     private readonly connectedAccounts: Repository<ConnectedAccount>,
   ) {}
 
-  async getConnectionFoGualletAccount(
+  async getConnectionForGualletAccount(
     userId: string,
     accountId: string,
   ): Promise<AccountConnection | null> {
@@ -93,17 +100,26 @@ export class OpenbankingService {
       order: { created_at: 'ASC', id: 'ASC' },
     });
 
+    if (links.length === 0) return null;
+    const connections = await this.connections.find({
+      where: {
+        user_id: userId,
+        provider_id: In([...new Set(links.map((link) => link.provider))]),
+      },
+      select: {
+        id: true,
+        provider_id: true,
+        accounts: true,
+        last_error: true,
+      },
+    });
+    const connectionsByProvider = new Map(
+      connections.map((connection) => [connection.provider_id, connection]),
+    );
+
     for (const link of links) {
       const providerId = link.provider;
-      const connection = await this.connections.findOne({
-        where: { user_id: userId, provider_id: providerId },
-        select: {
-          id: true,
-          provider_id: true,
-          accounts: true,
-          last_error: true,
-        },
-      });
+      const connection = connectionsByProvider.get(providerId);
       if (!connection) continue;
 
       const lastSyncedAt = link.last_synced_at;
@@ -457,7 +473,10 @@ export class OpenbankingService {
                   remote_account_id: account.id,
                   deleted_at: IsNull(),
                 },
-                { raw: account.raw },
+                // TypeORM cannot deep-partial an open JSON record type.
+                {
+                  raw: account.raw,
+                } as QueryDeepPartialEntity<ConnectedAccount>,
               );
             }
           }
