@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import type { MoneyFlowFilters } from '@guallet/api-client';
 import { useGualletClient } from './../GualletClientProvider';
 import type { MonthlyReportRequest } from '@guallet/api-client';
 
@@ -12,6 +13,17 @@ export function useMonthlyReport(args: MonthlyReportRequest) {
     staleTime: 0,
   });
   return { report: query.data, ...query };
+}
+
+export function useMoneyFlowReport(filters: MoneyFlowFilters) {
+  const gualletClient = useGualletClient();
+
+  return useQuery({
+    queryKey: [REPORTS_QUERY_KEY, 'money-flow', filters],
+    queryFn: () => gualletClient.reports.getMoneyFlowReport(filters),
+    // Keep the last report on screen while a filter change loads.
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useCashflowReports(args: {

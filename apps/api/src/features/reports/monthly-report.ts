@@ -1,4 +1,4 @@
-import { Currency, Money } from '@guallet/money/node';
+import { Currency, InvalidCurrencyError, Money } from '@guallet/money/node';
 import type { MonthlyReportCurrencyDto } from './dto/monthly-report.dto';
 
 type ReportCategory = { id: string; name: string; parentId?: string | null };
@@ -35,14 +35,33 @@ export function selectedCategoryIds(
   return [...ids];
 }
 
-/** Gross inflows/outflows cannot be inferred from a category's net balance. */
+/** Resolve a stored code, or null when the money library does not support it. */
+function supportedCurrency(code: string): Currency | null {
+  try {
+    return Currency.fromISOCode(code);
+  } catch (error) {
+    if (error instanceof InvalidCurrencyError) return null;
+    throw error;
+  }
+}
+
+/**
+ * Gross inflows/outflows cannot be inferred from a category's net balance.
+ * Transactions in unsupported currencies are skipped and reported through
+ * `onUnsupportedCurrency`, so one bad record cannot hide every other group.
+ */
 export function aggregateMonthlyReport(
   categories: ReportCategory[],
   transactions: ReportTransaction[],
+  onUnsupportedCurrency?: (code: string) => void,
 ): MonthlyReportCurrencyDto[] {
   const groups = new Map<string, MonthlyReportCurrencyDto>();
   for (const transaction of transactions) {
-    const currency = Currency.fromISOCode(transaction.currency);
+    const currency = supportedCurrency(transaction.currency);
+    if (!currency) {
+      onUnsupportedCurrency?.(transaction.currency);
+      continue;
+    }
     let group = groups.get(currency.code);
     if (!group) {
       const ownedIds = new Set(categories.map((category) => category.id));

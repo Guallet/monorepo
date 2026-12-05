@@ -10,6 +10,21 @@ const categories = [
 ];
 
 describe('monthly report totals', () => {
+  it('skips unsupported stored currencies without dropping valid groups', () => {
+    const skipped: string[] = [];
+    const groups = aggregateMonthlyReport(
+      categories,
+      [
+        { amount: '-5', currency: 'GBP', categoryId: 'food' },
+        { amount: '-9', currency: 'XYZ', categoryId: 'food' },
+      ],
+      (code) => skipped.push(code),
+    );
+    expect(groups.map((group) => group.currency)).toEqual(['GBP']);
+    expect(groups[0]).toMatchObject({ expenses: '5', transactionCount: 1 });
+    expect(skipped).toEqual(['XYZ']);
+  });
+
   it('keeps gross inflows and outflows separate within a category and currency', () => {
     const groups = aggregateMonthlyReport(categories, [
       { amount: '-0.1', currency: 'GBP', categoryId: 'groceries' },

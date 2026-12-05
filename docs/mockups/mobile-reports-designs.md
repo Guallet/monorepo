@@ -101,6 +101,8 @@ The implementation adds a separate monthly contract to address these gaps; see
 [mobile reports](../../apps/mobile/docs/reports.md) for its behavior and validation.
 The SVG originals are stored beside the PNGs for further revision.
 
-To regenerate the review artwork, install `@resvg/resvg-js` in
-`/tmp/guallet-reports-render`, then run
-`node docs/mockups/mobile-reports-concepts.mjs` from the repository root.
+To regenerate the review artwork, install `@resvg/resvg-js` in a private
+directory you own (for example `npm install --prefix ~/.cache/guallet-resvg
+@resvg/resvg-js`), then run
+`RESVG_DIR=~/.cache/guallet-resvg node docs/mockups/mobile-reports-concepts.mjs`
+from the repository root.

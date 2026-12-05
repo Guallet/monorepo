@@ -3,6 +3,8 @@ import {
   CashflowDataDto,
   MonthlyReportDto,
   MonthlyReportRequest,
+  MoneyFlowFilters,
+  MoneyFlowReportDto,
 } from './reports.models';
 
 const REPORTS_PATH = 'reports';
@@ -22,6 +24,21 @@ export class ReportsApi {
       params.set('categories', args.categories.join(','));
     return this.client.get<MonthlyReportDto>({
       path: `${REPORTS_PATH}/monthly?${params.toString()}`,
+    });
+  }
+
+  getMoneyFlowReport({
+    startDate,
+    endDate,
+    accounts,
+  }: MoneyFlowFilters): Promise<MoneyFlowReportDto> {
+    const params = new URLSearchParams({ startDate, endDate });
+    if (accounts?.length) {
+      params.set('accounts', accounts.join(','));
+    }
+
+    return this.client.get<MoneyFlowReportDto>({
+      path: `${REPORTS_PATH}/money-flow?${params}`,
     });
   }
 

@@ -37,6 +37,16 @@ import {
   CategoryText,
 } from '../components/CategoryUi';
 import { categoryErrorMessage } from '../categoryErrors';
+import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
+import { z } from 'zod';
+
+function categoryHasChildren(
+  categories: ReadonlyArray<{ parentId: string | null }>,
+  categoryId?: string,
+) {
+  if (!categoryId) return false;
+  return categories.some((item) => item.parentId === categoryId);
+}
 
 export default function CategoryFormScreen({
   categoryId,
@@ -60,10 +70,8 @@ export default function CategoryFormScreen({
     icon: 'IconTag',
     colour: colors.accent.primary,
   };
-  const [form, setForm] = useState<CategoryForm>(defaults);
   const [initialForm, setInitialForm] = useState(defaults);
   const [initializedId, setInitializedId] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -75,11 +83,45 @@ export default function CategoryFormScreen({
     deleteCategoryMutation.isPending;
   let formPointerEvents: 'none' | 'auto' = 'auto';
   if (pending) formPointerEvents = 'none';
-  const hasChildren =
-    Boolean(categoryId) &&
-    categories.some((item) => item.parentId === categoryId);
+  const hasChildren = categoryHasChildren(categories, categoryId);
   const parents = eligibleCategoryParents(categories, categoryId);
-  const dirty = categoryFormChanged(form, initialForm);
+  const schema = z.object({
+    name: z.string().trim().min(1, 'Enter a category name.'),
+    parentId: z.string().nullable(),
+    icon: categoryId ? z.string() : z.string().min(1, 'Select an icon.'),
+    colour: categoryId ? z.string() : z.string().min(1, 'Select a colour.'),
+  });
+  const form = useForm({
+    defaultValues: defaults,
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: schema },
+    listeners: { onChange: () => setSaveError(null) },
+    onSubmit: async ({ value }) => {
+      if (submission.current || !ready) return;
+      submission.current = true;
+      Keyboard.dismiss();
+      setSaveError(null);
+      const request = {
+        ...value,
+        name: value.name.trim(),
+        parentId: value.parentId ?? undefined,
+      };
+      try {
+        if (categoryId) {
+          await updateCategoryMutation.mutateAsync({ id: categoryId, request });
+        } else {
+          await createCategoryMutation.mutateAsync({ request });
+        }
+        setCompleted(true);
+      } catch (error) {
+        setSaveError(categoryErrorMessage(error, 'save'));
+      } finally {
+        submission.current = false;
+      }
+    },
+  });
+  const values = useStore(form.store, (state) => state.values);
+  const dirty = categoryFormChanged(values, initialForm);
   const ready =
     !isLoading &&
     !isError &&
@@ -94,7 +136,7 @@ export default function CategoryFormScreen({
   if (pending) saveLabel = 'Saving…';
   let deleteLabel = 'Delete category';
   if (deleteCategoryMutation.isPending) deleteLabel = 'Deleting…';
-  let previewName = form.name.trim();
+  let previewName = values.name.trim();
   if (!previewName) previewName = 'Category preview';
   let keyboardBehavior: 'padding' | 'height' = 'height';
   if (Platform.OS === 'ios') keyboardBehavior = 'padding';
@@ -104,8 +146,8 @@ export default function CategoryFormScreen({
     setInitializedId(category.id);
     const values = categoryForm(category);
     setInitialForm(values);
-    setForm(values);
-  }, [category, initializedId]);
+    form.reset(values);
+  }, [category, initializedId, form]);
 
   usePreventRemove(!completed && (dirty || pending), ({ data }) => {
     if (submission.current) return;
@@ -126,39 +168,6 @@ export default function CategoryFormScreen({
   useEffect(() => {
     if (completed) router.back();
   }, [completed, router]);
-
-  function update(values: Partial<CategoryForm>) {
-    setForm((current) => ({ ...current, ...values }));
-    setSaveError(null);
-    if (values.name !== undefined) setNameError(null);
-  }
-
-  async function save() {
-    if (submission.current || !ready) return;
-    if (!form.name.trim()) {
-      setNameError('Enter a category name');
-      return;
-    }
-    submission.current = true;
-    Keyboard.dismiss();
-    setSaveError(null);
-    const request = { ...form, name: form.name.trim() };
-    try {
-      if (categoryId) {
-        await updateCategoryMutation.mutateAsync({
-          id: categoryId,
-          request,
-        });
-      } else {
-        await createCategoryMutation.mutateAsync({ request });
-      }
-      setCompleted(true);
-    } catch (error) {
-      setSaveError(categoryErrorMessage(error, 'save'));
-    } finally {
-      submission.current = false;
-    }
-  }
 
   function closeDelete() {
     setShowDelete(false);
@@ -235,8 +244,8 @@ export default function CategoryFormScreen({
           <CategoryCard>
             <View style={{ alignItems: 'center', gap: spacing.md }}>
               <CategoryIcon
-                name={form.icon}
-                color={form.colour || colors.accent.primary}
+                name={values.icon}
+                color={values.colour || colors.accent.primary}
                 size={spacing.xxl}
                 accessibilityElementsHidden
                 importantForAccessibility="no"
@@ -245,25 +254,34 @@ export default function CategoryFormScreen({
             </View>
           </CategoryCard>
           <View pointerEvents={formPointerEvents} style={{ gap: spacing.md }}>
-            <TextInput
-              label="Name"
-              accessibilityLabel="Category name"
-              accessibilityHint={nameError ?? undefined}
-              disabled={pending}
-              value={form.name}
-              onChangeText={(name) => update({ name })}
-              error={nameError}
-              placeholder="e.g. Groceries"
-              returnKeyType="done"
-              onSubmitEditing={() => void save()}
-            />
+            <form.Field name="name">
+              {(field) => (
+                <TextInput
+                  label="Name"
+                  accessibilityLabel="Category name"
+                  accessibilityHint={field.state.meta.errors[0]?.message}
+                  disabled={pending}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChangeText={field.handleChange}
+                  error={field.state.meta.errors[0]?.message}
+                  placeholder="e.g. Groceries"
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    if (!form.state.isSubmitting) void form.handleSubmit();
+                  }}
+                />
+              )}
+            </form.Field>
             <CategoryText>Parent category</CategoryText>
             {!hasChildren && (
               <CategoryPicker
                 selectionMode="single"
                 categories={parents}
-                value={form.parentId}
-                onChange={(parentId) => update({ parentId })}
+                value={values.parentId}
+                onChange={(parentId) =>
+                  form.setFieldValue('parentId', parentId)
+                }
                 allowClear
                 clearLabel="None"
                 placeholder="None"
@@ -279,30 +297,52 @@ export default function CategoryFormScreen({
                 Choose None for a top-level category.
               </CategoryText>
             )}
-            <CategoryText>Icon</CategoryText>
-            <IconPicker
-              value={form.icon}
-              onChange={(icon) => update({ icon })}
-            />
-            <CategoryText>Colour</CategoryText>
-            <ColorPicker
-              value={form.colour}
-              onChange={(colour) => update({ colour })}
-              colors={[
-                ...new Set(
-                  [
-                    colors.accent.primary,
-                    colors.accent.bright,
-                    colors.accent.aqua,
-                    colors.support.primary,
-                    colors.support.dark,
-                    colors.neutral.darkGrey,
-                    colors.neutral.midGrey,
-                    form.colour,
-                  ].filter(Boolean),
-                ),
-              ]}
-            />
+            <form.Field name="icon">
+              {(field) => (
+                <>
+                  <CategoryText>Icon</CategoryText>
+                  <IconPicker
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                  {field.state.meta.errors[0]?.message && (
+                    <CategoryText error>
+                      {field.state.meta.errors[0]?.message}
+                    </CategoryText>
+                  )}
+                </>
+              )}
+            </form.Field>
+            <form.Field name="colour">
+              {(field) => (
+                <>
+                  <CategoryText>Colour</CategoryText>
+                  <ColorPicker
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                    colors={[
+                      ...new Set(
+                        [
+                          colors.accent.primary,
+                          colors.accent.bright,
+                          colors.accent.aqua,
+                          colors.support.primary,
+                          colors.support.dark,
+                          colors.neutral.darkGrey,
+                          colors.neutral.midGrey,
+                          values.colour,
+                        ].filter(Boolean),
+                      ),
+                    ]}
+                  />
+                  {field.state.meta.errors[0]?.message && (
+                    <CategoryText error>
+                      {field.state.meta.errors[0]?.message}
+                    </CategoryText>
+                  )}
+                </>
+              )}
+            </form.Field>
           </View>
           {categoryId && (
             <CategoryText secondary>
@@ -319,12 +359,26 @@ export default function CategoryFormScreen({
             backgroundColor: colors.surface.background.primary,
           }}
         >
-          <Button
-            disabled={pending || !ready || Boolean(categoryId && !dirty)}
-            onClick={() => void save()}
+          <form.Subscribe
+            selector={(state) => [state.canSubmit, state.isSubmitting] as const}
           >
-            {saveLabel}
-          </Button>
+            {([canSubmit, isSubmitting]) => (
+              <Button
+                disabled={
+                  !canSubmit ||
+                  !ready ||
+                  (Boolean(categoryId) && !dirty) ||
+                  isSubmitting ||
+                  pending
+                }
+                onClick={() => {
+                  if (!form.state.isSubmitting) void form.handleSubmit();
+                }}
+              >
+                {isSubmitting || pending ? 'Saving…' : saveLabel}
+              </Button>
+            )}
+          </form.Subscribe>
           {categoryId && (
             <Button
               variant="subtle"
@@ -361,7 +415,6 @@ export default function CategoryFormScreen({
         title="Delete category?"
         showCloseIcon={!pending}
         onClose={closeDelete}
-        onDismiss={closeDelete}
       >
         <ScrollView
           contentContainerStyle={{

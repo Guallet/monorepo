@@ -38,9 +38,11 @@ pnpm --filter api lint            # type-aware Oxlint
 pnpm --filter api test            # API Vitest tests
 pnpm --filter api test:watch      # API Vitest watch mode
 pnpm --filter api test:cov        # API coverage
-pnpm --filter api db:init         # initialize Better Auth schema
-pnpm --filter api db:generate     # generate Better Auth schema
-pnpm --filter api db:migrate      # run Better Auth migrations
+pnpm --filter api auth:db:init     # initialize Better Auth schema
+pnpm --filter api auth:db:generate # generate Better Auth schema
+pnpm --filter api db:migrations:generate src/database/migrations/ChangeName # build and generate TypeORM migration
+pnpm --filter api db:migrations:run # build and run TypeORM migrations
+pnpm --filter api auth:db:migrate # run Better Auth CLI migrations
 pnpm --filter webapp dev          # Vite dev server; regenerates the route tree
 pnpm --filter webapp build        # i18n extraction, TypeScript, and Vite build
 pnpm --filter webapp lint         # Oxlint
@@ -166,6 +168,7 @@ architecture, and skill authoring:
 | `create-webapp-feature`         | Add a new page/section to the web frontend (route + screen + components)        |
 | `add-mobile-screen`             | Add a new screen to the Expo mobile app                                         |
 | `create-react-native-component` | Add or adapt a component in the Luna React Native package                       |
+| `migrate-database`              | Generate and apply a TypeORM API database migration                             |
 
 ## Quick Pattern Index
 
@@ -231,6 +234,16 @@ apps/mobile/app/{name}/[id].tsx      – detail screen with param
 ```
 
 Expo Router requires `export default function` (not named exports) for all route files.
+
+### Mobile forms
+
+New mobile screens that contain forms must use TanStack Form's standard
+`useForm` hook and `form.Field` render props with Luna controlled inputs.
+Define validation with Zod schemas in the form component. Use ordinary Luna
+`Button`s with `form.Subscribe` for submit state, and call
+`form.handleSubmit()` from button and keyboard handlers after checking
+`isSubmitting`. Keep values and validation in the form; local state is for UI
+controls and request errors. See the `add-mobile-screen` skill for details.
 
 ### Mobile bottom sheets
 

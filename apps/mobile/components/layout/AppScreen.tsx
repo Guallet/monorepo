@@ -4,7 +4,7 @@ import { Stack, type NativeStackNavigationOptions } from 'expo-router';
 import { ModalLoaderOverlay, useTheme } from '@guallet/luna-mobile';
 
 interface AppScreenProps extends React.ComponentProps<typeof View> {
-  /** Explicit edges for screens whose navigator does not own their insets. */
+  /** Edges not already owned by the navigator. */
   safeAreaEdges?: Edge[];
   isLoading?: boolean;
   loadingMessage?: string;
@@ -21,6 +21,7 @@ export function AppScreen({
   headerOptions,
   headerTitle,
   isHeaderVisible = true,
+  style,
   ...props
 }: Readonly<AppScreenProps>) {
   const { colors } = useTheme();
@@ -35,23 +36,15 @@ export function AppScreen({
     ...headerOptions,
   };
 
-  let content = children;
-  if (safeAreaEdges) {
-    content = (
-      <SafeAreaView edges={safeAreaEdges} style={{ flex: 1 }}>
-        {children}
-      </SafeAreaView>
-    );
-  }
-
   return (
     <View
+      {...props}
       style={[
         {
           flex: 1,
           backgroundColor: colors.surface.background.page,
         },
-        props.style,
+        style,
       ]}
     >
       <Stack.Screen options={combinedHeaderOptions} />
@@ -59,7 +52,17 @@ export function AppScreen({
         isVisible={isLoading}
         loadingMessage={loadingMessage}
       />
-      {content}
+      <SafeAreaView
+        edges={
+          safeAreaEdges ??
+          (combinedHeaderOptions.headerShown
+            ? ['left', 'right', 'bottom']
+            : ['top', 'left', 'right', 'bottom'])
+        }
+        style={{ flex: 1 }}
+      >
+        {children}
+      </SafeAreaView>
     </View>
   );
 }

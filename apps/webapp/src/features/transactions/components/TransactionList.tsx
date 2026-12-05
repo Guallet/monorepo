@@ -40,6 +40,8 @@ export function TransactionList({
             <AppSection
               key={date}
               title={new Date(date).toLocaleDateString(locale, {
+                // Transactions are grouped by UTC calendar day.
+                timeZone: 'UTC',
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
