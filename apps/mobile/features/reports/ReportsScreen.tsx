@@ -359,7 +359,11 @@ export default function ReportsScreen() {
             <ReportText secondary>
               {scope} · {currency}
             </ReportText>
-            {currentMonth && <ReportText secondary>Month to date</ReportText>}
+            {currentMonth && (
+              <ReportText secondary>
+                Current month · includes all dates this month
+              </ReportText>
+            )}
           </View>
           <MonthArrow
             label="Next month"

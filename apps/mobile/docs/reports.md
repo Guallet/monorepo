@@ -4,7 +4,8 @@ Reports implements the approved spending-first design.
 
 Open **View reports** on Dashboard. Reports starts with the latest completed UTC
 calendar month and its Spending tab. The month picker and previous/next buttons
-also allow the current month, labelled “Month to date”.
+also allow the current month, labelled “Current month”. It covers the whole
+calendar month, so future-dated transactions later in the month are included.
 
 - Spending and Income show a donut and category rows with amounts and shares.
   Parent rows include their descendants once. Tap a parent to see subcategories
