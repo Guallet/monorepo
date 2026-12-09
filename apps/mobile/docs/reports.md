@@ -1,7 +1,6 @@
 # Mobile reports
 
-Reports implements the approved spending-first concept from
-[the design review](../../../docs/mockups/mobile-reports-designs.md).
+Reports implements the approved spending-first design.
 
 Open **View reports** on Dashboard. Reports starts with the latest completed UTC
 calendar month and its Spending tab. The month picker and previous/next buttons
