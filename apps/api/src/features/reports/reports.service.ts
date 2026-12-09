@@ -9,6 +9,10 @@ import {
   CategoryDataRowDto,
   SubCategoryDataRow,
 } from './cashflow/cashflowData.dto';
+import { MonthlyReportQueryDto } from './dto/monthly-report-query.dto';
+import { MonthlyReportDto } from './dto/monthly-report.dto';
+import { aggregateMonthlyReport, selectedCategoryIds } from './monthly-report';
+import { addDecimals } from './decimal-amounts';
 import {
   MoneyFlowCategory,
   MoneyFlowReport,
@@ -34,6 +38,58 @@ export class ReportsService {
     @InjectRepository(Transaction)
     private transactionsRepository: Repository<Transaction>,
   ) {}
+
+  async getMonthlyReport({
+    userId: user_id,
+    query,
+  }: {
+    userId: string;
+    query: MonthlyReportQueryDto;
+  }): Promise<MonthlyReportDto> {
+    const categories = await this.categoriesRepository.find({
+      where: { user_id },
+    });
+    let categoryIds: string[] | undefined;
+    if (query.categories?.length) {
+      categoryIds = selectedCategoryIds(categories, query.categories);
+      if (categoryIds.length === 0)
+        return { year: query.year, month: query.month, currencies: [] };
+    }
+    const start = new Date(Date.UTC(query.year, query.month - 1, 1));
+    const end = new Date(Date.UTC(query.year, query.month, 1));
+    const transactions = await this.transactionsRepository.find({
+      select: { amount: true, currency: true, categoryId: true },
+      where: {
+        account: {
+          user_id,
+          ...(query.accounts?.length && { id: In(query.accounts) }),
+        },
+        date: Raw((alias) => `${alias} >= :start AND ${alias} < :end`, {
+          start,
+          end,
+        }),
+        ...(categoryIds && { categoryId: In(categoryIds) }),
+      },
+    });
+    const unsupportedCurrencies = new Set<string>();
+    const currencies = aggregateMonthlyReport(
+      categories,
+      transactions,
+      (code) => unsupportedCurrencies.add(code),
+    );
+    if (unsupportedCurrencies.size > 0) {
+      this.logger.warn(
+        `Monthly report skipped transactions in unsupported currencies: ${[
+          ...unsupportedCurrencies,
+        ].join(', ')}`,
+      );
+    }
+    return {
+      year: query.year,
+      month: query.month,
+      currencies,
+    };
+  }
 
   async getMoneyFlowReport({
     user_id,
@@ -74,12 +130,9 @@ export class ReportsService {
       };
       const decimal = String(amount);
       if (decimal.startsWith('-')) {
-        aggregate.moneyOut = addUnsignedDecimals(
-          aggregate.moneyOut,
-          decimal.slice(1),
-        );
+        aggregate.moneyOut = addDecimals(aggregate.moneyOut, decimal.slice(1));
       } else {
-        aggregate.moneyIn = addUnsignedDecimals(aggregate.moneyIn, decimal);
+        aggregate.moneyIn = addDecimals(aggregate.moneyIn, decimal);
       }
       aggregates.set(key, aggregate);
     }
@@ -236,21 +289,6 @@ export class ReportsService {
 
     return dto;
   }
-}
-
-// PostgreSQL returns numeric amounts as decimal strings. Align their fractional
-// digits before adding so the report preserves the stored precision.
-function addUnsignedDecimals(left: string, right: string): string {
-  const [leftWhole, leftFraction = ''] = left.split('.');
-  const [rightWhole, rightFraction = ''] = right.split('.');
-  const scale = Math.max(leftFraction.length, rightFraction.length);
-  const sum =
-    BigInt(leftWhole + leftFraction.padEnd(scale, '0')) +
-    BigInt(rightWhole + rightFraction.padEnd(scale, '0'));
-  if (scale === 0) return sum.toString();
-
-  const digits = sum.toString().padStart(scale + 1, '0');
-  return `${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
 function getMoneyFlowCategoryPath(

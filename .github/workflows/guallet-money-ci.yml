@@ -55,6 +55,10 @@ jobs:
         working-directory: packages/guallet-money
         run: pnpm tsc --noEmit
 
+      - name: Build Node output (@guallet/money)
+        working-directory: packages/guallet-money
+        run: pnpm build
+
       - name: Run unit tests and coverage (@guallet/money)
         working-directory: packages/guallet-money
         run: pnpm test:cov
