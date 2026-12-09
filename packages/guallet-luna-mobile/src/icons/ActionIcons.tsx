@@ -10,6 +10,7 @@ import TablerPigMoneyIcon from '@tabler/icons-react-native/IconPigMoney';
 import TablerMailIcon from '@tabler/icons-react-native/IconMail';
 import TablerPencilIcon from '@tabler/icons-react-native/IconPencil';
 import TablerTrashIcon from '@tabler/icons-react-native/IconTrash';
+import TablerSunMoonIcon from '@tabler/icons-react-native/IconSunMoon';
 import TablerInfoCircleIcon from '@tabler/icons-react-native/IconInfoCircle';
 import TablerAlertTriangleIcon from '@tabler/icons-react-native/IconAlertTriangle';
 import TablerRepeatIcon from '@tabler/icons-react-native/IconRepeat';
@@ -79,3 +80,5 @@ export const ActionRequiredIcon = createLunaIcon(
   TablerHandClickIcon,
   'ActionRequiredIcon',
 );
+
+export const ThemeIcon = createLunaIcon(TablerSunMoonIcon, 'ThemeIcon');
