@@ -76,76 +76,17 @@ export function aggregateMonthlyReport(
   const groups = new Map<string, CurrencyGroup>();
 
   for (const transaction of transactions) {
-    let currency = currencies.get(transaction.currency);
-    if (currency === undefined) {
-      currency = supportedCurrency(transaction.currency);
-      currencies.set(transaction.currency, currency);
-    }
+    const currency = cachedCurrency(currencies, transaction.currency);
     if (!currency) {
       onUnsupportedCurrency?.(transaction.currency);
       continue;
     }
-
     let group = groups.get(currency.code);
     if (!group) {
-      const rows = new Map<string | null, CategoryRow>();
-      for (const category of categories) {
-        rows.set(category.id, {
-          categoryId: category.id,
-          categoryName: category.name,
-          parentId:
-            category.parentId && ownedIds.has(category.parentId)
-              ? category.parentId
-              : null,
-          income: '0',
-          expenses: '0',
-          transactionCount: 0,
-        });
-      }
-      group = {
-        dto: {
-          currency: currency.code,
-          income: '0',
-          expenses: '0',
-          net: '0',
-          transactionCount: 0,
-          categories: [...rows.values()],
-        },
-        rows,
-      };
+      group = createGroup(currency.code, categories, ownedIds);
       groups.set(currency.code, group);
     }
-
-    // Unknown or foreign category ids are reported as Untagged.
-    const categoryId =
-      transaction.categoryId && group.rows.has(transaction.categoryId)
-        ? transaction.categoryId
-        : null;
-    let row = group.rows.get(categoryId);
-    if (!row) {
-      row = {
-        categoryId: null,
-        categoryName: 'Untagged',
-        parentId: null,
-        income: '0',
-        expenses: '0',
-        transactionCount: 0,
-      };
-      group.rows.set(null, row);
-      group.dto.categories.push(row);
-    }
-
-    const sign = decimalSign(transaction.amount);
-    const magnitude = absDecimal(transaction.amount);
-    if (sign > 0) {
-      row.income = addDecimals(row.income, magnitude);
-      group.dto.income = addDecimals(group.dto.income, magnitude);
-    } else if (sign < 0) {
-      row.expenses = addDecimals(row.expenses, magnitude);
-      group.dto.expenses = addDecimals(group.dto.expenses, magnitude);
-    }
-    row.transactionCount++;
-    group.dto.transactionCount++;
+    addTransaction(group, transaction);
   }
 
   return [...groups.values()]
@@ -161,4 +102,86 @@ export function aggregateMonthlyReport(
       })),
     }))
     .sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+function cachedCurrency(
+  cache: Map<string, Currency | null>,
+  code: string,
+): Currency | null {
+  let currency = cache.get(code);
+  if (currency === undefined) {
+    currency = supportedCurrency(code);
+    cache.set(code, currency);
+  }
+  return currency;
+}
+
+function emptyRow(
+  categoryId: string | null,
+  categoryName: string,
+  parentId: string | null,
+): CategoryRow {
+  return {
+    categoryId,
+    categoryName,
+    parentId,
+    income: '0',
+    expenses: '0',
+    transactionCount: 0,
+  };
+}
+
+function createGroup(
+  currency: string,
+  categories: ReportCategory[],
+  ownedIds: Set<string>,
+): CurrencyGroup {
+  const rows = new Map<string | null, CategoryRow>();
+  for (const category of categories) {
+    const parentId =
+      category.parentId && ownedIds.has(category.parentId)
+        ? category.parentId
+        : null;
+    rows.set(category.id, emptyRow(category.id, category.name, parentId));
+  }
+  return {
+    dto: {
+      currency,
+      income: '0',
+      expenses: '0',
+      net: '0',
+      transactionCount: 0,
+      categories: [...rows.values()],
+    },
+    rows,
+  };
+}
+
+function addTransaction(
+  group: CurrencyGroup,
+  transaction: ReportTransaction,
+): void {
+  // Unknown or foreign category ids are reported as Untagged.
+  const categoryId =
+    transaction.categoryId && group.rows.has(transaction.categoryId)
+      ? transaction.categoryId
+      : null;
+  let row = group.rows.get(categoryId);
+  if (!row) {
+    row = emptyRow(null, 'Untagged', null);
+    group.rows.set(null, row);
+    group.dto.categories.push(row);
+  }
+
+  const sign = decimalSign(transaction.amount);
+  const magnitude = absDecimal(transaction.amount);
+  if (sign > 0) {
+    row.income = addDecimals(row.income, magnitude);
+    group.dto.income = addDecimals(group.dto.income, magnitude);
+  } else if (sign < 0) {
+    row.expenses = addDecimals(row.expenses, magnitude);
+    group.dto.expenses = addDecimals(group.dto.expenses, magnitude);
+  }
+  row.transactionCount++;
+  group.dto.transactionCount++;
 }

@@ -23,6 +23,7 @@ import {
 import { AppScreen } from '@/components/layout/AppScreen';
 import { SelectionSheet } from '@/components/ui/SelectionSheet';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import type { MonthlyReportCurrencyDto } from '@guallet/api-client';
 import { CategoryDonut } from './components/CategoryDonut';
 import {
   ReportAmount,
@@ -91,46 +92,18 @@ export default function ReportsScreen() {
     reports.find(
       (report) => report.currency === (selectedCurrency ?? defaultCurrency),
     ) ?? reports[0];
-  let currency = defaultCurrency;
-  if (currencyReport) currency = currencyReport.currency;
+  const currency = currencyReport?.currency ?? defaultCurrency;
   const label = periodLabel(period, languageTag);
-  let heading = 'Spending by category';
-  let total = 0;
-  let rows: ReportCategory[] = [];
-  let income = false;
-  let moneyView: 'income' | 'spending' = 'spending';
-  if (view === 'income') {
-    income = true;
-    moneyView = 'income';
-    heading = 'Income by category';
-  }
-  if (currencyReport) {
-    total = Number(currencyReport.expenses);
-    if (income) total = Number(currencyReport.income);
-    rows = reportCategories(currencyReport, moneyView);
-  }
-  let scope = 'All accounts';
-  if (filters.accounts.length)
-    scope = countLabel(filters.accounts.length, 'account', 'accounts');
-  if (filters.categories.length)
-    scope += ` · ${countLabel(filters.categories.length, 'category', 'categories')}`;
+  const { heading, total, rows, income } = categorySummary(
+    currencyReport,
+    view,
+  );
+  const scope = scopeLabel(filters);
   const filterCount = filters.accounts.length + filters.categories.length;
-  let filtersLabel = 'Filters';
-  if (filterCount) filtersLabel = `Filters (${filterCount})`;
-  const today = new Date();
-  const currentMonth =
-    period.year === today.getUTCFullYear() &&
-    period.month === today.getUTCMonth() + 1;
-  let maxPeriod = false;
-  if (
-    period.year >= today.getUTCFullYear() &&
-    period.month >= today.getUTCMonth() + 1
-  )
-    maxPeriod = true;
-  let minPeriod = false;
-  if (period.year === 1900 && period.month === 1) minPeriod = true;
+  const filtersLabel = filterCount ? `Filters (${filterCount})` : 'Filters';
+  const { currentMonth, minPeriod, maxPeriod } = periodLimits(period);
   const detailRows = resolveDetailPath(rows, detailPath);
-  const detail = detailRows[detailRows.length - 1];
+  const detail = detailRows.at(-1);
   const filterLoading = accountsQuery.isLoading || categoriesQuery.isLoading;
   const filterError = accountsQuery.isError || categoriesQuery.isError;
 
@@ -513,6 +486,41 @@ export default function ReportsScreen() {
       )}
     </AppScreen>
   );
+}
+
+function categorySummary(
+  report: MonthlyReportCurrencyDto | undefined,
+  view: ReportView,
+) {
+  const income = view === 'income';
+  const heading = income ? 'Income by category' : 'Spending by category';
+  if (!report) return { heading, total: 0, rows: [], income };
+  return {
+    heading,
+    income,
+    total: Number(income ? report.income : report.expenses),
+    rows: reportCategories(report, income ? 'income' : 'spending'),
+  };
+}
+
+function scopeLabel(filters: ReportFilters) {
+  let scope = 'All accounts';
+  if (filters.accounts.length)
+    scope = countLabel(filters.accounts.length, 'account', 'accounts');
+  if (filters.categories.length)
+    scope += ` · ${countLabel(filters.categories.length, 'category', 'categories')}`;
+  return scope;
+}
+
+function periodLimits(period: { year: number; month: number }) {
+  const today = new Date();
+  const selected = period.year * 12 + period.month;
+  const current = today.getUTCFullYear() * 12 + today.getUTCMonth() + 1;
+  return {
+    currentMonth: selected === current,
+    maxPeriod: selected >= current,
+    minPeriod: period.year === 1900 && period.month === 1,
+  };
 }
 
 function countLabel(count: number, singular: string, plural: string) {

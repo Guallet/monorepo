@@ -1,7 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type { MoneyFlowFilters } from '@guallet/api-client';
+import type {
+  MoneyFlowFilters,
+  MonthlyReportRequest,
+} from '@guallet/api-client';
 import { useGualletClient } from './../GualletClientProvider';
-import type { MonthlyReportRequest } from '@guallet/api-client';
 
 const REPORTS_QUERY_KEY = 'reports';
 

@@ -31,6 +31,25 @@ export function periodLabel(period: ReportPeriod, locale: string): string {
   }).format(new Date(Date.UTC(period.year, period.month - 1, 1)));
 }
 
+/** Malformed category cycles must never lead to recursive chart rendering. */
+function hasParentCycle(
+  report: MonthlyReportCurrencyDto,
+  id: string,
+  parentId: string | null,
+): boolean {
+  const ancestors = new Set<string>([id]);
+  let next = parentId;
+  while (next) {
+    if (ancestors.has(next)) return true;
+    ancestors.add(next);
+    const current = next;
+    next =
+      report.categories.find((category) => category.categoryId === current)
+        ?.parentId ?? null;
+  }
+  return false;
+}
+
 /** Direct totals occur once; each parent includes its descendants once. */
 export function reportCategories(
   report: MonthlyReportCurrencyDto,
@@ -54,21 +73,8 @@ export function reportCategories(
     const node = nodes.get(row.categoryId ?? 'untagged');
     if (!node) continue;
     const parent = row.parentId && nodes.get(row.parentId);
-    // Malformed category cycles must never lead to recursive chart rendering.
-    const ancestors = new Set<string>([node.id]);
-    let next = row.parentId;
-    let cyclic = false;
-    while (next) {
-      if (ancestors.has(next)) {
-        cyclic = true;
-        break;
-      }
-      ancestors.add(next);
-      next =
-        report.categories.find((category) => category.categoryId === next)
-          ?.parentId ?? null;
-    }
-    if (parent && !cyclic) parent.children.push(node);
+    if (parent && !hasParentCycle(report, node.id, row.parentId))
+      parent.children.push(node);
     else roots.push(node);
   }
   function total(node: ReportCategory): ReportCategory {

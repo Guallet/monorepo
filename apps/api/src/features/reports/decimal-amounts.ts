@@ -83,7 +83,11 @@ export function decimalSign(value: number | string): -1 | 0 | 1 {
 
 /** Drops trailing fractional zeros: "7.300" → "7.3", "-7.00" → "-7". */
 export function trimDecimal(value: string): string {
-  if (!value.includes('.')) return value === '-0' ? '0' : value;
-  const trimmed = value.replace(/\.?0+$/, '');
+  let end = value.length;
+  if (value.includes('.')) {
+    while (value[end - 1] === '0') end--;
+    if (value[end - 1] === '.') end--;
+  }
+  const trimmed = value.slice(0, end);
   return trimmed === '-0' || trimmed === '' ? '0' : trimmed;
 }
