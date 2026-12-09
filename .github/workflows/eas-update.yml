@@ -1,4 +1,5 @@
 name: EAS Update - Development
+
 on:
   workflow_dispatch:
   push:
@@ -21,9 +22,14 @@ on:
       - '.oxfmtrc.json'
       - 'turbo.json'
       - '.github/workflows/mobile-ci.yml'
+      - '.github/workflows/eas-update.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: mobile-eas-update-development
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -31,66 +37,43 @@ jobs:
     uses: ./.github/workflows/mobile-ci.yml
 
   update:
-    name: EAS Update
+    name: Publish development update
     needs: validate
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [24.20.x]
+    env:
+      APP_VARIANT: development
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
-      - name: Check for EXPO_TOKEN
-        run: |
-          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
-            echo "You must provide an EXPO_TOKEN secret linked to this project's Expo account in this repo's secrets. Learn more: https://docs.expo.dev/eas-update/github-actions"
-            exit 1
-          fi
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 12.4.1
 
-      - name: Setup Node ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'pnpm'
+          node-version: 24.20.x
+          cache: pnpm
 
-      - name: Setup EAS
-        uses: expo/expo-github-action@v8
+      - name: Set up EAS
+        uses: expo/expo-github-action@v9
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Publish update to development channel
         working-directory: apps/mobile
-        run: pnpm install
+        run: eas update --channel development --environment development --platform android --auto --non-interactive
 
-      - name: Create DEV .env file
+      - name: Upload Sentry sourcemaps
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
         working-directory: apps/mobile
-        run: |
-          touch .env
-          echo "${{ secrets.MOBILE_ENV_FILE_DEV }}" >> .env
-
-      - name: Create Firebase Android config file
-        working-directory: apps/mobile/auth/firebase
-        run: |
-          touch google-services.json
-          echo "${{ secrets.FIREBASE_ANDROID_FILE_DEV }}" >> google-services.json
-
-      - name: Create Firebase iOS config file
-        working-directory: apps/mobile/auth/firebase
-        run: |
-          touch GoogleService-Info.plist
-          echo "${{ secrets.FIREBASE_IOS_FILE_DEV }}" >> GoogleService-Info.plist
-
-      - name: Publish update
-        working-directory: apps/mobile
-        run: eas update --auto
-
-      - name: Upload Sentry Sourcemaps
-        working-directory: apps/mobile
-        run: npx sentry-expo-upload-sourcemaps dist
+        run: pnpm exec sentry-expo-upload-sourcemaps dist
