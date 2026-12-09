@@ -55,7 +55,10 @@ export class ReportsController {
     @RequestUser() user: UserPrincipal,
     @Query() query: MonthlyReportQueryDto,
   ): Promise<MonthlyReportDto> {
-    return this.reportsService.getMonthlyReport(user.id, query);
+    return this.reportsService.getMonthlyReport({
+      userId: user.id,
+      query,
+    });
   }
 
   @ApiOperation({ summary: 'getCashflowReport' })

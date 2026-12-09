@@ -39,10 +39,13 @@ export class ReportsService {
     private transactionsRepository: Repository<Transaction>,
   ) {}
 
-  async getMonthlyReport(
-    user_id: string,
-    query: MonthlyReportQueryDto,
-  ): Promise<MonthlyReportDto> {
+  async getMonthlyReport({
+    userId: user_id,
+    query,
+  }: {
+    userId: string;
+    query: MonthlyReportQueryDto;
+  }): Promise<MonthlyReportDto> {
     const categories = await this.categoriesRepository.find({
       where: { user_id },
     });

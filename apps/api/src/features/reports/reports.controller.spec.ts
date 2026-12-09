@@ -49,10 +49,10 @@ describe('ReportsController', () => {
     const report = { year: 2026, month: 9, currencies: [] };
     mockReportsService.getMonthlyReport.mockResolvedValue(report);
     expect(await controller.getMonthlyReport(mockUser, query)).toEqual(report);
-    expect(mockReportsService.getMonthlyReport).toHaveBeenCalledWith(
-      mockUser.id,
+    expect(mockReportsService.getMonthlyReport).toHaveBeenCalledWith({
+      userId: mockUser.id,
       query,
-    );
+    });
   });
 
   describe('getMoneyFlowReport', () => {

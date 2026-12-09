@@ -57,11 +57,14 @@ describe('ReportsService', () => {
         { id: 'child', name: 'Child', parentId: 'parent' },
       ]);
       mockTransactionsRepository.find.mockResolvedValue([]);
-      const result = await service.getMonthlyReport('owner', {
-        year: 2026,
-        month: 12,
-        accounts: ['account'],
-        categories: ['parent'],
+      const result = await service.getMonthlyReport({
+        userId: 'owner',
+        query: {
+          year: 2026,
+          month: 12,
+          accounts: ['account'],
+          categories: ['parent'],
+        },
       });
       expect(result.currencies).toEqual([]);
       expect(mockCategoriesRepository.find).toHaveBeenCalledWith({
@@ -83,10 +86,13 @@ describe('ReportsService', () => {
     it('returns no data when selected categories belong to another user', async () => {
       mockCategoriesRepository.find.mockResolvedValue([]);
       expect(
-        await service.getMonthlyReport('owner', {
-          year: 2026,
-          month: 2,
-          categories: ['foreign-category'],
+        await service.getMonthlyReport({
+          userId: 'owner',
+          query: {
+            year: 2026,
+            month: 2,
+            categories: ['foreign-category'],
+          },
         }),
       ).toEqual({ year: 2026, month: 2, currencies: [] });
       expect(mockTransactionsRepository.find).not.toHaveBeenCalled();
