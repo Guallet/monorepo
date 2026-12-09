@@ -1,4 +1,11 @@
-import { Currency, InvalidCurrencyError, Money } from '@guallet/money/node';
+import { Currency, InvalidCurrencyError } from '@guallet/money/node';
+import {
+  absDecimal,
+  addDecimals,
+  decimalSign,
+  subtractDecimals,
+  trimDecimal,
+} from './decimal-amounts';
 import type { MonthlyReportCurrencyDto } from './dto/monthly-report.dto';
 
 type ReportCategory = { id: string; name: string; parentId?: string | null };
@@ -45,33 +52,45 @@ function supportedCurrency(code: string): Currency | null {
   }
 }
 
+type CategoryRow = MonthlyReportCurrencyDto['categories'][number];
+type CurrencyGroup = {
+  dto: MonthlyReportCurrencyDto;
+  rows: Map<string | null, CategoryRow>;
+};
+
 /**
  * Gross inflows/outflows cannot be inferred from a category's net balance.
- * Transactions in unsupported currencies are skipped and reported through
- * `onUnsupportedCurrency`, so one bad record cannot hide every other group.
+ * Totals are summed exactly from the stored decimal strings, matching the
+ * money-flow report. Transactions in unsupported currencies are skipped and
+ * reported through `onUnsupportedCurrency`, so one bad record cannot hide
+ * every other group.
  */
 export function aggregateMonthlyReport(
   categories: ReportCategory[],
   transactions: ReportTransaction[],
   onUnsupportedCurrency?: (code: string) => void,
 ): MonthlyReportCurrencyDto[] {
-  const groups = new Map<string, MonthlyReportCurrencyDto>();
+  const ownedIds = new Set(categories.map((category) => category.id));
+  // Resolving a currency builds Intl formatters, so do it once per code.
+  const currencies = new Map<string, Currency | null>();
+  const groups = new Map<string, CurrencyGroup>();
+
   for (const transaction of transactions) {
-    const currency = supportedCurrency(transaction.currency);
+    let currency = currencies.get(transaction.currency);
+    if (currency === undefined) {
+      currency = supportedCurrency(transaction.currency);
+      currencies.set(transaction.currency, currency);
+    }
     if (!currency) {
       onUnsupportedCurrency?.(transaction.currency);
       continue;
     }
+
     let group = groups.get(currency.code);
     if (!group) {
-      const ownedIds = new Set(categories.map((category) => category.id));
-      group = {
-        currency: currency.code,
-        income: '0',
-        expenses: '0',
-        net: '0',
-        transactionCount: 0,
-        categories: categories.map((category) => ({
+      const rows = new Map<string | null, CategoryRow>();
+      for (const category of categories) {
+        rows.set(category.id, {
           categoryId: category.id,
           categoryName: category.name,
           parentId:
@@ -81,51 +100,65 @@ export function aggregateMonthlyReport(
           income: '0',
           expenses: '0',
           transactionCount: 0,
-        })),
+        });
+      }
+      group = {
+        dto: {
+          currency: currency.code,
+          income: '0',
+          expenses: '0',
+          net: '0',
+          transactionCount: 0,
+          categories: [...rows.values()],
+        },
+        rows,
       };
       groups.set(currency.code, group);
     }
-    let row = group.categories.find(
-      (category) => category.categoryId === transaction.categoryId,
-    );
+
+    // Unknown or foreign category ids are reported as Untagged.
+    const categoryId =
+      transaction.categoryId && group.rows.has(transaction.categoryId)
+        ? transaction.categoryId
+        : null;
+    let row = group.rows.get(categoryId);
     if (!row) {
-      row = group.categories.find((category) => category.categoryId === null);
-      if (!row) {
-        row = {
-          categoryId: null,
-          categoryName: 'Untagged',
-          parentId: null,
-          income: '0',
-          expenses: '0',
-          transactionCount: 0,
-        };
-        group.categories.push(row);
-      }
+      row = {
+        categoryId: null,
+        categoryName: 'Untagged',
+        parentId: null,
+        income: '0',
+        expenses: '0',
+        transactionCount: 0,
+      };
+      group.rows.set(null, row);
+      group.dto.categories.push(row);
     }
-    const amount = Money.from({
-      amount: Number(transaction.amount),
-      currency,
-    }).round();
-    const add = (current: string) =>
-      Money.from({ amount: Number(current), currency })
-        .add(amount.abs())
-        .round()
-        .amount.toString();
-    if (amount.amount > 0) {
-      row.income = add(row.income);
-      group.income = add(group.income);
-    } else if (amount.amount < 0) {
-      row.expenses = add(row.expenses);
-      group.expenses = add(group.expenses);
+
+    const sign = decimalSign(transaction.amount);
+    const magnitude = absDecimal(transaction.amount);
+    if (sign > 0) {
+      row.income = addDecimals(row.income, magnitude);
+      group.dto.income = addDecimals(group.dto.income, magnitude);
+    } else if (sign < 0) {
+      row.expenses = addDecimals(row.expenses, magnitude);
+      group.dto.expenses = addDecimals(group.dto.expenses, magnitude);
     }
     row.transactionCount++;
-    group.transactionCount++;
-    group.net = Money.from({ amount: Number(group.income), currency })
-      .subtract(Money.from({ amount: Number(group.expenses), currency }))
-      .round()
-      .amount.toString();
+    group.dto.transactionCount++;
   }
-  return [...groups.values()].sort((a, b) =>
-    a.currency.localeCompare(b.currency),
-  );
+
+  return [...groups.values()]
+    .map(({ dto }) => ({
+      ...dto,
+      income: trimDecimal(dto.income),
+      expenses: trimDecimal(dto.expenses),
+      net: trimDecimal(subtractDecimals(dto.income, dto.expenses)),
+      categories: dto.categories.map((row) => ({
+        ...row,
+        income: trimDecimal(row.income),
+        expenses: trimDecimal(row.expenses),
+      })),
+    }))
+    .sort((a, b) => a.currency.localeCompare(b.currency));
 }

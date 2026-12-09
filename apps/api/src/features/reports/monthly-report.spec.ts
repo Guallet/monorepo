@@ -58,6 +58,39 @@ describe('monthly report totals', () => {
     });
   });
 
+  it('sums stored decimals exactly instead of rounding each transaction', () => {
+    const [report] = aggregateMonthlyReport(
+      [],
+      [
+        ...Array.from({ length: 100 }, () => ({
+          amount: '-0.005',
+          currency: 'GBP',
+          categoryId: null,
+        })),
+        { amount: '0.004', currency: 'GBP', categoryId: null },
+      ],
+    );
+    expect(report).toMatchObject({
+      expenses: '0.5',
+      income: '0.004',
+      net: '-0.496',
+      transactionCount: 101,
+    });
+  });
+
+  it('resolves each currency code once per report', () => {
+    const skipped: string[] = [];
+    aggregateMonthlyReport(
+      [],
+      [
+        { amount: '-1', currency: 'XYZ', categoryId: null },
+        { amount: '-2', currency: 'XYZ', categoryId: null },
+      ],
+      (code) => skipped.push(code),
+    );
+    expect(skipped).toEqual(['XYZ', 'XYZ']);
+  });
+
   it('uses currency precision for zero- and three-decimal currencies', () => {
     const groups = aggregateMonthlyReport(
       [],

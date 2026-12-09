@@ -13,6 +13,9 @@ import { ReportButton as Button, ReportText } from './ReportUi';
 
 export type ReportFilters = { accounts: string[]; categories: string[] };
 
+// Matches the API's per-filter limit on the monthly report query.
+export const MAX_REPORT_FILTER_IDS = 100;
+
 export function ReportFiltersSheet({
   applied,
   accounts,
@@ -36,10 +39,13 @@ export function ReportFiltersSheet({
   const { spacing, colors } = useTheme();
   function toggle(key: keyof ReportFilters, id: string) {
     setDraft((current) => {
-      let ids = [...current[key], id];
       if (current[key].includes(id))
-        ids = current[key].filter((value) => value !== id);
-      return { ...current, [key]: ids };
+        return {
+          ...current,
+          [key]: current[key].filter((value) => value !== id),
+        };
+      if (current[key].length >= MAX_REPORT_FILTER_IDS) return current;
+      return { ...current, [key]: [...current[key], id] };
     });
   }
   return (
@@ -59,6 +65,12 @@ export function ReportFiltersSheet({
             Choose accounts and categories. Parent categories include their
             subcategories.
           </ReportText>
+          {(draft.accounts.length >= MAX_REPORT_FILTER_IDS ||
+            draft.categories.length >= MAX_REPORT_FILTER_IDS) && (
+            <ReportText secondary>
+              {`You can select up to ${MAX_REPORT_FILTER_IDS} accounts and ${MAX_REPORT_FILTER_IDS} categories. Clear some to choose others.`}
+            </ReportText>
+          )}
           {loading && (
             <ActivityIndicator
               accessibilityLabel="Loading filter options"

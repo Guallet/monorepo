@@ -12,6 +12,7 @@ import {
 import { MonthlyReportQueryDto } from './dto/monthly-report-query.dto';
 import { MonthlyReportDto } from './dto/monthly-report.dto';
 import { aggregateMonthlyReport, selectedCategoryIds } from './monthly-report';
+import { addDecimals } from './decimal-amounts';
 import {
   MoneyFlowCategory,
   MoneyFlowReport,
@@ -126,12 +127,9 @@ export class ReportsService {
       };
       const decimal = String(amount);
       if (decimal.startsWith('-')) {
-        aggregate.moneyOut = addUnsignedDecimals(
-          aggregate.moneyOut,
-          decimal.slice(1),
-        );
+        aggregate.moneyOut = addDecimals(aggregate.moneyOut, decimal.slice(1));
       } else {
-        aggregate.moneyIn = addUnsignedDecimals(aggregate.moneyIn, decimal);
+        aggregate.moneyIn = addDecimals(aggregate.moneyIn, decimal);
       }
       aggregates.set(key, aggregate);
     }
@@ -288,21 +286,6 @@ export class ReportsService {
 
     return dto;
   }
-}
-
-// PostgreSQL returns numeric amounts as decimal strings. Align their fractional
-// digits before adding so the report preserves the stored precision.
-function addUnsignedDecimals(left: string, right: string): string {
-  const [leftWhole, leftFraction = ''] = left.split('.');
-  const [rightWhole, rightFraction = ''] = right.split('.');
-  const scale = Math.max(leftFraction.length, rightFraction.length);
-  const sum =
-    BigInt(leftWhole + leftFraction.padEnd(scale, '0')) +
-    BigInt(rightWhole + rightFraction.padEnd(scale, '0'));
-  if (scale === 0) return sum.toString();
-
-  const digits = sum.toString().padStart(scale + 1, '0');
-  return `${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
 }
 
 function getMoneyFlowCategoryPath(

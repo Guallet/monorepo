@@ -23,6 +23,10 @@ RUN pnpm install --filter ./apps/api... --frozen-lockfile
 WORKDIR /app/apps/api
 RUN pnpm run build
 
+# Keep only runtime dependencies for the production image
+WORKDIR /app
+RUN CI=true pnpm install --filter ./apps/api... --frozen-lockfile --prod --ignore-scripts
+
 # Production stage
 FROM node:24.20-alpine AS production
 

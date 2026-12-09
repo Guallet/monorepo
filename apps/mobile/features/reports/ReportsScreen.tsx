@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
 import {
   useAccounts,
   useCategories,
@@ -66,8 +65,12 @@ export default function ReportsScreen() {
   const [periodOpen, setPeriodOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [selectedCurrency, setSelectedCurrency] = useState(defaultCurrency);
-  const [detailPath, setDetailPath] = useState<ReportCategory[]>([]);
+  // Null follows the user's default currency until they pick another one.
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null);
+  // Category ids, resolved against the latest report on every render.
+  const [detailPath, setDetailPath] = useState<string[]>([]);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+  const focusedOnce = useRef(false);
   const accountsQuery = useAccounts();
   const categoriesQuery = useCategories();
   const query = useMonthlyReport({ ...period, ...filters });
@@ -75,13 +78,19 @@ export default function ReportsScreen() {
   // Reports reflect edits made elsewhere even when the user returns via Back.
   useFocusEffect(
     useCallback(() => {
-      void refetch();
+      // The query already fetches on mount; only refetch on later focuses.
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      void refetch({ cancelRefetch: false });
     }, [refetch]),
   );
   const reports = query.report?.currencies ?? [];
   const currencyReport =
-    reports.find((report) => report.currency === selectedCurrency) ??
-    reports[0];
+    reports.find(
+      (report) => report.currency === (selectedCurrency ?? defaultCurrency),
+    ) ?? reports[0];
   let currency = defaultCurrency;
   if (currencyReport) currency = currencyReport.currency;
   const label = periodLabel(period, languageTag);
@@ -102,9 +111,9 @@ export default function ReportsScreen() {
   }
   let scope = 'All accounts';
   if (filters.accounts.length)
-    scope = `${filters.accounts.length} accounts selected`;
+    scope = countLabel(filters.accounts.length, 'account', 'accounts');
   if (filters.categories.length)
-    scope += ` · ${filters.categories.length} categories selected`;
+    scope += ` · ${countLabel(filters.categories.length, 'category', 'categories')}`;
   const filterCount = filters.accounts.length + filters.categories.length;
   let filtersLabel = 'Filters';
   if (filterCount) filtersLabel = `Filters (${filterCount})`;
@@ -120,15 +129,23 @@ export default function ReportsScreen() {
     maxPeriod = true;
   let minPeriod = false;
   if (period.year === 1900 && period.month === 1) minPeriod = true;
-  const detail = detailPath[detailPath.length - 1];
+  const detailRows = resolveDetailPath(rows, detailPath);
+  const detail = detailRows[detailRows.length - 1];
   const filterLoading = accountsQuery.isLoading || categoriesQuery.isLoading;
   const filterError = accountsQuery.isError || categoriesQuery.isError;
-  const refreshing = query.isRefetching && !query.isLoading;
 
   function changePeriod(next: typeof period) {
     setPeriod(next);
     setPeriodOpen(false);
     setDetailPath([]);
+  }
+  async function pullToRefresh() {
+    setPullRefreshing(true);
+    try {
+      await query.refetch();
+    } finally {
+      setPullRefreshing(false);
+    }
   }
   function resetFilters() {
     setFilters({ accounts: [], categories: [] });
@@ -243,7 +260,7 @@ export default function ReportsScreen() {
             currency={currency}
             locale={languageTag}
             income={income}
-            onSelect={(row) => setDetailPath([row])}
+            onSelect={(row) => setDetailPath([row.id])}
           />
         </ReportCard>
       </>
@@ -259,8 +276,8 @@ export default function ReportsScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void query.refetch()}
+            refreshing={pullRefreshing}
+            onRefresh={() => void pullToRefresh()}
             tintColor={colors.accent.primary}
           />
         }
@@ -352,7 +369,7 @@ export default function ReportsScreen() {
         </View>
         {reports.length > 1 && (
           <Button variant="outline" onClick={() => setCurrencyOpen(true)}>
-            Currency: {currency}
+            {`Currency: ${currency}`}
           </Button>
         )}
         <View
@@ -466,7 +483,7 @@ export default function ReportsScreen() {
           <ScrollView
             contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}
           >
-            {detailPath.length > 1 && (
+            {detailRows.length > 1 && (
               <Button
                 variant="outline"
                 onClick={() => setDetailPath((current) => current.slice(0, -1))}
@@ -483,13 +500,33 @@ export default function ReportsScreen() {
               currency={currency}
               locale={languageTag}
               income={income}
-              onSelect={(row) => setDetailPath((current) => [...current, row])}
+              onSelect={(row) =>
+                setDetailPath((current) => [...current, row.id])
+              }
             />
           </ScrollView>
         </BottomSheet>
       )}
     </AppScreen>
   );
+}
+
+function countLabel(count: number, singular: string, plural: string) {
+  return `${count} ${count === 1 ? singular : plural} selected`;
+}
+
+// Walks the ids down the current report so refetched amounts stay in sync and
+// categories that no longer have activity close their detail sheets.
+function resolveDetailPath(rows: ReportCategory[], ids: string[]) {
+  const path: ReportCategory[] = [];
+  let level = rows;
+  for (const id of ids) {
+    const row = level.find((candidate) => candidate.id === id);
+    if (!row) break;
+    path.push(row);
+    level = categoryDetails(row);
+  }
+  return path;
 }
 
 function MonthArrow({
