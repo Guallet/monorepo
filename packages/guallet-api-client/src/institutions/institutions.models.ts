@@ -8,8 +8,8 @@ export type InstitutionDto = {
 
 export type CreateInstitutionRequest = {
   name: string;
-  image_src?: string;
-  country?: string;
+  image_src?: string | null;
+  country?: string | null;
 };
 
 export type UpdateInstitutionRequest = {

@@ -1,0 +1,17 @@
+meta {
+  name: Delete institution
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/institutions/{{manualInstitutionId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the deleted institution. Returns 409 while any of your accounts
+  still use it (move them first with Update account) and 403 for shared
+  institutions.
+}

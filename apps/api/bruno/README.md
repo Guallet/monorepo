@@ -14,6 +14,8 @@ git next to the API it documents.
    its cookie jar and sends it with every other request.
 5. Run any other request. Create account returns an id you can paste into the
    `accountId` environment variable for the requests that need one.
+   Create institution stores its id in `manualInstitutionId`, which Update
+   account uses to assign the account to that institution.
 6. For bank connections, follow the flow in the **Open Banking** folder docs.
    Responses fill `connectionId`, `jobId` and `authorizationId` for you; copy
    `remoteAccountId` and `institutionId` from the listed results.

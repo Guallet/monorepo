@@ -52,14 +52,32 @@ Mobbin references:
 
 ## API and cache contract
 
-The institutions response now includes `user_id` and `countries`; deploy this API
-change with the mobile feature. Client updates use PATCH `/institutions/:id`
-(previously the hook incorrectly targeted accounts); deletes use DELETE on the
-same resource. Create and update seed the detail cache and invalidate institution
-queries. Delete removes the deleted detail cache and invalidates the list.
+`InstitutionDto` now returns `user_id` (renamed from `userId`, `null` for shared
+institutions) and `countries`; deploy this API change with the clients. The
+endpoints are:
+
+| Method | Path                | Notes                                                                                                |
+| ------ | ------------------- | ---------------------------------------------------------------------------------------------------- |
+| GET    | `/institutions`     | Shared institutions plus the user's own.                                                             |
+| GET    | `/institutions/:id` | 404 for unknown ids and other users' institutions.                                                   |
+| POST   | `/institutions`     | `name`, optional `image_src` and `country`.                                                          |
+| PATCH  | `/institutions/:id` | Optional fields; `image_src: null` clears the logo; `country` is added. 403 for shared institutions. |
+| DELETE | `/institutions/:id` | 409 while the user's accounts use it; 403 for shared institutions.                                   |
+
+Account create and update accept `institution_id` as a UUID or `null`. On update,
+omitting it keeps the current institution and `null` removes it; an unknown or
+inaccessible institution returns 404. `AccountDto.institutionId` is always
+present and `null` when unset.
+
+Client updates use PATCH `/institutions/:id` (previously the hook incorrectly
+targeted accounts); deletes use DELETE on the same resource. Create and update
+seed the detail cache and invalidate institution queries. Delete removes the
+deleted detail cache and invalidates the list.
 
 No schema migration is needed: ownership, countries and nullable image columns
-already exist. Open banking's institution endpoint uses the same DTO mapping.
+already exist. Open banking's provider institution list uses its own
+`BankInstitutionDto` and is unchanged. The Bruno collection's **Institutions**
+folder and **Accounts → Update account** request exercise these endpoints.
 
 ## Native build requirement
 

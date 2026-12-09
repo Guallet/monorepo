@@ -52,7 +52,7 @@ export type CreateAccountRequest = {
   currency: string;
   initial_balance?: number;
   create_balance_transaction?: boolean;
-  institution_id?: string;
+  institution_id?: string | null;
   source?: AccountSourceDto;
   source_name?: string;
   properties?:

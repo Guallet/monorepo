@@ -17,6 +17,7 @@ import { UpdateInstitutionRequest } from './dto/update-institution-request.dto';
 import {
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiTags,
   ApiOperation,
   ApiOkResponse,
@@ -48,6 +49,7 @@ export class InstitutionsController {
   @ApiOperation({ summary: 'getInstitution' })
   @ApiOkResponse({ type: () => InstitutionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNotFoundResponse({ description: 'Institution not found.' })
   @Get(':id')
   async getInstitution(
     @RequestUser() user: UserPrincipal,
@@ -83,6 +85,10 @@ export class InstitutionsController {
   @ApiOkResponse({ type: () => InstitutionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateInstitutionRequest })
+  @ApiNotFoundResponse({ description: 'Institution not found.' })
+  @ApiForbiddenResponse({
+    description: 'Shared institutions cannot be updated.',
+  })
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
@@ -100,6 +106,7 @@ export class InstitutionsController {
   @ApiOperation({ summary: 'remove' })
   @ApiOkResponse({ type: () => InstitutionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNotFoundResponse({ description: 'Institution not found.' })
   @ApiConflictResponse({ description: 'Institution still has accounts.' })
   @ApiForbiddenResponse({
     description: 'Shared institutions cannot be deleted.',
