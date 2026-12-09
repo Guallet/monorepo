@@ -84,14 +84,15 @@ export class CreateAccountRequest {
   source_name?: string;
 
   @ApiProperty({
+    type: String,
     required: false,
     format: 'uuid',
-    description: 'The institution id',
+    description: 'The institution id, or null for no institution',
     nullable: true,
   })
   @IsOptional()
   @IsUUID()
-  institution_id?: string;
+  institution_id?: string | null;
 
   @ApiProperty({
     description: 'The account currency (3 letters code)',

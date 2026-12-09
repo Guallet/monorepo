@@ -1,0 +1,16 @@
+meta {
+  name: List institutions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/institutions
+  body: none
+  auth: none
+}
+
+docs {
+  Returns shared institutions (user_id is null) and your own institutions.
+  Each item has id, name, image_src, user_id and countries.
+}

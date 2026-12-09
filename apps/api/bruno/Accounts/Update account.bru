@@ -1,0 +1,26 @@
+meta {
+  name: Update account
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/accounts/{{accountId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Everyday account",
+    "institution_id": "{{manualInstitutionId}}"
+  }
+}
+
+docs {
+  Every field is optional. institution_id assigns the account to one of
+  your institutions or a shared one; send null to remove it, or leave it
+  out to keep the current institution. An unknown institution returns 404.
+  Set create_balance_transaction with balance to record the change as a
+  transaction.
+}
