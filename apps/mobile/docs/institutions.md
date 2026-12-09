@@ -6,13 +6,8 @@ an app tab. Institution cards show countries, logos (or initials on failure) and
 counts of the signed-in user's accounts. Detail rows open the existing account
 screens.
 
-## Approved design
+## Design
 
-![Main flow](../../../docs/mockups/mobile-institutions-overview.png)
-
-![Supporting states](../../../docs/mockups/mobile-institutions-states.png)
-
-These are approval mockups, not screenshots of a running native application.
 The implementation uses native navigation headers and the current Luna theme.
 
 Mobbin references:
