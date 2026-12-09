@@ -59,6 +59,43 @@ describe('mobile report models', () => {
     expect(report.categories[0].expenses).toBe('5');
   });
 
+  it('keeps sub-minor-unit amounts exact when rolling up categories', () => {
+    const rows = reportCategories(
+      {
+        ...report,
+        categories: [
+          {
+            categoryId: 'parent',
+            categoryName: 'Parent',
+            parentId: null,
+            income: '0',
+            expenses: '0.1',
+            transactionCount: 1,
+          },
+          {
+            categoryId: 'child',
+            categoryName: 'Child',
+            parentId: 'parent',
+            income: '0',
+            expenses: '0.005',
+            transactionCount: 1,
+          },
+          {
+            categoryId: 'other',
+            categoryName: 'Other',
+            parentId: 'parent',
+            income: '0',
+            expenses: '0.2',
+            transactionCount: 1,
+          },
+        ],
+      },
+      'spending',
+    );
+    expect(rows[0].amount).toBe(0.305);
+    expect(rows[0].children.map((row) => row.amount)).toEqual([0.2, 0.005]);
+  });
+
   it('uses income totals independently and omits empty descendants', () => {
     const rows = reportCategories(report, 'income');
     expect(rows).toHaveLength(1);
