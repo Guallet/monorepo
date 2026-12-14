@@ -41,27 +41,20 @@ the Swagger UI rather than replacing it.
 
 ## Alignment with the NestJS/OpenAPI contract
 
-- The OpenAPI document is built from the NestJS decorators. It is served at
-  `/docs` (JSON at `/docs-json`) and committed as `apps/api/openapi.json`,
-  exported with `pnpm --filter api openapi:export`. The export boots the app
-  in Nest's preview mode, so it needs no database or Redis.
+- The OpenAPI document is generated at runtime from the NestJS decorators and
+  served at `/docs` (JSON at `/docs-json`). The collection is hand-maintained
+  against that live document, whose source of truth is the controllers.
 - `src/openapi/dto-schemas.spec.ts` checks that every DTO property is
   documented with its declared shape.
 - The collection is intentionally a curated subset, not a mirror of every
   route. Covering every endpoint would duplicate the Swagger UI and invite
-  drift.
-
-## Keeping the collection aligned
-
-API CI regenerates `openapi.json` and fails if it differs from the committed
-file, so every controller or DTO change ships with its contract diff. The
-collection itself is checked by hand against the Swagger docs (`/docs`) when
-an endpoint it covers changes.
+  drift. When an endpoint it covers changes, update its request in the same
+  PR.
 
 ## Trade-offs
 
 - Hand-curated collection: readable and reviewable, but can drift from the
-  API. Mitigated by reviewing contract diffs in `openapi.json`.
+  API. Mitigated by updating requests alongside the endpoints they cover.
 - Generating `.bru` files from the OpenAPI document is possible, but the
   output loses curated examples and sign-in guidance. Revisit if drift becomes
   a real problem.

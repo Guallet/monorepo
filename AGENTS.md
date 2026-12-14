@@ -38,7 +38,6 @@ pnpm --filter api lint            # type-aware Oxlint
 pnpm --filter api test            # API Vitest tests
 pnpm --filter api test:watch      # API Vitest watch mode
 pnpm --filter api test:cov        # API coverage
-pnpm --filter api openapi:export  # build the API and write apps/api/openapi.json
 pnpm --filter api auth:db:init     # initialize Better Auth schema
 pnpm --filter api auth:db:generate # generate Better Auth schema
 pnpm --filter api db:migrations:generate src/database/migrations/ChangeName # build and generate TypeORM migration
@@ -133,9 +132,8 @@ async myHandler(@RequestUser() user: UserPrincipal) {
   update DTO fields explicitly so validation and OpenAPI contracts stay visible.
 - Use `@ApiOkResponse`/`@ApiCreatedResponse` (or `@ApiResponse` with a
   `status`); a bare `@ApiResponse` files the schema under `default`.
-- `apps/api/openapi.json` is the committed contract. After any controller or
-  DTO change, run `pnpm --filter api openapi:export` and commit the result;
-  CI fails when it is stale. Update the matching types in
+- The live document NestJS serves at `/docs` (JSON at `/docs-json`) is the
+  contract. When a controller or DTO changes, update the matching types in
   `packages/guallet-api-client` and the requests in `apps/api/bruno/` in the
   same change.
 
