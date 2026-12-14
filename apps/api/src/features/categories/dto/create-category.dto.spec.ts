@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreateCategoryDto } from './create-category.dto';
+import { UpdateCategoryDto } from './update-category.dto';
 
 const options = { whitelist: true, forbidNonWhitelisted: true };
 
@@ -42,5 +43,23 @@ describe('CreateCategoryDto validation', () => {
 
   it.each(['icon', 'colour'])('rejects an empty %s', async (field) => {
     expect(await errorsFor({ ...validBody, [field]: '' })).toEqual([field]);
+  });
+});
+
+describe('UpdateCategoryDto validation', () => {
+  async function updateErrorsFor(body: Record<string, unknown>) {
+    const errors = await validate(
+      plainToInstance(UpdateCategoryDto, body),
+      options,
+    );
+    return errors.map((error) => error.property);
+  }
+
+  it('accepts an update that leaves icon and colour out', async () => {
+    expect(await updateErrorsFor({ name: 'Groceries' })).toEqual([]);
+  });
+
+  it.each(['icon', 'colour'])('rejects an empty %s', async (field) => {
+    expect(await updateErrorsFor({ [field]: '' })).toEqual([field]);
   });
 });
