@@ -179,6 +179,9 @@ export class AccountsService {
       currency: dto.currency ?? dbEntity.currency,
       type: dto.type ?? dbEntity.type,
       institutionId,
+      // Omitted keeps the stored properties; an explicit null clears them.
+      properties:
+        dto.properties === undefined ? dbEntity.properties : dto.properties,
     };
     const updatedAccount = await this.repository.save(updatePayload);
     return updatedAccount;
