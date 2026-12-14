@@ -1,0 +1,17 @@
+meta {
+  name: List saving goals
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/saving-goals
+  body: none
+  auth: none
+}
+
+docs {
+  Returns your saving goals with computed progress fields
+  (currentAmount, progressPercentage, isCompleted, isOverdue,
+  remainingAmount, daysRemaining). priority is null when not set.
+}

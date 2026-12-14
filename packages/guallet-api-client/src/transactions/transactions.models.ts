@@ -3,7 +3,8 @@ export type TransactionDto = {
   accountId: string;
   amount: number;
   currency: string;
-  date: Date;
+  /** ISO 8601 date-time; JSON carries dates as strings. */
+  date: string;
   description: string;
   notes: string | null;
   categoryId: string | null;
@@ -39,9 +40,10 @@ export type UpdateTransactionRequest = {
   categoryId: string | null;
 };
 
-export type InboxTransactionDto = TransactionDto & {
-  processedCategoryId?: string | null; // Processed category id based by rules
-  ruleId?: string | null; // Rule that processed this transaction
+// Inbox transactions are uncategorised, so they carry no `categoryId`.
+export type InboxTransactionDto = Omit<TransactionDto, 'categoryId'> & {
+  processedCategoryId?: string; // Processed category id based by rules
+  ruleId?: string; // Rule that processed this transaction
 };
 
 export type InboxTransactionQueryResultDto = {

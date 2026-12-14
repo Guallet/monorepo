@@ -44,7 +44,7 @@ export class CreateSavingGoalDto {
   @ApiProperty({
     required: false,
     description:
-      'The priority of the saving goal (higher number means higher priority)',
+      'The priority of the saving goal (lower number means higher priority)',
     nullable: true,
   })
   @IsOptional()

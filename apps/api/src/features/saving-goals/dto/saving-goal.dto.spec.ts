@@ -16,6 +16,18 @@ function makeGoal(overrides: Partial<SavingGoal> = {}): SavingGoal {
 }
 
 describe('SavingGoalDto.fromDomain', () => {
+  describe('priority', () => {
+    it('returns the stored priority', () => {
+      expect(SavingGoalDto.fromDomain(makeGoal({ priority: 3 })).priority).toBe(
+        3,
+      );
+    });
+
+    it('is null when no priority is stored', () => {
+      expect(SavingGoalDto.fromDomain(makeGoal()).priority).toBeNull();
+    });
+  });
+
   describe('currentAmount', () => {
     it('is 0 until linked account balances are computed', () => {
       const dto = SavingGoalDto.fromDomain(makeGoal());

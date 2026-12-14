@@ -130,6 +130,12 @@ async myHandler(@RequestUser() user: UserPrincipal) {
   decorators when the route actually defines them.
 - Do not use Swagger mapped types such as `PartialType` or `OmitType`; define
   update DTO fields explicitly so validation and OpenAPI contracts stay visible.
+- Use `@ApiOkResponse`/`@ApiCreatedResponse` (or `@ApiResponse` with a
+  `status`); a bare `@ApiResponse` files the schema under `default`.
+- The live document NestJS serves at `/docs` (JSON at `/docs-json`) is the
+  contract. When a controller or DTO changes, update the matching types in
+  `packages/guallet-api-client` and the requests in `apps/api/bruno/` in the
+  same change.
 
 ## Environment Setup
 

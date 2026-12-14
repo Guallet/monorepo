@@ -42,36 +42,28 @@ the Swagger UI rather than replacing it.
 ## Alignment with the NestJS/OpenAPI contract
 
 - The OpenAPI document is generated at runtime from the NestJS decorators and
-  served at `/docs` (JSON at `/docs-json`). The collection is therefore
-  hand-maintained against the same source of truth: the controllers.
-- Two existing tests already guard the contract:
-  `src/openapi-document.spec.ts` (document generation) and
-  `src/openapi-contract.spec.ts` (per-controller response metadata).
+  served at `/docs` (JSON at `/docs-json`). The collection is hand-maintained
+  against that live document, whose source of truth is the controllers.
+- `src/openapi/dto-schemas.spec.ts` checks that every DTO property is
+  documented with its declared shape.
 - The collection is intentionally a curated subset, not a mirror of every
   route. Covering every endpoint would duplicate the Swagger UI and invite
-  drift.
-
-## Keeping the collection aligned (CI)
-
-Recommended follow-up, not included in this PR to keep it focused: a CI step
-that fails when a controller file changes without touching `apps/api/bruno/`
-or an explicit exemption list. Lightweight options: a paths-filter check on
-`apps/api/src/features/**` in the existing workflow, or a script that compares
-`@Controller`/`@Get`/`@Post` routes against the collection's `.bru` files.
+  drift. When an endpoint it covers changes, update its request in the same
+  PR.
 
 ## Trade-offs
 
 - Hand-curated collection: readable and reviewable, but can drift from the
-  API. Mitigated by the proposed CI check.
+  API. Mitigated by updating requests alongside the endpoints they cover.
 - Generating `.bru` files from the OpenAPI document is possible, but the
   output loses curated examples and sign-in guidance. Revisit if drift becomes
   a real problem.
 
 ## Follow-up tasks
 
-1. Add the CI alignment check described above.
-2. Add a staging/hosted environment file once a stable URL exists.
-3. Extend coverage to budgets and reports as they stabilise. Open banking
-   flows are covered in the **Open Banking** folder.
-4. Either issue real bearer tokens for API clients or drop `addBearerAuth()`
+1. Add a staging/hosted environment file once a stable URL exists.
+2. Extend coverage to budgets and reports as they stabilise. Open banking
+   flows are covered in the **Open Banking** folder, saving goals in
+   **Saving Goals**.
+3. Either issue real bearer tokens for API clients or drop `addBearerAuth()`
    from the Swagger setup so the documented auth matches reality.

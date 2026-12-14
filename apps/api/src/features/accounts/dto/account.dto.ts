@@ -40,7 +40,6 @@ export class AccountDto {
   @ApiProperty({
     type: () => BalanceDto,
     description: 'The balance of the account',
-    nullable: true,
   })
   balance: BalanceDto;
 

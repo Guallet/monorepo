@@ -8,23 +8,27 @@ import classes from './TransactionRow.module.css';
 
 type AvatarType = 'account' | 'category';
 
-interface TransactionRowProps extends Omit<
+// The row never reads `date`, so it takes raw DTOs and the hooks' parsed
+// transactions alike.
+type TransactionRowItem = Omit<TransactionDto, 'date'>;
+
+interface TransactionRowProps<T extends TransactionRowItem> extends Omit<
   React.ComponentProps<typeof Group>,
   'onClick'
 > {
-  transaction: TransactionDto;
+  transaction: T;
   avatarType: AvatarType;
   showNotes?: boolean;
-  onClick?: (transaction: TransactionDto) => void;
+  onClick?: (transaction: T) => void;
 }
 
-export function TransactionRow({
+export function TransactionRow<T extends TransactionRowItem>({
   transaction,
   avatarType = 'account',
   showNotes = false,
   onClick,
   ...props
-}: Readonly<TransactionRowProps>) {
+}: Readonly<TransactionRowProps<T>>) {
   const money = useMemo(
     () =>
       Money.fromCurrencyCode({

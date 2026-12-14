@@ -1,11 +1,12 @@
 export type SavingGoalDto = {
   id: string;
   name: string;
-  description?: string;
+  description?: string | null;
   targetAmount: number;
-  targetDate?: Date;
+  /** ISO 8601 date-time; JSON carries dates as strings. */
+  targetDate?: string | null;
   accounts: string[];
-  priority?: number;
+  priority: number | null;
   currentAmount: number;
   progressPercentage: number;
   isCompleted: boolean;
