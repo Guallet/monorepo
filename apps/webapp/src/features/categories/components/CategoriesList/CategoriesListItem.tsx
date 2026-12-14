@@ -38,7 +38,7 @@ function ItemHeader({
       <Accordion.Control>
         <Group>
           <Avatar color="blue" radius="sm">
-            <CategoryIcon name={iconName} color={iconColour ?? undefined} />
+            <CategoryIcon name={iconName} color={iconColour} />
           </Avatar>
           <Text>{title}</Text>
         </Group>

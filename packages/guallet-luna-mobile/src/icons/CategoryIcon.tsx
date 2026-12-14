@@ -339,19 +339,24 @@ const categoryIconRegistry: Record<CategoryIconName, FC<IconProps>> = {
   IconWifi: WifiIcon,
 };
 
-export interface CategoryIconProps extends Omit<IconProps, 'name'> {
+export interface CategoryIconProps extends Omit<IconProps, 'name' | 'color'> {
   name?: string | null;
+  color?: string | null;
 }
 
 /**
  * Renders a supported persisted category icon, falling back safely for unknown
  * or missing values.
  */
-export function CategoryIcon({ name, ...props }: Readonly<CategoryIconProps>) {
+export function CategoryIcon({
+  name,
+  color,
+  ...props
+}: Readonly<CategoryIconProps>) {
   const resolvedName = isCategoryIconName(name)
     ? name
     : categoryIconFallbackName;
   const IconComponent = categoryIconRegistry[resolvedName];
 
-  return <IconComponent {...props} />;
+  return <IconComponent {...props} color={color ?? undefined} />;
 }
