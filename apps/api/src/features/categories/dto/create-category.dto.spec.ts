@@ -24,6 +24,12 @@ describe('CreateCategoryDto validation', () => {
     expect(await errorsFor(validBody)).toEqual([]);
   });
 
+  it('accepts a root category without parentId', async () => {
+    const body: Record<string, unknown> = { ...validBody };
+    delete body.parentId;
+    expect(await errorsFor(body)).toEqual([]);
+  });
+
   it.each(['icon', 'colour'])('rejects a missing %s', async (field) => {
     const body: Record<string, unknown> = { ...validBody };
     delete body[field];

@@ -17,8 +17,13 @@ export class CreateCategoryDto {
   @IsNotEmpty()
   colour: string;
 
-  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    required: false,
+  })
   @IsOptional()
   @IsUUID()
-  parentId: string | null;
+  parentId?: string | null;
 }
