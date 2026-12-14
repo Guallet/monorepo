@@ -18,8 +18,8 @@ import { CategoryAvatar } from '@/components/Categories/CategoryAvatar';
 
 interface HeaderProps {
   title: string;
-  iconName: string | null;
-  iconColour: string | null;
+  iconName: string;
+  iconColour: string;
   onEdit: () => void;
   onDelete: () => void;
 }

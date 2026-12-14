@@ -27,8 +27,8 @@ function EditCategoryPage() {
   useEffect(() => {
     if (category) {
       setName(category.name);
-      setIcon(category.icon ?? '');
-      setColor(category.colour ?? '');
+      setIcon(category.icon);
+      setColor(category.colour);
     }
   }, [category]);
 

@@ -1,15 +1,15 @@
 export type Category = {
   id: string;
   name: string;
-  icon: string | null;
-  colour: string | null;
+  icon: string;
+  colour: string;
   parentId: string | null;
 };
 
 export type AppCategory = {
   id: string;
   name: string;
-  icon: string | null;
-  colour: string | null;
+  icon: string;
+  colour: string;
   subCategories: AppCategory[];
 };
