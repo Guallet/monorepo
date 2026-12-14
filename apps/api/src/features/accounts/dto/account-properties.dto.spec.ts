@@ -37,6 +37,18 @@ describe('account properties validation', () => {
     },
   );
 
+  it('accepts numeric properties that are left out', async () => {
+    const body = {
+      name: 'Card',
+      type: 'credit-card',
+      currency: 'GBP',
+      properties: { accountNumber: '' },
+    };
+    await expect(
+      validate(plainToInstance(CreateAccountRequest, body), options),
+    ).resolves.toEqual([]);
+  });
+
   it('still rejects a non-numeric value', async () => {
     const body = {
       name: 'Card',

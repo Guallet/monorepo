@@ -70,8 +70,13 @@ for (const file of bruFiles(collectionDir)) {
   }
 
   const json = block(text, 'body:json');
-  if (json === undefined) continue;
   const content = operation.requestBody?.content?.['application/json'];
+  if (json === undefined) {
+    if (operation.requestBody?.required && content) {
+      problems.push(`${name}: the operation requires a JSON body`);
+    }
+    continue;
+  }
   if (!content) {
     problems.push(`${name}: sends a JSON body the operation does not take`);
     continue;
