@@ -1,0 +1,6436 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "AppController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "session": {
+                      "type": "object",
+                      "description": "Better Auth session and user data",
+                      "nullable": true,
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "getProfile",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "UsersController_findUserDetails",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "findUserDetails",
+        "tags": [
+          "Users"
+        ]
+      },
+      "post": {
+        "operationId": "UsersController_registerUser",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "registerUser",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateUser",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "updateUser",
+        "tags": [
+          "Users"
+        ]
+      },
+      "delete": {
+        "operationId": "UsersController_deleteUser",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The user was deleted"
+          }
+        },
+        "summary": "deleteUser",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users/settings": {
+      "get": {
+        "operationId": "UsersController_getUserSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "getUserSettings",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "operationId": "UsersController_updateUserSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "updateUserSettings",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/categories": {
+      "get": {
+        "operationId": "CategoriesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findAll",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "post": {
+        "operationId": "CategoriesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "create",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/categories/{id}": {
+      "get": {
+        "operationId": "CategoriesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "findOne",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "patch": {
+        "operationId": "CategoriesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "update",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "delete": {
+        "operationId": "CategoriesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "remove",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/categories/seed": {
+      "post": {
+        "operationId": "CategoriesController_createDefaultCategoriesForUser",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "createDefaultCategoriesForUser",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/institutions": {
+      "get": {
+        "operationId": "InstitutionsController_getUserInstitutions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InstitutionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "getUserInstitutions",
+        "tags": [
+          "Bank institutions"
+        ]
+      },
+      "post": {
+        "operationId": "InstitutionsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInstitutionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "create",
+        "tags": [
+          "Bank institutions"
+        ]
+      }
+    },
+    "/institutions/{id}": {
+      "get": {
+        "operationId": "InstitutionsController_getInstitution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Institution not found."
+          }
+        },
+        "summary": "getInstitution",
+        "tags": [
+          "Bank institutions"
+        ]
+      },
+      "patch": {
+        "operationId": "InstitutionsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstitutionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Shared institutions cannot be updated."
+          },
+          "404": {
+            "description": "Institution not found."
+          }
+        },
+        "summary": "update",
+        "tags": [
+          "Bank institutions"
+        ]
+      },
+      "delete": {
+        "operationId": "InstitutionsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstitutionDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Shared institutions cannot be deleted."
+          },
+          "404": {
+            "description": "Institution not found."
+          },
+          "409": {
+            "description": "Institution still has accounts."
+          }
+        },
+        "summary": "remove",
+        "tags": [
+          "Bank institutions"
+        ]
+      }
+    },
+    "/accounts": {
+      "get": {
+        "operationId": "AccountsController_getUserAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "getUserAccounts",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "post": {
+        "operationId": "AccountsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Institution not found."
+          }
+        },
+        "summary": "create",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/accounts/{id}": {
+      "get": {
+        "operationId": "AccountsController_getAccountDetails",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "getAccountDetails",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "patch": {
+        "operationId": "AccountsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account or institution not found."
+          }
+        },
+        "summary": "update",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "delete": {
+        "operationId": "AccountsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "remove",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/accounts/{id}/connection": {
+      "get": {
+        "operationId": "AccountsController_getConnectedAccountDetails",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flat connection details for linked accounts; {} when unlinked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AccountConnectionDto"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "maxProperties": 0
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid account UUID"
+          },
+          "404": {
+            "description": "Account not found for this user"
+          }
+        },
+        "summary": "Get account connection status and provider details",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/accounts/{id}/transactions": {
+      "get": {
+        "operationId": "AccountsController_getAccountTransactions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "getAccountTransactions",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/accounts/{id}/charts": {
+      "get": {
+        "operationId": "AccountsController_getAccountChart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountChartsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date query or date range"
+          }
+        },
+        "summary": "getAccountChart",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/openbanking/providers": {
+      "get": {
+        "operationId": "OpenbankingController_providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankProviderDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List supported bank providers and credential requirements",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections": {
+      "get": {
+        "operationId": "OpenbankingController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankConnectionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List your bank connections",
+        "tags": [
+          "Open Banking"
+        ]
+      },
+      "post": {
+        "operationId": "OpenbankingController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBankConnectionRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Validate credentials and create a bank connection",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}": {
+      "get": {
+        "operationId": "OpenbankingController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a bank connection",
+        "tags": [
+          "Open Banking"
+        ]
+      },
+      "delete": {
+        "operationId": "OpenbankingController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Disconnect and delete saved credentials; retain imported accounts",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/credentials": {
+      "put": {
+        "operationId": "OpenbankingController_replace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceBankCredentialsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replace bank provider credentials",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/accounts": {
+      "get": {
+        "operationId": "OpenbankingController_accounts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the latest discovered accounts",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/accounts/refresh": {
+      "post": {
+        "operationId": "OpenbankingController_refresh",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankJobAcceptedDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue a bank account refresh",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/accounts/import": {
+      "post": {
+        "operationId": "OpenbankingController_import",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBankAccountsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankJobAcceptedDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue a bank account import",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/sync": {
+      "post": {
+        "operationId": "OpenbankingController_sync",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankJobAcceptedDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue a bank account sync",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/accounts/{accountId}/link": {
+      "delete": {
+        "operationId": "OpenbankingController_unlink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Stop syncing an imported account",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/jobs/{jobId}": {
+      "get": {
+        "operationId": "OpenbankingController_job",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankJobStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get bank operation progress and result",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/institutions": {
+      "get": {
+        "operationId": "OpenbankingController_institutions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BankInstitutionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List institutions for a bank authorization provider",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/authorizations": {
+      "post": {
+        "operationId": "OpenbankingController_authorize",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizeBankRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAuthorizationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start bank authorization",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/openbanking/connections/{id}/authorizations/{authorizationId}/complete": {
+      "post": {
+        "operationId": "OpenbankingController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankJobAcceptedDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verify bank authorization and queue account discovery",
+        "tags": [
+          "Open Banking"
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "NotificationsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findAll",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/unread": {
+      "get": {
+        "operationId": "NotificationsController_findUnread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findUnread",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/{id}": {
+      "get": {
+        "operationId": "NotificationsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "findOne",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "patch": {
+        "operationId": "NotificationsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "update",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "remove",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/notifications/mark-all-read": {
+      "post": {
+        "operationId": "NotificationsController_markAllAsRead",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Request completed successfully"
+          }
+        },
+        "summary": "markAllAsRead",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/transactions": {
+      "get": {
+        "operationId": "TransactionsController_getTransactions",
+        "parameters": [
+          {
+            "name": "categories",
+            "required": false,
+            "in": "query",
+            "description": "The category ids to filter by, separated by commas",
+            "schema": {
+              "example": "id1,id2,id3",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accounts",
+            "required": false,
+            "in": "query",
+            "description": "The id of the accounts to filter by. Is empty or null, use all accounts. Default is null",
+            "schema": {
+              "example": "id1, id2, id3",
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "The number of items to return. Default is 50",
+            "schema": {
+              "example": "50",
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "The page to return. Default is 1",
+            "schema": {
+              "example": "1",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionsResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "getTransactions",
+        "tags": [
+          "Transactions"
+        ]
+      },
+      "post": {
+        "operationId": "TransactionsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "create",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/transactions/inbox": {
+      "get": {
+        "operationId": "TransactionsController_getUserTransactionInbox",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "The page to return. Default is 1",
+            "schema": {
+              "example": "1",
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "description": "The number of items to return. Default is 50",
+            "schema": {
+              "example": "50",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxTransactionsResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "getUserTransactionInbox",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/transactions/{id}": {
+      "get": {
+        "operationId": "TransactionsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "findOne",
+        "tags": [
+          "Transactions"
+        ]
+      },
+      "patch": {
+        "operationId": "TransactionsController_async",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "async",
+        "tags": [
+          "Transactions"
+        ]
+      },
+      "delete": {
+        "operationId": "TransactionsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "remove",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/rules": {
+      "post": {
+        "operationId": "RulesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a new categorization rule",
+        "tags": [
+          "Categorization Rules"
+        ]
+      },
+      "get": {
+        "operationId": "RulesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get all categorization rules",
+        "tags": [
+          "Categorization Rules"
+        ]
+      }
+    },
+    "/rules/fields": {
+      "get": {
+        "operationId": "RulesController_getFieldDefinitions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "fields"
+                  ],
+                  "properties": {
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "label",
+                          "type",
+                          "operators"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "operators": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "value",
+                                "label"
+                              ],
+                              "properties": {
+                                "value": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get available fields and operators for rules",
+        "tags": [
+          "Categorization Rules"
+        ]
+      }
+    },
+    "/rules/limits": {
+      "get": {
+        "operationId": "RulesController_getLimits",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get rules limits and error messages",
+        "tags": [
+          "Categorization Rules"
+        ]
+      }
+    },
+    "/rules/{id}": {
+      "get": {
+        "operationId": "RulesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a specific rule by ID",
+        "tags": [
+          "Categorization Rules"
+        ]
+      },
+      "patch": {
+        "operationId": "RulesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update a categorization rule",
+        "tags": [
+          "Categorization Rules"
+        ]
+      },
+      "delete": {
+        "operationId": "RulesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a categorization rule",
+        "tags": [
+          "Categorization Rules"
+        ]
+      }
+    },
+    "/rules/reorder": {
+      "post": {
+        "operationId": "RulesController_reorderRules",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reorder categorization rules",
+        "tags": [
+          "Categorization Rules"
+        ]
+      }
+    },
+    "/rules/{id}/conditions/reorder": {
+      "post": {
+        "operationId": "RulesController_reorderConditions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderConditionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reorder conditions within a rule",
+        "tags": [
+          "Categorization Rules"
+        ]
+      }
+    },
+    "/rules/evaluate/{id}": {
+      "get": {
+        "operationId": "RulesController_evaluateTransactionById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleEvaluationResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Evaluate a transaction by ID against all rules",
+        "tags": [
+          "Categorization Rules"
+        ]
+      }
+    },
+    "/reports/cashflow": {
+      "get": {
+        "operationId": "ReportsController_getCashflowReport",
+        "parameters": [
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "accounts",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categories",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashflowDataDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "getCashflowReport",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/reports/money-flow": {
+      "get": {
+        "operationId": "ReportsController_getMoneyFlowReport",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-11-01"
+            },
+            "description": "First calendar date to include"
+          },
+          {
+            "name": "endDate",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-11-30"
+            },
+            "description": "Last calendar date to include"
+          },
+          {
+            "name": "accounts",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated account IDs",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyFlowReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date range or account IDs"
+          }
+        },
+        "summary": "Get gross money in and out by category",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/budgets": {
+      "get": {
+        "operationId": "BudgetsController_findAll",
+        "parameters": [
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "One-based month number (January = 1)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BudgetDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findAll",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "post": {
+        "operationId": "BudgetsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "create",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/budgets/{id}": {
+      "get": {
+        "operationId": "BudgetsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "One-based month number (January = 1)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "findOne",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "patch": {
+        "operationId": "BudgetsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "update",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "delete": {
+        "operationId": "BudgetsController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "delete",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/budgets/{id}/transactions": {
+      "get": {
+        "operationId": "BudgetsController_getBudgetTransactions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "One-based month number (January = 1)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "getBudgetTransactions",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/saving-goals": {
+      "post": {
+        "operationId": "SavingGoalsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSavingGoalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The record has been successfully created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingGoalDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "create",
+        "tags": [
+          "Saving Goals"
+        ]
+      },
+      "get": {
+        "operationId": "SavingGoalsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "A list of saving goals for the user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SavingGoalDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findAll",
+        "tags": [
+          "Saving Goals"
+        ]
+      }
+    },
+    "/saving-goals/{id}": {
+      "get": {
+        "operationId": "SavingGoalsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The ID of the saving goal to retrieve",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested saving goal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingGoalDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "findOne",
+        "tags": [
+          "Saving Goals"
+        ]
+      },
+      "patch": {
+        "operationId": "SavingGoalsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The ID of the saving goal to update",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSavingGoalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Updated saving goal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingGoalDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "update",
+        "tags": [
+          "Saving Goals"
+        ]
+      },
+      "delete": {
+        "operationId": "SavingGoalsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The ID of the saving goal to delete",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted saving goal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingGoalDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "remove",
+        "tags": [
+          "Saving Goals"
+        ]
+      }
+    },
+    "/data/import": {
+      "post": {
+        "operationId": "DataImporterController_importData",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataImportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Import job has been queued for processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataImportResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "importData",
+        "tags": [
+          "Data Import / Export"
+        ]
+      }
+    },
+    "/data/import/{jobId}": {
+      "get": {
+        "operationId": "DataImporterController_getImportStatus",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataImportStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Import job not found"
+          }
+        },
+        "summary": "Get import job status",
+        "tags": [
+          "Data Import / Export"
+        ]
+      }
+    },
+    "/data/export": {
+      "post": {
+        "operationId": "DataExporterController_exportData",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataExportRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Export job has been queued for processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "exportData",
+        "tags": [
+          "Data Import / Export"
+        ]
+      }
+    },
+    "/regular-payments": {
+      "get": {
+        "operationId": "RegularPaymentsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegularPaymentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findAll",
+        "tags": [
+          "Regular Payments"
+        ]
+      },
+      "post": {
+        "operationId": "RegularPaymentsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRegularPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegularPaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "create",
+        "tags": [
+          "Regular Payments"
+        ]
+      }
+    },
+    "/regular-payments/{id}": {
+      "get": {
+        "operationId": "RegularPaymentsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegularPaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "findOne",
+        "tags": [
+          "Regular Payments"
+        ]
+      },
+      "patch": {
+        "operationId": "RegularPaymentsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRegularPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegularPaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "update",
+        "tags": [
+          "Regular Payments"
+        ]
+      },
+      "delete": {
+        "operationId": "RegularPaymentsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegularPaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "remove",
+        "tags": [
+          "Regular Payments"
+        ]
+      }
+    },
+    "/ai/provider-connections": {
+      "get": {
+        "operationId": "AiController_findProviderConnections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiProviderConnectionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findProviderConnections",
+        "tags": [
+          "AI"
+        ]
+      },
+      "post": {
+        "operationId": "AiController_createProviderConnection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAiProviderConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProviderConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "createProviderConnection",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/ai/provider-connections/{id}": {
+      "patch": {
+        "operationId": "AiController_updateProviderConnection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiProviderConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProviderConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "updateProviderConnection",
+        "tags": [
+          "AI"
+        ]
+      },
+      "delete": {
+        "operationId": "AiController_deleteProviderConnection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiProviderConnectionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "deleteProviderConnection",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/ai/provider-connections/{id}/models": {
+      "get": {
+        "operationId": "AiController_listModels",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiModelDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "listModels",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/ai/agents": {
+      "get": {
+        "operationId": "AiController_findAgents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiAgentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findAgents",
+        "tags": [
+          "AI"
+        ]
+      },
+      "post": {
+        "operationId": "AiController_createAgent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAiAgentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAgentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "createAgent",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/ai/agents/{id}": {
+      "patch": {
+        "operationId": "AiController_updateAgent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAiAgentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAgentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "updateAgent",
+        "tags": [
+          "AI"
+        ]
+      },
+      "delete": {
+        "operationId": "AiController_deleteAgent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAgentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "deleteAgent",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/ai/chat/sessions": {
+      "get": {
+        "operationId": "AiChatController_findSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiChatSessionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findSessions",
+        "tags": [
+          "AI"
+        ]
+      },
+      "post": {
+        "operationId": "AiChatController_createSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAiChatSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiChatSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "createSession",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/ai/chat/sessions/{id}": {
+      "delete": {
+        "operationId": "AiChatController_deleteSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiChatSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "deleteSession",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/ai/chat/sessions/{id}/messages": {
+      "get": {
+        "operationId": "AiChatController_findMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiChatMessageDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "findMessages",
+        "tags": [
+          "AI"
+        ]
+      },
+      "post": {
+        "operationId": "AiChatController_sendMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendAiChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Streamed assistant response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "sendMessage",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The Health Check is successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "info",
+                    "error",
+                    "details"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "error",
+                        "shutting_down"
+                      ]
+                    },
+                    "info": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": true
+                    },
+                    "error": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": true
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Health Check is not successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/TerminusHealthCheckResult"
+                    }
+                  ],
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "error",
+                        "shutting_down"
+                      ],
+                      "example": "error"
+                    },
+                    "error": {
+                      "example": {
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    },
+                    "details": {
+                      "example": {
+                        "database": {
+                          "status": "up",
+                          "responseTime": 12
+                        },
+                        "redis": {
+                          "status": "down",
+                          "message": "Could not connect",
+                          "responseTime": 3005
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "check",
+        "tags": [
+          "Health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Guallet API",
+    "description": "Personal finance manager",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "profile_src": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "profile_src"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "profile_src": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "profile_src"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "profile_src": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "UserCurrenciesSettingsDto": {
+        "type": "object",
+        "properties": {
+          "default_currency": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "preferred_currencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "default_currency",
+          "preferred_currencies"
+        ]
+      },
+      "UserSettingsDto": {
+        "type": "object",
+        "properties": {
+          "currencies": {
+            "$ref": "#/components/schemas/UserCurrenciesSettingsDto"
+          },
+          "date_format": {
+            "type": "string",
+            "enum": [
+              "MM/DD/YYYY",
+              "DD/MM/YYYY",
+              "YYYY/MM/DD"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "currencies"
+        ]
+      },
+      "UserCurrenciesSettingsRequestDto": {
+        "type": "object",
+        "properties": {
+          "default_currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "preferred_currencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "UserSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "currencies": {
+            "$ref": "#/components/schemas/UserCurrenciesSettingsRequestDto"
+          },
+          "date_format": {
+            "type": "string",
+            "enum": [
+              "MM/DD/YYYY",
+              "DD/MM/YYYY",
+              "YYYY/MM/DD"
+            ]
+          }
+        }
+      },
+      "CategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id of the category"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the category"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "description": "The icon of the category"
+          },
+          "colour": {
+            "type": "string",
+            "nullable": true,
+            "description": "The color of the category"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "The parent of the category",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "colour",
+          "parentId"
+        ]
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "icon",
+          "colour",
+          "parentId"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "InstitutionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image_src": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri"
+          },
+          "user_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "user_id",
+          "countries"
+        ]
+      },
+      "CreateInstitutionRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the institution"
+          },
+          "image_src": {
+            "type": "string",
+            "format": "uri",
+            "description": "The logo URL for the institution",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "description": "A country where the institution operates",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateInstitutionRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the institution"
+          },
+          "image_src": {
+            "type": "string",
+            "nullable": true,
+            "format": "uri",
+            "description": "The logo URL, or null to remove the logo"
+          },
+          "country": {
+            "type": "string",
+            "description": "A country to add to the institution's countries"
+          }
+        }
+      },
+      "CurrentAccountDetailsDto": {
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "type": "string"
+          },
+          "sortCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountNumber",
+          "sortCode"
+        ]
+      },
+      "CurrentAccountPropertiesDto": {
+        "type": "object",
+        "properties": {
+          "details": {
+            "$ref": "#/components/schemas/CurrentAccountDetailsDto"
+          },
+          "overdraft": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "details"
+        ]
+      },
+      "CreditCardPropertiesDto": {
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "type": "string"
+          },
+          "interestRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "creditLimit": {
+            "type": "number",
+            "nullable": true
+          },
+          "cycleDay": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "accountNumber",
+          "interestRate",
+          "creditLimit",
+          "cycleDay"
+        ]
+      },
+      "SavingAccountPropertiesDto": {
+        "type": "object",
+        "properties": {
+          "interestRate": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "interestRate"
+        ]
+      },
+      "MortgageAccountPropertiesDto": {
+        "type": "object",
+        "properties": {
+          "propertyValue": {
+            "type": "number",
+            "nullable": true
+          },
+          "mortgageAmount": {
+            "type": "number",
+            "nullable": true
+          },
+          "interestRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "termLength": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "propertyValue",
+          "mortgageAmount",
+          "interestRate",
+          "termLength"
+        ]
+      },
+      "LoanAccountPropertiesDto": {
+        "type": "object",
+        "properties": {
+          "loanAmount": {
+            "type": "number",
+            "nullable": true
+          },
+          "interestRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "termLength": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "loanAmount",
+          "interestRate",
+          "termLength"
+        ]
+      },
+      "BalanceDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "AccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "balance": {
+            "description": "The balance of the account",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalanceDto"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency of the account"
+          },
+          "type": {
+            "type": "string",
+            "description": "The type of the account",
+            "enum": [
+              "current-account",
+              "credit-card",
+              "savings-account",
+              "investment",
+              "mortgage",
+              "loan",
+              "pension",
+              "unknown"
+            ]
+          },
+          "institutionId": {
+            "type": "string",
+            "description": "The institution id of the account, if it belongs to an institution",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "description": "The tool used to create the account",
+            "enum": [
+              "manual",
+              "imported",
+              "synced",
+              "unknown"
+            ]
+          },
+          "sourceName": {
+            "type": "string",
+            "description": "The source name that created this account",
+            "nullable": true
+          },
+          "properties": {
+            "description": "The extra properties of the account, depending on the account type",
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CurrentAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/CreditCardPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/SavingAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/MortgageAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/LoanAccountPropertiesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "balance",
+          "currency",
+          "type",
+          "institutionId"
+        ]
+      },
+      "CreateAccountRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the account"
+          },
+          "initial_balance": {
+            "type": "number",
+            "description": "The initial balance of the account",
+            "nullable": true
+          },
+          "create_balance_transaction": {
+            "type": "boolean",
+            "description": "If true, creates an initial transaction to reflect the starting balance when non-zero",
+            "nullable": true,
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "description": "The account type",
+            "nullable": false,
+            "enum": [
+              "current-account",
+              "credit-card",
+              "savings-account",
+              "investment",
+              "mortgage",
+              "loan",
+              "pension",
+              "unknown"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "description": "The account origin source",
+            "nullable": true,
+            "enum": [
+              "manual",
+              "imported",
+              "synced",
+              "unknown"
+            ]
+          },
+          "source_name": {
+            "type": "string",
+            "description": "The account origin source name",
+            "nullable": true
+          },
+          "institution_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The institution id, or null for no institution",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "description": "The account currency (3 letters code)",
+            "nullable": false
+          },
+          "properties": {
+            "description": "Optional account-type specific properties (e.g. account numbers, rates, limits, terms)",
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CurrentAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/CreditCardPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/SavingAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/MortgageAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/LoanAccountPropertiesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "currency"
+        ]
+      },
+      "AccountConnectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerId": {
+            "type": "string",
+            "enum": [
+              "lunchflow",
+              "banksync",
+              "synci",
+              "nordigen"
+            ]
+          },
+          "remoteAccountId": {
+            "type": "string",
+            "description": "Opaque provider account ID used for unlinking"
+          },
+          "lastRefresh": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the account was last connected or successfully refreshed"
+          },
+          "daysRemaining": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Consent days remaining; null when expiry is unknown or does not apply"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "expired",
+              "connectionError"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "providerId",
+          "remoteAccountId",
+          "lastRefresh",
+          "daysRemaining",
+          "status"
+        ]
+      },
+      "TransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "description",
+          "notes",
+          "amount",
+          "currency",
+          "date",
+          "categoryId"
+        ]
+      },
+      "ChartData": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "number"
+          },
+          "year": {
+            "type": "number"
+          },
+          "total_in": {
+            "type": "number"
+          },
+          "total_out": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "year",
+          "total_in",
+          "total_out"
+        ]
+      },
+      "BalanceHistoryPoint": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "balance"
+        ]
+      },
+      "AccountChartsDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The start date of the chart"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The end date of the chart"
+          },
+          "chart": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartData"
+            }
+          },
+          "balanceHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceHistoryPoint"
+            }
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate",
+          "chart",
+          "balanceHistory"
+        ]
+      },
+      "UpdateAccountRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the account"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "current-account",
+              "credit-card",
+              "savings-account",
+              "investment",
+              "mortgage",
+              "loan",
+              "pension",
+              "unknown"
+            ],
+            "description": "The account type"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "description": "The account currency (3 letter code)"
+          },
+          "properties": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CurrentAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/CreditCardPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/SavingAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/MortgageAccountPropertiesDto"
+              },
+              {
+                "$ref": "#/components/schemas/LoanAccountPropertiesDto"
+              }
+            ]
+          },
+          "balance": {
+            "type": "number",
+            "description": "The new balance of the account",
+            "nullable": true
+          },
+          "create_balance_transaction": {
+            "type": "boolean",
+            "description": "Whether to create a transaction for the balance change",
+            "default": false,
+            "nullable": true
+          },
+          "institution_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The institution id, or null to remove the institution",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "currency"
+        ]
+      },
+      "BankCredentialFieldDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "apiKey",
+              "secretId",
+              "secretKey"
+            ]
+          },
+          "secret": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "secret"
+        ]
+      },
+      "BankProviderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "lunchflow",
+              "banksync",
+              "synci",
+              "nordigen"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "credentialFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankCredentialFieldDto"
+            }
+          },
+          "supportsBankAuthorization": {
+            "type": "boolean"
+          },
+          "supportedCountries": {
+            "description": "Supported bank countries as ISO 3166-1 alpha-2 codes",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "credentialFields",
+          "supportsBankAuthorization",
+          "supportedCountries"
+        ]
+      },
+      "BankConnectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerId": {
+            "type": "string",
+            "enum": [
+              "lunchflow",
+              "banksync",
+              "synci",
+              "nordigen"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "configured"
+            ]
+          },
+          "credentialHint": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountsRefreshedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "providerId",
+          "status",
+          "credentialHint",
+          "accountsRefreshedAt",
+          "lastSyncedAt"
+        ]
+      },
+      "BankCredentialsRequestDto": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "secretId": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "secretKey": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        }
+      },
+      "CreateBankConnectionRequestDto": {
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "type": "string",
+            "enum": [
+              "lunchflow",
+              "banksync",
+              "synci",
+              "nordigen"
+            ]
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/BankCredentialsRequestDto"
+          }
+        },
+        "required": [
+          "providerId",
+          "credentials"
+        ]
+      },
+      "ReplaceBankCredentialsRequestDto": {
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "$ref": "#/components/schemas/BankCredentialsRequestDto"
+          }
+        },
+        "required": [
+          "credentials"
+        ]
+      },
+      "BankAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Opaque account ID; return it unchanged when importing or unlinking"
+          },
+          "name": {
+            "type": "string"
+          },
+          "institutionName": {
+            "type": "string",
+            "nullable": true
+          },
+          "institutionLogo": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "balance": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "linkedAccountId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "institutionName",
+          "currency",
+          "linkedAccountId"
+        ]
+      },
+      "BankAccountsDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankAccountDto"
+            }
+          },
+          "refreshedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "accounts",
+          "refreshedAt"
+        ]
+      },
+      "BankJobAcceptedDto": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "jobId"
+        ]
+      },
+      "ImportBankAccountsRequestDto": {
+        "type": "object",
+        "properties": {
+          "accountIds": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "accountIds"
+        ]
+      },
+      "BankJobResultDto": {
+        "type": "object",
+        "properties": {
+          "accountsDiscovered": {
+            "type": "number"
+          },
+          "accountIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "accountsSynced": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BankJobStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "refresh",
+              "import",
+              "sync"
+            ]
+          },
+          "result": {
+            "$ref": "#/components/schemas/BankJobResultDto"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "operation"
+        ]
+      },
+      "BankInstitutionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "logo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "logo"
+        ]
+      },
+      "AuthorizeBankRequestDto": {
+        "type": "object",
+        "properties": {
+          "institutionId": {
+            "type": "string"
+          },
+          "redirectUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "A callback URL on a configured frontend origin"
+          }
+        },
+        "required": [
+          "institutionId",
+          "redirectUrl"
+        ]
+      },
+      "BankAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "redirect"
+            ]
+          },
+          "redirectUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "redirectUrl"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id of the notification"
+          },
+          "message": {
+            "type": "string",
+            "description": "The message of the notification"
+          },
+          "icon": {
+            "type": "string",
+            "description": "The icon of the notification",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "description": "The type of the notification",
+            "enum": [
+              "info",
+              "warning",
+              "important",
+              "action_required"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "description": "The action deep link for navigation",
+            "nullable": true
+          },
+          "isRead": {
+            "type": "boolean",
+            "description": "Whether the notification has been read"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The date the notification was created"
+          }
+        },
+        "required": [
+          "id",
+          "message",
+          "icon",
+          "type",
+          "action",
+          "isRead",
+          "createdAt"
+        ]
+      },
+      "UpdateNotificationDto": {
+        "type": "object",
+        "properties": {
+          "isRead": {
+            "type": "boolean",
+            "description": "Whether the notification has been read"
+          }
+        },
+        "required": [
+          "isRead"
+        ]
+      },
+      "TransactionsResultMetadataDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "query": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Normalized transaction query filters"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "hasMore",
+          "query"
+        ]
+      },
+      "TransactionsResultDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TransactionsResultMetadataDto"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionDto"
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "transactions"
+        ]
+      },
+      "InboxTransactionsResultMetadataDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "hasMore"
+        ]
+      },
+      "InboxTransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "processedCategoryId": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "description",
+          "notes",
+          "amount",
+          "currency",
+          "date"
+        ]
+      },
+      "InboxTransactionsResultDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/InboxTransactionsResultMetadataDto"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxTransactionDto"
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "transactions"
+        ]
+      },
+      "CreateTransactionDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "The transaction date as an ISO 8601 date or date-time string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "accountId",
+          "description",
+          "amount",
+          "date"
+        ]
+      },
+      "UpdateTransactionDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "date": {
+            "type": "string",
+            "description": "The transaction date as an ISO 8601 date or date-time string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "CreateConditionDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The transaction field to evaluate",
+            "example": "description"
+          },
+          "operator": {
+            "type": "string",
+            "description": "The operator to use for evaluation",
+            "example": "contains"
+          },
+          "value": {
+            "type": "string",
+            "description": "The value to compare against",
+            "example": "Sainsbury"
+          },
+          "order": {
+            "type": "number",
+            "description": "The order of the condition within the rule",
+            "example": 0
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ]
+      },
+      "CreateRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the rule",
+            "example": "Grocery stores"
+          },
+          "description": {
+            "type": "string",
+            "description": "A description of what the rule does",
+            "example": "Categorize grocery store transactions"
+          },
+          "resultCategoryId": {
+            "type": "string",
+            "description": "The category ID to assign when the rule matches",
+            "example": "uuid-category-id"
+          },
+          "conditions": {
+            "description": "The conditions to evaluate; how many must match depends on conditionLogic (\"and\": all must match, \"or\": at least one must match)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateConditionDto"
+            }
+          },
+          "conditionLogic": {
+            "type": "string",
+            "description": "Logic for combining conditions: \"and\" (all must match) or \"or\" (at least one must match)",
+            "example": "and",
+            "default": "and",
+            "enum": [
+              "and",
+              "or"
+            ]
+          },
+          "order": {
+            "type": "number",
+            "description": "The order of the rule (lower numbers are evaluated first)",
+            "example": 0
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether the rule is active",
+            "example": true,
+            "default": true
+          }
+        },
+        "required": [
+          "name",
+          "resultCategoryId",
+          "conditions"
+        ]
+      },
+      "RuleConditionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Condition ID"
+          },
+          "field": {
+            "type": "string",
+            "description": "Transaction field to evaluate"
+          },
+          "operator": {
+            "type": "string",
+            "description": "Operator for evaluation"
+          },
+          "value": {
+            "type": "string",
+            "description": "Value to compare against"
+          },
+          "order": {
+            "type": "number",
+            "description": "Order of the condition"
+          }
+        },
+        "required": [
+          "id",
+          "field",
+          "operator",
+          "value",
+          "order"
+        ]
+      },
+      "RuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Rule ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Rule name"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Rule description"
+          },
+          "resultCategoryId": {
+            "type": "string",
+            "description": "Category ID to assign on match"
+          },
+          "order": {
+            "type": "number",
+            "description": "Rule evaluation order"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether the rule is active"
+          },
+          "conditionLogic": {
+            "type": "string",
+            "description": "Logic for combining conditions",
+            "enum": [
+              "and",
+              "or"
+            ]
+          },
+          "conditions": {
+            "description": "Conditions evaluated according to conditionLogic: all must match for \"and\", at least one must match for \"or\".",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleConditionDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "resultCategoryId",
+          "order",
+          "isActive",
+          "conditionLogic",
+          "conditions"
+        ]
+      },
+      "LimitsDto": {
+        "type": "object",
+        "properties": {
+          "maxConditionsPerRule": {
+            "type": "number",
+            "description": "Maximum number of conditions permitted per rule",
+            "example": 50
+          },
+          "maxRulesPerUser": {
+            "type": "number",
+            "description": "Maximum number of rules permitted per user",
+            "example": 1000
+          },
+          "tooManyConditionsMessage": {
+            "type": "string",
+            "description": "Error message returned when conditions exceed max",
+            "example": "Too many conditions. Maximum allowed: 50"
+          },
+          "tooManyRulesMessage": {
+            "type": "string",
+            "description": "Error message returned when rules exceed max",
+            "example": "Too many rules. Maximum allowed: 1000"
+          }
+        },
+        "required": [
+          "maxConditionsPerRule",
+          "maxRulesPerUser",
+          "tooManyConditionsMessage",
+          "tooManyRulesMessage"
+        ]
+      },
+      "UpdateRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "resultCategoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateConditionDto"
+            }
+          },
+          "conditionLogic": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or"
+            ]
+          },
+          "order": {
+            "type": "number"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReorderRulesDto": {
+        "type": "object",
+        "properties": {
+          "ruleIds": {
+            "description": "Array of rule IDs in the desired order",
+            "example": [
+              "uuid-1",
+              "uuid-2",
+              "uuid-3"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ruleIds"
+        ]
+      },
+      "ReorderConditionsDto": {
+        "type": "object",
+        "properties": {
+          "conditionIds": {
+            "description": "Array of condition IDs in the desired order",
+            "example": [
+              "uuid-1",
+              "uuid-2",
+              "uuid-3"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "conditionIds"
+        ]
+      },
+      "RuleEvaluationResultDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "matchedRuleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "categoryId",
+          "matchedRuleId"
+        ]
+      },
+      "SubCategoryDataRow": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "totalTransactions": {
+            "type": "number"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "categoryId",
+          "categoryName",
+          "totalTransactions",
+          "values"
+        ]
+      },
+      "CategoryDataRowDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "isParent": {
+            "type": "boolean"
+          },
+          "totalTransactions": {
+            "type": "number"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subcategories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubCategoryDataRow"
+            }
+          }
+        },
+        "required": [
+          "categoryId",
+          "categoryName",
+          "isParent",
+          "totalTransactions",
+          "values",
+          "subcategories"
+        ]
+      },
+      "CashflowDataDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "totalTransactions": {
+            "type": "number"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryDataRowDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "totalTransactions",
+          "data"
+        ]
+      },
+      "MoneyFlowCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MoneyFlowAmountDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "MoneyFlowRowDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Transaction currency code"
+          },
+          "category": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyFlowCategoryDto"
+              }
+            ]
+          },
+          "subcategory": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyFlowCategoryDto"
+              }
+            ]
+          },
+          "moneyIn": {
+            "description": "Gross inflow",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyFlowAmountDto"
+              }
+            ]
+          },
+          "moneyOut": {
+            "description": "Gross outflow as an unsigned amount",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyFlowAmountDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "category",
+          "subcategory",
+          "moneyIn",
+          "moneyOut"
+        ]
+      },
+      "MoneyFlowReportDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoneyFlowRowDto"
+            }
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
+      "BudgetDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "spent": {
+            "type": "number"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "amount",
+          "currency",
+          "spent",
+          "categories"
+        ]
+      },
+      "CreateBudgetDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "amount",
+          "currency",
+          "categories"
+        ]
+      },
+      "UpdateBudgetDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "colour": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "CreateSavingGoalDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the saving goal"
+          },
+          "description": {
+            "type": "string",
+            "description": "The description of the saving goal",
+            "nullable": true
+          },
+          "targetAmount": {
+            "type": "number",
+            "description": "The target amount to be saved"
+          },
+          "targetDate": {
+            "type": "string",
+            "description": "The target date as an ISO 8601 date or date-time string",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "description": "The priority of the saving goal (higher number means higher priority)",
+            "nullable": true
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The account ids used as source for the saving goal"
+          }
+        },
+        "required": [
+          "name",
+          "targetAmount",
+          "accounts"
+        ]
+      },
+      "SavingGoalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id for the saving goal"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the saving goal"
+          },
+          "description": {
+            "type": "string",
+            "description": "The description of the saving goal",
+            "nullable": true
+          },
+          "targetAmount": {
+            "type": "number",
+            "description": "The target amount to be saved"
+          },
+          "targetDate": {
+            "type": "string",
+            "description": "The target date for the saving goal",
+            "format": "date-time",
+            "nullable": true
+          },
+          "accounts": {
+            "description": "The account ids used as source for the saving goal",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priority": {
+            "type": "number",
+            "nullable": true,
+            "description": "The priority of the saving goal (higher number means higher priority)"
+          },
+          "currentAmount": {
+            "type": "number",
+            "description": "The current amount saved (sum of linked account balances)"
+          },
+          "progressPercentage": {
+            "type": "number",
+            "description": "Progress towards the goal as a percentage (0-100)"
+          },
+          "isCompleted": {
+            "type": "boolean",
+            "description": "Whether the goal has been reached"
+          },
+          "isOverdue": {
+            "type": "boolean",
+            "description": "Whether the target date has passed without completing the goal"
+          },
+          "remainingAmount": {
+            "type": "number",
+            "description": "Amount still needed to reach the target"
+          },
+          "daysRemaining": {
+            "type": "number",
+            "description": "Days remaining until the target date, negative if overdue, null if no target date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "targetAmount",
+          "accounts",
+          "priority",
+          "currentAmount",
+          "progressPercentage",
+          "isCompleted",
+          "isOverdue",
+          "remainingAmount",
+          "daysRemaining"
+        ]
+      },
+      "UpdateSavingGoalDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "targetAmount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "targetDate": {
+            "type": "string",
+            "description": "The target date as an ISO 8601 date or date-time string",
+            "nullable": true
+          },
+          "priority": {
+            "type": "number",
+            "minimum": 0,
+            "nullable": true
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "FieldMappings": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "date",
+          "amount",
+          "description",
+          "notes",
+          "category"
+        ]
+      },
+      "AccountMapping": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shouldCreate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "shouldCreate"
+        ]
+      },
+      "CategoryMapping": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shouldCreate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "shouldCreate"
+        ]
+      },
+      "DataImportRequestDto": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "description": "Import format",
+            "enum": [
+              "csv",
+              "ofe",
+              "json"
+            ],
+            "example": "csv"
+          },
+          "csvData": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              }
+            },
+            "description": "Rows of parsed CSV data (required for format=csv)"
+          },
+          "fieldMappings": {
+            "description": "Field mappings for CSV columns (required for format=csv)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldMappings"
+              }
+            ]
+          },
+          "accountMappings": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AccountMapping"
+            },
+            "description": "Account mappings (required for format=csv)"
+          },
+          "categoryMappings": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CategoryMapping"
+            },
+            "description": "Category mappings (required for format=csv)"
+          },
+          "ofeContent": {
+            "type": "string",
+            "description": "Raw OFE/OFX file content (required for format=ofe)"
+          },
+          "jsonContent": {
+            "type": "string",
+            "description": "Raw JSON content string (required for format=json)"
+          }
+        },
+        "required": [
+          "format"
+        ]
+      },
+      "DataImportResponseDto": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "processedCount": {
+            "type": "number"
+          },
+          "failedCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "jobId",
+          "message",
+          "processedCount",
+          "failedCount"
+        ]
+      },
+      "DataImportStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ]
+          },
+          "progress": {
+            "type": "number"
+          },
+          "processedCount": {
+            "type": "number"
+          },
+          "failedCount": {
+            "type": "number"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "progress",
+          "processedCount",
+          "failedCount"
+        ]
+      },
+      "DataExportRequestDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Start calendar date for export filtering. Time is ignored; the full date is included using UTC day boundaries.",
+            "example": "2024-01-01"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "description": "End calendar date for export filtering. Time is ignored; the full date is included using UTC day boundaries. Must be on or after startDate.",
+            "example": "2024-12-31"
+          },
+          "accounts": {
+            "description": "List of account IDs to include. If empty, all accounts are included.",
+            "example": [
+              "account-id-1",
+              "account-id-2"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "format": {
+            "type": "string",
+            "description": "Export format. Defaults to csv",
+            "enum": [
+              "csv",
+              "ofe",
+              "json"
+            ],
+            "example": "csv"
+          }
+        }
+      },
+      "DataExportResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Message indicating the export status and that an email will be sent",
+            "example": "Processing data export"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "RegularPaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "subscription",
+              "regular_payment",
+              "regular_income"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly",
+              "monthly",
+              "quarterly",
+              "yearly"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "type",
+          "name",
+          "amount",
+          "currency",
+          "cadence"
+        ]
+      },
+      "CreateRegularPaymentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly",
+              "monthly",
+              "quarterly",
+              "yearly"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The start date as an ISO 8601 date or date-time string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "subscription",
+              "regular_payment",
+              "regular_income"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "amount",
+          "currency",
+          "cadence",
+          "type"
+        ]
+      },
+      "UpdateRegularPaymentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly",
+              "monthly",
+              "quarterly",
+              "yearly"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "description": "The start date as an ISO 8601 date or date-time string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "subscription",
+              "regular_payment",
+              "regular_income"
+            ]
+          }
+        }
+      },
+      "AiProviderConnectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "openrouter",
+              "vercel_ai_gateway"
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "hasToken": {
+            "type": "boolean"
+          },
+          "tokenHint": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "displayName",
+          "hasToken",
+          "tokenHint",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateAiProviderConnectionDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "openrouter",
+              "vercel_ai_gateway"
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "apiToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "displayName",
+          "apiToken"
+        ]
+      },
+      "UpdateAiProviderConnectionDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "apiToken": {
+            "type": "string"
+          }
+        }
+      },
+      "AiModelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "contextLength": {
+            "type": "number"
+          },
+          "inputModalities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outputModalities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AiAgentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "connectionId": {
+            "type": "string"
+          },
+          "connectionDisplayName": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "openai",
+              "openrouter",
+              "vercel_ai_gateway"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string",
+            "nullable": true
+          },
+          "customPrompt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "connectionId",
+          "connectionDisplayName",
+          "provider",
+          "name",
+          "modelId",
+          "modelName",
+          "customPrompt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateAiAgentDto": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "customPrompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "connectionId",
+          "name",
+          "modelId"
+        ]
+      },
+      "UpdateAiAgentDto": {
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "modelId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "modelName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "customPrompt": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        }
+      },
+      "AiChatSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "agentId": {
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agentId",
+          "agentName",
+          "title",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateAiChatSessionDto": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "agentId"
+        ]
+      },
+      "AiChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "role",
+          "content",
+          "createdAt"
+        ]
+      },
+      "SendAiChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "TerminusHealthIndicatorResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "degraded",
+              "down"
+            ],
+            "description": "The status of this health indicator"
+          },
+          "responseTime": {
+            "type": "number",
+            "description": "Time the health indicator took to respond, in ms"
+          },
+          "cachedResponse": {
+            "type": "boolean",
+            "description": "Whether this result was served from the cache"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "TerminusHealthCheckResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "error",
+              "ok",
+              "degraded",
+              "shutting_down"
+            ],
+            "example": "ok"
+          },
+          "info": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            },
+            "nullable": true
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {},
+            "nullable": true
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/TerminusHealthIndicatorResult"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            },
+            "example": {
+              "database": {
+                "status": "up",
+                "responseTime": 12
+              }
+            }
+          }
+        },
+        "required": [
+          "status",
+          "details"
+        ]
+      }
+    }
+  }
+}

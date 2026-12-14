@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import compression from 'compression';
 import { Logger } from 'nestjs-pino';
@@ -8,6 +8,7 @@ import { version } from './../package.json';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import express from 'express';
 import { ObserveInstrument } from './observe';
+import { createOpenApiDocument } from './openapi/openapi-document';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -65,13 +66,7 @@ async function bootstrap() {
 
 const configureSwagger = (app: INestApplication, docsPath: string) => {
   try {
-    const openApiConfig = new DocumentBuilder()
-      .setTitle('Guallet API')
-      .setDescription('Personal finance manager')
-      .setVersion(version)
-      .addBearerAuth()
-      .build();
-    const document = SwaggerModule.createDocument(app, openApiConfig);
+    const document = createOpenApiDocument(app);
     SwaggerModule.setup(docsPath, app, document);
   } catch (error) {
     console.error('Error setting up Swagger:', error);

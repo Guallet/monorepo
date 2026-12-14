@@ -1,8 +1,7 @@
 import type { MoneyFormatOptions } from '@guallet/money';
 import { formatMoney } from '@/utils/formatMoney';
 import { StyleSheet, Text, View } from 'react-native';
-import { TransactionDto } from '@guallet/api-client';
-import { useCategory } from '@guallet/api-react';
+import { useCategory, type Transaction } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
@@ -39,7 +38,7 @@ function formatCurrency(
 }
 
 interface TransactionListItemProps {
-  transaction: TransactionDto & { date: Date };
+  transaction: Transaction;
 }
 
 function CategoryLabel({ categoryId }: { categoryId: string | null }) {

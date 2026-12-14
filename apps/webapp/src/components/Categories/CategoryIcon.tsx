@@ -20,7 +20,12 @@ function GualletCategoryIcon({ categoryId }: Readonly<{ categoryId: string }>) {
   const { category } = useCategory(categoryId);
 
   if (category) {
-    return <LunaCategoryIcon name={category.icon} color={category.colour} />;
+    return (
+      <LunaCategoryIcon
+        name={category.icon}
+        color={category.colour ?? undefined}
+      />
+    );
   } else {
     return <LunaCategoryIcon name={categoryIconFallbackName} />;
   }

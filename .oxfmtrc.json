@@ -6,6 +6,7 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     "apps/api/src/features/email/templates/**",
-    "apps/webapp/src/routeTree.gen.ts"
+    "apps/webapp/src/routeTree.gen.ts",
+    "apps/api/openapi.json"
   ]
 }

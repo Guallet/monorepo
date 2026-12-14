@@ -32,7 +32,10 @@ export function CategoryAvatar({
       }
       style={style}
     >
-      <CategoryIcon name={category?.icon} color={category?.colour} />
+      <CategoryIcon
+        name={category?.icon}
+        color={category?.colour ?? undefined}
+      />
     </Avatar>
   );
 }

@@ -18,8 +18,8 @@ import { CategoryAvatar } from '@/components/Categories/CategoryAvatar';
 
 interface HeaderProps {
   title: string;
-  iconName: string;
-  iconColour: string;
+  iconName: string | null;
+  iconColour: string | null;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -38,7 +38,7 @@ function ItemHeader({
       <Accordion.Control>
         <Group>
           <Avatar color="blue" radius="sm">
-            <CategoryIcon name={iconName} color={iconColour} />
+            <CategoryIcon name={iconName} color={iconColour ?? undefined} />
           </Avatar>
           <Text>{title}</Text>
         </Group>

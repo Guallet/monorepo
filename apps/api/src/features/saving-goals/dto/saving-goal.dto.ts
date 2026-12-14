@@ -34,6 +34,14 @@ export class SavingGoalDto {
   accounts: string[];
 
   @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'The priority of the saving goal (higher number means higher priority)',
+  })
+  priority: number | null;
+
+  @ApiProperty({
     description: 'The current amount saved (sum of linked account balances)',
   })
   currentAmount: number;
@@ -91,6 +99,7 @@ export class SavingGoalDto {
       targetAmount: targetAmount,
       targetDate: domain.target_date,
       accounts: domain.accounts,
+      priority: domain.priority ?? null,
       currentAmount: currentAmount,
       progressPercentage: progressPercentage,
       isCompleted: isCompleted,

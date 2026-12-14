@@ -1,8 +1,8 @@
 export type CategoryDto = {
   id: string;
   name: string;
-  icon: string;
-  colour: string;
+  icon: string | null;
+  colour: string | null;
   parentId: string | null;
 };
 
