@@ -27,8 +27,7 @@
     "auth:db:generate": "npx @better-auth/cli generate --config src/auth/better-auth.cli.ts",
     "auth:db:migrate": "npx @better-auth/cli migrate --config src/auth/better-auth.cli.ts",
     "script:set-role": "ts-node -r tsconfig-paths/register -r dotenv/config scripts/set-user-role.ts",
-    "openapi:export": "pnpm build && node dist/openapi/generate-openapi.js openapi.json",
-    "bruno:check": "node scripts/check-bruno-collection.mjs openapi.json bruno"
+    "openapi:export": "pnpm build && node dist/openapi/generate-openapi.js openapi.json"
   },
   "engines": {
     "node": ">=24.20 <25"

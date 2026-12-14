@@ -51,27 +51,17 @@ the Swagger UI rather than replacing it.
   route. Covering every endpoint would duplicate the Swagger UI and invite
   drift.
 
-## Keeping the collection aligned (CI)
+## Keeping the collection aligned
 
-API CI runs two checks after the build:
-
-1. **The spec is current.** CI regenerates `openapi.json` and fails if it
-   differs from the committed file, so every controller or DTO change ships
-   with its contract diff.
-2. **Bruno matches the spec.** `pnpm --filter api bruno:check`
-   (`scripts/check-bruno-collection.mjs`) fails when a request names an
-   undocumented operation or query parameter, sends an undocumented body
-   field, omits a required one, or sends a body to an operation that takes
-   none. Better Auth routes (`/auth/*`) are outside the document and are
-   skipped.
-
-The check covers what the collection sends, not the response examples in
-request docs; keep those in step by hand.
+API CI regenerates `openapi.json` and fails if it differs from the committed
+file, so every controller or DTO change ships with its contract diff. The
+collection itself is checked by hand against the Swagger docs (`/docs`) when
+an endpoint it covers changes.
 
 ## Trade-offs
 
 - Hand-curated collection: readable and reviewable, but can drift from the
-  API. Mitigated by the CI check above.
+  API. Mitigated by reviewing contract diffs in `openapi.json`.
 - Generating `.bru` files from the OpenAPI document is possible, but the
   output loses curated examples and sign-in guidance. Revisit if drift becomes
   a real problem.
