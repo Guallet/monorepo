@@ -17,10 +17,7 @@ export function CategoryRow({ category, onClick }: Readonly<CategoryRowProps>) {
       }}
     >
       <Group>
-        <CategoryAvatar
-          categoryId={category.id}
-          color={category.colour ?? undefined}
-        />
+        <CategoryAvatar categoryId={category.id} color={category.colour} />
         <Text>{category.name}</Text>
       </Group>
     </UnstyledButton>
