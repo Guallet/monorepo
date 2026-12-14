@@ -285,17 +285,22 @@ export const [
 export const MoneyIcon = CashIcon;
 export const UnknownCategoryIcon = QuestionMarkIcon;
 
-export interface CategoryIconProps extends Omit<IconProps, 'name'> {
+export interface CategoryIconProps extends Omit<IconProps, 'name' | 'color'> {
   name?: string | null;
+  color?: string | null;
 }
 
 /** Renders a supported persisted icon with a safe fallback. */
-export function CategoryIcon({ name, ...props }: Readonly<CategoryIconProps>) {
+export function CategoryIcon({
+  name,
+  color,
+  ...props
+}: Readonly<CategoryIconProps>) {
   const resolvedName = isCategoryIconName(name)
     ? name
     : categoryIconFallbackName;
   const iconIndex = categoryIconNames.indexOf(resolvedName);
   const IconComponent = lunaCategoryIcons[iconIndex] ?? QuestionMarkIcon;
 
-  return <IconComponent {...props} />;
+  return <IconComponent {...props} color={color ?? undefined} />;
 }
