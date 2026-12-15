@@ -117,6 +117,35 @@ describe('mobile report models', () => {
     expect(row.amount).toBe(0.01499999999);
   });
 
+  it('rolls up amounts beyond 15 significant digits exactly', () => {
+    const [row] = reportCategories(
+      {
+        ...report,
+        categories: [
+          {
+            categoryId: 'parent',
+            categoryName: 'Parent',
+            parentId: null,
+            income: '0',
+            expenses: '0',
+            transactionCount: 0,
+          },
+          {
+            categoryId: 'child',
+            categoryName: 'Child',
+            parentId: 'parent',
+            income: '0',
+            expenses: '0.01499999999999999',
+            transactionCount: 1,
+          },
+        ],
+      },
+      'spending',
+    );
+    expect(row.amount).toBe(Number('0.01499999999999999'));
+    expect(row.amount).toBeLessThan(0.015);
+  });
+
   it('uses income totals independently and omits empty descendants', () => {
     const rows = reportCategories(report, 'income');
     expect(rows).toHaveLength(1);

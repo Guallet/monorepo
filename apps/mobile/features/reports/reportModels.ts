@@ -1,5 +1,5 @@
 import type { MonthlyReportCurrencyDto } from '@guallet/api-client';
-import { Money } from '@guallet/money';
+import { addDecimalStrings } from './decimalAmounts';
 
 export type ReportView = 'spending' | 'income' | 'cashflow';
 export type ReportPeriod = { year: number; month: number };
@@ -31,10 +31,6 @@ export function periodLabel(period: ReportPeriod, locale: string): string {
   }).format(new Date(Date.UTC(period.year, period.month - 1, 1)));
 }
 
-// A double holds 15 significant digits exactly; trimming to that hides float
-// sums like 0.1 + 0.2 without rounding amounts to a fixed decimal scale.
-const ROLLUP_SIGNIFICANT_DIGITS = 15;
-
 /** Malformed category cycles must never lead to recursive chart rendering. */
 function hasParentCycle(
   report: MonthlyReportCurrencyDto,
@@ -60,10 +56,13 @@ export function reportCategories(
   view: 'income' | 'spending',
 ): ReportCategory[] {
   const nodes = new Map<string, ReportCategory>();
+  // Exact decimal strings from the API; numbers are derived once per total.
+  const direct = new Map<string, string>();
   for (const row of report.categories) {
-    let amount = Number(row.expenses);
-    if (view === 'income') amount = Number(row.income);
+    const exact = view === 'income' ? row.income : row.expenses;
+    const amount = Number(exact);
     const id = row.categoryId ?? 'untagged';
+    direct.set(id, exact);
     nodes.set(id, {
       id,
       name: row.categoryName,
@@ -81,31 +80,22 @@ export function reportCategories(
       parent.children.push(node);
     else roots.push(node);
   }
-  function total(node: ReportCategory): ReportCategory {
-    node.children = node.children
-      .map(total)
-      .filter((child) => child.amount > 0)
-      .sort((a, b) => b.amount - a.amount);
-    // Stored amounts can be finer than the currency's minor unit, so keep
-    // them; only strip floating-point noise once the rollup is complete.
-    const rollup = node.children.reduce(
-      (sum, child) =>
-        sum.add(
-          Money.fromCurrencyCode({
-            amount: child.amount,
-            currencyCode: report.currency,
-          }),
-        ),
-      Money.fromCurrencyCode({
-        amount: node.directAmount,
-        currencyCode: report.currency,
-      }),
-    );
-    node.amount = Number(rollup.amount.toPrecision(ROLLUP_SIGNIFICANT_DIGITS));
-    return node;
+  // Sums descendants as decimal strings so a rollup is never rounded.
+  function total(node: ReportCategory): string {
+    let exact = direct.get(node.id) ?? '0';
+    const children: ReportCategory[] = [];
+    for (const child of node.children) {
+      const childExact = total(child);
+      if (child.amount <= 0) continue;
+      exact = addDecimalStrings(exact, childExact);
+      children.push(child);
+    }
+    node.children = children.sort((a, b) => b.amount - a.amount);
+    node.amount = Number(exact);
+    return exact;
   }
+  for (const root of roots) total(root);
   return roots
-    .map(total)
     .filter((node) => node.amount > 0)
     .sort((a, b) => b.amount - a.amount);
 }
