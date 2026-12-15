@@ -149,6 +149,23 @@ export class Money {
    * @param options - Formatting options or locale string
    */
   format(options?: MoneyFormatOptions | string): string {
+    return Money.formatValue(this.amount, this.currency, options);
+  }
+
+  /** Formats a decimal string without losing its precision to a number conversion. */
+  static formatDecimal(
+    amount: `${number}`,
+    currency: Currency,
+    options?: MoneyFormatOptions | string,
+  ): string {
+    return Money.formatValue(amount, currency, options);
+  }
+
+  private static formatValue(
+    amount: number | `${number}`,
+    currency: Currency,
+    options?: MoneyFormatOptions | string,
+  ): string {
     const locale =
       typeof options === 'string'
         ? options
@@ -160,19 +177,16 @@ export class Money {
     const showPositiveSign =
       typeof options === 'object' ? (options.showPositiveSign ?? false) : false;
 
-    const formatted = new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: this.currency.code,
+      currency: currency.code,
       currencySign: 'standard',
       currencyDisplay: useSymbol ? 'narrowSymbol' : 'code',
       useGrouping,
-    }).format(this.amount);
-
-    if (showPositiveSign && this.amount > 0) {
-      return '+' + formatted;
-    }
-
-    return formatted;
+      // Decide the sign from the rounded amount, so a value that displays as
+      // zero never gets a plus sign.
+      signDisplay: showPositiveSign ? 'exceptZero' : 'auto',
+    }).format(amount);
   }
 
   /**

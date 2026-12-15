@@ -30,6 +30,7 @@ describe('Rules Engine', () => {
     account: {} as any,
     category: null as any,
     categoryId: null,
+    inboxConfirmedAt: null,
     created_at: new Date('2024-06-15'),
     updated_at: new Date('2024-06-15'),
     deleted_at: null as any,

@@ -24,10 +24,10 @@
   "keywords": [],
   "author": "cjgaliana",
   "dependencies": {
-    "@expo/ui": "57.0.19",
+    "@expo/ui": "57.0.26",
     "@guallet/theme": "workspace:*",
     "@react-native-community/datetimepicker": "9.2.1",
-    "@tabler/icons-react-native": "3.46.0",
+    "@tabler/icons-react-native": "3.55.0",
     "expo-image": "57.0.5",
     "react": "19.2.3",
     "react-native": "0.86.3",

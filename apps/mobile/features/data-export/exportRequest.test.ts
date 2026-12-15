@@ -17,17 +17,30 @@ describe('mobile data export request', () => {
       buildExportRequest({
         accountIds: ['account-1', 'account-2'],
         dateRange: {
-          startDate: new Date('2026-09-01T00:00:00.000Z'),
-          endDate: new Date('2026-09-30T23:59:59.999Z'),
+          startDate: new Date(2026, 8, 1),
+          endDate: new Date(2026, 8, 30, 23, 59, 59, 999),
         },
         format: 'json',
       }),
     ).toEqual({
       accounts: ['account-1', 'account-2'],
-      startDate: '2026-09-01T00:00:00.000Z',
-      endDate: '2026-09-30T23:59:59.999Z',
+      startDate: '2026-09-01',
+      endDate: '2026-09-30',
       format: 'json',
     });
+  });
+
+  it('sends local calendar dates regardless of the UTC offset', () => {
+    // Local midnight in a positive-offset timezone is the previous UTC day.
+    const startDate = new Date(2026, 8, 1, 0, 0, 0, 0);
+    const endDate = new Date(2026, 8, 30, 0, 0, 0, 0);
+    expect(
+      buildExportRequest({
+        accountIds: [],
+        dateRange: { startDate, endDate },
+        format: 'csv',
+      }),
+    ).toMatchObject({ startDate: '2026-09-01', endDate: '2026-09-30' });
   });
 
   it('rejects invalid dates before submitting', async () => {

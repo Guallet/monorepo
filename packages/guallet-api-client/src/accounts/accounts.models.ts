@@ -1,12 +1,14 @@
+import type { BankProvider } from '../openbanking/openbanking.models';
+
 export type AccountDto = {
   id: string;
   name: string;
   balance: { amount: number; currency: string };
   currency: string;
   type: AccountTypeDto;
-  institutionId: string;
+  institutionId: string | null;
   source?: 'manual' | 'imported' | 'synced' | 'unknown';
-  sourceName?: string;
+  sourceName?: string | null;
   properties?:
     | CurrentAccountProperties
     | CreditCardProperties
@@ -16,9 +18,14 @@ export type AccountDto = {
     | null;
 };
 
+/** Connection details returned for a linked account. */
 export type AccountConnectionDto = {
-  last_refreshed: Date;
-  status: string;
+  id: string;
+  providerId: BankProvider;
+  remoteAccountId: string;
+  lastRefresh: string | null;
+  daysRemaining: number | null;
+  status: 'connected' | 'expired' | 'connectionError';
 };
 
 export enum AccountTypeDto {
@@ -41,13 +48,13 @@ export enum AccountSourceDto {
 
 export type CreateAccountRequest = {
   name: string;
-  type: string;
+  type: AccountTypeDto;
   currency: string;
-  initial_balance?: number;
-  create_balance_transaction?: boolean;
-  institution_id?: string;
-  source?: AccountSourceDto;
-  source_name?: string;
+  initial_balance?: number | null;
+  create_balance_transaction?: boolean | null;
+  institution_id?: string | null;
+  source?: AccountSourceDto | null;
+  source_name?: string | null;
   properties?:
     | CurrentAccountProperties
     | CreditCardProperties
@@ -57,13 +64,21 @@ export type CreateAccountRequest = {
     | null;
 };
 
+// PATCH still requires name, type and currency (see the API's validators).
 export type UpdateAccountRequest = {
-  name?: string;
-  type?: string;
-  currency?: string;
-  balance?: number;
-  create_balance_transaction?: boolean;
-  institution_id?: string;
+  name: string;
+  type: AccountTypeDto;
+  currency: string;
+  balance?: number | null;
+  create_balance_transaction?: boolean | null;
+  institution_id?: string | null;
+  properties?:
+    | CurrentAccountProperties
+    | CreditCardProperties
+    | SavingAccountProperties
+    | MortgageAccountProperties
+    | LoanAccountProperties
+    | null;
 };
 
 export interface CurrentAccountProperties {
@@ -76,40 +91,31 @@ export interface CurrentAccountProperties {
 
 export interface CreditCardProperties {
   accountNumber: string;
-  interestRate: number | null;
-  creditLimit: number | null;
-  cycleDay: number | null;
+  interestRate?: number | null;
+  creditLimit?: number | null;
+  cycleDay?: number | null;
 }
 
 export interface SavingAccountProperties {
-  interestRate: number | null;
+  interestRate?: number | null;
 }
 
 export interface MortgageAccountProperties {
-  propertyValue: number | null;
-  mortgageAmount: number | null;
-  interestRate: number | null;
-  termLength: number | null;
+  propertyValue?: number | null;
+  mortgageAmount?: number | null;
+  interestRate?: number | null;
+  termLength?: number | null;
 }
 
 export interface LoanAccountProperties {
-  loanAmount: number | null;
-  interestRate: number | null;
-  termLength: number | null;
+  loanAmount?: number | null;
+  interestRate?: number | null;
+  termLength?: number | null;
 }
 
 export interface BalanceHistoryPoint {
   date: string;
   balance: number;
-}
-
-export interface ConnectedAccountDto {
-  id: string;
-  updated_at: string;
-}
-
-export interface ConnectedAccountResponseDto {
-  connectedAccount: ConnectedAccountDto;
 }
 
 export interface AccountChartsDto {

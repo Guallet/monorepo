@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
+import { primeQueryCache } from '../primeQueryCache';
 
 const TRANSACTIONS_QUERY_KEY = 'transactions';
 const TRANSACTIONS_DEFAULT_PAGE_SIZE = 50;
@@ -189,18 +190,21 @@ export function useTransactionsWithFilter(filters: {
 
   const query = useQuery({
     queryKey: [TRANSACTIONS_QUERY_KEY, 'filter', filters],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const transactions = await gualletClient.transactions.loadTransactions({
         ...filters,
       });
 
       // Add the individual transactions to the cache
-      transactions.transactions.forEach((transaction: TransactionDto) => {
-        queryClient.setQueryData(
-          [TRANSACTIONS_QUERY_KEY, transaction.id],
-          transaction,
-        );
-      });
+      primeQueryCache(
+        queryClient,
+        signal,
+        transactions.transactions,
+        (transaction: TransactionDto) => [
+          TRANSACTIONS_QUERY_KEY,
+          transaction.id,
+        ],
+      );
 
       return transactions;
     },

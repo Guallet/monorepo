@@ -1,0 +1,11 @@
+meta {
+  name: Get connection
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}
+  body: none
+  auth: none
+}

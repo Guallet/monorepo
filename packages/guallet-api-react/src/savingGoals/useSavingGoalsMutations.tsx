@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUserScopedMutation } from '../userScopedMutation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import {
   CreateSavingGoalRequest,
@@ -11,7 +12,7 @@ export function useSavingGoalMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const createSavingGoalMutation = useMutation({
+  const createSavingGoalMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: CreateSavingGoalRequest }) => {
       return await gualletClient.savingGoals.create(request);
     },
@@ -23,7 +24,7 @@ export function useSavingGoalMutations() {
     },
   });
 
-  const updateSavingGoalMutation = useMutation({
+  const updateSavingGoalMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -41,7 +42,7 @@ export function useSavingGoalMutations() {
     },
   });
 
-  const deleteSavingGoalMutation = useMutation({
+  const deleteSavingGoalMutation = useUserScopedMutation({
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.savingGoals.delete(id);
     },

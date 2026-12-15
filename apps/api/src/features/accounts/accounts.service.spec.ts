@@ -8,6 +8,7 @@ import { AccountType } from './entities/accountType.model';
 import { AccountSource } from './entities/accountSource.model';
 import { CreateAccountRequest } from './dto/create-account-request.dto';
 import { UpdateAccountRequest } from './dto/update-account-request.dto';
+import { InstitutionsService } from '../institutions/institutions.service';
 
 describe('AccountsService', () => {
   let service: AccountsService;
@@ -22,8 +23,14 @@ describe('AccountsService', () => {
   const mockTransactionRepository = {
     save: vi.fn(),
   };
+  const mockInstitutionsService = {
+    findOne: vi.fn(),
+  };
 
   beforeEach(async () => {
+    mockInstitutionsService.findOne.mockImplementation(
+      async ({ id }: { id: string }) => ({ id }),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountsService,
@@ -35,6 +42,7 @@ describe('AccountsService', () => {
           provide: getRepositoryToken(Transaction),
           useValue: mockTransactionRepository,
         },
+        { provide: InstitutionsService, useValue: mockInstitutionsService },
       ],
     }).compile();
 
@@ -449,6 +457,71 @@ describe('AccountsService', () => {
         balance: existingAccount.balance,
         currency: dto.currency,
         type: dto.type,
+      });
+    });
+
+    describe('properties', () => {
+      const userId = 'user-123';
+      const accountId = 'account-1';
+      const storedProperties = {
+        accountNumber: '1234',
+        interestRate: 19.9,
+        creditLimit: 1000,
+        cycleDay: 1,
+      };
+      const existingAccount = {
+        id: accountId,
+        user_id: userId,
+        name: 'Card',
+        balance: 0,
+        currency: 'GBP',
+        type: AccountType.CREDIT_CARD,
+        properties: storedProperties,
+      };
+      const baseDto: UpdateAccountRequest = {
+        name: 'Card',
+        currency: 'GBP',
+        type: AccountType.CREDIT_CARD,
+      };
+
+      beforeEach(() => {
+        mockAccountRepository.findOne.mockResolvedValue(existingAccount);
+        mockAccountRepository.save.mockImplementation((payload: unknown) =>
+          Promise.resolve(payload),
+        );
+      });
+
+      it('saves new properties when provided', async () => {
+        const properties = { ...storedProperties, creditLimit: 2500 };
+        await service.update({
+          accountId,
+          dto: { ...baseDto, properties },
+          userId,
+        });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties }),
+        );
+      });
+
+      it('keeps the stored properties when omitted', async () => {
+        await service.update({ accountId, dto: baseDto, userId });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties: storedProperties }),
+        );
+      });
+
+      it('clears the properties when null is sent', async () => {
+        await service.update({
+          accountId,
+          dto: { ...baseDto, properties: null },
+          userId,
+        });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties: null }),
+        );
       });
     });
 

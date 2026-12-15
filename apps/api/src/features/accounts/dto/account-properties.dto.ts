@@ -30,60 +30,73 @@ export class CurrentAccountPropertiesDto {
   overdraft?: number | null;
 }
 
+// Numeric properties are optional: the add-account form sends null for fields
+// left blank, and other clients may omit them.
 export class CreditCardPropertiesDto {
   @ApiProperty()
   @IsString()
   accountNumber: string;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  interestRate: number;
+  @IsOptional()
+  interestRate?: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  creditLimit: number;
+  @IsOptional()
+  creditLimit?: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  cycleDay: number;
+  @IsOptional()
+  cycleDay?: number | null;
 }
 
 export class SavingAccountPropertiesDto {
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  interestRate: number;
+  @IsOptional()
+  interestRate?: number | null;
 }
 
 export class MortgageAccountPropertiesDto {
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  propertyValue: number;
+  @IsOptional()
+  propertyValue?: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  mortgageAmount: number;
+  @IsOptional()
+  mortgageAmount?: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  interestRate: number;
+  @IsOptional()
+  interestRate?: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  termLength: number;
+  @IsOptional()
+  termLength?: number | null;
 }
 
 export class LoanAccountPropertiesDto {
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  loanAmount: number;
+  @IsOptional()
+  loanAmount?: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  interestRate: number;
+  @IsOptional()
+  interestRate?: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
-  termLength: number;
+  @IsOptional()
+  termLength?: number | null;
 }
 
 export type AccountPropertiesDto =

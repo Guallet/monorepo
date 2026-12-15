@@ -1,0 +1,25 @@
+meta {
+  name: Update institution
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/institutions/{{manualInstitutionId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Local credit union",
+    "image_src": null,
+    "country": "IE"
+  }
+}
+
+docs {
+  Every field is optional. Send image_src as null to remove the logo.
+  country is added to the institution's countries rather than replacing
+  them. Shared institutions return 403.
+}

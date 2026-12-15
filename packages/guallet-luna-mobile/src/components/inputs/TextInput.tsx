@@ -11,12 +11,15 @@ export interface TextInputProps extends React.ComponentProps<
   disabled?: boolean;
   error?: string | null;
   rightSection?: React.ReactNode;
+  /** Forwarded to the native input, e.g. to move focus between fields. */
+  ref?: React.Ref<RNTextInput>;
 }
 
 export function TextInput({
   label,
   description,
   placeholder,
+  accessibilityLabel,
   disabled = false,
   error,
   rightSection,
@@ -71,6 +74,7 @@ export function TextInput({
           placeholder={placeholder}
           placeholderTextColor={colors.text.placeholder}
           editable={!disabled}
+          accessibilityLabel={accessibilityLabel ?? label}
           {...props}
         />
         {rightSection ? (

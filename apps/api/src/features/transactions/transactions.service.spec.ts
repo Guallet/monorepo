@@ -16,6 +16,7 @@ describe('TransactionsService', () => {
     save: vi.fn(),
     remove: vi.fn(),
     count: vi.fn(),
+    update: vi.fn(),
   };
 
   const mockAccountRepository = {
@@ -107,6 +108,10 @@ describe('TransactionsService', () => {
         expect.objectContaining({
           take: 50,
           skip: 0,
+          where: expect.objectContaining({
+            account: { user_id: 'user-123' },
+            inboxConfirmedAt: IsNull(),
+          }),
         }),
       );
     });
@@ -166,11 +171,62 @@ describe('TransactionsService', () => {
       expect(mockTransactionRepository.count).toHaveBeenCalledWith({
         where: {
           account: { user_id: 'user-123' },
+          inboxConfirmedAt: IsNull(),
           category: {
             id: IsNull(),
           },
         },
       });
+    });
+  });
+
+  describe('confirmUserTransactionInboxItem', () => {
+    it('should mark an owned, unconfirmed transaction as confirmed', async () => {
+      mockTransactionRepository.findOne.mockResolvedValue({
+        id: 'trans-1',
+        inboxConfirmedAt: null,
+      });
+
+      await service.confirmUserTransactionInboxItem({
+        userId: 'user-123',
+        transactionId: 'trans-1',
+      });
+
+      expect(mockTransactionRepository.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'trans-1', account: { user_id: 'user-123' } },
+        }),
+      );
+      expect(mockTransactionRepository.update).toHaveBeenCalledWith(
+        { id: 'trans-1', inboxConfirmedAt: IsNull() },
+        { inboxConfirmedAt: expect.any(Date) },
+      );
+    });
+
+    it('should keep the original confirmation time when already confirmed', async () => {
+      mockTransactionRepository.findOne.mockResolvedValue({
+        id: 'trans-1',
+        inboxConfirmedAt: new Date('2026-01-01T00:00:00Z'),
+      });
+
+      await service.confirmUserTransactionInboxItem({
+        userId: 'user-123',
+        transactionId: 'trans-1',
+      });
+
+      expect(mockTransactionRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException for a transaction the user does not own', async () => {
+      mockTransactionRepository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.confirmUserTransactionInboxItem({
+          userId: 'user-123',
+          transactionId: 'other-users-transaction',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockTransactionRepository.update).not.toHaveBeenCalled();
     });
   });
 
@@ -575,7 +631,7 @@ describe('TransactionsService', () => {
       expect(callArg.where.date._value).toEqual([startDate, endDate]);
     });
 
-    it('should NOT filter by date when only startDate provided', async () => {
+    it('should apply an inclusive lower bound when only startDate is provided', async () => {
       const startDate = new Date('2024-01-01');
       mockTransactionRepository.find.mockResolvedValue(mockTransactions);
 
@@ -585,10 +641,11 @@ describe('TransactionsService', () => {
       });
 
       const callArg = mockTransactionRepository.find.mock.calls[0][0];
-      expect(callArg.where).not.toHaveProperty('date');
+      expect(callArg.where.date._type).toBe('moreThanOrEqual');
+      expect(callArg.where.date._value).toBe(startDate);
     });
 
-    it('should NOT filter by date when only endDate provided', async () => {
+    it('should apply an inclusive upper bound when only endDate is provided', async () => {
       const endDate = new Date('2024-12-31');
       mockTransactionRepository.find.mockResolvedValue(mockTransactions);
 
@@ -598,7 +655,8 @@ describe('TransactionsService', () => {
       });
 
       const callArg = mockTransactionRepository.find.mock.calls[0][0];
-      expect(callArg.where).not.toHaveProperty('date');
+      expect(callArg.where.date._type).toBe('lessThanOrEqual');
+      expect(callArg.where.date._value).toBe(endDate);
     });
 
     it('should combine multiple filters correctly', async () => {

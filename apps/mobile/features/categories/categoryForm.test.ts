@@ -65,9 +65,4 @@ describe('category edit draft', () => {
       categoryFormChanged({ ...initial, name: ' Groceries ' }, initial),
     ).toBe(false);
   });
-  it('preserves categories with absent optional appearance values', () => {
-    expect(
-      categoryForm({ ...categories[0], icon: null, colour: null }),
-    ).toEqual({ name: 'Food', parentId: null, icon: '', colour: '' });
-  });
 });
