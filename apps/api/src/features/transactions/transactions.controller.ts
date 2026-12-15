@@ -10,9 +10,6 @@ import {
   BadRequestException,
   Query,
   NotFoundException,
-  HttpCode,
-  HttpStatus,
-  ParseUUIDPipe,
 } from '@nestjs/common';
 import { TransactionsService } from './transactions.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
@@ -28,8 +25,6 @@ import {
   ApiCreatedResponse,
   ApiBody,
   ApiParam,
-  ApiNoContentResponse,
-  ApiNotFoundResponse,
 } from '@nestjs/swagger';
 import { transactionsQueryFilterSchema } from './dto/transaction.query';
 import type { TransactionsQueryFilter } from './dto/transaction.query';
@@ -200,24 +195,6 @@ export class TransactionsController {
       total: total,
       page: pageNum,
       pageSize: pageSizeNum,
-    });
-  }
-
-  @ApiOperation({ summary: 'Confirm a transaction inbox item' })
-  @ApiNoContentResponse({
-    description: 'The transaction was removed from the inbox.',
-  })
-  @ApiNotFoundResponse({ description: 'Transaction not found.' })
-  @ApiParam({ name: 'id', type: String, format: 'uuid' })
-  @Post(':id/confirm')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async confirmInboxItem(
-    @RequestUser() user: UserPrincipal,
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<void> {
-    await this.transactionsService.confirmUserTransactionInboxItem({
-      userId: user.id,
-      transactionId: id,
     });
   }
 

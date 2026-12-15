@@ -1827,10 +1827,7 @@
           "editTooltip": "Edit",
           "confirmButton": "Confirm",
           "confirmed": "Transacción confirmada",
-          "confirmError": {
-            "title": "No se pudo confirmar la transacción",
-            "message": "Inténtalo de nuevo. La transacción sigue en tu bandeja de entrada."
-          }
+          "confirmDisabledTooltip": "Elige una categoría para confirmar esta transacción"
         },
         "edit": {
           "notifications": {

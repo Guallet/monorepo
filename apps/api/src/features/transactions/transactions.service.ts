@@ -18,6 +18,10 @@ import {
 import { Transaction } from './entities/transaction.entity';
 import { InboxTransaction } from './entities/inbox-transaction.model';
 import { Account } from '../accounts/entities/account.entity';
+import { Category } from '../categories/entities/category.entity';
+import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
+import { evaluateRules } from '../rules/engine';
+import { toDomainRule } from '../rules/rule.mapper';
 
 @Injectable()
 export class TransactionsService {
@@ -28,6 +32,10 @@ export class TransactionsService {
     private readonly repository: Repository<Transaction>,
     @InjectRepository(Account)
     private readonly accountRepository: Repository<Account>,
+    @InjectRepository(Category)
+    private readonly categoryRepository: Repository<Category>,
+    @InjectRepository(CategorizationRule)
+    private readonly rulesRepository: Repository<CategorizationRule>,
   ) {}
 
   async findUserTransaction({
@@ -96,7 +104,6 @@ export class TransactionsService {
       relations: { account: true, category: true },
       where: {
         account: { user_id: userId },
-        inboxConfirmedAt: IsNull(),
         category: {
           id: IsNull(),
         },
@@ -108,12 +115,58 @@ export class TransactionsService {
       skip: offset,
     });
 
-    // TODO: Apply the rules to the transactions and get the processed category
-    return transactions.map((x) => {
+    return await this.withCategorySuggestions(userId, transactions);
+  }
+
+  /**
+   * Runs the user's categorisation rules over inbox transactions and attaches
+   * the first matching rule's category as a suggestion. Suggestions pointing
+   * at categories the user no longer owns are dropped.
+   */
+  private async withCategorySuggestions(
+    userId: string,
+    transactions: Transaction[],
+  ): Promise<InboxTransaction[]> {
+    const rules =
+      transactions.length === 0
+        ? []
+        : (
+            await this.rulesRepository.find({
+              where: { userId, isActive: true },
+              relations: { conditions: true },
+              order: { order: 'ASC' },
+            })
+          ).map(toDomainRule);
+
+    const matches = transactions.map((transaction) =>
+      evaluateRules(transaction, rules),
+    );
+
+    const suggestedCategoryIds = [
+      ...new Set(
+        matches
+          .map((match) => match.categoryId)
+          .filter((id): id is string => id != null),
+      ),
+    ];
+    const ownedCategoryIds = new Set(
+      suggestedCategoryIds.length === 0
+        ? []
+        : (
+            await this.categoryRepository.find({
+              select: { id: true },
+              where: { id: In(suggestedCategoryIds), user_id: userId },
+            })
+          ).map((category) => category.id),
+    );
+
+    return transactions.map((transaction, index) => {
+      const { categoryId, matchedRuleId } = matches[index];
+      const isValid = categoryId != null && ownedCategoryIds.has(categoryId);
       return {
-        ...x,
-        rule_id: undefined,
-        processed_category_id: undefined,
+        ...transaction,
+        rule_id: isValid ? (matchedRuleId ?? undefined) : undefined,
+        processed_category_id: isValid ? categoryId : undefined,
       };
     });
   }
@@ -126,37 +179,11 @@ export class TransactionsService {
     return await this.repository.count({
       where: {
         account: { user_id: userId },
-        inboxConfirmedAt: IsNull(),
         category: {
           id: IsNull(),
         },
       },
     });
-  }
-
-  async confirmUserTransactionInboxItem({
-    userId,
-    transactionId,
-  }: {
-    userId: string;
-    transactionId: string;
-  }): Promise<void> {
-    const transaction = await this.repository.findOne({
-      select: { id: true, inboxConfirmedAt: true },
-      where: { id: transactionId, account: { user_id: userId } },
-    });
-
-    if (!transaction) {
-      throw new NotFoundException('Transaction not found');
-    }
-
-    // Idempotent: keep the first confirmation time on repeated requests.
-    if (transaction.inboxConfirmedAt == null) {
-      await this.repository.update(
-        { id: transaction.id, inboxConfirmedAt: IsNull() },
-        { inboxConfirmedAt: new Date() },
-      );
-    }
   }
 
   async getUserTransactions({

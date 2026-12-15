@@ -19,7 +19,6 @@ describe('TransactionsController', () => {
     findOne: vi.fn(),
     updateUserTransaction: vi.fn(),
     deleteUserTransaction: vi.fn(),
-    confirmUserTransactionInboxItem: vi.fn(),
   };
 
   const mockUser: UserPrincipal = new UserPrincipal(
@@ -221,31 +220,6 @@ describe('TransactionsController', () => {
       await expect(
         controller.getUserTransactionInbox(mockUser, 1, -10),
       ).rejects.toThrow(BadRequestException);
-    });
-  });
-
-  describe('confirmInboxItem', () => {
-    it('should confirm the inbox item for the requesting user', async () => {
-      mockTransactionsService.confirmUserTransactionInboxItem.mockResolvedValue(
-        undefined,
-      );
-
-      await expect(
-        controller.confirmInboxItem(mockUser, 'trans-1'),
-      ).resolves.toBeUndefined();
-      expect(
-        mockTransactionsService.confirmUserTransactionInboxItem,
-      ).toHaveBeenCalledWith({ userId: 'user-123', transactionId: 'trans-1' });
-    });
-
-    it('should propagate NotFoundException from the service', async () => {
-      mockTransactionsService.confirmUserTransactionInboxItem.mockRejectedValue(
-        new NotFoundException('Transaction not found'),
-      );
-
-      await expect(
-        controller.confirmInboxItem(mockUser, 'trans-1'),
-      ).rejects.toThrow(NotFoundException);
     });
   });
 

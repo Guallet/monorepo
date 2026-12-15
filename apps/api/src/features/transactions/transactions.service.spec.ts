@@ -4,7 +4,9 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Transaction } from './entities/transaction.entity';
 import { Account } from '../accounts/entities/account.entity';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { IsNull } from 'typeorm';
+import { In, IsNull } from 'typeorm';
+import { Category } from '../categories/entities/category.entity';
+import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
 
 describe('TransactionsService', () => {
   let service: TransactionsService;
@@ -16,11 +18,18 @@ describe('TransactionsService', () => {
     save: vi.fn(),
     remove: vi.fn(),
     count: vi.fn(),
-    update: vi.fn(),
   };
 
   const mockAccountRepository = {
     findOne: vi.fn(),
+  };
+
+  const mockCategoryRepository = {
+    find: vi.fn(),
+  };
+
+  const mockRulesRepository = {
+    find: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -35,6 +44,14 @@ describe('TransactionsService', () => {
           provide: getRepositoryToken(Account),
           useValue: mockAccountRepository,
         },
+        {
+          provide: getRepositoryToken(Category),
+          useValue: mockCategoryRepository,
+        },
+        {
+          provide: getRepositoryToken(CategorizationRule),
+          useValue: mockRulesRepository,
+        },
       ],
     }).compile();
 
@@ -45,6 +62,8 @@ describe('TransactionsService', () => {
     mockTransactionRepository.create.mockImplementation(
       (value: Partial<Transaction>) => value,
     );
+    mockRulesRepository.find.mockResolvedValue([]);
+    mockCategoryRepository.find.mockResolvedValue([]);
   });
 
   it('should be defined', () => {
@@ -108,10 +127,6 @@ describe('TransactionsService', () => {
         expect.objectContaining({
           take: 50,
           skip: 0,
-          where: expect.objectContaining({
-            account: { user_id: 'user-123' },
-            inboxConfirmedAt: IsNull(),
-          }),
         }),
       );
     });
@@ -159,6 +174,96 @@ describe('TransactionsService', () => {
     });
   });
 
+  describe('getUserTransactionsInbox category suggestions', () => {
+    const tesco = {
+      id: 'trans-1',
+      accountId: 'account-1',
+      description: 'TESCO STORES 1234',
+      amount: -20,
+      categoryId: null,
+    };
+    const rent = {
+      id: 'trans-2',
+      accountId: 'account-1',
+      description: 'Rent payment',
+      amount: -900,
+      categoryId: null,
+    };
+    const groceriesRule = {
+      id: 'rule-1',
+      userId: 'user-123',
+      name: 'Groceries',
+      description: '',
+      resultCategoryId: 'cat-groceries',
+      order: 0,
+      isActive: true,
+      conditionLogic: 'and',
+      conditions: [
+        {
+          id: 'cond-1',
+          field: 'description',
+          operator: 'contains',
+          value: 'tesco',
+          order: 0,
+        },
+      ],
+    };
+
+    it('suggests the category of the first matching rule', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+
+      const result = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(result[0]).toMatchObject({
+        id: 'trans-1',
+        processed_category_id: 'cat-groceries',
+        rule_id: 'rule-1',
+      });
+      expect(result[1]).toMatchObject({
+        id: 'trans-2',
+        processed_category_id: undefined,
+        rule_id: undefined,
+      });
+      expect(mockRulesRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-123', isActive: true },
+          relations: { conditions: true },
+        }),
+      );
+      expect(mockCategoryRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: In(['cat-groceries']), user_id: 'user-123' },
+        }),
+      );
+    });
+
+    it('drops suggestions for categories the user no longer owns', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([]);
+
+      const [item] = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(item.processed_category_id).toBeUndefined();
+      expect(item.rule_id).toBeUndefined();
+    });
+
+    it('skips rule and category lookups for an empty page', async () => {
+      mockTransactionRepository.find.mockResolvedValue([]);
+
+      await service.getUserTransactionsInbox({ userId: 'user-123' });
+
+      expect(mockRulesRepository.find).not.toHaveBeenCalled();
+      expect(mockCategoryRepository.find).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getUserTransactionsInboxCount', () => {
     it('should return count of inbox transactions', async () => {
       mockTransactionRepository.count.mockResolvedValue(5);
@@ -171,62 +276,11 @@ describe('TransactionsService', () => {
       expect(mockTransactionRepository.count).toHaveBeenCalledWith({
         where: {
           account: { user_id: 'user-123' },
-          inboxConfirmedAt: IsNull(),
           category: {
             id: IsNull(),
           },
         },
       });
-    });
-  });
-
-  describe('confirmUserTransactionInboxItem', () => {
-    it('should mark an owned, unconfirmed transaction as confirmed', async () => {
-      mockTransactionRepository.findOne.mockResolvedValue({
-        id: 'trans-1',
-        inboxConfirmedAt: null,
-      });
-
-      await service.confirmUserTransactionInboxItem({
-        userId: 'user-123',
-        transactionId: 'trans-1',
-      });
-
-      expect(mockTransactionRepository.findOne).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'trans-1', account: { user_id: 'user-123' } },
-        }),
-      );
-      expect(mockTransactionRepository.update).toHaveBeenCalledWith(
-        { id: 'trans-1', inboxConfirmedAt: IsNull() },
-        { inboxConfirmedAt: expect.any(Date) },
-      );
-    });
-
-    it('should keep the original confirmation time when already confirmed', async () => {
-      mockTransactionRepository.findOne.mockResolvedValue({
-        id: 'trans-1',
-        inboxConfirmedAt: new Date('2026-01-01T00:00:00Z'),
-      });
-
-      await service.confirmUserTransactionInboxItem({
-        userId: 'user-123',
-        transactionId: 'trans-1',
-      });
-
-      expect(mockTransactionRepository.update).not.toHaveBeenCalled();
-    });
-
-    it('should throw NotFoundException for a transaction the user does not own', async () => {
-      mockTransactionRepository.findOne.mockResolvedValue(null);
-
-      await expect(
-        service.confirmUserTransactionInboxItem({
-          userId: 'user-123',
-          transactionId: 'other-users-transaction',
-        }),
-      ).rejects.toThrow(NotFoundException);
-      expect(mockTransactionRepository.update).not.toHaveBeenCalled();
     });
   });
 

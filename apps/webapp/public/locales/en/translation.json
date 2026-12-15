@@ -1810,10 +1810,7 @@
           "editTooltip": "Edit",
           "confirmButton": "Confirm",
           "confirmed": "Transaction confirmed",
-          "confirmError": {
-            "title": "Unable to confirm transaction",
-            "message": "Please try again. The transaction is still in your inbox."
-          }
+          "confirmDisabledTooltip": "Choose a category to confirm this transaction"
         },
         "edit": {
           "notifications": {
