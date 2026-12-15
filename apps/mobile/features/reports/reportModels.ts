@@ -99,7 +99,8 @@ export function reportCategories(
       exact = addDecimalStrings(exact, childExact);
       children.push(child);
     }
-    node.children = children.sort((a, b) => b.amount - a.amount);
+    children.sort((a, b) => b.amount - a.amount);
+    node.children = children;
     node.amount = Number(exact);
     node.exactAmount = exact;
     return exact;
