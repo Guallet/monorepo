@@ -2,7 +2,12 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { ChevronRightIcon } from '@guallet/luna-mobile/icons';
-import { Money } from '@guallet/money';
+import { Currency, Money } from '@guallet/money';
+import {
+  type DecimalAmount,
+  negateDecimal,
+  toDecimalAmount,
+} from '../decimalAmounts';
 import type { ReportCategory } from '../reportModels';
 
 /** Let larger text and translated labels grow beyond the standard button height. */
@@ -77,24 +82,33 @@ export function ReportAmount({
   locale,
   large = false,
 }: Readonly<{
-  amount: number;
+  amount: DecimalAmount;
   currency: string;
   locale: string;
   large?: boolean;
 }>) {
   const { colors, typography } = useTheme();
   let color = colors.text.primary;
-  let value = amount;
-  if (Object.is(value, -0)) value = 0;
+  const value = toDecimalAmount(amount);
   let fontSize = typography.sizes.md;
-  if (value > 0) color = colors.support.primary;
-  if (value < 0) color = colors.status.error;
+  if (Number(value) > 0) color = colors.support.primary;
+  if (Number(value) < 0) color = colors.status.error;
   if (large) fontSize = typography.sizes.xxl;
-  const formatted = Money.fromCurrencyCode({
-    amount: value,
-    currencyCode: currency,
-  }).format({ locale, showPositiveSign: true });
+  const formatted = formatReportAmount(value, currency, locale);
   return <Text style={[styles.amount, { color, fontSize }]}>{formatted}</Text>;
+}
+
+/** Formats an exact decimal amount with an explicit sign, without rounding it
+ * through a JavaScript number first. */
+export function formatReportAmount(
+  amount: DecimalAmount,
+  currency: string,
+  locale: string,
+): string {
+  return Money.formatDecimal(amount, Currency.fromISOCode(currency), {
+    locale,
+    showPositiveSign: true,
+  });
 }
 
 export function categoryColors(
@@ -129,12 +143,9 @@ export function ReportCategoryRows({
   return (
     <View style={{ gap: spacing.sm }}>
       {rows.map((row, index) => {
-        let amount = -row.amount;
-        if (income) amount = row.amount;
-        const formatted = Money.fromCurrencyCode({
-          amount,
-          currencyCode: currency,
-        }).format({ locale, showPositiveSign: true });
+        let amount = negateDecimal(row.exactAmount);
+        if (income) amount = row.exactAmount;
+        const formatted = formatReportAmount(amount, currency, locale);
         const share = new Intl.NumberFormat(locale, {
           style: 'percent',
           maximumFractionDigits: 1,

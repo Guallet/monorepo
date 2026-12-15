@@ -1,13 +1,19 @@
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from '@guallet/luna-mobile';
-import { Money } from '@guallet/money';
+import { type DecimalAmount, negateDecimal } from '../decimalAmounts';
 import type { ReportCategory } from '../reportModels';
-import { categoryColors, ReportAmount, ReportText } from './ReportUi';
+import {
+  categoryColors,
+  formatReportAmount,
+  ReportAmount,
+  ReportText,
+} from './ReportUi';
 
 export function CategoryDonut({
   rows,
   total,
+  totalAmount,
   currency,
   locale,
   income,
@@ -15,6 +21,7 @@ export function CategoryDonut({
 }: Readonly<{
   rows: ReportCategory[];
   total: number;
+  totalAmount: DecimalAmount;
   currency: string;
   locale: string;
   income: boolean;
@@ -30,18 +37,15 @@ export function CategoryDonut({
       (rows.slice(0, index).reduce((sum, row) => sum + row.amount, 0) / total) *
       circumference,
   );
-  let signed = -total;
+  let signed = negateDecimal(totalAmount);
   let label = 'TOTAL SPENDING';
   let moneyColor = colors.status.error;
   if (income) {
-    signed = total;
+    signed = totalAmount;
     label = 'TOTAL INCOME';
     moneyColor = colors.support.primary;
   }
-  const formatted = Money.fromCurrencyCode({
-    amount: signed,
-    currencyCode: currency,
-  }).format({ locale, showPositiveSign: true });
+  const formatted = formatReportAmount(signed, currency, locale);
   let largeText = false;
   if (fontScale > 1.2) largeText = true;
   return (

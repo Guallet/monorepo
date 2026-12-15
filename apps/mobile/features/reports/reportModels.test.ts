@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MonthlyReportCurrencyDto } from '@guallet/api-client';
+import { Currency, Money } from '@guallet/money';
 import {
   categoryDetails,
   periodLabel,
@@ -144,6 +145,14 @@ describe('mobile report models', () => {
     );
     expect(row.amount).toBe(Number('0.01499999999999999'));
     expect(row.amount).toBeLessThan(0.015);
+    expect(row.exactAmount).toBe('0.01499999999999999');
+    expect(
+      Money.formatDecimal(
+        row.exactAmount,
+        Currency.fromISOCode('GBP'),
+        'en-GB',
+      ),
+    ).toBe('£0.01');
   });
 
   it('uses income totals independently and omits empty descendants', () => {

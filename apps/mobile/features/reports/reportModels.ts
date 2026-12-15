@@ -1,13 +1,21 @@
 import type { MonthlyReportCurrencyDto } from '@guallet/api-client';
-import { addDecimalStrings } from './decimalAmounts';
+import {
+  addDecimalStrings,
+  type DecimalAmount,
+  toDecimalAmount,
+} from './decimalAmounts';
 
 export type ReportView = 'spending' | 'income' | 'cashflow';
 export type ReportPeriod = { year: number; month: number };
 export type ReportCategory = {
   id: string;
   name: string;
+  /** Numeric total for sorting, shares and chart geometry. */
   amount: number;
+  /** Exact total for display. */
+  exactAmount: DecimalAmount;
   directAmount: number;
+  exactDirectAmount: DecimalAmount;
   children: ReportCategory[];
 };
 
@@ -56,18 +64,19 @@ export function reportCategories(
   view: 'income' | 'spending',
 ): ReportCategory[] {
   const nodes = new Map<string, ReportCategory>();
-  // Exact decimal strings from the API; numbers are derived once per total.
-  const direct = new Map<string, string>();
   for (const row of report.categories) {
-    const exact = view === 'income' ? row.income : row.expenses;
+    const exact = toDecimalAmount(
+      view === 'income' ? row.income : row.expenses,
+    );
     const amount = Number(exact);
     const id = row.categoryId ?? 'untagged';
-    direct.set(id, exact);
     nodes.set(id, {
       id,
       name: row.categoryName,
       amount,
+      exactAmount: exact,
       directAmount: amount,
+      exactDirectAmount: exact,
       children: [],
     });
   }
@@ -81,8 +90,8 @@ export function reportCategories(
     else roots.push(node);
   }
   // Sums descendants as decimal strings so a rollup is never rounded.
-  function total(node: ReportCategory): string {
-    let exact = direct.get(node.id) ?? '0';
+  function total(node: ReportCategory): DecimalAmount {
+    let exact = node.exactDirectAmount;
     const children: ReportCategory[] = [];
     for (const child of node.children) {
       const childExact = total(child);
@@ -92,6 +101,7 @@ export function reportCategories(
     }
     node.children = children.sort((a, b) => b.amount - a.amount);
     node.amount = Number(exact);
+    node.exactAmount = exact;
     return exact;
   }
   for (const root of roots) total(root);
@@ -107,7 +117,9 @@ export function categoryDetails(category: ReportCategory): ReportCategory[] {
       id: `${category.id}-direct`,
       name: `Directly in ${category.name}`,
       amount: category.directAmount,
+      exactAmount: category.exactDirectAmount,
       directAmount: category.directAmount,
+      exactDirectAmount: category.exactDirectAmount,
       children: [],
     });
   }

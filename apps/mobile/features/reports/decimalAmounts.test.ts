@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { addDecimalStrings } from './decimalAmounts';
+import {
+  addDecimalStrings,
+  negateDecimal,
+  toDecimalAmount,
+} from './decimalAmounts';
 
 describe('addDecimalStrings', () => {
   it('adds decimals with different scales exactly', () => {
@@ -19,5 +23,13 @@ describe('addDecimalStrings', () => {
 
   it('rejects values that are not decimals', () => {
     expect(() => addDecimalStrings('abc', '1')).toThrow(TypeError);
+  });
+
+  it('normalises and negates API decimal strings', () => {
+    expect(toDecimalAmount('-0.50')).toBe('-0.5');
+    expect(toDecimalAmount('-0.00')).toBe('0');
+    expect(negateDecimal('12.30')).toBe('-12.3');
+    expect(negateDecimal('-0.01499999999999999')).toBe('0.01499999999999999');
+    expect(negateDecimal('0')).toBe('0');
   });
 });

@@ -46,6 +46,7 @@ import {
   type ReportCategory,
   type ReportView,
 } from './reportModels';
+import { negateDecimal, toDecimalAmount } from './decimalAmounts';
 
 const tabs: { id: ReportView; label: string }[] = [
   { id: 'spending', label: 'Spending' },
@@ -94,7 +95,7 @@ export default function ReportsScreen() {
     ) ?? reports[0];
   const currency = currencyReport?.currency ?? defaultCurrency;
   const label = periodLabel(period, languageTag);
-  const { heading, total, rows, income } = categorySummary(
+  const { heading, total, totalAmount, rows, income } = categorySummary(
     currencyReport,
     view,
   );
@@ -167,7 +168,7 @@ export default function ReportsScreen() {
         <ReportCard>
           <ReportText secondary>NET CASH FLOW</ReportText>
           <ReportAmount
-            amount={Number(currencyReport.net)}
+            amount={toDecimalAmount(currencyReport.net)}
             currency={currency}
             locale={languageTag}
             large
@@ -178,14 +179,14 @@ export default function ReportsScreen() {
           <ReportText heading>Monthly breakdown</ReportText>
           <ReportText>Income</ReportText>
           <ReportAmount
-            amount={Number(currencyReport.income)}
+            amount={toDecimalAmount(currencyReport.income)}
             currency={currency}
             locale={languageTag}
             large
           />
           <ReportText>Expenses</ReportText>
           <ReportAmount
-            amount={-Number(currencyReport.expenses)}
+            amount={negateDecimal(currencyReport.expenses)}
             currency={currency}
             locale={languageTag}
             large
@@ -219,6 +220,7 @@ export default function ReportsScreen() {
           <CategoryDonut
             rows={rows}
             total={total}
+            totalAmount={totalAmount}
             currency={currency}
             locale={languageTag}
             income={income}
@@ -501,11 +503,14 @@ function categorySummary(
 ) {
   const income = view === 'income';
   const heading = income ? 'Income by category' : 'Spending by category';
-  if (!report) return { heading, total: 0, rows: [], income };
+  if (!report)
+    return { heading, total: 0, totalAmount: '0' as const, rows: [], income };
+  const totalAmount = toDecimalAmount(income ? report.income : report.expenses);
   return {
     heading,
     income,
-    total: Number(income ? report.income : report.expenses),
+    total: Number(totalAmount),
+    totalAmount,
     rows: reportCategories(report, income ? 'income' : 'spending'),
   };
 }
