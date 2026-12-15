@@ -460,6 +460,71 @@ describe('AccountsService', () => {
       });
     });
 
+    describe('properties', () => {
+      const userId = 'user-123';
+      const accountId = 'account-1';
+      const storedProperties = {
+        accountNumber: '1234',
+        interestRate: 19.9,
+        creditLimit: 1000,
+        cycleDay: 1,
+      };
+      const existingAccount = {
+        id: accountId,
+        user_id: userId,
+        name: 'Card',
+        balance: 0,
+        currency: 'GBP',
+        type: AccountType.CREDIT_CARD,
+        properties: storedProperties,
+      };
+      const baseDto: UpdateAccountRequest = {
+        name: 'Card',
+        currency: 'GBP',
+        type: AccountType.CREDIT_CARD,
+      };
+
+      beforeEach(() => {
+        mockAccountRepository.findOne.mockResolvedValue(existingAccount);
+        mockAccountRepository.save.mockImplementation((payload: unknown) =>
+          Promise.resolve(payload),
+        );
+      });
+
+      it('saves new properties when provided', async () => {
+        const properties = { ...storedProperties, creditLimit: 2500 };
+        await service.update({
+          accountId,
+          dto: { ...baseDto, properties },
+          userId,
+        });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties }),
+        );
+      });
+
+      it('keeps the stored properties when omitted', async () => {
+        await service.update({ accountId, dto: baseDto, userId });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties: storedProperties }),
+        );
+      });
+
+      it('clears the properties when null is sent', async () => {
+        await service.update({
+          accountId,
+          dto: { ...baseDto, properties: null },
+          userId,
+        });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties: null }),
+        );
+      });
+    });
+
     it('should throw NotFoundException when account does not exist', async () => {
       const userId = 'user-123';
       const accountId = 'non-existent';
