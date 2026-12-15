@@ -1,4 +1,4 @@
-name: EAS Update - Development
+name: EAS Update - Preview
 on:
   workflow_dispatch:
   push:
@@ -21,42 +21,81 @@ on:
       - '.oxfmtrc.json'
       - 'turbo.json'
       - '.github/workflows/mobile-ci.yml'
+      - '.github/workflows/eas-update.yml'
+  pull_request:
+    branches:
+      - develop
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/guallet-api-client/**'
+      - 'packages/guallet-api-react/**'
+      - 'packages/guallet-auth/**'
+      - 'packages/guallet-calculators/**'
+      - 'packages/guallet-luna-mobile/**'
+      - 'packages/guallet-money/**'
+      - 'packages/guallet-theme/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.oxlintrc.json'
+      - '.oxfmtrc.json'
+      - 'turbo.json'
+      - '.github/workflows/mobile-ci.yml'
+      - '.github/workflows/eas-update.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: eas-update-${{ github.event.pull_request.number || 'preview' }}
+  cancel-in-progress: false
 
 jobs:
   validate:
     name: Validate mobile app
     uses: ./.github/workflows/mobile-ci.yml
 
-  update:
-    name: EAS Update
+  # Runs PR code with EXPO_TOKEN but no write access to the repository or PR.
+  publish:
+    name: Publish preview update
     needs: validate
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [24.20.x]
+    permissions:
+      contents: read
+    outputs:
+      link: ${{ steps.channel-update.outputs.link || steps.pr-preview.outputs.link }}
+      qr: ${{ steps.channel-update.outputs.qr || steps.pr-preview.outputs.qr }}
     steps:
       - name: Check for EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
-            echo "You must provide an EXPO_TOKEN secret linked to this project's Expo account in this repo's secrets. Learn more: https://docs.expo.dev/eas-update/github-actions"
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Add EXPO_TOKEN to the repository's Actions secrets."
             exit 1
           fi
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 12.4.1
 
-      - name: Setup Node ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 24.20.x
           cache: 'pnpm'
 
       - name: Setup EAS
@@ -66,31 +105,80 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Install dependencies
-        working-directory: apps/mobile
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
-      - name: Create DEV .env file
-        working-directory: apps/mobile
+      # APP_VARIANT drives app.config.ts and therefore the fingerprint runtime.
+      # It must match the variant of the binaries that load each update.
+      - name: Publish update to preview channel
+        id: channel-update
+        if: github.event_name != 'pull_request'
+        uses: expo/expo-github-action/preview@v8
+        env:
+          APP_VARIANT: preview
+        with:
+          working-directory: apps/mobile
+          comment: false
+          command: >-
+            eas update --channel preview --environment preview
+            --platform all --message "develop ${{ github.sha }}" --non-interactive
+
+      # PR previews open in the development client, so publish them with the
+      # development variant and environment to match its runtime version.
+      - name: Create pull request preview
+        id: pr-preview
+        if: github.event_name == 'pull_request'
+        uses: expo/expo-github-action/preview@v8
+        env:
+          APP_VARIANT: development
+        with:
+          working-directory: apps/mobile
+          comment: false
+          command: >-
+            eas update --branch pr-${{ github.event.pull_request.number }}
+            --environment development --platform all
+            --message "PR #${{ github.event.pull_request.number }} ${{ github.event.pull_request.head.sha }}"
+            --non-interactive
+
+      - name: Write update summary
+        env:
+          UPDATE_LINK: ${{ steps.channel-update.outputs.link || steps.pr-preview.outputs.link }}
+          UPDATE_QR: ${{ steps.channel-update.outputs.qr || steps.pr-preview.outputs.qr }}
         run: |
-          touch .env
-          echo "${{ secrets.MOBILE_ENV_FILE_DEV }}" >> .env
+          printf '[View EAS update](%s)\n\n' "$UPDATE_LINK" >> "$GITHUB_STEP_SUMMARY"
+          printf '![Update QR code](%s)\n' "$UPDATE_QR" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Create Firebase Android config file
-        working-directory: apps/mobile/auth/firebase
-        run: |
-          touch google-services.json
-          echo "${{ secrets.FIREBASE_ANDROID_FILE_DEV }}" >> google-services.json
-
-      - name: Create Firebase iOS config file
-        working-directory: apps/mobile/auth/firebase
-        run: |
-          touch GoogleService-Info.plist
-          echo "${{ secrets.FIREBASE_IOS_FILE_DEV }}" >> GoogleService-Info.plist
-
-      - name: Publish update
+      - name: Upload Sentry sourcemaps
         working-directory: apps/mobile
-        run: eas update --auto
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        run: pnpm exec sentry-expo-upload-sourcemaps dist
 
-      - name: Upload Sentry Sourcemaps
-        working-directory: apps/mobile
-        run: npx sentry-expo-upload-sourcemaps dist
+  # Holds PR write access, but never checks out or runs repository code.
+  comment:
+    name: Comment preview on pull request
+    needs: publish
+    if: github.event_name == 'pull_request' && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          UPDATE_LINK: ${{ needs.publish.outputs.link }}
+          UPDATE_QR: ${{ needs.publish.outputs.qr }}
+        run: |
+          marker='<!-- eas-pr-preview -->'
+          body="$(printf '%s\n### EAS preview for %s\n\nOpen in the Guallet development build.\n\n[View EAS update](%s)\n\n![Update QR code](%s)\n' \
+            "$marker" "$HEAD_SHA" "$UPDATE_LINK" "$UPDATE_QR")"
+          comment_id="$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")"
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" > /dev/null
+          fi
