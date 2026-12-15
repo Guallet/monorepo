@@ -31,8 +31,9 @@ export function periodLabel(period: ReportPeriod, locale: string): string {
   }).format(new Date(Date.UTC(period.year, period.month - 1, 1)));
 }
 
-// Enough precision for stored amounts while hiding float sums like 0.1 + 0.2.
-const ROLLUP_DECIMAL_PLACES = 10;
+// A double holds 15 significant digits exactly; trimming to that hides float
+// sums like 0.1 + 0.2 without rounding amounts to a fixed decimal scale.
+const ROLLUP_SIGNIFICANT_DIGITS = 15;
 
 /** Malformed category cycles must never lead to recursive chart rendering. */
 function hasParentCycle(
@@ -87,21 +88,20 @@ export function reportCategories(
       .sort((a, b) => b.amount - a.amount);
     // Stored amounts can be finer than the currency's minor unit, so keep
     // them; only strip floating-point noise once the rollup is complete.
-    node.amount = node.children
-      .reduce(
-        (sum, child) =>
-          sum.add(
-            Money.fromCurrencyCode({
-              amount: child.amount,
-              currencyCode: report.currency,
-            }),
-          ),
-        Money.fromCurrencyCode({
-          amount: node.directAmount,
-          currencyCode: report.currency,
-        }),
-      )
-      .round(ROLLUP_DECIMAL_PLACES).amount;
+    const rollup = node.children.reduce(
+      (sum, child) =>
+        sum.add(
+          Money.fromCurrencyCode({
+            amount: child.amount,
+            currencyCode: report.currency,
+          }),
+        ),
+      Money.fromCurrencyCode({
+        amount: node.directAmount,
+        currencyCode: report.currency,
+      }),
+    );
+    node.amount = Number(rollup.amount.toPrecision(ROLLUP_SIGNIFICANT_DIGITS));
     return node;
   }
   return roots

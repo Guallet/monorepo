@@ -96,6 +96,27 @@ describe('mobile report models', () => {
     expect(rows[0].children.map((row) => row.amount)).toEqual([0.2, 0.005]);
   });
 
+  it('does not round long stored decimals to a fixed scale', () => {
+    const [row] = reportCategories(
+      {
+        ...report,
+        expenses: '0.01499999999',
+        categories: [
+          {
+            categoryId: 'leaf',
+            categoryName: 'Leaf',
+            parentId: null,
+            income: '0',
+            expenses: '0.01499999999',
+            transactionCount: 1,
+          },
+        ],
+      },
+      'spending',
+    );
+    expect(row.amount).toBe(0.01499999999);
+  });
+
   it('uses income totals independently and omits empty descendants', () => {
     const rows = reportCategories(report, 'income');
     expect(rows).toHaveLength(1);

@@ -463,7 +463,11 @@ export default function ReportsScreen() {
             {detailRows.length > 1 && (
               <Button
                 variant="outline"
-                onClick={() => setDetailPath((current) => current.slice(0, -1))}
+                onClick={() =>
+                  setDetailPath(
+                    detailRows.slice(0, -1).map((category) => category.id),
+                  )
+                }
               >
                 Back to parent category
               </Button>
@@ -478,7 +482,10 @@ export default function ReportsScreen() {
               locale={languageTag}
               income={income}
               onSelect={(row) =>
-                setDetailPath((current) => [...current, row.id])
+                setDetailPath([
+                  ...detailRows.map((category) => category.id),
+                  row.id,
+                ])
               }
             />
           </ScrollView>
