@@ -19,11 +19,10 @@ export class TransactionDto {
   date: Date;
   @ApiProperty({
     type: String,
-    required: false,
     format: 'uuid',
     nullable: true,
   })
-  categoryId?: string | null;
+  categoryId: string | null;
 
   static fromDomain(domain: Transaction): TransactionDto {
     return {

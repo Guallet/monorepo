@@ -1,11 +1,11 @@
 import { CategoryPicker } from '@/features/categories/components/CategoryPicker/CategoryPicker';
 import { useLocale } from '@/i18n/useLocale';
+import { CategoryDto, UpdateTransactionRequest } from '@guallet/api-client';
 import {
-  InboxTransactionDto,
-  CategoryDto,
-  UpdateTransactionRequest,
-} from '@guallet/api-client';
-import { useCategory, useTransactionMutations } from '@guallet/api-react';
+  InboxTransaction,
+  useCategory,
+  useTransactionMutations,
+} from '@guallet/api-react';
 import { Money } from '@guallet/money';
 import { ResponsiveModal, useTheme } from '@guallet/ui-react';
 import { Button, Divider, Group, Stack, Text, Textarea } from '@mantine/core';
@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface InboxTransactionEditModalProps {
-  transaction: InboxTransactionDto;
+  transaction: InboxTransaction;
   opened: boolean;
   onClose: () => void;
 }
@@ -34,8 +34,7 @@ export function InboxTransactionEditModal({
   const { locale } = useLocale();
   const { updateTransactionMutation } = useTransactionMutations();
 
-  const initialCategoryId =
-    transaction.processedCategoryId ?? transaction.categoryId;
+  const initialCategoryId = transaction.processedCategoryId ?? null;
   const { category: loadedCategory } = useCategory(initialCategoryId);
   // undefined = no user override yet; fall through to loadedCategory
   const [categoryOverride, setCategoryOverride] = useState<

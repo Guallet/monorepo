@@ -18,7 +18,7 @@ import {
   ApiBody,
   ApiCreatedResponse,
   ApiParam,
-  ApiResponse,
+  ApiOkResponse,
   ApiTags,
   ApiOperation,
 } from '@nestjs/swagger';
@@ -53,7 +53,7 @@ export class SavingGoalsController {
   }
 
   @ApiOperation({ summary: 'findAll' })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'A list of saving goals for the user',
     type: [SavingGoalDto],
   })
@@ -72,7 +72,7 @@ export class SavingGoalsController {
     format: 'uuid',
     description: 'The ID of the saving goal to retrieve',
   })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'The requested saving goal',
     type: SavingGoalDto,
   })
@@ -95,7 +95,7 @@ export class SavingGoalsController {
     format: 'uuid',
     description: 'The ID of the saving goal to update',
   })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'The Updated saving goal',
     type: SavingGoalDto,
   })
@@ -121,7 +121,7 @@ export class SavingGoalsController {
     format: 'uuid',
     description: 'The ID of the saving goal to delete',
   })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'The deleted saving goal',
     type: SavingGoalDto,
   })

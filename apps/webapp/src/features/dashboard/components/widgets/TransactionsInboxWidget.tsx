@@ -1,6 +1,9 @@
-import { TransactionDto } from '@guallet/api-client';
 import { WidgetCard } from './WidgetCard';
-import { useAccount, useTransactionInbox } from '@guallet/api-react';
+import {
+  InboxTransaction,
+  useAccount,
+  useTransactionInbox,
+} from '@guallet/api-react';
 import {
   Loader,
   Stack,
@@ -18,7 +21,7 @@ import { useRouter } from '@tanstack/react-router';
 
 function TransactionRow({
   transaction,
-}: Readonly<{ transaction: TransactionDto }>) {
+}: Readonly<{ transaction: InboxTransaction }>) {
   const { account } = useAccount(transaction.accountId);
   const { colors } = useTheme();
 
@@ -131,7 +134,7 @@ export function TransactionsInboxWidget() {
           {hasTransactions ? (
             <ScrollArea h={200} type="auto">
               <Stack gap="xs">
-                {transactions.slice(0, 5).map((item: TransactionDto) => (
+                {transactions.slice(0, 5).map((item: InboxTransaction) => (
                   <TransactionRow key={item.id} transaction={item} />
                 ))}
               </Stack>

@@ -12,9 +12,13 @@ import { z } from 'zod';
 
 const categoryFormDataSchema = z.object({
   name: z.string().min(1, { message: 'Category name is required' }).default(''),
-  icon: z.string().default(''),
-  colour: z.string().default(''),
+  icon: z.string().min(1, { message: 'Select an icon' }),
+  colour: z.string().min(1, { message: 'Select a colour' }),
 });
+
+// The API requires both; start from the same defaults as the mobile form.
+const DEFAULT_ICON = 'IconTag';
+const DEFAULT_COLOUR = '#868e96';
 type AddCategoryFormData = z.infer<typeof categoryFormDataSchema>;
 
 interface AddCategoryScreenProps {
@@ -32,7 +36,7 @@ export function AddCategoryScreen({
   const form = useForm<AddCategoryFormData>({
     mode: 'uncontrolled',
     validate: zod4Resolver(categoryFormDataSchema),
-    initialValues: { name: '', colour: '', icon: '' },
+    initialValues: { name: '', colour: DEFAULT_COLOUR, icon: DEFAULT_ICON },
   });
 
   function onFormSubmit(data: AddCategoryFormData): void {
@@ -94,11 +98,13 @@ export function AddCategoryScreen({
                     'Select an icon for the category',
                   )}
                   value={form.values.icon}
+                  error={form.errors.icon}
                   onValueChanged={(iconName) =>
                     form.setFieldValue('icon', iconName ?? '')
                   }
                 />
                 <GualletColorPicker
+                  required
                   label={t(
                     'screens.categories.add.fields.colour.label',
                     'Colour',

@@ -2,8 +2,9 @@ import { AccountAvatar } from '@/features/accounts/components/AccountAvatar';
 import { CategoryAvatar } from '@/components/Categories/CategoryAvatar';
 import { CategoryPickerModal } from '@/features/categories/components/CategoryPicker/CategoryPickerModal';
 import { useLocale } from '@/i18n/useLocale';
-import { CategoryDto, InboxTransactionDto } from '@guallet/api-client';
+import { CategoryDto } from '@guallet/api-client';
 import {
+  InboxTransaction,
   useAccount,
   useCategory,
   useTransactionMutations,
@@ -28,7 +29,7 @@ import { useTranslation } from 'react-i18next';
 import { InboxTransactionEditModal } from './InboxTransactionEditModal';
 
 interface InboxTransactionCardProps {
-  transaction: InboxTransactionDto;
+  transaction: InboxTransaction;
   onSaveChanges?: () => void;
 }
 
@@ -50,11 +51,9 @@ export function InboxTransactionCard({
   const { account } = useAccount(transaction.accountId);
   const { updateTransactionCategoryMutation } = useTransactionMutations();
 
-  const isAutoSuggested =
-    transaction.processedCategoryId != null &&
-    transaction.processedCategoryId !== transaction.categoryId;
-  const displayCategoryId =
-    transaction.processedCategoryId ?? transaction.categoryId;
+  // Inbox transactions are uncategorised: any category is a rule suggestion.
+  const isAutoSuggested = transaction.processedCategoryId != null;
+  const displayCategoryId = transaction.processedCategoryId ?? null;
 
   const { category } = useCategory(displayCategoryId);
 

@@ -1,0 +1,15 @@
+meta {
+  name: Get saving goal
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/saving-goals/{{savingGoalId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Returns one of your saving goals; an unknown id returns 404.
+}
