@@ -21,13 +21,14 @@ describe('RulesService', () => {
   // Rule writes run in a transaction that takes the user's category lock.
   const mockTransactionManager = {
     query: vi.fn(),
-    getRepository: vi.fn((entity: unknown) => {
+    // `unknown` keeps the mocks' own types free of a circular reference.
+    getRepository: vi.fn((entity: unknown): unknown => {
       if (entity === CategorizationRule) return mockRulesRepository;
       if (entity === RuleCondition) return mockConditionsRepository;
       return mockCategoriesRepository;
     }),
   };
-  const mockRulesRepository: Record<string, any> = {
+  const mockRulesRepository = {
     manager: {
       transaction: vi.fn((operation: (manager: unknown) => unknown) =>
         operation(mockTransactionManager),

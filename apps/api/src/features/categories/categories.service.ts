@@ -132,7 +132,8 @@ export class CategoriesService {
           repository,
           user_id,
           dto.parentId,
-          category_id,
+          // The stored id: the URL may spell the same UUID in another case.
+          category.id,
         );
         category.parentId = dto.parentId;
         category.parent = null;
@@ -223,13 +224,14 @@ export class CategoriesService {
     categoryId?: string,
   ) {
     if (!parentId) return;
-    if (parentId === categoryId) {
-      throw new BadRequestException('A category cannot be its own parent.');
-    }
     const parent = await repository.findOne({
       where: { id: parentId, user_id },
     });
     if (!parent) throw new NotFoundException('Parent category not found.');
+    // Compare stored ids: PostgreSQL matches UUIDs in any letter case.
+    if (parent.id === categoryId) {
+      throw new BadRequestException('A category cannot be its own parent.');
+    }
     if (parent.parentId) {
       throw new BadRequestException('Choose a top-level parent category.');
     }

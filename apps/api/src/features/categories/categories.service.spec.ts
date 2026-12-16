@@ -522,6 +522,24 @@ describe('CategoriesService', () => {
       expect(mockCategoryRepository.save).not.toHaveBeenCalled();
     });
 
+    it('rejects its own id spelled in another letter case', async () => {
+      const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+      // PostgreSQL resolves both spellings to the same stored category.
+      mockCategoryRepository.findOne.mockResolvedValue({
+        ...root,
+        id,
+        parentId: null,
+      });
+      await expect(
+        service.update({
+          user_id: 'user',
+          category_id: id.toUpperCase(),
+          dto: { parentId: id },
+        }),
+      ).rejects.toThrow('A category cannot be its own parent.');
+      expect(mockCategoryRepository.save).not.toHaveBeenCalled();
+    });
+
     it('rejects nesting under a subcategory', async () => {
       mockCategoryRepository.findOne.mockResolvedValue({
         ...root,
