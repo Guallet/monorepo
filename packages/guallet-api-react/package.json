@@ -8,7 +8,8 @@
   "types": "./src/index.ts",
   "scripts": {
     "lint": "oxlint .",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@guallet/api-client": "workspace:*",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "tsconfig": "workspace:*",
-    "typescript": "workspace:*"
+    "typescript": "workspace:*",
+    "vitest": "workspace:*"
   }
 }
