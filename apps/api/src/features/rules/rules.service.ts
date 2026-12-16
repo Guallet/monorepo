@@ -1,3 +1,4 @@
+import { Category } from '../categories/entities/category.entity';
 import {
   Injectable,
   Logger,
@@ -13,7 +14,7 @@ import {
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 import {
-  evaluateRules,
+  evaluateRule,
   isValidOperatorForField,
   TransactionFieldType,
   RuleEvaluationResult,
@@ -43,6 +44,13 @@ export class RulesService {
     @InjectRepository(Transaction)
     private readonly transactionsRepository: Repository<Transaction>,
   ) {}
+
+  private async validateCategory(userId: string, categoryId: string) {
+    const category = await this.rulesRepository.manager
+      .getRepository(Category)
+      .findOneBy({ id: categoryId, user_id: userId });
+    if (!category) throw new BadRequestException('Category not found');
+  }
 
   /**
    * Validate that all conditions have valid field-operator combinations
@@ -121,6 +129,8 @@ export class RulesService {
     if (existingRuleCount >= MAX_RULES_PER_USER) {
       throw new BadRequestException(TOO_MANY_RULES_MESSAGE);
     }
+
+    await this.validateCategory(userId, dto.resultCategoryId);
 
     // Get the next order number
     const maxOrderResult = await this.rulesRepository
@@ -210,6 +220,9 @@ export class RulesService {
     if (dto.conditions) {
       this.validateConditions(dto.conditions);
     }
+
+    if (dto.resultCategoryId !== undefined)
+      await this.validateCategory(userId, dto.resultCategoryId);
 
     // Update rule properties
     if (dto.name !== undefined) existingRule.name = dto.name;
@@ -344,11 +357,51 @@ export class RulesService {
     userId: string;
     transaction: Transaction;
   }): Promise<RuleEvaluationResult> {
+    return (
+      await this.evaluateTransactions({ userId, transactions: [transaction] })
+    )[0];
+  }
+
+  async evaluateTransactions({
+    userId,
+    transactions,
+    validCategoryIds,
+  }: {
+    userId: string;
+    transactions: Transaction[];
+    validCategoryIds?: string[];
+  }): Promise<RuleEvaluationResult[]> {
     const rules = await this.findAll(userId);
 
-    const domainRules = rules.map(toDomainRule);
+    const domainRules = rules
+      .filter(
+        (rule) =>
+          !validCategoryIds || validCategoryIds.includes(rule.resultCategoryId),
+      )
+      .map(toDomainRule);
 
-    return evaluateRules(transaction, domainRules);
+    // A malformed stored rule (say, an invalid regex) is logged and skipped,
+    // matching the inbox, instead of failing every transaction it meets.
+    const sorted = [...domainRules].sort((a, b) => a.order - b.order);
+    const broken = new Set<string>();
+    return transactions.map((transaction) => {
+      const match = sorted.find((rule) => {
+        if (broken.has(rule.id)) return false;
+        try {
+          return evaluateRule(transaction, rule);
+        } catch (error) {
+          broken.add(rule.id);
+          this.logger.warn(
+            `Skipping categorisation rule ${rule.id}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          return false;
+        }
+      });
+      return {
+        categoryId: match?.resultCategoryId ?? null,
+        matchedRuleId: match?.id ?? null,
+      };
+    });
   }
 
   /**
@@ -357,6 +410,17 @@ export class RulesService {
   getFieldDefinitions() {
     return {
       fields: [
+        {
+          name: TransactionField.NOTES,
+          label: 'Notes',
+          type: 'string',
+          operators: [
+            { value: 'equals', label: 'Equals' },
+            { value: 'not_equals', label: 'Does not equal' },
+            { value: 'contains', label: 'Contains' },
+            { value: 'matches', label: 'Matches regex' },
+          ],
+        },
         {
           name: TransactionField.ACCOUNT,
           label: 'Account',

@@ -34,11 +34,14 @@ export function InboxTransactionEditModal({
   const { locale } = useLocale();
   const { updateTransactionMutation } = useTransactionMutations();
 
-  // The rule suggestion is shown as a hint only: accepting it is an explicit
+  // The rule or service suggestion is shown as a hint only: accepting it is an explicit
   // action (Confirm on the card, or picking it here), never a side effect of
   // saving notes.
+  const fromRule = Boolean(transaction.processedCategoryId);
   const { category: suggestedCategory } = useCategory(
-    transaction.processedCategoryId ?? null,
+    transaction.processedCategoryId ??
+      transaction.suggestion?.categoryId ??
+      null,
   );
   const [selectedCategory, setSelectedCategory] = useState<CategoryDto | null>(
     null,
@@ -161,11 +164,17 @@ export function InboxTransactionEditModal({
         />
         {suggestedCategory && !selectedCategory && (
           <Text size="xs" c="dimmed" mt={-8}>
-            {t(
-              'screens.transactions.inbox.edit.form.category.suggestion',
-              'Suggested by your rules: {{name}}',
-              { name: suggestedCategory.name },
-            )}
+            {fromRule
+              ? t(
+                  'screens.transactions.inbox.edit.form.category.suggestion',
+                  'Suggested by your rules: {{name}}',
+                  { name: suggestedCategory.name },
+                )
+              : t(
+                  'screens.transactions.inbox.edit.form.category.serviceSuggestion',
+                  'Suggested by your categorisation service: {{name}}',
+                  { name: suggestedCategory.name },
+                )}
           </Text>
         )}
 

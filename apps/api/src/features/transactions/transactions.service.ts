@@ -17,6 +17,8 @@ import {
 } from 'typeorm';
 import { Transaction } from './entities/transaction.entity';
 import { InboxTransaction } from './entities/inbox-transaction.model';
+import { TransactionSuggestion } from '../classification/entities/transaction-suggestion.entity';
+import { SuggestionDto } from '../classification/dto/classification.dto';
 import { Account } from '../accounts/entities/account.entity';
 import { Category } from '../categories/entities/category.entity';
 import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
@@ -40,6 +42,15 @@ export class TransactionsService {
     @InjectRepository(CategorizationRule)
     private readonly rulesRepository: Repository<CategorizationRule>,
   ) {}
+
+  private async validateCategory(userId: string, categoryId?: string | null) {
+    if (!categoryId) return;
+    const category = await this.categoryRepository.findOneBy({
+      id: categoryId,
+      user_id: userId,
+    });
+    if (!category) throw new BadRequestException('Category not found');
+  }
 
   async findUserTransaction({
     userId,
@@ -128,6 +139,10 @@ export class TransactionsService {
    * Rules whose category the user no longer owns are skipped before
    * evaluation, so a lower rule with a valid category can still match. A
    * malformed stored rule is logged and skipped rather than failing the page.
+   *
+   * When no rule matches, the pending suggestion from the user's external
+   * classification provider (if any) is attached instead. Rules always win so
+   * the inbox never shows two competing suggestions.
    */
   private async withCategorySuggestions({
     userId,
@@ -139,6 +154,10 @@ export class TransactionsService {
     const rules = await this.getUsableRules({
       userId,
       hasTransactions: transactions.length > 0,
+    });
+    const providerSuggestions = await this.getProviderSuggestions({
+      userId,
+      transactionIds: transactions.map((transaction) => transaction.id),
     });
     const brokenRuleIds = new Set<string>();
 
@@ -160,8 +179,42 @@ export class TransactionsService {
         ...transaction,
         rule_id: match?.id,
         processed_category_id: match?.resultCategoryId,
+        suggestion: match ? undefined : providerSuggestions.get(transaction.id),
       };
     });
+  }
+
+  /** Pending provider suggestions for the given transactions, by transaction. */
+  private async getProviderSuggestions({
+    userId,
+    transactionIds,
+  }: {
+    userId: string;
+    transactionIds: string[];
+  }): Promise<Map<string, SuggestionDto>> {
+    if (transactionIds.length === 0) return new Map();
+    const suggestions = await this.repository.manager
+      .getRepository(TransactionSuggestion)
+      .findBy({
+        user_id: userId,
+        transaction_id: In(transactionIds),
+        source: 'decision_api',
+        status: 'pending',
+      });
+    return new Map(
+      suggestions
+        .filter((suggestion) => suggestion.suggested_category_id)
+        .map((suggestion) => [
+          suggestion.transaction_id,
+          {
+            id: suggestion.id,
+            source: suggestion.source,
+            categoryId: suggestion.suggested_category_id!,
+            confidence: suggestion.confidence,
+            ruleId: suggestion.rule_id,
+          },
+        ]),
+    );
   }
 
   /** Active rules, in order, whose result category the user still owns. */
@@ -285,6 +338,7 @@ export class TransactionsService {
       throw new NotFoundException();
     }
 
+    await this.validateCategory(userId, dto.categoryId);
     const entity = this.repository.create({
       accountId: dto.accountId,
       description: dto.description,
@@ -341,15 +395,17 @@ export class TransactionsService {
       }
     }
 
+    await this.validateCategory(user_id, dto.categoryId);
     const updatedEntity = {
       ...dbEntity,
       accountId: dto.accountId ?? dbEntity.accountId,
       amount: dto.amount ?? dbEntity.amount,
       description: dto.description ?? dbEntity.description,
-      notes: dto.notes ?? dbEntity.notes,
+      notes: dto.notes === undefined ? dbEntity.notes : dto.notes,
       currency: dto.currency ?? dbEntity.currency,
       date: dto.date ? new Date(dto.date) : dbEntity.date,
-      categoryId: dto.categoryId ?? dbEntity.categoryId,
+      categoryId:
+        dto.categoryId === undefined ? dbEntity.categoryId : dto.categoryId,
     };
     return await this.repository.save(updatedEntity);
   }

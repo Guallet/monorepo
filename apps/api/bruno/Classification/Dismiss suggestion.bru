@@ -1,0 +1,15 @@
+meta {
+  name: Dismiss suggestion
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/classification/suggestions/{{suggestionId}}/dismiss
+  body: none
+  auth: none
+}
+
+docs {
+  Copy suggestion.id from an inbox transaction into suggestionId.
+}

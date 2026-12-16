@@ -8,7 +8,7 @@ import {
   RuleCondition,
 } from './entities/categorization-rule.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 
@@ -16,6 +16,11 @@ describe('RulesService', () => {
   let service: RulesService;
 
   const mockRulesRepository = {
+    manager: {
+      getRepository: vi.fn(() => ({
+        findOneBy: vi.fn().mockResolvedValue({ id: 'category-1' }),
+      })),
+    },
     find: vi.fn(),
     findOne: vi.fn(),
     create: vi.fn(),
@@ -224,6 +229,58 @@ describe('RulesService', () => {
       await expect(
         service.reorderConditions('user-1', 'rule-1', 'not an array' as never),
       ).rejects.toThrow('Too many conditions. Maximum allowed: 50');
+    });
+  });
+
+  describe('evaluateTransactions', () => {
+    it('skips a malformed rule and still applies the next matching rule', async () => {
+      const rule = (
+        id: string,
+        order: number,
+        condition: { field: string; operator: string; value: string },
+      ) => ({
+        id,
+        userId: 'user-1',
+        name: id,
+        conditionLogic: 'and',
+        resultCategoryId: `category-${id}`,
+        order,
+        isActive: true,
+        conditions: [{ id: `${id}-c`, order: 0, ...condition }],
+      });
+      // "contains" is not a valid amount operator, so evaluation throws.
+      mockRulesRepository.find.mockResolvedValue([
+        rule('broken', 0, {
+          field: 'amount',
+          operator: 'contains',
+          value: '1',
+        }),
+        rule('coffee', 1, {
+          field: 'description',
+          operator: 'contains',
+          value: 'COFFEE',
+        }),
+      ]);
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+
+      const results = await service.evaluateTransactions({
+        userId: 'user-1',
+        transactions: [
+          { id: 't1', description: 'COFFEE SHOP', amount: 1 },
+          { id: 't2', description: 'COFFEE AGAIN', amount: 1 },
+        ] as unknown as Transaction[],
+      });
+
+      expect(results).toEqual([
+        { categoryId: 'category-coffee', matchedRuleId: 'coffee' },
+        { categoryId: 'category-coffee', matchedRuleId: 'coffee' },
+      ]);
+      // The broken rule is skipped for the second transaction, not retried.
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('broken');
+      warn.mockRestore();
     });
   });
 });

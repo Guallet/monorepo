@@ -44,6 +44,7 @@ import { Route as AppSavingGoalsIdRouteImport } from './routes/_app/saving-goals
 import { Route as AppSavingGoalsNewRouteImport } from './routes/_app/saving-goals/new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAiRouteImport } from './routes/_app/settings/ai'
+import { Route as AppSettingsClassificationRouteImport } from './routes/_app/settings/classification'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
 import { Route as AppSettingsExportRouteImport } from './routes/_app/settings/export'
 import { Route as AppSubscriptionsIndexRouteImport } from './routes/_app/subscriptions/index'
@@ -261,6 +262,12 @@ const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
   path: '/settings/ai',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsClassificationRoute =
+  AppSettingsClassificationRouteImport.update({
+    id: '/settings/classification',
+    path: '/settings/classification',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
   id: '/settings/connections',
   path: '/settings/connections',
@@ -471,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
+  '/settings/classification': typeof AppSettingsClassificationRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/export': typeof AppSettingsExportRoute
   '/subscriptions/$id': typeof AppSubscriptionsIdRoute
@@ -541,6 +549,7 @@ export interface FileRoutesByTo {
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
+  '/settings/classification': typeof AppSettingsClassificationRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/export': typeof AppSettingsExportRoute
   '/subscriptions/$id': typeof AppSubscriptionsIdRoute
@@ -613,6 +622,7 @@ export interface FileRoutesById {
   '/_app/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/_app/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/_app/settings/ai': typeof AppSettingsAiRoute
+  '/_app/settings/classification': typeof AppSettingsClassificationRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
   '/_app/settings/export': typeof AppSettingsExportRoute
   '/_app/subscriptions/$id': typeof AppSubscriptionsIdRoute
@@ -685,6 +695,7 @@ export interface FileRouteTypes {
     | '/saving-goals/$id'
     | '/saving-goals/new'
     | '/settings/ai'
+    | '/settings/classification'
     | '/settings/connections'
     | '/settings/export'
     | '/subscriptions/$id'
@@ -755,6 +766,7 @@ export interface FileRouteTypes {
     | '/saving-goals/$id'
     | '/saving-goals/new'
     | '/settings/ai'
+    | '/settings/classification'
     | '/settings/connections'
     | '/settings/export'
     | '/subscriptions/$id'
@@ -826,6 +838,7 @@ export interface FileRouteTypes {
     | '/_app/saving-goals/$id'
     | '/_app/saving-goals/new'
     | '/_app/settings/ai'
+    | '/_app/settings/classification'
     | '/_app/settings/connections'
     | '/_app/settings/export'
     | '/_app/subscriptions/$id'
@@ -1134,6 +1147,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAiRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/classification': {
+      id: '/_app/settings/classification'
+      path: '/settings/classification'
+      fullPath: '/settings/classification'
+      preLoaderRoute: typeof AppSettingsClassificationRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/connections': {
       id: '/_app/settings/connections'
       path: '/settings/connections'
@@ -1389,6 +1409,7 @@ interface AppRouteChildren {
   AppSavingGoalsIdRoute: typeof AppSavingGoalsIdRoute
   AppSavingGoalsNewRoute: typeof AppSavingGoalsNewRoute
   AppSettingsAiRoute: typeof AppSettingsAiRoute
+  AppSettingsClassificationRoute: typeof AppSettingsClassificationRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
   AppSettingsExportRoute: typeof AppSettingsExportRoute
   AppSubscriptionsIdRoute: typeof AppSubscriptionsIdRoute
@@ -1449,6 +1470,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSavingGoalsIdRoute: AppSavingGoalsIdRoute,
   AppSavingGoalsNewRoute: AppSavingGoalsNewRoute,
   AppSettingsAiRoute: AppSettingsAiRoute,
+  AppSettingsClassificationRoute: AppSettingsClassificationRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
   AppSettingsExportRoute: AppSettingsExportRoute,
   AppSubscriptionsIdRoute: AppSubscriptionsIdRoute,

@@ -373,10 +373,80 @@
           "balanceTransaction": {
             "label": "Create a transaction to sync the balance",
             "description": "Records a transaction to match the new balance, keeping history accurate."
+          },
+          "institution": {
+            "label": "Institution"
           }
         },
         "submitButton": "Save changes",
         "cancelButton": "Cancel"
+      }
+    },
+    "institutions": {
+      "form": {
+        "notifications": {
+          "success": "{{name}} saved.",
+          "error": {
+            "title": "Could not save institution",
+            "shared": "Shared institutions cannot be changed.",
+            "message": "A network or server error occurred. Please try again."
+          }
+        },
+        "editTitle": "Edit institution",
+        "createTitle": "New institution",
+        "fields": {
+          "name": {
+            "label": "Name",
+            "placeholder": "e.g. Local credit union"
+          },
+          "logo": {
+            "label": "Logo URL",
+            "editDescription": "Optional. Clear the field to remove the logo.",
+            "description": "Optional."
+          },
+          "country": {
+            "addLabel": "Add country",
+            "label": "Country",
+            "description": "Optional two-letter code, such as GB.",
+            "current": "Current countries: {{countries}}"
+          }
+        },
+        "cancel": "Cancel",
+        "save": "Save changes",
+        "create": "Create institution"
+      },
+      "list": {
+        "owner": {
+          "yours": "Yours",
+          "shared": "Shared"
+        },
+        "edit": "Edit",
+        "editLabel": "Edit {{name}}",
+        "delete": "Delete",
+        "deleteLabel": "Delete {{name}}",
+        "columns": {
+          "name": "Name",
+          "countries": "Countries",
+          "owner": "Owner",
+          "actions": "Actions"
+        },
+        "title": "Institutions",
+        "searchPlaceholder": "Search by name or country code",
+        "create": "New institution",
+        "emptySearch": "No institutions match your search.",
+        "empty": "No institutions yet. Create one to group your accounts."
+      },
+      "delete": {
+        "success": "{{name}} deleted.",
+        "error": {
+          "title": "Could not delete institution",
+          "inUse": "Move its accounts to another institution first. Edit an account to change its institution.",
+          "message": "A network or server error occurred. Please try again."
+        },
+        "dialog": {
+          "title": "Delete institution",
+          "message": "Delete {{name}}? Accounts must be moved to another institution first."
+        }
       }
     }
   },
@@ -1672,6 +1742,12 @@
         "closeAccountButton": {
           "label": "Close account"
         }
+      },
+      "classification": {
+        "description": "Get suggestions for inbox transactions that none of your rules match.",
+        "manageRow": {
+          "label": "Manage suggestion service"
+        }
       }
     },
     "subscriptions": {
@@ -1806,7 +1882,6 @@
             "message": "Failed to update category. Please try again."
           },
           "uncategorised": "Uncategorised",
-          "autoBadge": "Suggested",
           "editTooltip": "Edit",
           "confirmButton": "Confirm",
           "confirmed": "Transaction confirmed",
@@ -1825,7 +1900,8 @@
             "category": {
               "label": "Category",
               "placeholder": "Select a category",
-              "suggestion": "Suggested by your rules: {{name}}"
+              "suggestion": "Suggested by your rules: {{name}}",
+              "serviceSuggestion": "Suggested by your categorisation service: {{name}}"
             },
             "notes": {
               "label": "Notes",
@@ -2143,5 +2219,150 @@
       "body": "If you have any questions about these Terms please open an issue on our GitHub repository.",
       "githubLink": "Open an issue on GitHub"
     }
+  },
+  "classification": {
+    "health": {
+      "active": "Active",
+      "paused": "Paused",
+      "attention": "Needs attention"
+    },
+    "auth": {
+      "none": "None",
+      "bearer": "Bearer token",
+      "header": "API key header",
+      "basic": "Username and password",
+      "label": "Authentication",
+      "method": "Method"
+    },
+    "summary": {
+      "address": "Address",
+      "model": "Model",
+      "authentication": "Authentication",
+      "authWithHint": "{{type}} ending {{hint}}",
+      "notes": "Transaction notes",
+      "notesShared": "Shared",
+      "notesNotShared": "Not shared",
+      "lastTested": "Tested {{when}}",
+      "moreActions": "More actions",
+      "edit": "Edit connection",
+      "attentionTitle": "Suggestions are paused",
+      "warningTitle": "The last test did not pass"
+    },
+    "delete": "Delete connection",
+    "active": "Suggest categories for new transactions",
+    "testSaved": "Test connection",
+    "validation": {
+      "required": "Required",
+      "url": "Enter a valid API URL"
+    },
+    "headerHelp": "Use an x- header ending in key or token, such as x-api-key.",
+    "form": {
+      "serviceTitle": "Service",
+      "serviceDescription": "The Jev-compatible decision service that scores your categories.",
+      "authDescription": "Credentials are encrypted and never shown again after saving.",
+      "privacyTitle": "Privacy",
+      "privacyDescription": "Only what is listed here leaves Guallet.",
+      "qualityTitle": "Suggestion quality",
+      "qualitySummary": "Minimum score {{score}} · minimum gap {{gap}}"
+    },
+    "name": "Connection name",
+    "namePlaceholder": "My decision service",
+    "url": "API base URL",
+    "urlHelp": "Enter the base URL ending in /v1.",
+    "model": "Model",
+    "header": "Header name",
+    "username": "Username",
+    "secretSaved": "Saved",
+    "password": "Password",
+    "secret": "Credential",
+    "secretHint": "Saved, ending {{hint}}",
+    "secretKeep": "Leave empty to keep the saved credential.",
+    "privacy": "For uncategorised transactions, Guallet sends the description, currency, whether money came in or went out, and your category names. Card numbers, IBANs, email addresses and long numbers are masked first. Suggestions never change a transaction until you accept them.",
+    "notes": "Share transaction notes",
+    "notesHelp": "Notes can improve suggestions but may contain personal details.",
+    "threshold": "Minimum suggestion score",
+    "thresholdHelp": "Higher values show fewer, more certain suggestions.",
+    "margin": "Minimum gap from the next category",
+    "marginHelp": "Skips transactions where two categories score almost the same. Scores are provider estimates, not measured accuracy.",
+    "testOk": "Connection test passed",
+    "testFailed": "Connection test failed",
+    "test": "Test connection",
+    "saveChanges": "Save and test",
+    "connect": "Connect service",
+    "banner": {
+      "rulesOnly": "Your rules suggest categories where they match.",
+      "connect": "Get suggestions for the rest",
+      "attention": "{{name}} needs attention, so only your rules are suggesting categories.",
+      "review": "Review connection",
+      "paused": "Suggestions from {{name}} are paused. Your rules still suggest categories.",
+      "active": "Your rules run first, then {{name}} suggests categories for the rest.",
+      "title_one": "{{count}} transaction to review",
+      "title_other": "{{count}} transactions to review",
+      "close": "Close summary",
+      "doneNone": "Finished: no new suggestions this time.",
+      "done_one": "Finished: {{count}} new suggestion is ready to review.",
+      "done_other": "Finished: {{count}} new suggestions are ready to review.",
+      "progress": "Checked {{processed}} of {{total}} · {{suggested}} suggested so far",
+      "failed_one": "{{count}} could not be checked.",
+      "failed_other": "{{count}} could not be checked.",
+      "retryProgress": "Check progress again",
+      "progressError": "Could not load progress. Suggestions keep arriving in the inbox."
+    },
+    "run": "Suggest categories",
+    "runError": "Could not check the inbox. Refresh and try again.",
+    "stats": {
+      "accepted": "Accepted",
+      "corrected": "Corrected",
+      "dismissed": "Dismissed",
+      "eyebrow": "Your reviews, last 30 days",
+      "empty": "Accept, correct or dismiss suggestions in the inbox to see how often the service gets it right.",
+      "acceptanceRate": "of reviewed suggestions accepted",
+      "disclaimer": "Review counts show how you responded, not measured accuracy."
+    },
+    "badge": {
+      "ruleTooltip": "One of your categorisation rules matched this transaction",
+      "rule": "Rule",
+      "serviceTooltip": "Suggested by {{name}}. The score is the service’s own estimate, not measured accuracy.",
+      "serviceWithScore": "Suggested · {{score}}",
+      "service": "Suggested"
+    },
+    "status": {
+      "ok": "The service answered the test request.",
+      "blocked": "This address is not allowed. Use a public HTTPS address, or ask your administrator to allow it.",
+      "auth": "The service rejected the credentials. Check the authentication method and credential.",
+      "rateLimit": "The service is limiting requests. Suggestions resume automatically.",
+      "protocol": "The service answered in an unexpected format. Check that the address ends in /v1 and the model is correct.",
+      "unavailable": "The service could not be reached. Check the address and that the service is running.",
+      "untested": "Not tested yet."
+    },
+    "saved": "Connection saved and tested.",
+    "inactiveTitle": "Saved, but suggestions are paused",
+    "saveErrorTitle": "Connection not saved",
+    "saveError": "Check the address and credentials, then try again.",
+    "toggleError": "Could not update the connection. Try again.",
+    "deleted": "Connection deleted.",
+    "deleteError": "Could not delete the connection.",
+    "how": {
+      "rulesTitle": "1. Your rules come first",
+      "rulesBody": "Transactions that match one of your rules get that category without contacting any service.",
+      "serviceTitle": "2. The service suggests",
+      "serviceBody": "For the rest, your service scores each of your categories and Guallet keeps only clear winners.",
+      "reviewTitle": "3. You decide",
+      "reviewBody": "Suggestions wait in the inbox until you accept, change or dismiss them."
+    },
+    "loadError": "Could not load classification settings.",
+    "empty": {
+      "title": "Get category suggestions for your inbox",
+      "description": "Connect your own Jev-compatible decision service to suggest categories when none of your rules match. It is optional, and nothing changes until you review it.",
+      "connect": "Connect a service",
+      "rules": "Manage rules"
+    },
+    "title": "Category suggestions",
+    "deleteHelp": "This deletes the saved credentials and removes pending suggestions from this service. Your review history stays.",
+    "dismissError": "Could not dismiss the suggestion. Try again.",
+    "dismissTooltip": "Dismiss suggestion",
+    "savePaused": "Save changes",
+    "savedPaused": "Connection saved.",
+    "testWarningTitle": "Saved, but the test did not pass"
   }
 }

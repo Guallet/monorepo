@@ -379,10 +379,80 @@
           "balanceTransaction": {
             "label": "Create a transaction to sync the balance",
             "description": "Records a transaction to match the new balance, keeping history accurate."
+          },
+          "institution": {
+            "label": "Institución"
           }
         },
         "submitButton": "Save changes",
         "cancelButton": "Cancel"
+      }
+    },
+    "institutions": {
+      "form": {
+        "notifications": {
+          "success": "{{name}} guardada.",
+          "error": {
+            "title": "No se pudo guardar la institución",
+            "shared": "Las instituciones compartidas no se pueden modificar.",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
+          }
+        },
+        "editTitle": "Editar institución",
+        "createTitle": "Nueva institución",
+        "fields": {
+          "name": {
+            "label": "Nombre",
+            "placeholder": "p. ej., cooperativa de crédito local"
+          },
+          "logo": {
+            "label": "URL del logotipo",
+            "editDescription": "Opcional. Vacía el campo para quitar el logotipo.",
+            "description": "Opcional."
+          },
+          "country": {
+            "addLabel": "Añadir país",
+            "label": "País",
+            "description": "Código opcional de dos letras, como ES.",
+            "current": "Países actuales: {{countries}}"
+          }
+        },
+        "cancel": "Cancelar",
+        "save": "Guardar cambios",
+        "create": "Crear institución"
+      },
+      "list": {
+        "owner": {
+          "yours": "Tuya",
+          "shared": "Compartida"
+        },
+        "edit": "Editar",
+        "editLabel": "Editar {{name}}",
+        "delete": "Eliminar",
+        "deleteLabel": "Eliminar {{name}}",
+        "columns": {
+          "name": "Nombre",
+          "countries": "Países",
+          "owner": "Propietario",
+          "actions": "Acciones"
+        },
+        "title": "Instituciones",
+        "searchPlaceholder": "Buscar por nombre o código de país",
+        "create": "Nueva institución",
+        "emptySearch": "Ninguna institución coincide con la búsqueda.",
+        "empty": "Aún no hay instituciones. Crea una para agrupar tus cuentas."
+      },
+      "delete": {
+        "success": "{{name}} eliminada.",
+        "error": {
+          "title": "No se pudo eliminar la institución",
+          "inUse": "Primero mueve sus cuentas a otra institución. Edita una cuenta para cambiar su institución.",
+          "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
+        },
+        "dialog": {
+          "title": "Eliminar institución",
+          "message": "¿Eliminar {{name}}? Primero hay que mover sus cuentas a otra institución."
+        }
       }
     }
   },
@@ -1688,6 +1758,12 @@
         "closeAccountButton": {
           "label": "Close account"
         }
+      },
+      "classification": {
+        "description": "Recibe sugerencias para las transacciones de la bandeja que no coinciden con ninguna de tus reglas.",
+        "manageRow": {
+          "label": "Gestionar el servicio de sugerencias"
+        }
       }
     },
     "subscriptions": {
@@ -1823,7 +1899,6 @@
             "message": "Failed to update category. Please try again."
           },
           "uncategorised": "Uncategorised",
-          "autoBadge": "Suggested",
           "editTooltip": "Edit",
           "confirmButton": "Confirm",
           "confirmed": "Transacción confirmada",
@@ -1842,7 +1917,8 @@
             "category": {
               "label": "Category",
               "placeholder": "Select a category",
-              "suggestion": "Sugerida por tus reglas: {{name}}"
+              "suggestion": "Sugerida por tus reglas: {{name}}",
+              "serviceSuggestion": "Sugerida por tu servicio de categorización: {{name}}"
             },
             "notes": {
               "label": "Notes",
@@ -2160,5 +2236,153 @@
       "body": "Si tienes alguna pregunta sobre estos Términos, por favor abre un problema en nuestro repositorio de GitHub.",
       "githubLink": "Abrir un problema en GitHub"
     }
+  },
+  "classification": {
+    "health": {
+      "active": "Activa",
+      "paused": "En pausa",
+      "attention": "Requiere atención"
+    },
+    "auth": {
+      "none": "Ninguna",
+      "bearer": "Token Bearer",
+      "header": "Cabecera de clave API",
+      "basic": "Usuario y contraseña",
+      "label": "Autenticación",
+      "method": "Método"
+    },
+    "summary": {
+      "address": "Dirección",
+      "model": "Modelo",
+      "authentication": "Autenticación",
+      "authWithHint": "{{type}} terminado en {{hint}}",
+      "notes": "Notas de las transacciones",
+      "notesShared": "Se comparten",
+      "notesNotShared": "No se comparten",
+      "lastTested": "Probada {{when}}",
+      "moreActions": "Más acciones",
+      "edit": "Editar conexión",
+      "attentionTitle": "Las sugerencias están en pausa",
+      "warningTitle": "La última prueba no se superó"
+    },
+    "delete": "Eliminar conexión",
+    "active": "Sugerir categorías para transacciones nuevas",
+    "testSaved": "Probar conexión",
+    "validation": {
+      "required": "Obligatorio",
+      "url": "Introduce una URL de API válida"
+    },
+    "headerHelp": "Usa una cabecera x- que termine en key o token, como x-api-key.",
+    "form": {
+      "serviceTitle": "Servicio",
+      "serviceDescription": "El servicio de decisiones compatible con Jev que puntúa tus categorías.",
+      "authDescription": "Las credenciales se cifran y no se vuelven a mostrar después de guardarlas.",
+      "privacyTitle": "Privacidad",
+      "privacyDescription": "Solo sale de Guallet lo que se indica aquí.",
+      "qualityTitle": "Calidad de las sugerencias",
+      "qualitySummary": "Puntuación mínima {{score}} · diferencia mínima {{gap}}"
+    },
+    "name": "Nombre de la conexión",
+    "namePlaceholder": "Mi servicio de decisiones",
+    "url": "URL base de la API",
+    "urlHelp": "Introduce la URL base terminada en /v1.",
+    "model": "Modelo",
+    "header": "Nombre de la cabecera",
+    "username": "Usuario",
+    "secretSaved": "Guardado",
+    "password": "Contraseña",
+    "secret": "Credencial",
+    "secretHint": "Guardada, terminada en {{hint}}",
+    "secretKeep": "Déjalo vacío para conservar la credencial guardada.",
+    "privacy": "Para las transacciones sin categoría, Guallet envía la descripción, la divisa, si el dinero entró o salió y los nombres de tus categorías. Antes se ocultan números de tarjeta, IBAN, direcciones de correo y números largos. Las sugerencias nunca cambian una transacción hasta que las aceptas.",
+    "notes": "Compartir las notas de las transacciones",
+    "notesHelp": "Las notas pueden mejorar las sugerencias, pero pueden contener datos personales.",
+    "threshold": "Puntuación mínima de la sugerencia",
+    "thresholdHelp": "Los valores más altos muestran menos sugerencias, pero más seguras.",
+    "margin": "Diferencia mínima con la siguiente categoría",
+    "marginHelp": "Omite las transacciones en las que dos categorías obtienen una puntuación casi igual. Las puntuaciones son estimaciones del proveedor, no una precisión medida.",
+    "testOk": "La prueba de conexión ha funcionado",
+    "testFailed": "La prueba de conexión ha fallado",
+    "test": "Probar conexión",
+    "saveChanges": "Guardar y probar",
+    "connect": "Conectar servicio",
+    "banner": {
+      "rulesOnly": "Tus reglas sugieren categorías cuando coinciden.",
+      "connect": "Obtener sugerencias para el resto",
+      "attention": "{{name}} requiere atención, así que solo tus reglas sugieren categorías.",
+      "review": "Revisar conexión",
+      "paused": "Las sugerencias de {{name}} están en pausa. Tus reglas siguen sugiriendo categorías.",
+      "active": "Primero se aplican tus reglas y después {{name}} sugiere categorías para el resto.",
+      "title_one": "{{count}} transacción por revisar",
+      "title_many": "{{count}} transacciones por revisar",
+      "title_other": "{{count}} transacciones por revisar",
+      "close": "Cerrar resumen",
+      "doneNone": "Terminado: esta vez no hay sugerencias nuevas.",
+      "done_one": "Terminado: hay {{count}} sugerencia nueva para revisar.",
+      "done_many": "Terminado: hay {{count}} sugerencias nuevas para revisar.",
+      "done_other": "Terminado: hay {{count}} sugerencias nuevas para revisar.",
+      "progress": "Revisadas {{processed}} de {{total}} · {{suggested}} sugeridas hasta ahora",
+      "failed_one": "No se ha podido revisar {{count}}.",
+      "failed_many": "No se han podido revisar {{count}}.",
+      "failed_other": "No se han podido revisar {{count}}.",
+      "retryProgress": "Volver a comprobar el progreso",
+      "progressError": "No se ha podido cargar el progreso. Las sugerencias siguen llegando a la bandeja."
+    },
+    "run": "Sugerir categorías",
+    "runError": "No se ha podido revisar la bandeja. Actualiza e inténtalo de nuevo.",
+    "stats": {
+      "accepted": "Aceptadas",
+      "corrected": "Corregidas",
+      "dismissed": "Descartadas",
+      "eyebrow": "Tus revisiones, últimos 30 días",
+      "empty": "Acepta, corrige o descarta sugerencias en la bandeja para ver con qué frecuencia acierta el servicio.",
+      "acceptanceRate": "de las sugerencias revisadas aceptadas",
+      "disclaimer": "Los recuentos muestran cómo respondiste, no una precisión medida."
+    },
+    "badge": {
+      "ruleTooltip": "Una de tus reglas de categorización coincide con esta transacción",
+      "rule": "Regla",
+      "serviceTooltip": "Sugerida por {{name}}. La puntuación es una estimación del propio servicio, no una precisión medida.",
+      "serviceWithScore": "Sugerida · {{score}}",
+      "service": "Sugerida"
+    },
+    "status": {
+      "ok": "El servicio ha respondido a la solicitud de prueba.",
+      "blocked": "Esta dirección no está permitida. Usa una dirección HTTPS pública o pide a tu administrador que la permita.",
+      "auth": "El servicio ha rechazado las credenciales. Revisa el método de autenticación y la credencial.",
+      "rateLimit": "El servicio está limitando las solicitudes. Las sugerencias se reanudarán automáticamente.",
+      "protocol": "El servicio ha respondido con un formato inesperado. Comprueba que la dirección termina en /v1 y que el modelo es correcto.",
+      "unavailable": "No se ha podido contactar con el servicio. Comprueba la dirección y que el servicio esté en funcionamiento.",
+      "untested": "Aún no se ha probado."
+    },
+    "saved": "Conexión guardada y probada.",
+    "inactiveTitle": "Guardada, pero las sugerencias están en pausa",
+    "saveErrorTitle": "No se ha guardado la conexión",
+    "saveError": "Revisa la dirección y las credenciales e inténtalo de nuevo.",
+    "toggleError": "No se ha podido actualizar la conexión. Inténtalo de nuevo.",
+    "deleted": "Conexión eliminada.",
+    "deleteError": "No se ha podido eliminar la conexión.",
+    "how": {
+      "rulesTitle": "1. Primero, tus reglas",
+      "rulesBody": "Las transacciones que coinciden con una de tus reglas reciben esa categoría sin contactar con ningún servicio.",
+      "serviceTitle": "2. El servicio sugiere",
+      "serviceBody": "Para el resto, tu servicio puntúa cada una de tus categorías y Guallet solo conserva las claramente ganadoras.",
+      "reviewTitle": "3. Tú decides",
+      "reviewBody": "Las sugerencias esperan en la bandeja hasta que las aceptas, cambias o descartas."
+    },
+    "loadError": "No se han podido cargar los ajustes de sugerencias.",
+    "empty": {
+      "title": "Recibe sugerencias de categoría para tu bandeja",
+      "description": "Conecta tu propio servicio de decisiones compatible con Jev para sugerir categorías cuando ninguna de tus reglas coincida. Es opcional y nada cambia hasta que lo revisas.",
+      "connect": "Conectar un servicio",
+      "rules": "Gestionar reglas"
+    },
+    "title": "Sugerencias de categoría",
+    "deleteHelp": "Se eliminarán las credenciales guardadas y las sugerencias pendientes de este servicio. Tu historial de revisiones se conserva.",
+    "dismissError": "No se ha podido descartar la sugerencia. Inténtalo de nuevo.",
+    "dismissTooltip": "Descartar sugerencia",
+    "savePaused": "Guardar cambios",
+    "savedPaused": "Conexión guardada.",
+    "testWarningTitle": "Guardada, pero la prueba no se superó"
   }
 }

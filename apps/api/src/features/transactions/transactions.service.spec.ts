@@ -11,7 +11,12 @@ import { CategorizationRule } from '../rules/entities/categorization-rule.entity
 describe('TransactionsService', () => {
   let service: TransactionsService;
 
+  const relatedRepository = {
+    findBy: vi.fn().mockResolvedValue([]),
+    findOneBy: vi.fn().mockResolvedValue({ id: 'category-1' }),
+  };
   const mockTransactionRepository = {
+    manager: { getRepository: vi.fn(() => relatedRepository) },
     create: vi.fn(),
     find: vi.fn(),
     findOne: vi.fn(),
@@ -26,6 +31,7 @@ describe('TransactionsService', () => {
 
   const mockCategoryRepository = {
     find: vi.fn(),
+    findOneBy: vi.fn().mockResolvedValue({ id: 'category-1' }),
   };
 
   const mockRulesRepository = {
@@ -237,6 +243,51 @@ describe('TransactionsService', () => {
       expect(mockCategoryRepository.find).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: In(['cat-groceries']), user_id: 'user-123' },
+        }),
+      );
+    });
+
+    it('attaches a pending provider suggestion only when no rule matches', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+      relatedRepository.findBy.mockResolvedValueOnce([
+        {
+          id: 'suggestion-1',
+          transaction_id: 'trans-1',
+          source: 'decision_api',
+          suggested_category_id: 'cat-shopping',
+          confidence: 0.9,
+          rule_id: null,
+        },
+        {
+          id: 'suggestion-2',
+          transaction_id: 'trans-2',
+          source: 'decision_api',
+          suggested_category_id: 'cat-housing',
+          confidence: 0.82,
+          rule_id: null,
+        },
+      ]);
+
+      const [ruleMatched, providerOnly] =
+        await service.getUserTransactionsInbox({ userId: 'user-123' });
+
+      expect(ruleMatched.processed_category_id).toBe('cat-groceries');
+      expect(ruleMatched.suggestion).toBeUndefined();
+      expect(providerOnly.processed_category_id).toBeUndefined();
+      expect(providerOnly.suggestion).toEqual({
+        id: 'suggestion-2',
+        source: 'decision_api',
+        categoryId: 'cat-housing',
+        confidence: 0.82,
+        ruleId: null,
+      });
+      expect(relatedRepository.findBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          user_id: 'user-123',
+          source: 'decision_api',
+          status: 'pending',
         }),
       );
     });

@@ -1,0 +1,29 @@
+meta {
+  name: Create connection
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/decision-connections
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "displayName": "My decision service",
+    "baseUrl": "https://decisions.example.com/v1",
+    "model": "jev-latest",
+    "authType": "bearer",
+    "apiKey": "replace-with-your-token",
+    "minConfidence": 0.7,
+    "minMargin": 0.1,
+    "sendNotes": false,
+    "isActive": true
+  }
+}
+
+docs {
+  Saves and tests the connection. A failed test saves it inactive.
+}

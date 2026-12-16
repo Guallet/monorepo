@@ -1,3 +1,4 @@
+import type { TransactionSuggestionDto } from '../classification';
 export type TransactionDto = {
   id: string;
   accountId: string;
@@ -32,16 +33,17 @@ export type CreateTransactionRequest = {
 
 export type UpdateTransactionRequest = {
   accountId?: string;
-  description: string | null;
-  notes: string | null;
-  amount: number | null;
-  currency: string | null;
-  date: Date | null;
-  categoryId: string | null;
+  description?: string | null;
+  notes?: string | null;
+  amount?: number | null;
+  currency?: string | null;
+  date?: Date | null;
+  categoryId?: string | null;
 };
 
 // Inbox transactions are uncategorised, so they carry no `categoryId`.
 export type InboxTransactionDto = Omit<TransactionDto, 'categoryId'> & {
+  suggestion?: TransactionSuggestionDto;
   processedCategoryId?: string; // Processed category id based by rules
   ruleId?: string; // Rule that processed this transaction
 };
