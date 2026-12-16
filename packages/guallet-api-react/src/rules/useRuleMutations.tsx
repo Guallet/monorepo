@@ -1,5 +1,6 @@
+import { useUserScopedMutation } from '../userScopedMutation';
 import { CreateRuleRequest, UpdateRuleRequest } from '@guallet/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import { RULES_QUERY_KEY } from './useRules';
 
@@ -7,7 +8,7 @@ export function useRuleMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const createRuleMutation = useMutation({
+  const createRuleMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: CreateRuleRequest }) => {
       return await gualletClient.rules.create(request);
     },
@@ -21,7 +22,7 @@ export function useRuleMutations() {
     },
   });
 
-  const updateRuleMutation = useMutation({
+  const updateRuleMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -47,7 +48,7 @@ export function useRuleMutations() {
     },
   });
 
-  const deleteRuleMutation = useMutation({
+  const deleteRuleMutation = useUserScopedMutation({
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.rules.delete(id);
     },
@@ -64,7 +65,7 @@ export function useRuleMutations() {
     },
   });
 
-  const reorderRulesMutation = useMutation({
+  const reorderRulesMutation = useUserScopedMutation({
     mutationFn: async ({ ruleIds }: { ruleIds: string[] }) => {
       return await gualletClient.rules.reorder(ruleIds);
     },
@@ -78,7 +79,7 @@ export function useRuleMutations() {
     },
   });
 
-  const reorderConditionsMutation = useMutation({
+  const reorderConditionsMutation = useUserScopedMutation({
     mutationFn: async ({
       ruleId,
       conditionIds,

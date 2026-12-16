@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUserScopedMutation } from '../userScopedMutation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import {
   NOTIFICATIONS_QUERY_KEY,
@@ -9,46 +10,56 @@ export function useNotificationMutations() {
   const gualletClient = useGualletClient();
   const queryClient = useQueryClient();
 
-  const markAsReadMutation = useMutation({
+  const markAsReadMutation = useUserScopedMutation({
     mutationFn: async ({ id, isRead }: { id: string; isRead: boolean }) => {
       return await gualletClient.notifications.update({
         id,
         dto: { isRead },
       });
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [NOTIFICATIONS_QUERY_KEY] });
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [NOTIFICATIONS_QUERY_KEY],
+      });
+      await queryClient.invalidateQueries({
         queryKey: [UNREAD_NOTIFICATIONS_QUERY_KEY],
       });
     },
   });
 
-  const markAllAsReadMutation = useMutation({
+  const markAllAsReadMutation = useUserScopedMutation({
     mutationFn: async () => {
       return await gualletClient.notifications.markAllAsRead();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [NOTIFICATIONS_QUERY_KEY] });
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [NOTIFICATIONS_QUERY_KEY],
+      });
+      await queryClient.invalidateQueries({
         queryKey: [UNREAD_NOTIFICATIONS_QUERY_KEY],
       });
     },
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.notifications.delete(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [NOTIFICATIONS_QUERY_KEY] });
-      queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [NOTIFICATIONS_QUERY_KEY],
+      });
+      await queryClient.invalidateQueries({
         queryKey: [UNREAD_NOTIFICATIONS_QUERY_KEY],
       });
     },
   });
 
   return {
+    markAsReadAsync: (id: string, isRead: boolean) =>
+      markAsReadMutation.mutateAsync({ id, isRead }),
+    markAllAsReadAsync: () => markAllAsReadMutation.mutateAsync(),
+    deleteNotificationAsync: (id: string) => deleteMutation.mutateAsync(id),
     markAsRead: (id: string) => markAsReadMutation.mutate({ id, isRead: true }),
     markAsUnread: (id: string) =>
       markAsReadMutation.mutate({ id, isRead: false }),

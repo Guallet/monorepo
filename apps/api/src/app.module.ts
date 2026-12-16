@@ -10,9 +10,6 @@ import { CategoriesModule } from './features/categories/categories.module';
 import { TransactionsModule } from './features/transactions/transactions.module';
 import { RulesModule } from './features/rules/rules.module';
 import { ReportsModule } from './features/reports/reports.module';
-import { OpenbankingModule } from './features/openbanking/openbanking.module';
-import { NordigenModule } from './features/nordigen/nordigen.module';
-import { AdminModule } from './admin/admin.module';
 import { UsersModule } from './features/users/users.module';
 import configuration, { AppConfig, environmentSchema } from './configuration';
 import { BudgetsModule } from './features/budgets/budgets.module';
@@ -23,6 +20,7 @@ import { DataImporterModule } from './features/data-importer/data-importer.modul
 import { DataExporterModule } from './features/data-exporter/data-exporter.module';
 import { EmailModule } from './features/email/email.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
+import { ClassificationModule } from './features/classification/classification.module';
 import { AiModule } from './features/ai/ai.module';
 import { BullModule } from '@nestjs/bullmq';
 import { HealthModule } from './features/health/health.module';
@@ -32,6 +30,8 @@ import { EventEmitterModule, EventEmitter2 } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { ObserveModule } from './observe';
+import { OpenbankingModule } from './features/openbanking/openbanking.module';
+import { DataSource } from 'typeorm';
 
 @Module({
   imports: [
@@ -53,7 +53,17 @@ import { ObserveModule } from './observe';
           pinoHttp: {
             autoLogging: false,
             level: config.get('logging', { infer: true })?.level,
-            redact: ['req.headers.authorization', 'req.headers.cookie'],
+            redact: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'req.body.apiKey',
+              'req.body.headerValue',
+              'req.body.clientId',
+              'req.body.clientSecret',
+              'req.body.secretId',
+              'req.body.secretKey',
+              'req.body.credentials',
+            ],
             transport: {
               targets: [
                 {
@@ -79,8 +89,11 @@ import { ObserveModule } from './observe';
           password: dbConfig.password,
           database: dbConfig.database,
           entities: [],
-          synchronize: true,
           autoLoadEntities: true,
+          synchronize: false,
+          migrations: [__dirname + '/database/migrations/**/*{.js,.ts}'],
+          migrationsRun: true,
+          migrationsTableName: 'migrations',
           ssl: dbConfig.ssl ? { rejectUnauthorized: false } : false,
         };
       },
@@ -109,7 +122,8 @@ import { ObserveModule } from './observe';
     // AUTHENTICATION VIA BETTER-AUTH
     AuthModule.forRootAsync({
       imports: [ConfigModule, EmailModule],
-      inject: [ConfigService, EventEmitter2],
+      // Wait for TypeORM migrations before Better Auth checks its schema.
+      inject: [ConfigService, EventEmitter2, DataSource],
       useFactory: (
         configService: ConfigService<AppConfig>,
         eventEmitter: EventEmitter2,
@@ -151,9 +165,6 @@ import { ObserveModule } from './observe';
     TransactionsModule,
     RulesModule,
     ReportsModule,
-    OpenbankingModule,
-    NordigenModule,
-    AdminModule,
     BudgetsModule,
     WebhooksModule,
     SavingGoalsModule,
@@ -163,6 +174,8 @@ import { ObserveModule } from './observe';
     NotificationsModule,
     RegularPaymentsModule,
     AiModule,
+    OpenbankingModule,
+    ClassificationModule,
     HealthModule,
   ],
   controllers: [AppController],

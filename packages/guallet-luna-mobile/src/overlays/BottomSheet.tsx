@@ -3,6 +3,7 @@ import {
   RNHostView,
   type BottomSheetProps as ExpoBottomSheetProps,
 } from '@expo/ui';
+import { useContext, useId, useLayoutEffect, useRef } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -12,26 +13,25 @@ import {
 } from 'react-native';
 import { useTheme } from '../theme';
 import { CloseIcon } from '../icons';
+import { ToastQueueContext } from './ToastContext';
+import { SheetToastPresence } from './SheetToastPresence';
 
 export interface BottomSheetProps extends Omit<
   ExpoBottomSheetProps,
-  'isPresented'
+  'isPresented' | 'onDismiss'
 > {
   isOpen: boolean;
   title: string;
-  /** Called when the close button is pressed */
   onClose?: () => void;
   /** Show a close button in the sheet header. Defaults to false. */
   showCloseIcon?: boolean;
 }
 
-/** Theme-aware wrapper around Expo's universal bottom sheet. */
 export function BottomSheet({
   children,
   isOpen,
   title,
   showCloseIcon = false,
-  onDismiss,
   onClose,
   containerColor,
   contentPadding,
@@ -41,6 +41,25 @@ export function BottomSheet({
 }: Readonly<BottomSheetProps>) {
   const { colors, spacing, typography, borderRadius } = useTheme();
   const { width } = useWindowDimensions();
+  const queue = useContext(ToastQueueContext);
+  const sheetId = useId();
+  const closeNotified = useRef(false);
+
+  function notifyClose() {
+    if (closeNotified.current) return;
+    closeNotified.current = true;
+    onClose?.();
+  }
+
+  // Block before the native content mounts. Only its eventual unmount releases
+  // the block, including programmatic closes that do not call onDismiss.
+  useLayoutEffect(() => {
+    if (isOpen) {
+      closeNotified.current = false;
+      queue?.block(sheetId);
+    }
+  }, [isOpen, queue, sheetId]);
+  useLayoutEffect(() => () => queue?.release(sheetId), [queue, sheetId]);
 
   const fitToContents = !snapPoints?.length;
   const padding = contentPadding ?? {
@@ -58,7 +77,7 @@ export function BottomSheet({
     <ExpoBottomSheet
       {...props}
       isPresented={isOpen}
-      onDismiss={onDismiss}
+      onDismiss={notifyClose}
       contentPadding={padding}
       showDragIndicator={showDragIndicator}
       snapPoints={snapPoints}
@@ -74,6 +93,7 @@ export function BottomSheet({
               : styles.fillContent,
           ]}
         >
+          <SheetToastPresence sheetId={sheetId} />
           <View
             style={[
               styles.header,
@@ -97,7 +117,7 @@ export function BottomSheet({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close bottom sheet"
-                onPress={onClose}
+                onPress={notifyClose}
                 style={({ pressed }) => [
                   styles.closeButton,
                   {

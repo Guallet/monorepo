@@ -23,10 +23,12 @@ import { TextRow, useTheme } from '@guallet/ui-react';
 import {
   IconAlertTriangle,
   IconBuildingBank,
+  IconCategory,
   IconDatabaseExport,
   IconDownload,
   IconKey,
   IconLanguage,
+  IconPlugConnected,
   IconRobot,
   IconTrash,
   IconUpload,
@@ -113,6 +115,41 @@ export function SettingsScreen() {
             <DefaultCurrencyRow />
             <PreferredCurrenciesRow />
             <DateFormatRow />
+          </SettingsSection>
+
+          <SettingsSection
+            title={t('openbanking.settings.title', 'Bank connections')}
+            description={t(
+              'openbanking.settings.description',
+              'Connect bank accounts using your own provider credentials.',
+            )}
+            icon={<IconKey size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'openbanking.connections.manageAll',
+                'Manage connections',
+              )}
+              onClick={() => void navigate({ to: '/settings/connections' })}
+            />
+          </SettingsSection>
+
+          <SettingsSection
+            title={t('classification.title', 'Category suggestions')}
+            description={t(
+              'screens.settings.classification.description',
+              'Get suggestions for inbox transactions that none of your rules match.',
+            )}
+            icon={<IconCategory size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'screens.settings.classification.manageRow.label',
+                'Manage suggestion service',
+              )}
+              leftSection={<IconPlugConnected size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/classification' })}
+            />
           </SettingsSection>
 
           <SettingsSection

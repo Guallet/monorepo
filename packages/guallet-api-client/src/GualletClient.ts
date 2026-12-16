@@ -1,8 +1,8 @@
-import { AdminApi } from './admin';
+import { ClassificationApi } from './classification';
+import { OpenbankingApi } from './openbanking';
 import { AccountsApi } from './accounts';
 import { BudgetsApi } from './budgets';
 import { CategoriesApi } from './categories';
-import { ConnectionsApi } from './connections';
 import { InstitutionsApi } from './institutions';
 import { TransactionsApi } from './transactions';
 import { UserApi } from './user';
@@ -16,10 +16,8 @@ import { RulesApi } from './rules';
 import { AiApi } from './ai';
 
 export interface GualletClient {
-  admin: AdminApi;
   accounts: AccountsApi;
   categories: CategoriesApi;
-  connections: ConnectionsApi;
   institutions: InstitutionsApi;
   transactions: TransactionsApi;
   budgets: BudgetsApi;
@@ -32,11 +30,14 @@ export interface GualletClient {
   reports: ReportsApi;
   rules: RulesApi;
   ai: AiApi;
+  openbanking: OpenbankingApi;
+  classification: ClassificationApi;
 }
 
 export interface CookieHelper {
   getCookie(): Promise<string | null> | string | null;
 }
+
 /**
  * Creates an instance of GualletClient.
  *
@@ -67,10 +68,8 @@ export class GualletClientImpl implements GualletClient {
   private readonly baseUrl: string;
   private readonly cookieHelper?: CookieHelper;
 
-  admin: AdminApi;
   accounts: AccountsApi;
   categories: CategoriesApi;
-  connections: ConnectionsApi;
   institutions: InstitutionsApi;
   transactions: TransactionsApi;
   budgets: BudgetsApi;
@@ -83,6 +82,8 @@ export class GualletClientImpl implements GualletClient {
   reports: ReportsApi;
   rules: RulesApi;
   ai: AiApi;
+  openbanking: OpenbankingApi;
+  classification: ClassificationApi;
 
   constructor({
     baseUrl,
@@ -94,10 +95,8 @@ export class GualletClientImpl implements GualletClient {
     this.baseUrl = baseUrl;
     this.cookieHelper = cookieHelper;
 
-    this.admin = new AdminApi(this);
     this.accounts = new AccountsApi(this);
     this.categories = new CategoriesApi(this);
-    this.connections = new ConnectionsApi(this);
     this.institutions = new InstitutionsApi(this);
     this.transactions = new TransactionsApi(this);
     this.budgets = new BudgetsApi(this);
@@ -110,6 +109,8 @@ export class GualletClientImpl implements GualletClient {
     this.reports = new ReportsApi(this);
     this.rules = new RulesApi(this);
     this.ai = new AiApi(this);
+    this.openbanking = new OpenbankingApi(this);
+    this.classification = new ClassificationApi(this);
   }
 
   async get<TDto>({
@@ -254,6 +255,9 @@ export class GualletClientImpl implements GualletClient {
 
     const response = await fetch(`${this.baseUrl}/${path}`, requestOptions);
     this.handleHttpErrors(response);
+    if (response.status === 204) {
+      return undefined as TDto;
+    }
     const json = await response.json();
     return json as TDto;
   }

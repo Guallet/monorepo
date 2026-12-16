@@ -1,6 +1,7 @@
 import { RuleDto, FieldDefinitionDto } from '@guallet/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
+import { primeQueryCache } from '../primeQueryCache';
 
 export const RULES_QUERY_KEY = 'rules';
 export const RULES_FIELD_DEFINITIONS_QUERY_KEY = 'rules-field-definitions';
@@ -11,13 +12,14 @@ export function useRules() {
 
   const query = useQuery({
     queryKey: [RULES_QUERY_KEY],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const rules = await gualletClient.rules.getAll();
 
       // Prime the cache for each rule by ID
-      rules?.forEach((rule) => {
-        queryClient.setQueryData([RULES_QUERY_KEY, rule.id], rule);
-      });
+      primeQueryCache(queryClient, signal, rules, (rule) => [
+        RULES_QUERY_KEY,
+        rule.id,
+      ]);
 
       return rules;
     },

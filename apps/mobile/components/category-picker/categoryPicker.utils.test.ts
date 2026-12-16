@@ -6,12 +6,14 @@ import {
   type CategoryPickerItem,
 } from './categoryPicker.utils';
 
+const appearance = { icon: 'IconTag', colour: '#999999' };
+
 const categories: CategoryPickerItem[] = [
-  { id: 'food', name: 'Food & drink', parentId: null },
-  { id: 'groceries', name: 'Groceries', parentId: 'food' },
-  { id: 'dining', name: 'Dining out', parentId: 'food' },
-  { id: 'home', name: 'Home & bills', parentId: null },
-  { id: 'rent', name: 'Rent', parentId: 'home' },
+  { id: 'food', name: 'Food & drink', parentId: null, ...appearance },
+  { id: 'groceries', name: 'Groceries', parentId: 'food', ...appearance },
+  { id: 'dining', name: 'Dining out', parentId: 'food', ...appearance },
+  { id: 'home', name: 'Home & bills', parentId: null, ...appearance },
+  { id: 'rent', name: 'Rent', parentId: 'home', ...appearance },
 ];
 
 describe('buildCategoryPickerTree', () => {

@@ -2,14 +2,21 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TransactionsService } from './transactions.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Transaction } from './entities/transaction.entity';
-import { AccountsService } from '../accounts/accounts.service';
+import { Account } from '../accounts/entities/account.entity';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { IsNull } from 'typeorm';
+import { In, IsNull } from 'typeorm';
+import { Category } from '../categories/entities/category.entity';
+import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
 
 describe('TransactionsService', () => {
   let service: TransactionsService;
 
+  const relatedRepository = {
+    findBy: vi.fn().mockResolvedValue([]),
+    findOneBy: vi.fn().mockResolvedValue({ id: 'category-1' }),
+  };
   const mockTransactionRepository = {
+    manager: { getRepository: vi.fn(() => relatedRepository) },
     create: vi.fn(),
     find: vi.fn(),
     findOne: vi.fn(),
@@ -18,8 +25,17 @@ describe('TransactionsService', () => {
     count: vi.fn(),
   };
 
-  const mockAccountsService = {
-    getUserAccount: vi.fn(),
+  const mockAccountRepository = {
+    findOne: vi.fn(),
+  };
+
+  const mockCategoryRepository = {
+    find: vi.fn(),
+    findOneBy: vi.fn().mockResolvedValue({ id: 'category-1' }),
+  };
+
+  const mockRulesRepository = {
+    find: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -31,8 +47,16 @@ describe('TransactionsService', () => {
           useValue: mockTransactionRepository,
         },
         {
-          provide: AccountsService,
-          useValue: mockAccountsService,
+          provide: getRepositoryToken(Account),
+          useValue: mockAccountRepository,
+        },
+        {
+          provide: getRepositoryToken(Category),
+          useValue: mockCategoryRepository,
+        },
+        {
+          provide: getRepositoryToken(CategorizationRule),
+          useValue: mockRulesRepository,
         },
       ],
     }).compile();
@@ -44,6 +68,8 @@ describe('TransactionsService', () => {
     mockTransactionRepository.create.mockImplementation(
       (value: Partial<Transaction>) => value,
     );
+    mockRulesRepository.find.mockResolvedValue([]);
+    mockCategoryRepository.find.mockResolvedValue([]);
   });
 
   it('should be defined', () => {
@@ -151,6 +177,202 @@ describe('TransactionsService', () => {
           pageSize: 50,
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('getUserTransactionsInbox category suggestions', () => {
+    const tesco = {
+      id: 'trans-1',
+      accountId: 'account-1',
+      description: 'TESCO STORES 1234',
+      amount: -20,
+      categoryId: null,
+    };
+    const rent = {
+      id: 'trans-2',
+      accountId: 'account-1',
+      description: 'Rent payment',
+      amount: -900,
+      categoryId: null,
+    };
+    const groceriesRule = {
+      id: 'rule-1',
+      userId: 'user-123',
+      name: 'Groceries',
+      description: '',
+      resultCategoryId: 'cat-groceries',
+      order: 0,
+      isActive: true,
+      conditionLogic: 'and',
+      conditions: [
+        {
+          id: 'cond-1',
+          field: 'description',
+          operator: 'contains',
+          value: 'tesco',
+          order: 0,
+        },
+      ],
+    };
+
+    it('suggests the category of the first matching rule', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+
+      const result = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(result[0]).toMatchObject({
+        id: 'trans-1',
+        processed_category_id: 'cat-groceries',
+        rule_id: 'rule-1',
+      });
+      expect(result[1]).toMatchObject({
+        id: 'trans-2',
+        processed_category_id: undefined,
+        rule_id: undefined,
+      });
+      expect(mockRulesRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-123', isActive: true },
+          relations: { conditions: true },
+        }),
+      );
+      expect(mockCategoryRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: In(['cat-groceries']), user_id: 'user-123' },
+        }),
+      );
+    });
+
+    it('attaches a pending provider suggestion only when no rule matches', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+      relatedRepository.findBy.mockResolvedValueOnce([
+        {
+          id: 'suggestion-1',
+          transaction_id: 'trans-1',
+          source: 'decision_api',
+          suggested_category_id: 'cat-shopping',
+          confidence: 0.9,
+          rule_id: null,
+        },
+        {
+          id: 'suggestion-2',
+          transaction_id: 'trans-2',
+          source: 'decision_api',
+          suggested_category_id: 'cat-housing',
+          confidence: 0.82,
+          rule_id: null,
+        },
+      ]);
+
+      const [ruleMatched, providerOnly] =
+        await service.getUserTransactionsInbox({ userId: 'user-123' });
+
+      expect(ruleMatched.processed_category_id).toBe('cat-groceries');
+      expect(ruleMatched.suggestion).toBeUndefined();
+      expect(providerOnly.processed_category_id).toBeUndefined();
+      expect(providerOnly.suggestion).toEqual({
+        id: 'suggestion-2',
+        source: 'decision_api',
+        categoryId: 'cat-housing',
+        confidence: 0.82,
+        ruleId: null,
+      });
+      expect(relatedRepository.findBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          user_id: 'user-123',
+          source: 'decision_api',
+          status: 'pending',
+        }),
+      );
+    });
+
+    it('drops suggestions for categories the user no longer owns', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([]);
+
+      const [item] = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(item.processed_category_id).toBeUndefined();
+      expect(item.rule_id).toBeUndefined();
+    });
+
+    it('falls through to the next rule when a higher rule targets a deleted category', async () => {
+      const outgoingRule = {
+        ...groceriesRule,
+        id: 'rule-2',
+        name: 'Outgoing',
+        resultCategoryId: 'cat-outgoing',
+        order: 1,
+        conditions: [
+          {
+            id: 'cond-2',
+            field: 'amount',
+            operator: 'less_than',
+            value: '0',
+            order: 0,
+          },
+        ],
+      };
+      mockTransactionRepository.find.mockResolvedValue([tesco]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule, outgoingRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-outgoing' }]);
+
+      const [item] = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(item).toMatchObject({
+        processed_category_id: 'cat-outgoing',
+        rule_id: 'rule-2',
+      });
+    });
+
+    it('skips a malformed stored rule instead of failing the inbox', async () => {
+      const brokenRule = {
+        ...groceriesRule,
+        id: 'rule-broken',
+        conditions: [
+          {
+            id: 'cond-x',
+            field: 'amount',
+            operator: 'contains',
+            value: 'tesco',
+            order: 0,
+          },
+        ],
+      };
+      const fallbackRule = { ...groceriesRule, id: 'rule-ok', order: 1 };
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([brokenRule, fallbackRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+
+      const result = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(result[0]).toMatchObject({
+        processed_category_id: 'cat-groceries',
+        rule_id: 'rule-ok',
+      });
+      expect(result[1].processed_category_id).toBeUndefined();
+    });
+
+    it('skips rule and category lookups for an empty page', async () => {
+      mockTransactionRepository.find.mockResolvedValue([]);
+
+      await service.getUserTransactionsInbox({ userId: 'user-123' });
+
+      expect(mockRulesRepository.find).not.toHaveBeenCalled();
+      expect(mockCategoryRepository.find).not.toHaveBeenCalled();
     });
   });
 
@@ -271,16 +493,15 @@ describe('TransactionsService', () => {
         date: new Date(createData.dto.date),
       };
 
-      mockAccountsService.getUserAccount.mockResolvedValue(mockAccount);
+      mockAccountRepository.findOne.mockResolvedValue(mockAccount);
       mockTransactionRepository.save.mockResolvedValue(mockTransaction);
 
       const result = await service.create(createData);
 
       expect(result).toEqual(mockTransaction);
-      expect(mockAccountsService.getUserAccount).toHaveBeenCalledWith(
-        createData.userId,
-        createData.dto.accountId,
-      );
+      expect(mockAccountRepository.findOne).toHaveBeenCalledWith({
+        where: { id: createData.dto.accountId, user_id: createData.userId },
+      });
       expect(mockTransactionRepository.save).toHaveBeenCalled();
     });
 
@@ -303,7 +524,7 @@ describe('TransactionsService', () => {
         currency: 'EUR',
       };
 
-      mockAccountsService.getUserAccount.mockResolvedValue(mockAccount);
+      mockAccountRepository.findOne.mockResolvedValue(mockAccount);
       mockTransactionRepository.save.mockResolvedValue({});
 
       await service.create(createData);
@@ -397,17 +618,16 @@ describe('TransactionsService', () => {
       };
 
       mockTransactionRepository.findOne.mockResolvedValue(existingTransaction);
-      mockAccountsService.getUserAccount.mockResolvedValue({
+      mockAccountRepository.findOne.mockResolvedValue({
         id: 'account-2',
       });
       mockTransactionRepository.save.mockResolvedValue(updatedTransaction);
 
       const result = await service.updateUserTransaction(updateData);
 
-      expect(mockAccountsService.getUserAccount).toHaveBeenCalledWith(
-        'user-123',
-        'account-2',
-      );
+      expect(mockAccountRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'account-2', user_id: 'user-123' },
+      });
       expect(mockTransactionRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({ accountId: 'account-2' }),
       );
@@ -577,7 +797,7 @@ describe('TransactionsService', () => {
       expect(callArg.where.date._value).toEqual([startDate, endDate]);
     });
 
-    it('should NOT filter by date when only startDate provided', async () => {
+    it('should apply an inclusive lower bound when only startDate is provided', async () => {
       const startDate = new Date('2024-01-01');
       mockTransactionRepository.find.mockResolvedValue(mockTransactions);
 
@@ -587,10 +807,11 @@ describe('TransactionsService', () => {
       });
 
       const callArg = mockTransactionRepository.find.mock.calls[0][0];
-      expect(callArg.where).not.toHaveProperty('date');
+      expect(callArg.where.date._type).toBe('moreThanOrEqual');
+      expect(callArg.where.date._value).toBe(startDate);
     });
 
-    it('should NOT filter by date when only endDate provided', async () => {
+    it('should apply an inclusive upper bound when only endDate is provided', async () => {
       const endDate = new Date('2024-12-31');
       mockTransactionRepository.find.mockResolvedValue(mockTransactions);
 
@@ -600,7 +821,8 @@ describe('TransactionsService', () => {
       });
 
       const callArg = mockTransactionRepository.find.mock.calls[0][0];
-      expect(callArg.where).not.toHaveProperty('date');
+      expect(callArg.where.date._type).toBe('lessThanOrEqual');
+      expect(callArg.where.date._value).toBe(endDate);
     });
 
     it('should combine multiple filters correctly', async () => {

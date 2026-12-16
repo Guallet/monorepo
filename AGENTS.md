@@ -38,9 +38,11 @@ pnpm --filter api lint            # type-aware Oxlint
 pnpm --filter api test            # API Vitest tests
 pnpm --filter api test:watch      # API Vitest watch mode
 pnpm --filter api test:cov        # API coverage
-pnpm --filter api db:init         # initialize Better Auth schema
-pnpm --filter api db:generate     # generate Better Auth schema
-pnpm --filter api db:migrate      # run Better Auth migrations
+pnpm --filter api auth:db:init     # initialize Better Auth schema
+pnpm --filter api auth:db:generate # generate Better Auth schema
+pnpm --filter api db:migrations:generate src/database/migrations/ChangeName # build and generate TypeORM migration
+pnpm --filter api db:migrations:run # build and run TypeORM migrations
+pnpm --filter api auth:db:migrate # run Better Auth CLI migrations
 pnpm --filter webapp dev          # Vite dev server; regenerates the route tree
 pnpm --filter webapp build        # i18n extraction, TypeScript, and Vite build
 pnpm --filter webapp lint         # Oxlint
@@ -60,7 +62,7 @@ API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
 `saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
-`email`, and `users`. Authentication uses Better Auth; database configuration
+`email`, `classification`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
 is in `apps/api/src/database/`, and background jobs use BullMQ with Redis.
 
 The AI feature manages user-owned connections and agents for OpenAI, OpenRouter,
@@ -71,6 +73,14 @@ server-built aggregate summary of the user's finances, not raw transactions,
 and a server-owned policy prompt; no tools are passed. Chat sessions are
 user-scoped and purged after 30 days. AI endpoints use controller-level rate
 limiting where configured; there is no global throttle guard.
+
+The classification feature suggests categories for uncategorised transactions.
+Categorisation rules are evaluated live when the inbox is read and always take
+priority. For the rest, an optional user-configured Jev-compatible decision
+service is called from a BullMQ worker fed by a PostgreSQL outbox
+(`classification_work`, filled by database triggers). Suggestions never change a
+transaction until the user accepts one. Read `docs/transaction-classification.md`
+before changing transaction ingestion, category or rule writes, or deletion.
 
 ### Webapp
 
@@ -128,6 +138,12 @@ async myHandler(@RequestUser() user: UserPrincipal) {
   decorators when the route actually defines them.
 - Do not use Swagger mapped types such as `PartialType` or `OmitType`; define
   update DTO fields explicitly so validation and OpenAPI contracts stay visible.
+- Use `@ApiOkResponse`/`@ApiCreatedResponse` (or `@ApiResponse` with a
+  `status`); a bare `@ApiResponse` files the schema under `default`.
+- The live document NestJS serves at `/docs` (JSON at `/docs-json`) is the
+  contract. When a controller or DTO changes, update the matching types in
+  `packages/guallet-api-client` and the requests in `apps/api/bruno/` in the
+  same change.
 
 ## Environment Setup
 
@@ -166,6 +182,7 @@ architecture, and skill authoring:
 | `create-webapp-feature`         | Add a new page/section to the web frontend (route + screen + components)        |
 | `add-mobile-screen`             | Add a new screen to the Expo mobile app                                         |
 | `create-react-native-component` | Add or adapt a component in the Luna React Native package                       |
+| `migrate-database`              | Generate and apply a TypeORM API database migration                             |
 
 ## Quick Pattern Index
 
@@ -231,6 +248,16 @@ apps/mobile/app/{name}/[id].tsx      – detail screen with param
 ```
 
 Expo Router requires `export default function` (not named exports) for all route files.
+
+### Mobile forms
+
+New mobile screens that contain forms must use TanStack Form's standard
+`useForm` hook and `form.Field` render props with Luna controlled inputs.
+Define validation with Zod schemas in the form component. Use ordinary Luna
+`Button`s with `form.Subscribe` for submit state, and call
+`form.handleSubmit()` from button and keyboard handlers after checking
+`isSubmitting`. Keep values and validation in the form; local state is for UI
+controls and request errors. See the `add-mobile-screen` skill for details.
 
 ### Mobile bottom sheets
 

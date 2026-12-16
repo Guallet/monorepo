@@ -1,0 +1,26 @@
+meta {
+  name: Run inbox classification
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/classification/run
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "scope": "inbox"
+  }
+}
+
+vars:post-response {
+  classificationRunId: res.body.runId
+}
+
+docs {
+  Send either { "scope": "inbox" } or { "transactionIds": [...] } (up to
+  500 ids), not both.
+}

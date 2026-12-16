@@ -25,16 +25,17 @@ export function BudgetDetailsScreen({
 }: Readonly<BudgetDetailsScreenProps>) {
   const { t } = useTranslation();
   const { deleteBudgetMutation } = useBudgetMutations();
-  const { budget, isLoading } = useBudget(budgetId);
-
   const navigate = useNavigate();
 
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const month = selectedDate.getMonth() + 1;
+  const year = selectedDate.getFullYear();
+  const { budget, isLoading } = useBudget(budgetId, { month, year });
   const { transactions } = useBudgetTransactions({
     budgetId,
     args: {
-      month: selectedDate.getMonth() + 1,
-      year: selectedDate.getFullYear(),
+      month,
+      year,
     },
   });
 
@@ -44,18 +45,30 @@ export function BudgetDetailsScreen({
       title={budget?.name ?? t('screens.budgets.details.title', 'Budget')}
       actions={
         <>
-          <Tooltip
-            label={t('screens.budgets.details.editButton.tooltip', 'Edit')}
-          >
-            <ActionIcon
-              variant="outline"
-              onClick={() => {
-                console.log('Edit budget');
-              }}
+          {budget && (
+            <Tooltip
+              label={t('screens.budgets.details.editButton.tooltip', 'Edit')}
             >
-              <IconEdit style={{ width: '70%', height: '70%' }} stroke={1.5} />
-            </ActionIcon>
-          </Tooltip>
+              <ActionIcon
+                variant="outline"
+                aria-label={t(
+                  'screens.budgets.details.editButton.tooltip',
+                  'Edit',
+                )}
+                onClick={() =>
+                  navigate({
+                    to: '/budgets/$id/edit',
+                    params: { id: budgetId },
+                  })
+                }
+              >
+                <IconEdit
+                  style={{ width: '70%', height: '70%' }}
+                  stroke={1.5}
+                />
+              </ActionIcon>
+            </Tooltip>
+          )}
 
           <DeleteIconButton
             tooltipText={t(
@@ -111,7 +124,9 @@ export function BudgetDetailsScreen({
             setSelectedDate(newDate);
           }}
         />
-        {budget && <BudgetCard budgetId={budget.id} />}
+        {budget && (
+          <BudgetCard budgetId={budget.id} month={month} year={year} />
+        )}
         <Title order={2}>
           {t('screens.budgets.details.transactions.title', 'Transactions')}
         </Title>

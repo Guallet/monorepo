@@ -1,0 +1,28 @@
+meta {
+  name: Create institution
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/institutions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Local credit union",
+    "image_src": "https://example.com/logo.png",
+    "country": "GB"
+  }
+}
+
+vars:post-response {
+  manualInstitutionId: res.body.id
+}
+
+docs {
+  image_src and country are optional. The returned id is stored in the
+  manualInstitutionId variable.
+}

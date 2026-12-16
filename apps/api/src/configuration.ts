@@ -8,6 +8,22 @@ import { z } from 'zod';
  */
 export const environmentSchema = z
   .object({
+    DECISION_ALLOW_HTTP: z.enum(['true', 'false']).default('false'),
+    DECISION_PRIVATE_TARGETS: z.string().default(''),
+    DECISION_ALLOWED_HOSTS: z.string().default(''),
+    DECISION_REQUEST_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(100)
+      .max(30000)
+      .default(8000),
+    DECISION_MAX_QUESTIONS: z.coerce.number().int().min(1).max(24).default(24),
+    DECISION_REQUESTS_PER_MINUTE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(120)
+      .default(60),
     ENVIRONMENT: z.enum(['development', 'production']).default('development'),
     DATABASE_HOST: z.string().min(1).default('localhost'),
     DATABASE_PORT: z.coerce.number().default(5432),
@@ -37,8 +53,6 @@ export const environmentSchema = z
     REDIS_PASSWORD: z.string().optional(),
     BETTER_AUTH_SECRET: z.string().min(1),
     BETTER_AUTH_BASE_URL: z.string().min(1),
-    NORDIGEN_SECRET_ID: z.string().min(1),
-    NORDIGEN_SECRET_KEY: z.string().min(1),
     DATABASE_CREDENTIALS_ENCRYPTION_KEY: z.string().min(1),
     NESTJS_OBSERVE_APP_KEY: z.string().optional(),
     NESTJS_OBSERVE_APP_SECRET: z.string().optional(),
@@ -79,11 +93,6 @@ export interface AuthConfig {
   };
 }
 
-export interface NordigenConfig {
-  secretId: string;
-  secretKey: string;
-}
-
 export interface RedisConfig {
   host: string;
   port: number;
@@ -101,8 +110,8 @@ export interface EmailConfig {
   };
 }
 
-export interface AiConfig {
-  credentialsEncryptionKey: string;
+export interface UserCredentialsConfig {
+  encryptionKey: string;
 }
 
 export interface NestObserveConfig {
@@ -117,11 +126,18 @@ export interface AppConfig {
   database: DatabaseConfig;
   logging: LoggingConfig;
   auth: AuthConfig;
-  nordigen: NordigenConfig;
   redis: RedisConfig;
   email: EmailConfig;
-  ai: AiConfig;
+  userCredentials: UserCredentialsConfig;
   observe: NestObserveConfig;
+  decision: {
+    allowHttp: boolean;
+    privateTargets: string[];
+    allowedHosts: string[];
+    timeoutMs: number;
+    maxQuestions: number;
+    requestsPerMinute: number;
+  };
 }
 
 const configuration = (): AppConfig => {
@@ -151,10 +167,6 @@ const configuration = (): AppConfig => {
         },
       },
     },
-    nordigen: {
-      secretId: environment.NORDIGEN_SECRET_ID,
-      secretKey: environment.NORDIGEN_SECRET_KEY,
-    },
     redis: {
       host: environment.REDIS_HOST,
       port: environment.REDIS_PORT,
@@ -170,8 +182,20 @@ const configuration = (): AppConfig => {
         secure: process.env.SMTP_SECURE !== 'false',
       },
     },
-    ai: {
-      credentialsEncryptionKey: environment.DATABASE_CREDENTIALS_ENCRYPTION_KEY,
+    decision: {
+      allowHttp: environment.DECISION_ALLOW_HTTP === 'true',
+      privateTargets: environment.DECISION_PRIVATE_TARGETS.split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+      allowedHosts: environment.DECISION_ALLOWED_HOSTS.split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+      timeoutMs: environment.DECISION_REQUEST_TIMEOUT_MS,
+      maxQuestions: environment.DECISION_MAX_QUESTIONS,
+      requestsPerMinute: environment.DECISION_REQUESTS_PER_MINUTE,
+    },
+    userCredentials: {
+      encryptionKey: environment.DATABASE_CREDENTIALS_ENCRYPTION_KEY,
     },
     observe: {
       appKey: environment.NESTJS_OBSERVE_APP_KEY ?? '',
@@ -181,4 +205,5 @@ const configuration = (): AppConfig => {
     },
   };
 };
+
 export default configuration;

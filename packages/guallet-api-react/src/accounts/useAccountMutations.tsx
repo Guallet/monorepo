@@ -1,8 +1,9 @@
+import { useUserScopedMutation } from '../userScopedMutation';
 import {
   CreateAccountRequest,
   UpdateAccountRequest,
 } from '@guallet/api-client';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 
 const ACCOUNTS_QUERY_KEY = 'accounts';
@@ -17,17 +18,17 @@ export function useAccountMutations() {
     });
   };
 
-  const createAccountMutation = useMutation({
+  const createAccountMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: CreateAccountRequest }) => {
       return await gualletClient.accounts.create(request);
     },
     onSuccess: invalidateCacheData,
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });
 
-  const updateAccountMutation = useMutation({
+  const updateAccountMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -38,17 +39,17 @@ export function useAccountMutations() {
       return await gualletClient.accounts.update(id, request);
     },
     onSuccess: invalidateCacheData,
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });
 
-  const deleteAccountMutation = useMutation({
+  const deleteAccountMutation = useUserScopedMutation({
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.accounts.delete(id);
     },
     onSuccess: invalidateCacheData,
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });

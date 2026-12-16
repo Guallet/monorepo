@@ -1,20 +1,28 @@
+import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
+import { AccountDto, AccountTypeDto } from '@guallet/api-client';
+import { useAccountMutations, useInstitutions } from '@guallet/api-react';
+import {
+  BottomSheet,
+  Button,
+  KeyboardAwareScrollView,
+  TextInput,
+  useTheme,
+} from '@guallet/luna-mobile';
 import { useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
+  FlatList,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
+  TextInput as NativeTextInput,
   View,
 } from 'react-native';
-import { AccountDto, AccountTypeDto } from '@guallet/api-client';
-import { useAccountMutations } from '@guallet/api-react';
-import { Button, TextInput, useTheme } from '@guallet/luna-mobile';
-import { AccountTypeIcon } from './AccountTypeIcon';
 import { CurrencyInput } from '@/components/CurrencyInput';
-import { ACCOUNT_TYPE_OPTIONS, getAccountTypeLabel } from '../models/account';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import { ACCOUNT_TYPE_OPTIONS, getAccountTypeLabel } from '../models/account';
+import { accountFormSchema } from '../models/accountForm';
+import { AccountTypeIcon } from './AccountTypeIcon';
 
 interface AccountFormProps {
   account?: AccountDto | null;
@@ -31,90 +39,90 @@ export function AccountForm({
   const { defaultCurrency } = useMobileUserPreferences();
   const { createAccountMutation, updateAccountMutation } =
     useAccountMutations();
-  const [name, setName] = useState(account?.name ?? '');
-  const [type, setType] = useState<AccountTypeDto>(
-    account?.type ?? AccountTypeDto.CURRENT_ACCOUNT,
-  );
-  const [currency, setCurrency] = useState(
-    account?.currency ?? defaultCurrency,
-  );
-  const hasSelectedCurrency = useRef(Boolean(account));
-  const [balance, setBalance] = useState(
-    account ? String(account.balance.amount) : '0',
-  );
+  const institutionsQuery = useInstitutions({ enabled: Boolean(account) });
+  const [showInstitutionPicker, setShowInstitutionPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!account) return;
-    setName(account.name);
-    setType(account.type);
-    setCurrency(account.currency);
-    setBalance(String(account.balance.amount));
-  }, [account]);
-
-  useEffect(() => {
-    if (!account && !hasSelectedCurrency.current) {
-      setCurrency(defaultCurrency);
-    }
-  }, [account, defaultCurrency]);
-
+  const balanceInputRef = useRef<NativeTextInput>(null);
+  const form = useForm({
+    defaultValues: {
+      name: account?.name ?? '',
+      type: account?.type ?? AccountTypeDto.CURRENT_ACCOUNT,
+      currency: account?.currency ?? defaultCurrency,
+      balance: account ? String(account.balance.amount) : '0',
+      institutionId: account?.institutionId ?? null,
+    },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: accountFormSchema },
+    listeners: { onChange: () => setError(null) },
+    onSubmit: async ({ value }) => {
+      setError(null);
+      try {
+        const normalizedCurrency = value.currency.trim().toUpperCase();
+        const parsedBalance = Number(value.balance.trim().replace(',', '.'));
+        const savedAccount = account
+          ? await updateAccountMutation.mutateAsync({
+              id: account.id,
+              request: {
+                name: value.name.trim(),
+                type: value.type,
+                currency: normalizedCurrency,
+                balance: parsedBalance,
+                create_balance_transaction: true,
+                institution_id: value.institutionId,
+              },
+            })
+          : await createAccountMutation.mutateAsync({
+              request: {
+                name: value.name.trim(),
+                type: value.type,
+                currency: normalizedCurrency,
+                initial_balance: parsedBalance,
+                create_balance_transaction: true,
+              },
+            });
+        onSaved(savedAccount);
+      } catch {
+        setError(
+          `Couldn’t ${account ? 'update' : 'create'} this account. Please try again.`,
+        );
+      }
+    },
+  });
+  const institutionId = useSelector(
+    form.store,
+    (state) => state.values.institutionId,
+  );
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const isPending =
-    createAccountMutation.isPending || updateAccountMutation.isPending;
+    isSubmitting ||
+    createAccountMutation.isPending ||
+    updateAccountMutation.isPending;
+  const institutions = [...institutionsQuery.institutions].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
 
-  async function handleSubmit() {
-    const normalizedName = name.trim();
-    const normalizedCurrency = currency.trim().toUpperCase();
-    const parsedBalance = Number(balance.replace(',', '.'));
+  useEffect(() => {
+    // Follow the saved default until the user picks a currency. Leave field
+    // metadata untouched so a fallback value is replaced once settings load.
+    if (!account && !form.getFieldMeta('currency')?.isTouched) {
+      form.setFieldValue('currency', defaultCurrency, { dontUpdateMeta: true });
+    }
+  }, [account, defaultCurrency, form]);
 
-    if (!normalizedName) {
-      setError('Enter an account name.');
-      return;
-    }
-    if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
-      setError('Use a three-letter currency code, such as GBP or EUR.');
-      return;
-    }
-    if (!Number.isFinite(parsedBalance)) {
-      setError('Enter a valid balance.');
-      return;
-    }
-
+  function selectInstitution(id: string | null) {
+    form.setFieldValue('institutionId', id);
     setError(null);
-    try {
-      const savedAccount = account
-        ? await updateAccountMutation.mutateAsync({
-            id: account.id,
-            request: {
-              name: normalizedName,
-              type,
-              currency: normalizedCurrency,
-              balance: parsedBalance,
-              create_balance_transaction: true,
-            },
-          })
-        : await createAccountMutation.mutateAsync({
-            request: {
-              name: normalizedName,
-              type,
-              currency: normalizedCurrency,
-              initial_balance: parsedBalance,
-              create_balance_transaction: true,
-            },
-          });
-      onSaved(savedAccount);
-    } catch {
-      setError(
-        `Couldn’t ${account ? 'update' : 'create'} this account. Please try again.`,
-      );
-    }
+    setShowInstitutionPicker(false);
+  }
+  const idleSubmitLabel = account ? 'Save changes' : 'Add account';
+  async function submitForm() {
+    if (form.state.isSubmitting) return;
+    await form.handleSubmit();
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.flex}
-    >
-      <ScrollView
+    <View style={styles.flex}>
+      <KeyboardAwareScrollView
         contentContainerStyle={[
           styles.content,
           { gap: spacing.lg, padding: spacing.md },
@@ -149,98 +157,212 @@ export function AccountForm({
               backgroundColor: colors.surface.background.primary,
               borderColor: colors.surface.border.primary,
               borderRadius: borderRadius.lg,
+              gap: spacing.md,
               padding: spacing.md,
             },
           ]}
         >
-          <TextInput
-            autoCapitalize="words"
-            label="Account name"
-            onChangeText={setName}
-            placeholder="e.g. Everyday current account"
-            value={name}
-          />
-          <CurrencyInput
-            onValueChanged={(selectedCurrency) => {
-              hasSelectedCurrency.current = true;
-              setCurrency(selectedCurrency ?? '');
+          <form.Field name="name">
+            {(field) => {
+              const error = field.state.meta.errors[0]?.message;
+              return (
+                <TextInput
+                  accessibilityLabel="Account name, required"
+                  accessibilityHint={error}
+                  autoCapitalize="words"
+                  disabled={isPending}
+                  label="Account name"
+                  // "Next" moves to the balance; only the last field submits.
+                  onSubmitEditing={() => balanceInputRef.current?.focus()}
+                  placeholder="e.g. Everyday current account"
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  value={field.state.value}
+                  onChangeText={field.handleChange}
+                  onBlur={field.handleBlur}
+                  error={error}
+                />
+              );
             }}
-            placeholder="Select a currency"
-            value={currency}
-          />
-          <TextInput
-            keyboardType={
-              Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'decimal-pad'
-            }
-            label="Current balance"
-            onChangeText={setBalance}
-            placeholder="0.00"
-            value={balance}
-            description="Use a negative value for money you owe."
-          />
+          </form.Field>
+          {account && (
+            <form.Field name="institutionId">
+              {(field) => {
+                let label = 'No institution';
+                if (field.state.value) {
+                  label =
+                    institutions.find(
+                      (institution) => institution.id === field.state.value,
+                    )?.name ?? 'Current institution';
+                }
+                return (
+                  <View style={{ gap: spacing.xs }}>
+                    <Text
+                      style={{
+                        color: colors.text.primary,
+                        fontSize: typography.sizes.sm,
+                        fontWeight: '600',
+                      }}
+                    >
+                      Institution
+                    </Text>
+                    <Button
+                      accessibilityLabel={`Institution: ${label}`}
+                      accessibilityHint="Choose another institution or remove the institution from this account."
+                      disabled={isPending}
+                      onClick={() => setShowInstitutionPicker(true)}
+                      variant="outline"
+                    >
+                      {label}
+                    </Button>
+                  </View>
+                );
+              }}
+            </form.Field>
+          )}
+          <form.Field name="currency">
+            {(field) => {
+              const validationError = field.state.meta.errors[0]?.message;
+              return (
+                <View style={{ gap: spacing.xs }}>
+                  <CurrencyInput
+                    disabled={isPending}
+                    onValueChanged={(value) => {
+                      field.handleChange(value ?? '');
+                      field.handleBlur();
+                    }}
+                    placeholder="Select a currency"
+                    value={field.state.value}
+                  />
+                  {validationError && (
+                    <Text
+                      accessibilityRole="alert"
+                      style={{ color: colors.status.error }}
+                    >
+                      {validationError}
+                    </Text>
+                  )}
+                </View>
+              );
+            }}
+          </form.Field>
+          <form.Field name="balance">
+            {(field) => {
+              const error = field.state.meta.errors[0]?.message;
+              return (
+                <TextInput
+                  accessibilityLabel="Current balance, required"
+                  accessibilityHint={
+                    error ?? 'Use a negative value for money you owe.'
+                  }
+                  description="Use a negative value for money you owe."
+                  disabled={isPending}
+                  keyboardType={
+                    Platform.OS === 'ios'
+                      ? 'numbers-and-punctuation'
+                      : 'decimal-pad'
+                  }
+                  label="Current balance"
+                  ref={balanceInputRef}
+                  onSubmitEditing={() => void submitForm()}
+                  placeholder="0.00"
+                  returnKeyType="done"
+                  value={field.state.value}
+                  onChangeText={field.handleChange}
+                  onBlur={field.handleBlur}
+                  error={error}
+                />
+              );
+            }}
+          </form.Field>
         </View>
 
-        <View style={{ gap: spacing.sm }}>
-          <Text
-            style={[
-              styles.sectionTitle,
-              { color: colors.text.primary, fontSize: typography.sizes.lg },
-            ]}
-          >
-            Account type
-          </Text>
-          <View style={[styles.typeGrid, { gap: spacing.sm }]}>
-            {ACCOUNT_TYPE_OPTIONS.map((option) => {
-              const selected = type === option.type;
-              return (
-                <Pressable
-                  key={option.type}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => setType(option.type)}
-                  style={({ pressed }) => [
-                    styles.typeOption,
+        <form.Field name="type">
+          {(field) => {
+            const validationError = field.state.meta.errors[0]?.message;
+            return (
+              <View style={{ gap: spacing.sm }}>
+                <Text
+                  style={[
+                    styles.sectionTitle,
                     {
-                      backgroundColor: selected
-                        ? colors.button.secondary.default
-                        : colors.surface.background.primary,
-                      borderColor: selected
-                        ? colors.accent.primary
-                        : colors.surface.border.primary,
-                      borderRadius: borderRadius.md,
-                      opacity: pressed ? 0.7 : 1,
+                      color: colors.text.primary,
+                      fontSize: typography.sizes.lg,
                     },
                   ]}
                 >
-                  <AccountTypeIcon
-                    color={
-                      selected ? colors.accent.primary : colors.text.secondary
-                    }
-                    size={18}
-                    type={option.type}
-                  />
+                  Account type
+                </Text>
+                <View style={[styles.typeGrid, { gap: spacing.sm }]}>
+                  {ACCOUNT_TYPE_OPTIONS.map((option) => {
+                    const selected = field.state.value === option.type;
+                    return (
+                      <Pressable
+                        key={option.type}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        disabled={isPending}
+                        onPress={() => {
+                          field.handleChange(option.type);
+                          field.handleBlur();
+                        }}
+                        style={({ pressed }) => [
+                          styles.typeOption,
+                          {
+                            backgroundColor: selected
+                              ? colors.button.secondary.default
+                              : colors.surface.background.primary,
+                            borderColor: selected
+                              ? colors.accent.primary
+                              : colors.surface.border.primary,
+                            borderRadius: borderRadius.md,
+                            opacity: pressed ? 0.7 : 1,
+                          },
+                        ]}
+                      >
+                        <AccountTypeIcon
+                          color={
+                            selected
+                              ? colors.accent.primary
+                              : colors.text.secondary
+                          }
+                          size={18}
+                          type={option.type}
+                        />
+                        <Text
+                          numberOfLines={2}
+                          style={[
+                            styles.typeLabel,
+                            {
+                              color: selected
+                                ? colors.accent.primary
+                                : colors.text.primary,
+                              fontSize: typography.sizes.xs,
+                            },
+                          ]}
+                        >
+                          {getAccountTypeLabel(option.type)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {validationError && (
                   <Text
-                    numberOfLines={2}
-                    style={[
-                      styles.typeLabel,
-                      {
-                        color: selected
-                          ? colors.accent.primary
-                          : colors.text.primary,
-                        fontSize: typography.sizes.xs,
-                      },
-                    ]}
+                    accessibilityRole="alert"
+                    style={{ color: colors.status.error }}
                   >
-                    {getAccountTypeLabel(option.type)}
+                    {validationError}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+                )}
+              </View>
+            );
+          }}
+        </form.Field>
 
         {error && (
           <Text
+            accessibilityRole="alert"
             style={[
               styles.error,
               { color: colors.status.error, fontSize: typography.sizes.sm },
@@ -254,21 +376,110 @@ export function AccountForm({
           <Button
             disabled={isPending}
             onClick={onCancel}
-            variant="outline"
             style={styles.actionButton}
+            variant="outline"
           >
             Cancel
           </Button>
-          <Button
-            disabled={isPending}
-            onClick={() => void handleSubmit()}
-            style={styles.actionButton}
+          <form.Subscribe
+            selector={(state) => [state.canSubmit, state.isSubmitting] as const}
           >
-            {isPending ? 'Saving…' : account ? 'Save changes' : 'Add account'}
-          </Button>
+            {([canSubmit, submitting]) => (
+              <Button
+                disabled={!canSubmit || isPending || submitting}
+                onClick={() => void submitForm()}
+                style={styles.actionButton}
+              >
+                {submitting ? 'Saving…' : idleSubmitLabel}
+              </Button>
+            )}
+          </form.Subscribe>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+      {account && (
+        <BottomSheet
+          isOpen={showInstitutionPicker}
+          title="Choose an institution"
+          showCloseIcon
+          snapPoints={['half', 'full']}
+          onClose={() => setShowInstitutionPicker(false)}
+        >
+          <>
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ checked: institutionId === null }}
+              disabled={isPending}
+              onPress={() => selectInstitution(null)}
+              style={[
+                styles.institutionOption,
+                { borderColor: colors.surface.border.primary },
+              ]}
+            >
+              <Text style={{ color: colors.text.primary }}>No institution</Text>
+              {institutionId === null && (
+                <Text style={{ color: colors.accent.primary }}>Selected</Text>
+              )}
+            </Pressable>
+            <FlatList
+              data={institutions}
+              keyExtractor={(item) => item.id}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={
+                <Text
+                  style={{
+                    color: colors.text.secondary,
+                    padding: spacing.md,
+                    textAlign: 'center',
+                  }}
+                >
+                  {institutionsQuery.isLoading
+                    ? 'Loading institutions…'
+                    : 'No institutions available'}
+                </Text>
+              }
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{
+                    checked: institutionId === item.id,
+                  }}
+                  accessibilityLabel={item.name}
+                  disabled={isPending}
+                  onPress={() => selectInstitution(item.id)}
+                  style={[
+                    styles.institutionOption,
+                    { borderColor: colors.surface.border.primary },
+                  ]}
+                >
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Text style={{ color: colors.text.primary }}>
+                      {item.name}
+                    </Text>
+                    <Text style={{ color: colors.text.secondary }}>
+                      {item.user_id === null ? 'Shared' : 'Custom'}
+                    </Text>
+                  </View>
+                  {institutionId === item.id && (
+                    <Text style={{ color: colors.accent.primary }}>
+                      Selected
+                    </Text>
+                  )}
+                </Pressable>
+              )}
+              style={{ flex: 1 }}
+            />
+            {institutionsQuery.isError && (
+              <Button
+                onClick={() => void institutionsQuery.refetch()}
+                variant="outline"
+              >
+                Retry loading institutions
+              </Button>
+            )}
+          </>
+        </BottomSheet>
+      )}
+    </View>
   );
 }
 
@@ -288,6 +499,14 @@ const styles = StyleSheet.create({
     minHeight: 82,
     padding: 8,
     width: '31.5%',
+  },
+  institutionOption: {
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    paddingHorizontal: 8,
   },
   typeLabel: { fontWeight: '600', textAlign: 'center' },
   error: { fontWeight: '500', textAlign: 'center' },
