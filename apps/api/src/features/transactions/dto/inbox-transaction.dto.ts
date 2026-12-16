@@ -16,10 +16,19 @@ export class InboxTransactionDto {
   currency: string;
   @ApiProperty({ type: String, format: 'date-time' })
   date: Date;
-  @ApiProperty({ required: false })
-  processedCategoryId?: string; // TODO: Processed category id based by rules
-  @ApiProperty({ required: false })
-  ruleId?: string; // TODO: Rule that processed this transaction
+  @ApiProperty({
+    required: false,
+    format: 'uuid',
+    description:
+      'Category suggested by the first matching active categorisation rule',
+  })
+  processedCategoryId?: string;
+  @ApiProperty({
+    required: false,
+    format: 'uuid',
+    description: 'Rule that produced processedCategoryId',
+  })
+  ruleId?: string;
 
   static fromDomain(domain: InboxTransaction): InboxTransactionDto {
     return {

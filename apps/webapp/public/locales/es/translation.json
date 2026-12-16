@@ -1825,7 +1825,9 @@
           "uncategorised": "Uncategorised",
           "autoBadge": "Suggested",
           "editTooltip": "Edit",
-          "confirmButton": "Confirm"
+          "confirmButton": "Confirm",
+          "confirmed": "Transacción confirmada",
+          "confirmDisabledTooltip": "Elige una categoría para confirmar esta transacción"
         },
         "edit": {
           "notifications": {
@@ -1839,7 +1841,8 @@
           "form": {
             "category": {
               "label": "Category",
-              "placeholder": "Select a category"
+              "placeholder": "Select a category",
+              "suggestion": "Sugerida por tus reglas: {{name}}"
             },
             "notes": {
               "label": "Notes",

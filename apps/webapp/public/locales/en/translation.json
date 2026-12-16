@@ -1808,7 +1808,9 @@
           "uncategorised": "Uncategorised",
           "autoBadge": "Suggested",
           "editTooltip": "Edit",
-          "confirmButton": "Confirm"
+          "confirmButton": "Confirm",
+          "confirmed": "Transaction confirmed",
+          "confirmDisabledTooltip": "Choose a category to confirm this transaction"
         },
         "edit": {
           "notifications": {
@@ -1822,7 +1824,8 @@
           "form": {
             "category": {
               "label": "Category",
-              "placeholder": "Select a category"
+              "placeholder": "Select a category",
+              "suggestion": "Suggested by your rules: {{name}}"
             },
             "notes": {
               "label": "Notes",

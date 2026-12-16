@@ -4,7 +4,9 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Transaction } from './entities/transaction.entity';
 import { Account } from '../accounts/entities/account.entity';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { IsNull } from 'typeorm';
+import { In, IsNull } from 'typeorm';
+import { Category } from '../categories/entities/category.entity';
+import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
 
 describe('TransactionsService', () => {
   let service: TransactionsService;
@@ -22,6 +24,14 @@ describe('TransactionsService', () => {
     findOne: vi.fn(),
   };
 
+  const mockCategoryRepository = {
+    find: vi.fn(),
+  };
+
+  const mockRulesRepository = {
+    find: vi.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -34,6 +44,14 @@ describe('TransactionsService', () => {
           provide: getRepositoryToken(Account),
           useValue: mockAccountRepository,
         },
+        {
+          provide: getRepositoryToken(Category),
+          useValue: mockCategoryRepository,
+        },
+        {
+          provide: getRepositoryToken(CategorizationRule),
+          useValue: mockRulesRepository,
+        },
       ],
     }).compile();
 
@@ -44,6 +62,8 @@ describe('TransactionsService', () => {
     mockTransactionRepository.create.mockImplementation(
       (value: Partial<Transaction>) => value,
     );
+    mockRulesRepository.find.mockResolvedValue([]);
+    mockCategoryRepository.find.mockResolvedValue([]);
   });
 
   it('should be defined', () => {
@@ -151,6 +171,157 @@ describe('TransactionsService', () => {
           pageSize: 50,
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('getUserTransactionsInbox category suggestions', () => {
+    const tesco = {
+      id: 'trans-1',
+      accountId: 'account-1',
+      description: 'TESCO STORES 1234',
+      amount: -20,
+      categoryId: null,
+    };
+    const rent = {
+      id: 'trans-2',
+      accountId: 'account-1',
+      description: 'Rent payment',
+      amount: -900,
+      categoryId: null,
+    };
+    const groceriesRule = {
+      id: 'rule-1',
+      userId: 'user-123',
+      name: 'Groceries',
+      description: '',
+      resultCategoryId: 'cat-groceries',
+      order: 0,
+      isActive: true,
+      conditionLogic: 'and',
+      conditions: [
+        {
+          id: 'cond-1',
+          field: 'description',
+          operator: 'contains',
+          value: 'tesco',
+          order: 0,
+        },
+      ],
+    };
+
+    it('suggests the category of the first matching rule', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+
+      const result = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(result[0]).toMatchObject({
+        id: 'trans-1',
+        processed_category_id: 'cat-groceries',
+        rule_id: 'rule-1',
+      });
+      expect(result[1]).toMatchObject({
+        id: 'trans-2',
+        processed_category_id: undefined,
+        rule_id: undefined,
+      });
+      expect(mockRulesRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-123', isActive: true },
+          relations: { conditions: true },
+        }),
+      );
+      expect(mockCategoryRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: In(['cat-groceries']), user_id: 'user-123' },
+        }),
+      );
+    });
+
+    it('drops suggestions for categories the user no longer owns', async () => {
+      mockTransactionRepository.find.mockResolvedValue([tesco]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule]);
+      mockCategoryRepository.find.mockResolvedValue([]);
+
+      const [item] = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(item.processed_category_id).toBeUndefined();
+      expect(item.rule_id).toBeUndefined();
+    });
+
+    it('falls through to the next rule when a higher rule targets a deleted category', async () => {
+      const outgoingRule = {
+        ...groceriesRule,
+        id: 'rule-2',
+        name: 'Outgoing',
+        resultCategoryId: 'cat-outgoing',
+        order: 1,
+        conditions: [
+          {
+            id: 'cond-2',
+            field: 'amount',
+            operator: 'less_than',
+            value: '0',
+            order: 0,
+          },
+        ],
+      };
+      mockTransactionRepository.find.mockResolvedValue([tesco]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule, outgoingRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-outgoing' }]);
+
+      const [item] = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(item).toMatchObject({
+        processed_category_id: 'cat-outgoing',
+        rule_id: 'rule-2',
+      });
+    });
+
+    it('skips a malformed stored rule instead of failing the inbox', async () => {
+      const brokenRule = {
+        ...groceriesRule,
+        id: 'rule-broken',
+        conditions: [
+          {
+            id: 'cond-x',
+            field: 'amount',
+            operator: 'contains',
+            value: 'tesco',
+            order: 0,
+          },
+        ],
+      };
+      const fallbackRule = { ...groceriesRule, id: 'rule-ok', order: 1 };
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([brokenRule, fallbackRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+
+      const result = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(result[0]).toMatchObject({
+        processed_category_id: 'cat-groceries',
+        rule_id: 'rule-ok',
+      });
+      expect(result[1].processed_category_id).toBeUndefined();
+    });
+
+    it('skips rule and category lookups for an empty page', async () => {
+      mockTransactionRepository.find.mockResolvedValue([]);
+
+      await service.getUserTransactionsInbox({ userId: 'user-123' });
+
+      expect(mockRulesRepository.find).not.toHaveBeenCalled();
+      expect(mockCategoryRepository.find).not.toHaveBeenCalled();
     });
   });
 
