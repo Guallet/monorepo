@@ -70,6 +70,22 @@ describe('classification decisions', () => {
       currency: 'GBP',
     });
     expect(buildState(tx, true).notes).toBe('private');
+    // Grouped card numbers are masked in what is actually sent, notes included.
+    const card = {
+      description: 'CARD 4111  1111  1111  1111 PAID',
+      notes: 'paid with 4111-1111-1111-1111',
+      amount: '-5',
+      currency: 'GBP',
+    };
+    expect(buildState(card, false)).toEqual({
+      description: 'CARD [number] PAID',
+      type: 'expense',
+      currency: 'GBP',
+    });
+    expect(buildState(card, true)).toMatchObject({
+      description: 'CARD [number] PAID',
+      notes: 'paid with [number]',
+    });
   });
   it('uses deterministic leaf options and fingerprints labels and ancestry', () => {
     const categories = [

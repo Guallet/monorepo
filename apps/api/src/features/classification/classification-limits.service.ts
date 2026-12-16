@@ -17,6 +17,9 @@ export class ClassificationLimits implements OnModuleDestroy {
       // A connected but unresponsive Redis must not hang a classification or
       // a connection test; the caller's retry or best-effort handler runs.
       commandTimeout: 3000,
+      // A timed-out command stays queued on the socket; destroy a socket that
+      // stops replying so the client reconnects instead of piling up.
+      socketTimeout: 5000,
     });
     this.redis.on('error', () => {});
   }
