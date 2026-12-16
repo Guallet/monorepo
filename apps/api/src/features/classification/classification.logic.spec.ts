@@ -19,6 +19,15 @@ describe('classification decisions', () => {
     );
     expect(maskText('GB82 WEST 1234 5698 7654 32', 300)).toBe('[iban]');
     expect(maskText('TESCO 3412', 300)).toBe('TESCO 3412');
+    expect(maskText('pay first.last@mail.example.co.uk now', 300)).toBe(
+      'pay [email] now',
+    );
+    // Long input is bounded, and a token cut at the boundary is dropped.
+    const long = `${'word '.repeat(819)}123456789012`;
+    expect(maskText(long, 5000)).not.toMatch(/\d/);
+    const started = Date.now();
+    maskText(`${'a.'.repeat(50_000)}`, 300);
+    expect(Date.now() - started).toBeLessThan(200);
     const tx = {
       description: '  SHOP\n HERE ',
       notes: 'private',

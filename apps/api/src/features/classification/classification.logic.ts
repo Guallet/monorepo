@@ -6,15 +6,26 @@ export const STATE_VERSION = 1;
 export const hash = (value: unknown): string =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
+const MAX_MASK_INPUT = 4096;
+
+/**
+ * Caps the text masked per transaction so regex cost stays bounded. A token cut
+ * at the boundary is dropped whole, so no partial identifier escapes masking.
+ */
+function boundInput(value: string): string {
+  if (value.length <= MAX_MASK_INPUT) return value;
+  return value.slice(0, MAX_MASK_INPUT).replace(/\S+$/, '');
+}
+
 export function maskText(
   value: string | null | undefined,
   limit: number,
 ): string {
-  return (value ?? '')
+  return boundInput(value ?? '')
     .normalize('NFKC')
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\b[A-Z]{2}\d{2}[A-Z0-9 ]{11,60}\b/gi, '[iban]')
-    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]')
+    .replace(/[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+/g, '[email]')
     .replace(/\d{6,}/g, '[number]')
     .replace(/\s+/g, ' ')
     .trim()

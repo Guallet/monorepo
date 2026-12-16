@@ -19,6 +19,7 @@ import {
   useDecisionConnection,
 } from '@guallet/api-react';
 import { Link } from '@tanstack/react-router';
+import type { ClassificationRunDto } from '@guallet/api-client';
 import { useTheme } from '@guallet/ui-react';
 import {
   IconAlertTriangle,
@@ -58,6 +59,33 @@ export function InboxReviewBanner({
       { scope: 'inbox' },
       { onSuccess: (created) => setRunId(created.runId) },
     );
+  }
+
+  function resultSummary(run: ClassificationRunDto, checkable: number) {
+    if (!run.complete) {
+      return t(
+        'classification.banner.progress',
+        'Checked {{processed}} of {{total}} · {{suggested}} suggested so far',
+        {
+          processed: run.processed,
+          total: checkable,
+          suggested: run.suggested,
+        },
+      );
+    }
+    if (run.suggested === 0) {
+      return t(
+        'classification.banner.doneNone',
+        'Finished: no new suggestions this time.',
+      );
+    }
+    return t('classification.banner.done', {
+      count: run.suggested,
+      defaultValue_one:
+        'Finished: {{count}} new suggestion is ready to review.',
+      defaultValue_other:
+        'Finished: {{count}} new suggestions are ready to review.',
+    });
   }
 
   function subtitle(): ReactNode {
@@ -173,28 +201,7 @@ export function InboxReviewBanner({
               />
             )}
             <Text size="sm" c="dimmed">
-              {result.complete && result.suggested === 0
-                ? t(
-                    'classification.banner.doneNone',
-                    'Finished: no new suggestions this time.',
-                  )
-                : result.complete
-                  ? t('classification.banner.done', {
-                      count: result.suggested,
-                      defaultValue_one:
-                        'Finished: {{count}} new suggestion is ready to review.',
-                      defaultValue_other:
-                        'Finished: {{count}} new suggestions are ready to review.',
-                    })
-                  : t(
-                      'classification.banner.progress',
-                      'Checked {{processed}} of {{total}} · {{suggested}} suggested so far',
-                      {
-                        processed: result.processed,
-                        total,
-                        suggested: result.suggested,
-                      },
-                    )}
+              {resultSummary(result, total)}
               {result.failed > 0 &&
                 ` ${t('classification.banner.failed', {
                   count: result.failed,

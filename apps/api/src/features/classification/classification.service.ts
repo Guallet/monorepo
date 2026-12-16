@@ -117,7 +117,7 @@ export class ClassificationService {
     );
   }
 
-  private async findRequestedTransactions(
+  private findRequestedTransactions(
     manager: EntityManager,
     userId: string,
     transactionIds: string[],
