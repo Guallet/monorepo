@@ -18,9 +18,6 @@ import {
   TransactionFieldType,
   RuleEvaluationResult,
   TransactionField,
-  StringOperator,
-  compileRulePattern,
-  MAX_RULE_PATTERN_LENGTH,
 } from './engine';
 
 import { Transaction } from '../transactions/entities/transaction.entity';
@@ -80,15 +77,6 @@ export class RulesService {
       ) {
         throw new BadRequestException(
           `Invalid operator "${condition.operator}" for field "${condition.field}"`,
-        );
-      }
-
-      if (
-        condition.operator === StringOperator.MATCHES &&
-        compileRulePattern(condition.value) === null
-      ) {
-        throw new BadRequestException(
-          `Invalid pattern "${condition.value}". Patterns must be at most ${MAX_RULE_PATTERN_LENGTH} characters and use RE2 syntax (lookarounds and backreferences are not supported).`,
         );
       }
     }

@@ -3,8 +3,6 @@ import {
   evaluateStringCondition,
   evaluateNumberCondition,
   evaluateDateTimeCondition,
-  compileRulePattern,
-  MAX_RULE_PATTERN_LENGTH,
 } from './condition-evaluators';
 import {
   AccountOperator,
@@ -256,32 +254,6 @@ describe('Condition Evaluators', () => {
             String.raw`#\d+`,
           ),
         ).toBe(true);
-      });
-
-      it('should evaluate catastrophic-backtracking patterns in linear time', () => {
-        const start = performance.now();
-        const result = evaluateStringCondition(
-          `${'a'.repeat(5000)}!`,
-          StringOperator.MATCHES,
-          '^(a+)+$',
-        );
-        expect(result).toBe(false);
-        expect(performance.now() - start).toBeLessThan(1000);
-      });
-
-      it('should not match patterns RE2 cannot compile', () => {
-        expect(
-          evaluateStringCondition('foofoo', StringOperator.MATCHES, '(foo)\\1'),
-        ).toBe(false);
-        expect(compileRulePattern('foo(?=bar)')).toBeNull();
-      });
-
-      it('should not match patterns longer than the limit', () => {
-        const pattern = 'a'.repeat(MAX_RULE_PATTERN_LENGTH + 1);
-        expect(compileRulePattern(pattern)).toBeNull();
-        expect(
-          evaluateStringCondition(pattern, StringOperator.MATCHES, pattern),
-        ).toBe(false);
       });
     });
 

@@ -1,4 +1,3 @@
-import { RE2JS } from 're2js';
 import {
   AccountOperator,
   AccountOperatorType,
@@ -63,44 +62,16 @@ export function evaluateStringCondition(
     case StringOperator.CONTAINS:
       return normalizedFieldValue.includes(normalizedValue);
     case StringOperator.MATCHES:
-      return compileRulePattern(value)?.test(fieldValue) ?? false;
+      try {
+        const regex = new RegExp(value, 'i');
+        return regex.test(fieldValue);
+      } catch {
+        // Invalid regex pattern
+        return false;
+      }
     default:
       return false;
   }
-}
-
-/** Longest pattern a `matches` condition may use. */
-export const MAX_RULE_PATTERN_LENGTH = 500;
-
-const MAX_CACHED_PATTERNS = 500;
-const patternCache = new Map<string, RE2JS | null>();
-
-/**
- * Compiles a user-supplied `matches` pattern with RE2, which runs in linear
- * time, so a pattern such as `(a+)+$` cannot stall the event loop through
- * catastrophic backtracking. Returns null for patterns RE2 cannot compile
- * (including lookarounds and backreferences) or that exceed the length limit.
- */
-export function compileRulePattern(pattern: string): RE2JS | null {
-  if (patternCache.has(pattern)) {
-    return patternCache.get(pattern) ?? null;
-  }
-
-  let compiled: RE2JS | null = null;
-  if (pattern.length <= MAX_RULE_PATTERN_LENGTH) {
-    try {
-      compiled = RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE);
-    } catch {
-      compiled = null;
-    }
-  }
-
-  if (patternCache.size >= MAX_CACHED_PATTERNS) {
-    const oldest = patternCache.keys().next().value;
-    if (oldest !== undefined) patternCache.delete(oldest);
-  }
-  patternCache.set(pattern, compiled);
-  return compiled;
 }
 
 /**
