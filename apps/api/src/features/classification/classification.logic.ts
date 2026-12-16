@@ -52,18 +52,21 @@ function isIban(candidate: string): boolean {
 
 /**
  * Masks IBANs, contiguous or in groups of four. The checksum keeps ordinary
- * text such as "PP12 AMAZON MARKETPLACE" intact. A short trailing word the
- * pattern swallowed (" TO") is retried without it.
+ * text such as "PP12 AMAZON MARKETPLACE" intact. Trailing words the pattern
+ * swallowed (" TO", " SHOP CAFE") are dropped one by one and retried.
  */
 function maskIbans(value: string): string {
   return value.replace(
     /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/gi,
     (match) => {
-      if (isIban(match)) return '[iban]';
-      const cut = match.lastIndexOf(' ');
-      return cut > 0 && isIban(match.slice(0, cut))
-        ? `[iban]${match.slice(cut)}`
-        : match;
+      // Drop swallowed trailing words one at a time until the checksum holds.
+      for (
+        let cut = match.length;
+        cut > 0;
+        cut = match.lastIndexOf(' ', cut - 1)
+      )
+        if (isIban(match.slice(0, cut))) return `[iban]${match.slice(cut)}`;
+      return match;
     },
   );
 }
@@ -109,10 +112,11 @@ export function maskText(
 ): string {
   const cleaned = boundInput(value ?? '')
     .normalize('NFKC')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ');
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    // Collapse first so "4111  1111  1111  1111" is still one grouped number.
+    .replace(/\s+/g, ' ');
   return maskGroupedNumbers(maskEmails(maskIbans(cleaned)))
     .replace(/\d{6,}/g, '[number]')
-    .replace(/\s+/g, ' ')
     .trim()
     .slice(0, limit);
 }

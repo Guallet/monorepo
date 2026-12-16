@@ -1,9 +1,10 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { UserCredentialsService } from '../user-credentials/user-credentials.service';
 import { ClassificationLimits } from './classification-limits.service';
 import { DecisionConnectionsService } from './decision-connections.service';
 import { DecisionConnection } from './entities/decision-connection.entity';
+import { ClassificationWork } from './entities/classification-work.entity';
 import { DecisionError, SafeHttpClient } from './http/safe-http-client';
 import { JevClient } from './jev-client.service';
 
@@ -39,7 +40,9 @@ describe('DecisionConnectionsService.save', () => {
   const client = { scores: vi.fn() };
   const manager = {
     query: vi.fn().mockResolvedValue([{ id: 'user-1' }]),
-    findOne: vi.fn().mockResolvedValue({ revision: 3 }),
+    findOne: vi.fn(() => Promise.resolve({ ...stored })),
+    delete: vi.fn(),
+    update: vi.fn(),
     save: vi.fn((entity: DecisionConnection) => {
       saved = entity;
       return Promise.resolve(entity);
@@ -63,7 +66,10 @@ describe('DecisionConnectionsService.save', () => {
     cipher as unknown as UserCredentialsService,
     http as unknown as SafeHttpClient,
     client as unknown as JevClient,
-    { request: vi.fn() } as unknown as ClassificationLimits,
+    {
+      request: vi.fn(),
+      clear: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ClassificationLimits,
   );
 
   beforeEach(() => {
@@ -96,6 +102,32 @@ describe('DecisionConnectionsService.save', () => {
     expect(client.scores).not.toHaveBeenCalled();
     expect(saved?.last_test_status).toBeNull();
     expect(saved?.last_test_at).toBeNull();
+  });
+
+  it('closes queued work when the connection is removed', async () => {
+    await service.remove({ userId: 'user-1' });
+
+    expect(manager.delete).toHaveBeenCalledWith(DecisionConnection, {
+      user_id: 'user-1',
+    });
+    expect(manager.update).toHaveBeenCalledWith(
+      ClassificationWork,
+      { user_id: 'user-1', status: 'queued' },
+      { status: 'skipped', error_code: 'connection_removed' },
+    );
+  });
+
+  it('refuses a stale save after a concurrent pause', async () => {
+    manager.findOne.mockResolvedValueOnce({ ...existing, is_active: false });
+
+    await expect(
+      service.save({
+        userId: 'user-1',
+        dto: { displayName: 'Renamed' },
+        create: false,
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(manager.save).not.toHaveBeenCalled();
   });
 
   it('keeps an active connection on when the service is briefly unavailable', async () => {

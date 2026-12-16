@@ -2324,7 +2324,9 @@
       "progress": "Revisadas {{processed}} de {{total}} · {{suggested}} sugeridas hasta ahora",
       "failed_one": "No se ha podido revisar {{count}}.",
       "failed_many": "No se han podido revisar {{count}}.",
-      "failed_other": "No se han podido revisar {{count}}."
+      "failed_other": "No se han podido revisar {{count}}.",
+      "retryProgress": "Volver a comprobar el progreso",
+      "progressError": "No se ha podido cargar el progreso. Las sugerencias siguen llegando a la bandeja."
     },
     "run": "Sugerir categorías",
     "runError": "No se ha podido revisar la bandeja. Actualiza e inténtalo de nuevo.",

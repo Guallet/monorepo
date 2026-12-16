@@ -25,6 +25,7 @@ import {
   IconAlertTriangle,
   IconInbox,
   IconListSearch,
+  IconRefresh,
 } from '@tabler/icons-react';
 import { connectionHealth } from '../hooks/useConnectionStatusText';
 
@@ -53,6 +54,9 @@ export function InboxReviewBanner({
   const total = result ? result.processed + result.queued : 0;
   const isRunning =
     run.isPending || Boolean(runId && !result?.complete && !progress.isError);
+  // The run keeps going on the server even when progress cannot be loaded, so
+  // retry reading it rather than starting another run.
+  const progressFailed = Boolean(runId && progress.isError);
 
   function startRun() {
     run.mutate(
@@ -170,7 +174,7 @@ export function InboxReviewBanner({
               </Text>
             </Stack>
           </Group>
-          {canSuggest && (!runId || progress.isError) && (
+          {canSuggest && !runId && (
             <Button
               variant="light"
               leftSection={<IconListSearch size={16} strokeWidth={1.5} />}
@@ -183,7 +187,18 @@ export function InboxReviewBanner({
               {t('classification.run', 'Suggest categories')}
             </Button>
           )}
-          {result?.complete && (
+          {progressFailed && (
+            <Button
+              variant="light"
+              leftSection={<IconRefresh size={16} strokeWidth={1.5} />}
+              loading={progress.isFetching}
+              onClick={() => void progress.refetch()}
+              style={{ flexShrink: 0 }}
+            >
+              {t('classification.banner.retryProgress', 'Check progress again')}
+            </Button>
+          )}
+          {(result?.complete || progressFailed) && (
             <CloseButton
               aria-label={t('classification.banner.close', 'Close summary')}
               onClick={() => setRunId(undefined)}
@@ -214,11 +229,19 @@ export function InboxReviewBanner({
           </Stack>
         )}
 
-        {(run.isError || progress.isError) && (
+        {run.isError && (
           <Text size="sm" c="error">
             {t(
               'classification.runError',
               'Could not check the inbox. Refresh and try again.',
+            )}
+          </Text>
+        )}
+        {progressFailed && (
+          <Text size="sm" c="error">
+            {t(
+              'classification.banner.progressError',
+              'Could not load progress. Suggestions keep arriving in the inbox.',
             )}
           </Text>
         )}

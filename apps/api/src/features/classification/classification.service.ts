@@ -64,19 +64,26 @@ export class ClassificationService {
   }): Promise<ClassificationRunDto> {
     if ((dto.scope === 'inbox') === Boolean(dto.transactionIds))
       throw new BadRequestException('Choose inbox or transaction IDs');
-    const runId = randomUUID();
-    await this.db.transaction((manager) =>
-      this.enqueueRun(manager, userId, dto, runId),
+    const runId = await this.db.transaction((manager) =>
+      this.enqueueRun(manager, userId, dto, randomUUID()),
     );
     return this.status({ userId, runId });
   }
 
+  /**
+   * Queues the requested transactions and returns the run to follow.
+   *
+   * A transaction is never queued twice for the same revision. Background work
+   * (no run) joins this run. Work an earlier run already holds stays there so
+   * its caller keeps seeing progress; when that covers everything requested,
+   * the earlier run is returned instead of an empty new one.
+   */
   private async enqueueRun(
     manager: EntityManager,
     userId: string,
     dto: ClassificationRunRequestDto,
     runId: string,
-  ) {
+  ): Promise<string> {
     const owners: { id: string }[] = await manager.query(
       'SELECT id FROM users WHERE id=$1 AND deleted_at IS NULL FOR KEY SHARE',
       [userId],
@@ -106,20 +113,30 @@ export class ClassificationService {
       );
     if (!transactions.length)
       throw new BadRequestException('No uncategorized transactions');
-    // Work already queued for the same revision (by ingestion or an earlier
-    // run) joins this run instead of being queued again, so a transaction is
-    // never sent to the provider twice for the same input.
+    const ids = transactions.map((t) => t.id);
     const adopted: { transaction_id: string }[] = await manager.query(
       `UPDATE classification_work w SET run_id=$1, updated_at=now()
          FROM transactions t
         WHERE w.transaction_id=t.id AND w.transaction_revision=t.revision
-          AND w.user_id=$2 AND w.status='queued' AND w.transaction_id = ANY($3::uuid[])
+          AND w.user_id=$2 AND w.status='queued' AND w.run_id IS NULL
+          AND w.transaction_id = ANY($3::uuid[])
         RETURNING w.transaction_id`,
-      [runId, userId, transactions.map((t) => t.id)],
+      [runId, userId, ids],
     );
-    const queued = new Set(adopted.map((row) => row.transaction_id));
+    const held: { transaction_id: string; run_id: string }[] =
+      await manager.query(
+        `SELECT w.transaction_id, w.run_id FROM classification_work w
+           JOIN transactions t ON t.id=w.transaction_id AND t.revision=w.transaction_revision
+          WHERE w.user_id=$1 AND w.status='queued' AND w.run_id IS NOT NULL
+            AND w.run_id <> $2 AND w.transaction_id = ANY($3::uuid[])`,
+        [userId, runId, ids],
+      );
+    const queued = new Set(
+      [...adopted, ...held].map((row) => row.transaction_id),
+    );
     const fresh = transactions.filter((t) => !queued.has(t.id));
-    if (!fresh.length) return;
+    if (!fresh.length && !adopted.length) return held[0].run_id;
+    if (!fresh.length) return runId;
     // Capture revisions in the same statement used by the creation trigger.
     await manager.getRepository(ClassificationWork).insert(
       fresh.map((t) => ({
@@ -129,6 +146,7 @@ export class ClassificationService {
         transaction_revision: t.revision,
       })),
     );
+    return runId;
   }
 
   private findRequestedTransactions(

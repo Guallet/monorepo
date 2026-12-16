@@ -141,6 +141,14 @@ export class SafeHttpClient {
       )
     )
       throw new DecisionError('blocked');
+    // Plain HTTP only inside an operator-approved private network: the target
+    // must be listed and resolve privately, or financial text and credentials
+    // would cross public networks in clear text.
+    if (
+      url.protocol === 'http:' &&
+      (!privateAllowed || addresses.some((a) => isPublicAddress(a.address)))
+    )
+      throw new DecisionError('blocked');
     return { url, ...addresses[0] };
   }
 
@@ -238,16 +246,6 @@ export class SafeHttpClient {
       void this.validate(baseUrl)
         .then(({ url, address, family }) => {
           if (expired) return;
-          // Plain HTTP is tolerated only inside an operator-approved private
-          // network; never send credentials in clear text anywhere else.
-          if (
-            url.protocol === 'http:' &&
-            Object.keys(headers).length > 0 &&
-            !this.isPrivateTarget(url)
-          ) {
-            finish(new DecisionError('blocked'));
-            return;
-          }
           const payload = JSON.stringify(body);
           if (Buffer.byteLength(payload) > 65536) {
             finish(new DecisionError('protocol'));

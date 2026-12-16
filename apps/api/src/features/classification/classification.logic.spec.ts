@@ -22,6 +22,9 @@ describe('classification decisions', () => {
     // IBANs are confirmed by checksum, so merchant text is not swallowed.
     expect(maskText('to GB82WEST12345698765432 ok', 300)).toBe('to [iban] ok');
     expect(maskText('gb82 west 1234 5698 7654 32 TO', 300)).toBe('[iban] TO');
+    expect(maskText('BE68 5390 0754 7034 SHOP CAFE', 300)).toBe(
+      '[iban] SHOP CAFE',
+    );
     expect(maskText('PP12 AMAZON MARKETPLACE LONDON', 300)).toBe(
       'PP12 AMAZON MARKETPLACE LONDON',
     );
@@ -34,6 +37,7 @@ describe('classification decisions', () => {
       '4111 1111 1111 1111',
       '4111-1111-1111-1111',
       '4111.1111.1111.1111',
+      '4111  1111  1111  1111',
     ])
       expect(maskText(`CARD ${card} PAID`, 300)).toBe('CARD [number] PAID');
     expect(maskText('ON 2024-01-15 REF 12-34', 300)).toBe(

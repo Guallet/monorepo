@@ -6,11 +6,11 @@ import { SafeHttpClient, isPublicAddress } from './safe-http-client';
 import { JevClient } from '../jev-client.service';
 import { DecisionConnection } from '../entities/decision-connection.entity';
 
-function config(port = 8017, allowHttp = true) {
+function config(port = 8017, allowHttp = true, extraTargets: string[] = []) {
   return new ConfigService<AppConfig>({
     decision: {
       allowHttp,
-      privateTargets: [`127.0.0.2:${port}`],
+      privateTargets: [`127.0.0.2:${port}`, ...extraTargets],
       allowedHosts: [],
       timeoutMs: 200,
       maxQuestions: 2,
@@ -80,6 +80,16 @@ describe('safe decision HTTP', () => {
     await expect(
       new SafeHttpClient(config()).validate('http://127.0.0.2:8017/v1'),
     ).resolves.toMatchObject({ address: '127.0.0.2' });
+  });
+  it('never sends plain HTTP to a public address, even a listed one', async () => {
+    await expect(
+      new SafeHttpClient(config()).validate('http://93.184.216.34/v1'),
+    ).rejects.toMatchObject({ code: 'blocked' });
+    await expect(
+      new SafeHttpClient(config(8017, true, ['93.184.216.34:80'])).validate(
+        'http://93.184.216.34/v1',
+      ),
+    ).rejects.toMatchObject({ code: 'blocked' });
   });
   async function listen(handler: RequestListener) {
     server = createServer(handler);

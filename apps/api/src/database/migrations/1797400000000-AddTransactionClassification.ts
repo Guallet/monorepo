@@ -8,7 +8,7 @@ export class AddTransactionClassification1797400000000 implements MigrationInter
       `CREATE TABLE "classification_state" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "user_id" text NOT NULL, "revision" integer NOT NULL DEFAULT '1', "inbox_cursor" uuid, CONSTRAINT "PK_d92c9a1e41543acc775c37602db" PRIMARY KEY ("user_id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "classification_work" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "run_id" uuid NOT NULL, "transaction_id" uuid NOT NULL, "transaction_revision" integer NOT NULL, "status" text NOT NULL DEFAULT 'queued', "attempts" integer NOT NULL DEFAULT '0', "available_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "error_code" text, "latency_ms" integer, CONSTRAINT "PK_508abf28d0371a6164d239e0f5b" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "classification_work" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "run_id" uuid, "transaction_id" uuid NOT NULL, "transaction_revision" integer NOT NULL, "status" text NOT NULL DEFAULT 'queued', "attempts" integer NOT NULL DEFAULT '0', "available_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "error_code" text, "latency_ms" integer, CONSTRAINT "PK_508abf28d0371a6164d239e0f5b" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
       `CREATE INDEX "IDX_de03ba13966fe476c46c9d4d91" ON "classification_work"  ("run_id") `,
@@ -90,7 +90,11 @@ DECLARE
   classification_changed boolean;
 BEGIN
   SELECT user_id INTO owner_id FROM accounts WHERE id=NEW."accountId";
-  IF NEW."categoryId" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM categories WHERE id=NEW."categoryId" AND user_id=owner_id AND deleted_at IS NULL) THEN
+  -- Checked only when the category is set or changed, so an existing row with
+  -- a legacy or since-deleted category can still be edited.
+  IF NEW."categoryId" IS NOT NULL
+    AND (TG_OP='INSERT' OR NEW."categoryId" IS DISTINCT FROM OLD."categoryId" OR NEW."accountId" IS DISTINCT FROM OLD."accountId")
+    AND NOT EXISTS (SELECT 1 FROM categories WHERE id=NEW."categoryId" AND user_id=owner_id AND deleted_at IS NULL) THEN
     RAISE EXCEPTION 'Category must belong to transaction owner' USING ERRCODE='23514';
   END IF;
   IF TG_OP='UPDATE' THEN
@@ -109,8 +113,9 @@ BEGIN
       END IF;
       IF NEW."categoryId" IS NULL AND NEW.deleted_at IS NULL
         AND EXISTS (SELECT 1 FROM decision_connections WHERE user_id=owner_id AND is_active) THEN
-        INSERT INTO classification_work(user_id, run_id, transaction_id, transaction_revision)
-          VALUES(owner_id, uuid_generate_v4(), NEW.id, NEW.revision);
+        -- Background work has no run; a later run can adopt it.
+        INSERT INTO classification_work(user_id, transaction_id, transaction_revision)
+          VALUES(owner_id, NEW.id, NEW.revision);
       END IF;
     END IF;
   END IF;
@@ -128,7 +133,7 @@ BEGIN
     -- connect, "Suggest categories" queues their inbox.
     IF NEW."categoryId" IS NULL AND NEW.deleted_at IS NULL
       AND EXISTS (SELECT 1 FROM decision_connections WHERE user_id=owner_id AND is_active) THEN
-      INSERT INTO classification_work(user_id, run_id, transaction_id, transaction_revision) VALUES(owner_id, uuid_generate_v4(), NEW.id, NEW.revision);
+      INSERT INTO classification_work(user_id, transaction_id, transaction_revision) VALUES(owner_id, NEW.id, NEW.revision);
     END IF;
   END IF;
   RETURN NEW;

@@ -7,8 +7,9 @@ make no quality claims.
 
 Settings → Category suggestions manages one Jev-compatible connection.
 Saving an active connection tests it. Only failures the user must fix (`auth`,
-`blocked`, `protocol`) save it inactive; a rate limit or brief outage keeps it on
-and the worker retries. Pausing saves without contacting the service. Tests use
+`blocked`, `protocol`) save it inactive; a rate limit or brief outage during the
+test keeps it on and the worker retries. The address is checked (and resolved)
+before the test; if that fails the save is refused and nothing changes. Pausing saves without contacting the service. Tests use
 their own request budget and neutral text only. Notes sharing is off by default.
 Credentials omitted on update are retained, and reused (also by draft tests) only
 for the same address and authentication type; unchanged credentials keep their
@@ -18,8 +19,9 @@ restricted to `x-...key` and `x-...token` to exclude transport/routing headers.
 For users with an active connection, new uncategorised transactions from manual
 creation, bank upsert, CSV, JSON and OFE writes create durable work in the same
 database transaction. Users without one get no background work; "Suggest
-categories" queues the inbox once they connect. A run adopts work already queued
-for the same transaction revision instead of queueing it twice. Rules come
+categories" queues the inbox once they connect. A transaction is never queued
+twice for the same revision: a run adopts background work, work an earlier run
+holds stays with that run, and a request it fully covers returns that run. Rules come
 first: the inbox evaluates the user's active rules live on every read and
 returns the first match as `processedCategoryId`/`ruleId`, so rules work without
 a provider. The worker skips transactions a rule already matches, so they never
@@ -30,7 +32,10 @@ no name-based category filtering. The request budget for all of a transaction's
 batches is reserved before the first is sent, so a classification never stops
 halfway; one needing more requests than the per-minute limit fails as a
 configuration error. Before each batch the worker re-checks the transaction,
-connection and rules, so a rule added meanwhile stops further sending. Scores are estimates, not measured accuracy.
+connection and rules, so a rule added meanwhile stops further sending. A batch
+already on its way cannot be recalled; its result is discarded instead. Removing
+the connection closes its queued work, so a replacement service only receives
+what a new run sends it. Scores are estimates, not measured accuracy.
 
 The inbox offers accept, choose another category, and dismiss. Accepted/corrected
 feedback is committed atomically with the transaction update. Inbox runs visit

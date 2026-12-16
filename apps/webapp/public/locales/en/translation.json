@@ -2304,7 +2304,9 @@
       "done_other": "Finished: {{count}} new suggestions are ready to review.",
       "progress": "Checked {{processed}} of {{total}} · {{suggested}} suggested so far",
       "failed_one": "{{count}} could not be checked.",
-      "failed_other": "{{count}} could not be checked."
+      "failed_other": "{{count}} could not be checked.",
+      "retryProgress": "Check progress again",
+      "progressError": "Could not load progress. Suggestions keep arriving in the inbox."
     },
     "run": "Suggest categories",
     "runError": "Could not check the inbox. Refresh and try again.",

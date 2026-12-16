@@ -76,9 +76,10 @@ and transaction text must never be logged.
 The outbound client validates every request, pins the validated DNS address,
 preserves TLS hostname verification, uses no environment proxy, rejects redirects,
 and limits total duration and response size. Private endpoints require an exact
-administrator destination/port allowlist. HTTP requires a separate opt-in, and
-credentials are sent over HTTP only to those listed private targets, where they
-travel unencrypted on that network. A saved credential is only ever sent to the
+administrator destination/port allowlist. HTTP requires a separate opt-in and is
+used only for those listed targets when they resolve to private addresses; there,
+payloads and credentials travel unencrypted on that network. Every other address,
+including a listed one that resolves publicly, requires HTTPS. A saved credential is only ever sent to the
 address it was saved for; changing the address requires entering it again.
 Metadata addresses and configured database, Redis, and API addresses remain
 blocked, including aliases resolving to those addresses. Colocating a decision

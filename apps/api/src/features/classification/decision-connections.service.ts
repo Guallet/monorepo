@@ -7,6 +7,7 @@ import {
 import { DataSource } from 'typeorm';
 import { UserCredentialsService } from 'src/features/user-credentials/user-credentials.service';
 import { DecisionConnection } from './entities/decision-connection.entity';
+import { ClassificationWork } from './entities/classification-work.entity';
 import {
   CreateDecisionConnectionDto,
   UpdateDecisionConnectionDto,
@@ -231,7 +232,15 @@ export class DecisionConnectionsService {
           where: { user_id: userId },
           lock: { mode: 'pessimistic_write' },
         });
-        if (!current || current.revision !== old.revision)
+        // The revision only tracks settings that invalidate suggestions, so
+        // also compare the state a save copies: a stale rename must not undo
+        // a pause, a worker's auth pause or a newer test result.
+        if (
+          !current ||
+          current.revision !== old.revision ||
+          current.is_active !== old.is_active ||
+          current.updated_at?.getTime() !== old.updated_at?.getTime()
+        )
           throw new ConflictException(
             'Connection changed; reload before saving',
           );
@@ -263,7 +272,16 @@ export class DecisionConnectionsService {
   }
 
   async remove({ userId }: { userId: string }) {
-    await this.db.getRepository(DecisionConnection).delete({ user_id: userId });
+    await this.db.transaction(async (manager) => {
+      await manager.delete(DecisionConnection, { user_id: userId });
+      // Queued work was authorised for this service. Close it so a
+      // replacement connection only receives what a new run sends it.
+      await manager.update(
+        ClassificationWork,
+        { user_id: userId, status: 'queued' },
+        { status: 'skipped', error_code: 'connection_removed' },
+      );
+    });
     // Counters expire automatically; Redis outages must not fail a committed delete.
     await this.limits.clear({ userId }).catch(() => undefined);
   }
