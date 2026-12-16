@@ -86,6 +86,28 @@ describe('classification decisions', () => {
       description: 'CARD [number] PAID',
       notes: 'paid with [number]',
     });
+    for (const number of [
+      '4111111111111111',
+      '4111 1111 1111 1111',
+      '4111  1111  1111  1111',
+      '4111-1111-1111-1111',
+    ]) {
+      const tx = {
+        description: `CARD ${number} PAID`,
+        notes: `ref ${number}`,
+        amount: '-5',
+        currency: 'GBP',
+      };
+      expect(buildState(tx, false)).toEqual({
+        description: 'CARD [number] PAID',
+        type: 'expense',
+        currency: 'GBP',
+      });
+      expect(buildState(tx, true)).toMatchObject({
+        description: 'CARD [number] PAID',
+        notes: 'ref [number]',
+      });
+    }
   });
   it('uses deterministic leaf options and fingerprints labels and ancestry', () => {
     const categories = [
