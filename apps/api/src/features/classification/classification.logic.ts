@@ -20,7 +20,7 @@ function boundInput(value: string): string {
 }
 
 function isWhitespace(char: string | undefined): boolean {
-  return char !== undefined && char.trim() === '';
+  return char?.trim() === '';
 }
 
 function looksLikeEmail(token: string): boolean {
