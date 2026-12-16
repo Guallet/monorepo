@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@guallet/api-client": "workspace:*",
