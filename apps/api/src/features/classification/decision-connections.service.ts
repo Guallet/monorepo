@@ -170,9 +170,11 @@ export class DecisionConnectionsService {
       throw new ConflictException('A connection already exists');
     if (!create && !old) throw new NotFoundException();
     let c: DecisionConnection;
+    const settingsChanged = this.settingsChanged(dto, old);
     try {
       c = this.merge(userId, dto, old);
-      await this.http.validate(c.base_url);
+      // Pausing an unchanged connection must work even if its host is gone.
+      if (c.is_active || settingsChanged) await this.http.validate(c.base_url);
     } catch {
       throw new BadRequestException(
         'Invalid connection settings or address not allowed',
@@ -180,10 +182,17 @@ export class DecisionConnectionsService {
     }
     if (/\/systemone\/?$/.test(c.base_url))
       throw new BadRequestException('Enter the API base URL ending in /v1');
-    const result = await this.probe(c);
-    c.last_test_at = new Date();
-    c.last_test_status = result.status;
-    if (!result.ok) c.is_active = false;
+    if (c.is_active) {
+      const result = await this.probe(c);
+      c.last_test_at = new Date();
+      c.last_test_status = result.status;
+      if (!result.ok) c.is_active = false;
+    } else if (settingsChanged) {
+      // A paused connection is not contacted. Changed settings make the last
+      // test result meaningless, so clear it instead of showing a stale one.
+      c.last_test_at = null;
+      c.last_test_status = null;
+    }
     return this.db.transaction(async (manager) => {
       const users: { id: string }[] = await manager.query(
         'SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL FOR KEY SHARE',
@@ -204,6 +213,28 @@ export class DecisionConnectionsService {
       return this.toDto(c);
     });
   }
+  /** Whether the request changes anything that affects how the service is called. */
+  private settingsChanged(
+    dto: CreateDecisionConnectionDto | UpdateDecisionConnectionDto,
+    old: DecisionConnection | null,
+  ): boolean {
+    if (!old) return true;
+    const changes: [unknown, unknown][] = [
+      [dto.baseUrl, old.base_url],
+      [dto.model, old.model],
+      [dto.authType, old.auth_type],
+      [dto.authHeaderName, old.auth_header_name],
+    ];
+    return (
+      changes.some(
+        ([next, current]) => next !== undefined && next !== current,
+      ) ||
+      [dto.apiKey, dto.headerValue, dto.clientId, dto.clientSecret].some(
+        (value) => value !== undefined,
+      )
+    );
+  }
+
   async remove({ userId }: { userId: string }) {
     await this.db.getRepository(DecisionConnection).delete({ user_id: userId });
     // Counters expire automatically; Redis outages must not fail a committed delete.

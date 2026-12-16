@@ -62,7 +62,7 @@ API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
 `saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
-`email`, and `users`. Authentication uses Better Auth; database configuration
+`email`, `classification`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
 is in `apps/api/src/database/`, and background jobs use BullMQ with Redis.
 
 The AI feature manages user-owned connections and agents for OpenAI, OpenRouter,
@@ -73,6 +73,14 @@ server-built aggregate summary of the user's finances, not raw transactions,
 and a server-owned policy prompt; no tools are passed. Chat sessions are
 user-scoped and purged after 30 days. AI endpoints use controller-level rate
 limiting where configured; there is no global throttle guard.
+
+The classification feature suggests categories for uncategorised transactions.
+Categorisation rules are evaluated live when the inbox is read and always take
+priority. For the rest, an optional user-configured Jev-compatible decision
+service is called from a BullMQ worker fed by a PostgreSQL outbox
+(`classification_work`, filled by database triggers). Suggestions never change a
+transaction until the user accepts one. Read `docs/transaction-classification.md`
+before changing transaction ingestion, category or rule writes, or deletion.
 
 ### Webapp
 

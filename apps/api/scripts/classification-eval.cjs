@@ -42,11 +42,13 @@ async function main() {
       'allow-send': { type: 'boolean', default: false },
     },
   });
-  if (
-    !values.user ||
-    !values['allow-send'] ||
-    process.env.ENVIRONMENT === 'production'
-  )
+  // Either production signal blocks the run: main.ts keys production
+  // behaviour off NODE_ENV, the validated configuration off ENVIRONMENT.
+  const isProduction =
+    process.env.NODE_ENV === 'production' ||
+    process.env.ENVIRONMENT === 'production' ||
+    configuration().environment === 'production';
+  if (!values.user || !values['allow-send'] || isProduction)
     throw new Error(
       'Use --user <id> --allow-send with an authorised development dataset. Production is disabled.',
     );
