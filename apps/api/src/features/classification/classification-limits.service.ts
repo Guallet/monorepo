@@ -20,6 +20,9 @@ export class ClassificationLimits implements OnModuleDestroy {
       // A timed-out command stays queued on the socket; destroy a socket that
       // stops replying so the client reconnects instead of piling up.
       socketTimeout: 5000,
+      // Never replay a command after a reconnect: its caller may already have
+      // timed out, so a late budget reservation would charge for nothing.
+      autoResendUnfulfilledCommands: false,
     });
     this.redis.on('error', () => {});
   }
