@@ -3,6 +3,7 @@ import { BudgetsService } from './budgets.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Budget } from './entities/budget.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
+import { Category } from '../categories/entities/category.entity';
 import {
   BadRequestException,
   InternalServerErrorException,
@@ -15,12 +16,25 @@ import { And, LessThan, MoreThanOrEqual } from 'typeorm';
 describe('BudgetsService', () => {
   let service: BudgetsService;
 
+  const mockCategoryRepository = {
+    countBy: vi.fn(),
+  };
+  // Budget writes run in a transaction that takes the user's category lock.
+  const mockTransactionManager = {
+    query: vi.fn(),
+    withRepository: vi.fn(<T>(repository: T) => repository),
+  };
   const mockBudgetRepository = {
     find: vi.fn(),
     findOne: vi.fn(),
     create: vi.fn(),
     save: vi.fn(),
     remove: vi.fn(),
+    manager: {
+      transaction: vi.fn((operation: (manager: unknown) => unknown) =>
+        operation(mockTransactionManager),
+      ),
+    },
   };
 
   const mockTransactionRepository = {
@@ -38,6 +52,10 @@ describe('BudgetsService', () => {
         {
           provide: getRepositoryToken(Transaction),
           useValue: mockTransactionRepository,
+        },
+        {
+          provide: getRepositoryToken(Category),
+          useValue: mockCategoryRepository,
         },
       ],
     }).compile();
@@ -336,6 +354,7 @@ describe('BudgetsService', () => {
         categories: createBudgetDto.categories.map((id) => ({ id })),
       };
 
+      mockCategoryRepository.countBy.mockResolvedValue(2);
       mockBudgetRepository.create.mockReturnValue(mockBudget);
       mockBudgetRepository.save.mockResolvedValue(mockBudget);
 
@@ -347,6 +366,27 @@ describe('BudgetsService', () => {
       expect(result).toEqual(mockBudget);
       expect(mockBudgetRepository.create).toHaveBeenCalled();
       expect(mockBudgetRepository.save).toHaveBeenCalledWith(mockBudget);
+    });
+
+    it('rejects categories the user does not own while holding the lock', async () => {
+      mockCategoryRepository.countBy.mockResolvedValue(1);
+
+      await expect(
+        service.createBudgetForUser({
+          userId: 'user-123',
+          createBudgetDto: {
+            name: 'Food Budget',
+            amount: 500,
+            currency: 'GBP',
+            categories: ['cat-1', 'other-users-cat'],
+          },
+        }),
+      ).rejects.toThrow('Category not found');
+      expect(mockTransactionManager.query).toHaveBeenCalledWith(
+        'SELECT pg_advisory_xact_lock(hashtext($1))',
+        ['categories:user-123'],
+      );
+      expect(mockBudgetRepository.save).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when categories are empty', async () => {
@@ -415,6 +455,25 @@ describe('BudgetsService', () => {
       await expect(
         service.updateBudgetForUser({ userId, budgetId, updateBudgetDto }),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('updateBudgetForUser categories', () => {
+    it('rejects a deleted category when replacing the categories', async () => {
+      mockBudgetRepository.findOne.mockResolvedValue({
+        id: 'budget-1',
+        user_id: 'user-123',
+      });
+      mockCategoryRepository.countBy.mockResolvedValue(0);
+
+      await expect(
+        service.updateBudgetForUser({
+          userId: 'user-123',
+          budgetId: 'budget-1',
+          updateBudgetDto: { categories: ['deleted-cat'] },
+        }),
+      ).rejects.toThrow('Category not found');
+      expect(mockBudgetRepository.save).not.toHaveBeenCalled();
     });
   });
 

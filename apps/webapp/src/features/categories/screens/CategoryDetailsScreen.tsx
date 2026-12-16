@@ -8,6 +8,7 @@ import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { CategoryRow } from '../components/CategoryRow/CategoryRow';
+import { categoryErrorMessage } from '../categoryErrors';
 
 interface AppCategoryRowProps {
   categoryId: string;
@@ -23,6 +24,8 @@ export function CategoriesScreen({
 
   const isParent =
     category?.parentId === null || category?.parentId === undefined;
+  // The API refuses to delete a category that still has subcategories.
+  const hasSubcategories = (category?.subCategories.length ?? 0) > 0;
 
   const onDeleteCategory = async () => {
     if (category) {
@@ -33,8 +36,15 @@ export function CategoriesScreen({
         {
           onSuccess: () => {
             notifications.show({
-              title: 'Category deleted',
-              message: `Category has been deleted`,
+              title: t(
+                'feature.categories.delete.success.title',
+                'Category deleted',
+              ),
+              message: t(
+                'feature.categories.delete.success.message',
+                '{{name}} has been deleted.',
+                { name: category.name },
+              ),
               color: 'green',
             });
             if (isParent) {
@@ -47,10 +57,12 @@ export function CategoriesScreen({
             }
           },
           onError: (error) => {
-            console.error(error);
             notifications.show({
-              title: 'Error Category update',
-              message: `Changes not saved: ${error.message}`,
+              title: t(
+                'feature.categories.delete.error.title',
+                'Could not delete category',
+              ),
+              message: categoryErrorMessage(t, error, 'delete'),
               color: 'red',
             });
           },
@@ -120,15 +132,30 @@ export function CategoriesScreen({
             >
               Edit category
             </Button>
-            <DeleteButton
-              modalTitle="Delete category"
-              modalMessage="Are you sure you want to delete this category?"
-              onDelete={() => {
-                onDeleteCategory();
-              }}
-            >
-              Delete category
-            </DeleteButton>
+            {hasSubcategories ? (
+              <Text size="sm" c="dimmed">
+                {t(
+                  'feature.categories.delete.hasSubcategories',
+                  'Move or delete the subcategories in this category before deleting it.',
+                )}
+              </Text>
+            ) : (
+              <DeleteButton
+                modalTitle={t(
+                  'feature.categories.delete.confirm.title',
+                  'Delete category',
+                )}
+                modalMessage={t(
+                  'feature.categories.delete.confirm.message',
+                  'Are you sure you want to delete this category? Its transactions are kept and become uncategorised.',
+                )}
+                onDelete={() => {
+                  onDeleteCategory();
+                }}
+              >
+                {t('feature.categories.delete.button', 'Delete category')}
+              </DeleteButton>
+            )}
           </Stack>
         </AppSection>
       </Stack>

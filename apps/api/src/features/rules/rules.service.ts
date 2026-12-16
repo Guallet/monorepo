@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import { lockUserCategories } from '../categories/category-lock';
 import {
   CategorizationRule as CategorizationRuleEntity,
   RuleCondition,
@@ -43,13 +44,44 @@ export class RulesService {
 
     @InjectRepository(Transaction)
     private readonly transactionsRepository: Repository<Transaction>,
+
+    @InjectRepository(Category)
+    private readonly categoriesRepository: Repository<Category>,
   ) {}
 
-  private async validateCategory(userId: string, categoryId: string) {
-    const category = await this.rulesRepository.manager
-      .getRepository(Category)
-      .findOneBy({ id: categoryId, user_id: userId });
+  private async validateCategory(
+    categories: Repository<Category>,
+    userId: string,
+    categoryId: string,
+  ) {
+    const category = await categories.findOneBy({
+      id: categoryId,
+      user_id: userId,
+    });
     if (!category) throw new BadRequestException('Category not found');
+  }
+
+  /**
+   * Runs a rule write in one transaction that holds the user's category lock,
+   * so a concurrent category delete cannot miss the rule it would orphan.
+   */
+  private withCategoryLock<T>(
+    userId: string,
+    operation: (repositories: {
+      rules: Repository<CategorizationRuleEntity>;
+      conditions: Repository<RuleCondition>;
+      categories: Repository<Category>;
+    }) => Promise<T>,
+  ): Promise<T> {
+    return this.rulesRepository.manager.transaction(async (manager) => {
+      await lockUserCategories(manager, userId);
+      // withRepository binds the injected repositories to this transaction.
+      return operation({
+        rules: manager.withRepository(this.rulesRepository),
+        conditions: manager.withRepository(this.conditionsRepository),
+        categories: manager.withRepository(this.categoriesRepository),
+      });
+    });
   }
 
   /**
@@ -122,53 +154,55 @@ export class RulesService {
     // Validate conditions
     this.validateConditions(dto.conditions);
 
-    // Enforce per-user rule count limit to prevent abuse
-    const existingRuleCount = await this.rulesRepository.count({
-      where: { userId },
-    });
-    if (existingRuleCount >= MAX_RULES_PER_USER) {
-      throw new BadRequestException(TOO_MANY_RULES_MESSAGE);
-    }
-
-    await this.validateCategory(userId, dto.resultCategoryId);
-
-    // Get the next order number
-    const maxOrderResult = await this.rulesRepository
-      .createQueryBuilder('rule')
-      .select('MAX(rule.order)', 'maxOrder')
-      .where('rule.userId = :userId', { userId })
-      .getRawOne();
-
-    const nextOrder = dto.order ?? (maxOrderResult?.maxOrder ?? -1) + 1;
-
-    // Create rule entity
-    const rule = this.rulesRepository.create({
+    return this.withCategoryLock(
       userId,
-      name: dto.name,
-      description: dto.description,
-      resultCategoryId: dto.resultCategoryId,
-      order: nextOrder,
-      isActive: dto.isActive ?? true,
-      conditionLogic: dto.conditionLogic ?? 'and',
-    });
+      async ({ rules, conditions, categories }) => {
+        // Enforce per-user rule count limit to prevent abuse
+        const existingRuleCount = await rules.count({ where: { userId } });
+        if (existingRuleCount >= MAX_RULES_PER_USER) {
+          throw new BadRequestException(TOO_MANY_RULES_MESSAGE);
+        }
 
-    const savedRule = await this.rulesRepository.save(rule);
-    // Create conditions for rule
-    const conditions = dto.conditions.map((c, index) =>
-      this.conditionsRepository.create({
-        ruleId: savedRule.id,
-        field: c.field,
-        operator: c.operator,
-        value: c.value,
-        order: c.order ?? index,
-      }),
+        await this.validateCategory(categories, userId, dto.resultCategoryId);
+
+        // Get the next order number
+        const maxOrderResult = await rules
+          .createQueryBuilder('rule')
+          .select('MAX(rule.order)', 'maxOrder')
+          .where('rule.userId = :userId', { userId })
+          .getRawOne();
+
+        const nextOrder = dto.order ?? (maxOrderResult?.maxOrder ?? -1) + 1;
+
+        const savedRule = await rules.save(
+          rules.create({
+            userId,
+            name: dto.name,
+            description: dto.description,
+            resultCategoryId: dto.resultCategoryId,
+            order: nextOrder,
+            isActive: dto.isActive ?? true,
+            conditionLogic: dto.conditionLogic ?? 'and',
+          }),
+        );
+        const savedConditions = await conditions.save(
+          dto.conditions.map((c, index) =>
+            conditions.create({
+              ruleId: savedRule.id,
+              field: c.field,
+              operator: c.operator,
+              value: c.value,
+              order: c.order ?? index,
+            }),
+          ),
+        );
+
+        return {
+          ...savedRule,
+          conditions: savedConditions,
+        } as CategorizationRuleEntity;
+      },
     );
-    const savedConditions = await this.conditionsRepository.save(conditions);
-
-    return {
-      ...savedRule,
-      conditions: savedConditions,
-    } as CategorizationRuleEntity;
   }
 
   /**
@@ -214,48 +248,55 @@ export class RulesService {
   ): Promise<CategorizationRuleEntity> {
     this.logger.debug(`Updating rule ${id} for user ${userId}`, dto);
 
-    const existingRule = await this.findOne({ userId, id });
-
     // Validate conditions if provided
     if (dto.conditions) {
       this.validateConditions(dto.conditions);
     }
 
-    if (dto.resultCategoryId !== undefined)
-      await this.validateCategory(userId, dto.resultCategoryId);
+    return this.withCategoryLock(
+      userId,
+      async ({ rules, conditions, categories }) => {
+        const existingRule = await rules.findOne({
+          where: { id, userId },
+          relations: { conditions: true },
+        });
+        if (!existingRule) {
+          throw new NotFoundException(`Rule with ID "${id}" not found`);
+        }
 
-    // Update rule properties
-    if (dto.name !== undefined) existingRule.name = dto.name;
-    if (dto.description !== undefined)
-      existingRule.description = dto.description;
-    if (dto.resultCategoryId !== undefined)
-      existingRule.resultCategoryId = dto.resultCategoryId;
-    if (dto.order !== undefined) existingRule.order = dto.order;
-    if (dto.isActive !== undefined) existingRule.isActive = dto.isActive;
-    if (dto.conditionLogic !== undefined)
-      existingRule.conditionLogic = dto.conditionLogic;
+        if (dto.resultCategoryId !== undefined)
+          await this.validateCategory(categories, userId, dto.resultCategoryId);
 
-    // Update conditions if provided
-    if (dto.conditions) {
-      // Delete existing conditions
-      await this.conditionsRepository.delete({ ruleId: id });
+        // Update rule properties
+        if (dto.name !== undefined) existingRule.name = dto.name;
+        if (dto.description !== undefined)
+          existingRule.description = dto.description;
+        if (dto.resultCategoryId !== undefined)
+          existingRule.resultCategoryId = dto.resultCategoryId;
+        if (dto.order !== undefined) existingRule.order = dto.order;
+        if (dto.isActive !== undefined) existingRule.isActive = dto.isActive;
+        if (dto.conditionLogic !== undefined)
+          existingRule.conditionLogic = dto.conditionLogic;
 
-      // Create new conditions
-      const conditions = dto.conditions.map((c, index) =>
-        this.conditionsRepository.create({
-          ruleId: id,
-          field: c.field,
-          operator: c.operator,
-          value: c.value,
-          order: c.order ?? index,
-        }),
-      );
+        // Replace conditions if provided
+        if (dto.conditions) {
+          await conditions.delete({ ruleId: id });
+          existingRule.conditions = await conditions.save(
+            dto.conditions.map((c, index) =>
+              conditions.create({
+                ruleId: id,
+                field: c.field,
+                operator: c.operator,
+                value: c.value,
+                order: c.order ?? index,
+              }),
+            ),
+          );
+        }
 
-      existingRule.conditions =
-        await this.conditionsRepository.save(conditions);
-    }
-
-    return this.rulesRepository.save(existingRule);
+        return rules.save(existingRule);
+      },
+    );
   }
 
   /**

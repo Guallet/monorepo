@@ -1,6 +1,6 @@
 import { AppSection } from '@/components/Cards/AppSection';
-import { gualletClient } from '@/api/gualletClient';
-import { useCategory } from '@guallet/api-react';
+import { useCategory, useCategoryMutations } from '@guallet/api-react';
+import { categoryErrorMessage } from '@/features/categories/categoryErrors';
 import { Stack, TextInput, ColorInput, Button } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router';
@@ -18,7 +18,9 @@ function EditCategoryPage() {
   const { id } = Route.useParams();
 
   const { category, isLoading } = useCategory(id);
-  const [isBusy, setIsBusy] = useState<boolean>(false);
+  // The mutation refreshes the cached category list after a save.
+  const { updateCategoryMutation } = useCategoryMutations();
+  const isBusy = updateCategoryMutation.isPending;
 
   const [name, setName] = useState<string>('');
   const [icon, setIcon] = useState<string>('');
@@ -39,29 +41,31 @@ function EditCategoryPage() {
 
   const handleSave = async () => {
     try {
-      // Save category
-      setIsBusy(true);
-
-      const updatedCategory = await gualletClient.categories.update({
-        id: id,
-        dto: {
-          name: name,
-          icon: icon,
-          colour: color,
-        },
+      const updatedCategory = await updateCategoryMutation.mutateAsync({
+        id,
+        request: { name, icon, colour: color },
       });
 
       notifications.show({
-        title: 'Category updated',
-        message: `Category ${updatedCategory.name} has been updated`,
+        title: t('feature.categories.save.success.title', 'Category updated'),
+        message: t(
+          'feature.categories.save.success.message',
+          '{{name}} has been updated.',
+          { name: updatedCategory.name },
+        ),
         color: 'green',
       });
 
       navigation({ to: '/categories/$id', params: { id: id } });
     } catch (error) {
-      console.error(error);
-    } finally {
-      setIsBusy(false);
+      notifications.show({
+        title: t(
+          'feature.categories.save.error.title',
+          'Could not save category',
+        ),
+        message: categoryErrorMessage(t, error, 'save'),
+        color: 'red',
+      });
     }
   };
 
