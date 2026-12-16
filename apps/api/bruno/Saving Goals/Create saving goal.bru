@@ -1,0 +1,32 @@
+meta {
+  name: Create saving goal
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/saving-goals
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Emergency fund",
+    "targetAmount": 5000,
+    "targetDate": "2027-12-31",
+    "priority": 1,
+    "accounts": ["{{accountId}}"]
+  }
+}
+
+vars:post-response {
+  savingGoalId: res.body.id
+}
+
+docs {
+  name, targetAmount and accounts are required; accounts holds the ids of
+  your accounts that fund the goal. description, targetDate (ISO 8601) and
+  priority (lower number means higher priority) are optional. The
+  returned id is stored in the savingGoalId variable.
+}

@@ -10,9 +10,6 @@ import { CategoriesModule } from './features/categories/categories.module';
 import { TransactionsModule } from './features/transactions/transactions.module';
 import { RulesModule } from './features/rules/rules.module';
 import { ReportsModule } from './features/reports/reports.module';
-import { OpenbankingModule } from './features/openbanking/openbanking.module';
-import { NordigenModule } from './features/nordigen/nordigen.module';
-import { AdminModule } from './admin/admin.module';
 import { UsersModule } from './features/users/users.module';
 import configuration, { AppConfig, environmentSchema } from './configuration';
 import { BudgetsModule } from './features/budgets/budgets.module';
@@ -33,6 +30,8 @@ import { EventEmitterModule, EventEmitter2 } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { ObserveModule } from './observe';
+import { OpenbankingModule } from './features/openbanking/openbanking.module';
+import { DataSource } from 'typeorm';
 
 @Module({
   imports: [
@@ -61,6 +60,9 @@ import { ObserveModule } from './observe';
               'req.body.headerValue',
               'req.body.clientId',
               'req.body.clientSecret',
+              'req.body.secretId',
+              'req.body.secretKey',
+              'req.body.credentials',
             ],
             transport: {
               targets: [
@@ -120,7 +122,8 @@ import { ObserveModule } from './observe';
     // AUTHENTICATION VIA BETTER-AUTH
     AuthModule.forRootAsync({
       imports: [ConfigModule, EmailModule],
-      inject: [ConfigService, EventEmitter2],
+      // Wait for TypeORM migrations before Better Auth checks its schema.
+      inject: [ConfigService, EventEmitter2, DataSource],
       useFactory: (
         configService: ConfigService<AppConfig>,
         eventEmitter: EventEmitter2,
@@ -162,9 +165,6 @@ import { ObserveModule } from './observe';
     TransactionsModule,
     RulesModule,
     ReportsModule,
-    OpenbankingModule,
-    NordigenModule,
-    AdminModule,
     BudgetsModule,
     WebhooksModule,
     SavingGoalsModule,
@@ -174,6 +174,7 @@ import { ObserveModule } from './observe';
     NotificationsModule,
     RegularPaymentsModule,
     AiModule,
+    OpenbankingModule,
     ClassificationModule,
     HealthModule,
   ],

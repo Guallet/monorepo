@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUserScopedMutation } from '../userScopedMutation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import {
   CreateTransactionRequest,
@@ -6,12 +7,14 @@ import {
 } from '@guallet/api-client';
 
 const TRANSACTIONS_QUERY_KEY = 'transactions';
+// Budget spending depends on transaction categories.
+const BUDGETS_QUERY_KEY = 'budgets';
 
 export function useTransactionMutations() {
   const gualletClient = useGualletClient();
   const queryClient = useQueryClient();
 
-  const createTransactionMutation = useMutation({
+  const createTransactionMutation = useUserScopedMutation({
     mutationFn: async (request: CreateTransactionRequest) => {
       return await gualletClient.transactions.create({
         request,
@@ -26,7 +29,7 @@ export function useTransactionMutations() {
     },
   });
 
-  const updateTransactionNotesMutation = useMutation({
+  const updateTransactionNotesMutation = useUserScopedMutation({
     mutationFn: async ({ id, notes }: { id: string; notes: string }) => {
       return await gualletClient.transactions.updateTransactionNotes({
         transactionId: id,
@@ -44,7 +47,7 @@ export function useTransactionMutations() {
     },
   });
 
-  const updateTransactionCategoryMutation = useMutation({
+  const updateTransactionCategoryMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       categoryId,
@@ -58,16 +61,17 @@ export function useTransactionMutations() {
       });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: [TRANSACTIONS_QUERY_KEY],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [BUDGETS_QUERY_KEY] }),
+      ]);
     },
     onError: (error, variables) => {
       console.error(error, variables);
     },
   });
 
-  const updateTransactionMutation = useMutation({
+  const updateTransactionMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -82,16 +86,17 @@ export function useTransactionMutations() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData([TRANSACTIONS_QUERY_KEY, data.id], data);
-      await queryClient.invalidateQueries({
-        queryKey: [TRANSACTIONS_QUERY_KEY],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [BUDGETS_QUERY_KEY] }),
+      ]);
     },
     onError: (error, variables) => {
       console.error(error, variables);
     },
   });
 
-  const deleteTransactionMutation = useMutation({
+  const deleteTransactionMutation = useUserScopedMutation({
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.transactions.delete(id);
     },

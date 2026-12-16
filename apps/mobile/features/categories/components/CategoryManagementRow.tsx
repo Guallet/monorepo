@@ -63,7 +63,7 @@ export function CategoryManagementRow({
       >
         <CategoryIcon
           name={category.icon}
-          color={category.colour ?? colors.accent.primary}
+          color={category.colour}
           size={spacing.lg}
           accessibilityElementsHidden
           importantForAccessibility="no"

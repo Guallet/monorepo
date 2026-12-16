@@ -11,6 +11,7 @@ import {
 import { useTheme } from '@guallet/ui-react';
 import { Button, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useNavigate } from '@tanstack/react-router';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 interface PropertyRowProps {
@@ -74,7 +75,7 @@ export function AccountPropertiesCard({
 
 function buildPropertyRows(
   account: AccountDto,
-  t: (key: string, fallback: string, opts?: Record<string, unknown>) => string,
+  t: TFunction,
 ): React.ReactNode[] {
   const { type, properties, currency } = account;
 

@@ -14,17 +14,15 @@ import {
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 import {
-  CategorizationRule,
-  ConditionLogicType,
   evaluateRules,
   isValidOperatorForField,
   TransactionFieldType,
   RuleEvaluationResult,
-  OperatorType,
   TransactionField,
 } from './engine';
 
 import { Transaction } from '../transactions/entities/transaction.entity';
+import { toDomainRule } from './rule.mapper';
 import {
   MAX_CONDITIONS_PER_RULE,
   MAX_RULES_PER_USER,
@@ -375,28 +373,12 @@ export class RulesService {
   }): Promise<RuleEvaluationResult[]> {
     const rules = await this.findAll(userId);
 
-    const domainRules: CategorizationRule[] = rules
+    const domainRules = rules
       .filter(
-        (r) =>
-          !validCategoryIds || validCategoryIds.includes(r.resultCategoryId),
+        (rule) =>
+          !validCategoryIds || validCategoryIds.includes(rule.resultCategoryId),
       )
-      .map((r) => ({
-        id: r.id,
-        userId: r.userId,
-        name: r.name,
-        description: r.description,
-        conditions: r.conditions.map((c) => ({
-          id: c.id,
-          field: c.field as TransactionFieldType,
-          operator: c.operator as OperatorType,
-          value: c.value,
-          order: c.order,
-        })),
-        conditionLogic: (r.conditionLogic ?? 'and') as ConditionLogicType,
-        resultCategoryId: r.resultCategoryId,
-        order: r.order,
-        isActive: r.isActive,
-      }));
+      .map(toDomainRule);
 
     return transactions.map((transaction) =>
       evaluateRules(transaction, domainRules),

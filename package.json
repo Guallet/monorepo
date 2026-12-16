@@ -16,11 +16,11 @@
     "docker:compose:reset": "docker-compose down && docker-compose up -d"
   },
   "devDependencies": {
-    "@tanstack/eslint-plugin-query": "5.81.2",
+    "@tanstack/eslint-plugin-query": "5.108.4",
     "oxfmt": "0.67.0",
-    "oxlint": "1.82.0",
-    "oxlint-tsgolint": "7.0.2001",
-    "turbo": "2.9.14",
+    "oxlint": "1.85.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "turbo": "2.11.13",
     "typescript": "6.0.3"
   },
   "packageManager": "pnpm@12.4.1",

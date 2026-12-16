@@ -1,0 +1,20 @@
+meta {
+  name: List institutions
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/institutions?country=GB
+  body: none
+  auth: none
+}
+
+params:query {
+  country: GB
+}
+
+docs {
+  Only for providers that use bank authorization (Nordigen). country is a
+  two-letter ISO 3166-1 code. Copy an institution id into institutionId.
+}

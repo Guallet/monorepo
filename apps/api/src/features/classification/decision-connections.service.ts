@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { CredentialEncryptionService } from 'src/common/crypto/credential-encryption.service';
+import { UserCredentialsService } from 'src/features/user-credentials/user-credentials.service';
 import { DecisionConnection } from './entities/decision-connection.entity';
 import {
   CreateDecisionConnectionDto,
@@ -20,7 +20,7 @@ import { ClassificationLimits } from './classification-limits.service';
 export class DecisionConnectionsService {
   constructor(
     private readonly db: DataSource,
-    private readonly cipher: CredentialEncryptionService,
+    private readonly cipher: UserCredentialsService,
     private readonly http: SafeHttpClient,
     private readonly client: JevClient,
     private readonly limits: ClassificationLimits,

@@ -1,12 +1,12 @@
-import { TransactionDto } from '@guallet/api-client';
+import type { Transaction } from '@guallet/api-react';
 import { Stack } from '@mantine/core';
 import { TransactionRow } from './TransactionRow';
 import { AppSection } from '@/components/Cards/AppSection';
 import { useLocale } from '@/i18n/useLocale';
 
 interface TransactionListProps {
-  transactions: TransactionDto[];
-  onTransactionClicked?: (transaction: TransactionDto) => void;
+  transactions: Transaction[];
+  onTransactionClicked?: (transaction: Transaction) => void;
 }
 
 export function TransactionList({
@@ -25,7 +25,7 @@ export function TransactionList({
       acc[date].push(transaction);
       return acc;
     },
-    {} as Record<string, TransactionDto[]>,
+    {} as Record<string, Transaction[]>,
   );
 
   return (
@@ -40,6 +40,8 @@ export function TransactionList({
             <AppSection
               key={date}
               title={new Date(date).toLocaleDateString(locale, {
+                // Transactions are grouped by UTC calendar day.
+                timeZone: 'UTC',
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
@@ -53,7 +55,7 @@ export function TransactionList({
                     transaction={transaction}
                     avatarType={'account'}
                     showNotes
-                    onClick={(transaction: TransactionDto) => {
+                    onClick={(transaction: Transaction) => {
                       onTransactionClicked?.(transaction);
                     }}
                   />

@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUserScopedMutation } from '../userScopedMutation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import {
   NOTIFICATIONS_QUERY_KEY,
@@ -9,7 +10,7 @@ export function useNotificationMutations() {
   const gualletClient = useGualletClient();
   const queryClient = useQueryClient();
 
-  const markAsReadMutation = useMutation({
+  const markAsReadMutation = useUserScopedMutation({
     mutationFn: async ({ id, isRead }: { id: string; isRead: boolean }) => {
       return await gualletClient.notifications.update({
         id,
@@ -26,7 +27,7 @@ export function useNotificationMutations() {
     },
   });
 
-  const markAllAsReadMutation = useMutation({
+  const markAllAsReadMutation = useUserScopedMutation({
     mutationFn: async () => {
       return await gualletClient.notifications.markAllAsRead();
     },
@@ -40,7 +41,7 @@ export function useNotificationMutations() {
     },
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.notifications.delete(id);
     },

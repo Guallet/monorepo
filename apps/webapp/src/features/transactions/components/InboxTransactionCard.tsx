@@ -2,10 +2,10 @@ import { AccountAvatar } from '@/features/accounts/components/AccountAvatar';
 import { CategoryAvatar } from '@/components/Categories/CategoryAvatar';
 import { CategoryPickerModal } from '@/features/categories/components/CategoryPicker/CategoryPickerModal';
 import { useLocale } from '@/i18n/useLocale';
-import { CategoryDto, InboxTransactionDto } from '@guallet/api-client';
+import { CategoryDto } from '@guallet/api-client';
 import {
+  InboxTransaction,
   useAccount,
-  useClassificationMutations,
   useCategory,
   useTransactionMutations,
 } from '@guallet/api-react';
@@ -29,8 +29,7 @@ import { useTranslation } from 'react-i18next';
 import { InboxTransactionEditModal } from './InboxTransactionEditModal';
 
 interface InboxTransactionCardProps {
-  transaction: InboxTransactionDto;
-  onSaveChanges?: () => void;
+  transaction: InboxTransaction;
 }
 
 export function InboxTransactionCard({
@@ -47,15 +46,12 @@ export function InboxTransactionCard({
     { open: openCategoryPicker, close: closeCategoryPicker },
   ] = useDisclosure(false);
 
-  const { dismiss } = useClassificationMutations();
   const { account } = useAccount(transaction.accountId);
   const { updateTransactionCategoryMutation } = useTransactionMutations();
 
-  const isAutoSuggested =
-    transaction.processedCategoryId != null &&
-    transaction.processedCategoryId !== transaction.categoryId;
-  const displayCategoryId =
-    transaction.processedCategoryId ?? transaction.categoryId;
+  // Inbox transactions are uncategorised: any category is a rule suggestion.
+  const isAutoSuggested = transaction.processedCategoryId != null;
+  const displayCategoryId = transaction.processedCategoryId ?? null;
 
   const { category } = useCategory(displayCategoryId);
 
@@ -66,25 +62,27 @@ export function InboxTransactionCard({
   });
   const isExpense = amount < 0;
 
+  // Bank transaction dates are calendar days stored at midnight UTC.
   const formattedDate = new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
     weekday: 'long',
     day: '2-digit',
     month: 'long',
     year: 'numeric',
   }).format(new Date(transaction.date));
 
-  function handleCategorySelected(selected: CategoryDto) {
+  function assignCategory(
+    categoryId: string,
+    successMessage: string = t(
+      'screens.transactions.inbox.card.categoryUpdated',
+      'Category updated',
+    ),
+  ) {
     updateTransactionCategoryMutation.mutate(
-      { id: transaction.id, categoryId: selected.id },
+      { id: transaction.id, categoryId },
       {
         onSuccess: () => {
-          notifications.show({
-            message: t(
-              'screens.transactions.inbox.card.categoryUpdated',
-              'Category updated',
-            ),
-            color: 'green',
-          });
+          notifications.show({ message: successMessage, color: 'green' });
         },
         onError: () => {
           notifications.show({
@@ -100,6 +98,22 @@ export function InboxTransactionCard({
           });
         },
       },
+    );
+  }
+
+  function handleCategorySelected(selected: CategoryDto) {
+    assignCategory(selected.id);
+  }
+
+  // Confirming accepts the rule-suggested category, which removes the
+  // transaction from the inbox. Without a suggestion there is nothing to save.
+  const canConfirm = displayCategoryId != null;
+
+  function handleConfirm() {
+    if (!canConfirm || updateTransactionCategoryMutation.isPending) return;
+    assignCategory(
+      displayCategoryId,
+      t('screens.transactions.inbox.card.confirmed', 'Transaction confirmed'),
     );
   }
 
@@ -157,12 +171,7 @@ export function InboxTransactionCard({
               </Text>
               {isAutoSuggested && (
                 <Badge size="xs" variant="light">
-                  {transaction.suggestion?.source === 'rule'
-                    ? t('classification.ruleSuggestion', 'Rule suggestion')
-                    : t(
-                        'classification.providerSuggestion',
-                        'Provider suggestion',
-                      )}
+                  {t('screens.transactions.inbox.card.autoBadge', 'Suggested')}
                 </Badge>
               )}
             </UnstyledButton>
@@ -175,39 +184,28 @@ export function InboxTransactionCard({
                   <IconEdit size={18} strokeWidth={1.5} />
                 </ActionIcon>
               </Tooltip>
-              {transaction.suggestion && (
-                <Button
-                  variant="subtle"
-                  loading={dismiss.isPending}
-                  onClick={() =>
-                    dismiss.mutate(transaction.suggestion!.id, {
-                      onError: () =>
-                        notifications.show({
-                          message: t(
-                            'classification.dismissError',
-                            'Could not dismiss suggestion.',
-                          ),
-                          color: 'error',
-                        }),
-                    })
-                  }
-                >
-                  {t('classification.dismiss', 'Dismiss')}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                leftSection={<IconCheck size={14} strokeWidth={2} />}
-                disabled={
-                  !category || updateTransactionCategoryMutation.isPending
-                }
-                loading={updateTransactionCategoryMutation.isPending}
-                onClick={() => {
-                  if (category) handleCategorySelected(category);
-                }}
+              <Tooltip
+                disabled={canConfirm}
+                label={t(
+                  'screens.transactions.inbox.card.confirmDisabledTooltip',
+                  'Choose a category to confirm this transaction',
+                )}
               >
-                {t('screens.transactions.inbox.card.confirmButton', 'Confirm')}
-              </Button>
+                {/* data-disabled keeps hover events so the tooltip can explain why */}
+                <Button
+                  size="sm"
+                  data-disabled={!canConfirm || undefined}
+                  aria-disabled={!canConfirm}
+                  loading={updateTransactionCategoryMutation.isPending}
+                  leftSection={<IconCheck size={14} strokeWidth={2} />}
+                  onClick={handleConfirm}
+                >
+                  {t(
+                    'screens.transactions.inbox.card.confirmButton',
+                    'Confirm',
+                  )}
+                </Button>
+              </Tooltip>
             </Group>
           </Group>
         </Stack>

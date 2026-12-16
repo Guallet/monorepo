@@ -3,7 +3,8 @@ import {
   useTransactionMutations,
   useTransactionsWithFilter,
 } from '@guallet/api-react';
-import { CategoryDto, TransactionDto } from '@guallet/api-client';
+import { CategoryDto } from '@guallet/api-client';
+import type { Transaction } from '@guallet/api-react';
 import { ResponsiveModal } from '@guallet/ui-react';
 import {
   ActionIcon,
@@ -60,7 +61,7 @@ export function TransactionListScreen({
 }: Readonly<TransactionListScreenProps>) {
   const { t } = useTranslation();
   const [selectedTransaction, setSelectedTransaction] =
-    useState<TransactionDto | null>(null);
+    useState<Transaction | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryDto | null>(
     null,
   );

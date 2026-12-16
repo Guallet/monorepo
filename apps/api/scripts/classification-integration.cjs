@@ -19,8 +19,11 @@ const {
   DecisionConnectionsService,
 } = require('../dist/features/classification/decision-connections.service');
 const {
-  CredentialEncryptionService,
-} = require('../dist/common/crypto/credential-encryption.service');
+  UserCredentialsService,
+} = require('../dist/features/user-credentials/user-credentials.service');
+const {
+  UserCredential,
+} = require('../dist/features/user-credentials/entities/user-credential.entity');
 const {
   JevClient,
 } = require('../dist/features/classification/jev-client.service');
@@ -62,7 +65,9 @@ before(async () => {
   const port = server.address().port;
   base = `http://127.0.0.2:${port}/v1`;
   const config = new ConfigService({
-    ai: { credentialsEncryptionKey: Buffer.alloc(32, 1).toString('base64') },
+    userCredentials: {
+      encryptionKey: Buffer.alloc(32, 1).toString('base64'),
+    },
     decision: {
       allowHttp: true,
       privateTargets: [`127.0.0.2:${port}`],
@@ -84,7 +89,7 @@ before(async () => {
   };
   connections = new DecisionConnectionsService(
     db,
-    new CredentialEncryptionService(config),
+    new UserCredentialsService(config, db.getRepository(UserCredential)),
     http,
     client,
     limits,
@@ -130,7 +135,7 @@ async function fixture(provider = true) {
     [userId, 'Test', 'GBP'],
   );
   const categories = await db.query(
-    "INSERT INTO categories(user_id,name) VALUES($1,'Groceries'),($1,'Travel') RETURNING id",
+    "INSERT INTO categories(user_id,name,icon,colour) VALUES($1,'Groceries','IconBasket','#2f9e44'),($1,'Travel','IconPlane','#1971c2') RETURNING id",
     [userId],
   );
   if (provider)
@@ -252,7 +257,7 @@ void test('user edits and configuration edits while HTTP is in flight discard re
     assert.equal((await suggestions(f)).length, 0, change);
   }
 });
-void test('rules run without a provider and take priority over external calls', async () => {
+void test('rules take priority over external calls', async () => {
   const f = await fixture(false);
   const [rule] = await db.query(
     'INSERT INTO categorization_rules(user_id,name,result_category_id,"order") VALUES($1,$2,$3,0) RETURNING id',
@@ -262,11 +267,6 @@ void test('rules run without a provider and take priority over external calls', 
     'INSERT INTO rule_conditions("ruleId",field,operator,value,"order") VALUES($1,$2,$3,$4,0)',
     [rule.id, 'description', 'contains', 'Shop'],
   );
-  const before = requests;
-  await service.process({ userId: f.userId, id: f.work.id });
-  const [s] = await suggestions(f);
-  assert.equal(s.source, 'rule');
-  assert.equal(requests, before);
   await connections.save({
     userId: f.userId,
     create: true,
@@ -277,13 +277,13 @@ void test('rules run without a provider and take priority over external calls', 
       isActive: true,
     },
   });
+  // A matching rule is suggested live by the inbox, so the worker neither
+  // calls the provider nor stores a competing suggestion.
+  const before = requests;
+  await service.process({ userId: f.userId, id: f.work.id });
+  assert.equal((await suggestions(f)).length, 0);
+  assert.equal(requests, before);
   await connections.remove({ userId: f.userId });
-  assert.equal((await suggestions(f))[0].status, 'pending');
-  await db.query(
-    'UPDATE categorization_rules SET is_active=false WHERE id=$1',
-    [rule.id],
-  );
-  assert.equal((await suggestions(f))[0].status, 'superseded');
   await db.query('DELETE FROM categorization_rules WHERE id=$1', [rule.id]);
 });
 void test('connection credentials are encrypted and omitted; updates retain omitted secrets', async () => {

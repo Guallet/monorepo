@@ -1,138 +1,121 @@
-import React, { useMemo, useState } from 'react';
 import { InstitutionDto } from '@guallet/api-client';
+import { useTheme } from '@guallet/ui-react';
 import {
-  TextInput,
-  Select,
-  Button,
-  Table,
-  Image,
+  ActionIcon,
+  Avatar,
+  Badge,
   Group,
-  Space,
+  Table,
+  TableProps,
+  Text,
+  Tooltip,
 } from '@mantine/core';
+import { IconPencil, IconTrash } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
 
-interface InstitutionsTableProps {
+interface InstitutionsTableProps extends TableProps {
   institutions: InstitutionDto[];
+  onEdit: (institution: InstitutionDto) => void;
+  onDelete: (institution: InstitutionDto) => void;
 }
 
-const InstitutionsTable: React.FC<InstitutionsTableProps> = ({
+export function InstitutionsTable({
   institutions,
-}) => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [countryFilter, setCountryFilter] = useState('');
-  const [userInstitutionFilter, setUserInstitutionFilter] = useState<
-    'user' | 'system' | 'all'
-  >('all');
-  const filteredInstitutions = useMemo(() => {
-    let results = institutions;
+  onEdit,
+  onDelete,
+  ...props
+}: Readonly<InstitutionsTableProps>) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
 
-    if (searchTerm) {
-      results = results.filter((institution) =>
-        institution.name.toLowerCase().includes(searchTerm.toLowerCase()),
-      );
-    }
-
-    if (countryFilter) {
-      results = results.filter((institution) =>
-        institution.countries.includes(countryFilter),
-      );
-    }
-
-    if (userInstitutionFilter === 'user') {
-      results = results.filter((institution) => institution.user_id !== null);
-    } else if (userInstitutionFilter === 'system') {
-      results = results.filter((institution) => institution.user_id === null);
-    }
-
-    return results;
-  }, [institutions, searchTerm, countryFilter, userInstitutionFilter]);
-
-  const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchTerm(event.target.value);
-  };
-
-  const handleCountryFilter = (value: string | null) => {
-    setCountryFilter(value ?? '');
-  };
-
-  const handleUserInstitutionFilter = (value: string | null) => {
-    setUserInstitutionFilter((value ?? 'all') as 'user' | 'system' | 'all');
-  };
-
-  const rows = filteredInstitutions.map((institution) => (
-    <tr key={institution.id}>
-      <td>
-        <Image src={institution.image_src} alt={institution.name} width={50} />
-      </td>
-      <td>{institution.name}</td>
-      <td>{institution.countries}</td>
-      <td>
-        {institution.user_id && (
-          <Group gap="xs">
-            <Button size="xs">Edit</Button>
-            <Button size="xs" color="red">
-              Remove
-            </Button>
+  const rows = institutions.map((institution) => {
+    const isOwn = institution.user_id !== null;
+    return (
+      <Table.Tr key={institution.id}>
+        <Table.Td>
+          <Group gap={spacing.sm} wrap="nowrap">
+            <Avatar
+              src={institution.image_src}
+              alt={institution.name}
+              name={institution.name}
+              radius="sm"
+            />
+            <Text size="sm" fw={500}>
+              {institution.name}
+            </Text>
           </Group>
-        )}
-      </td>
-    </tr>
-  ));
-
-  const countries = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          institutions
-            .flatMap((institution) => institution.countries)
-            .filter(
-              (country): country is string =>
-                typeof country === 'string' && country.trim() !== '',
-            ),
-        ),
-      ).sort((a, b) => a.localeCompare(b)),
-    [institutions],
-  );
+        </Table.Td>
+        <Table.Td>
+          <Text size="sm" c="dimmed">
+            {institution.countries.join(', ') || '—'}
+          </Text>
+        </Table.Td>
+        <Table.Td>
+          <Badge variant="light" color={isOwn ? 'blue' : 'gray'}>
+            {isOwn
+              ? t('feature.institutions.list.owner.yours', 'Yours')
+              : t('feature.institutions.list.owner.shared', 'Shared')}
+          </Badge>
+        </Table.Td>
+        <Table.Td>
+          {isOwn && (
+            <Group gap={spacing.xs} justify="flex-end" wrap="nowrap">
+              <Tooltip label={t('feature.institutions.list.edit', 'Edit')}>
+                <ActionIcon
+                  variant="subtle"
+                  aria-label={t(
+                    'feature.institutions.list.editLabel',
+                    'Edit {{name}}',
+                    { name: institution.name },
+                  )}
+                  onClick={() => onEdit(institution)}
+                >
+                  <IconPencil size={16} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label={t('feature.institutions.list.delete', 'Delete')}>
+                <ActionIcon
+                  variant="subtle"
+                  color="red"
+                  aria-label={t(
+                    'feature.institutions.list.deleteLabel',
+                    'Delete {{name}}',
+                    { name: institution.name },
+                  )}
+                  onClick={() => onDelete(institution)}
+                >
+                  <IconTrash size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          )}
+        </Table.Td>
+      </Table.Tr>
+    );
+  });
 
   return (
-    <div>
-      <Group justify="space-between">
-        <TextInput
-          placeholder="Search by name"
-          value={searchTerm}
-          onChange={handleSearch}
-        />
-        <Select
-          value={countryFilter}
-          onChange={handleCountryFilter}
-          data={[{ value: '', label: 'All Countries' }].concat(
-            countries.map((country) => ({ value: country, label: country })),
-          )}
-        />
-        <Select
-          value={userInstitutionFilter}
-          onChange={handleUserInstitutionFilter}
-          data={[
-            { value: 'all', label: 'All Institutions' },
-            { value: 'user', label: 'User Institutions' },
-            { value: 'system', label: 'System Institutions' },
-          ]}
-        />
-        <Button>Create New Institution</Button>
-      </Group>
-      <Space h="md" />
-      <Table striped>
-        <thead>
-          <tr>
-            <th>Logo</th>
-            <th>Name</th>
-            <th>Countries</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>{rows}</tbody>
-      </Table>
-    </div>
+    <Table striped highlightOnHover verticalSpacing="sm" {...props}>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>
+            {t('feature.institutions.list.columns.name', 'Name')}
+          </Table.Th>
+          <Table.Th>
+            {t('feature.institutions.list.columns.countries', 'Countries')}
+          </Table.Th>
+          <Table.Th>
+            {t('feature.institutions.list.columns.owner', 'Owner')}
+          </Table.Th>
+          <Table.Th
+            aria-label={t(
+              'feature.institutions.list.columns.actions',
+              'Actions',
+            )}
+          />
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>{rows}</Table.Tbody>
+    </Table>
   );
-};
-
-export default InstitutionsTable;
+}

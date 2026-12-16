@@ -42,10 +42,8 @@ type ClassificationResult =
       kind: 'candidate';
       candidate: { categoryId: string; confidence: number | null } | null;
       categories: Category[];
-      connection: DecisionConnection | null;
+      connection: DecisionConnection;
       fingerprint: string;
-      matchedRuleId: string | null;
-      source: 'rule' | 'decision_api';
     };
 
 @Injectable()
@@ -325,13 +323,9 @@ export class ClassificationService {
       transactions: [transaction],
       validCategoryIds: categories.map((category) => category.id),
     });
-    const ruleResult = await this.classifyByRule({
-      userId,
-      transaction,
-      rule,
-      categories,
-    });
-    if (ruleResult) return ruleResult;
+    // Rules run first and are evaluated live on every inbox read, so a
+    // transaction a rule already categorises needs no provider request.
+    if (rule.categoryId) return { kind: 'complete', status: 'skipped' };
     return this.classifyByProvider({
       userId,
       work,
@@ -340,60 +334,6 @@ export class ClassificationService {
       categories,
       setConnection,
     });
-  }
-
-  private async classifyByRule({
-    userId,
-    transaction,
-    rule,
-    categories,
-  }: {
-    userId: string;
-    transaction: Transaction;
-    rule: Awaited<ReturnType<RulesService['evaluateTransactions']>>[number];
-    categories: Category[];
-  }): Promise<ClassificationResult | null> {
-    if (
-      !rule.categoryId ||
-      !categories.some((category) => category.id === rule.categoryId)
-    )
-      return null;
-    const definition = await this.rules.findOne({
-      userId,
-      id: rule.matchedRuleId!,
-    });
-    const fingerprint = hash({
-      source: 'rule',
-      definition: {
-        id: definition.id,
-        conditionLogic: definition.conditionLogic,
-        conditions: definition.conditions.map(
-          ({ field, operator, value, order }) => ({
-            field,
-            operator,
-            value,
-            order,
-          }),
-        ),
-      },
-      transaction: {
-        description: transaction.description,
-        notes: transaction.notes,
-        amount: transaction.amount,
-        date: transaction.date,
-        accountId: transaction.accountId,
-      },
-      rule,
-    });
-    return {
-      kind: 'candidate',
-      candidate: { categoryId: rule.categoryId, confidence: null },
-      categories,
-      connection: null,
-      fingerprint,
-      matchedRuleId: rule.matchedRuleId,
-      source: 'rule',
-    };
   }
 
   private async classifyByProvider({
@@ -456,8 +396,6 @@ export class ClassificationService {
       categories,
       connection,
       fingerprint,
-      matchedRuleId: null,
-      source: 'decision_api',
     };
   }
 
@@ -617,9 +555,9 @@ export class ClassificationService {
     await manager.insert(TransactionSuggestion, {
       user_id: userId,
       transaction_id: transaction.id,
-      source: result.source,
-      rule_id: result.matchedRuleId,
-      connection_id: result.connection?.id ?? null,
+      source: 'decision_api',
+      rule_id: null,
+      connection_id: result.connection.id,
       suggested_category_id: result.candidate.categoryId,
       confidence: result.candidate.confidence,
       fingerprint: result.fingerprint,

@@ -5,8 +5,11 @@ const { ConfigService } = require('@nestjs/config');
 const { default: db } = require('../dist/database/data-source');
 const { default: configuration } = require('../dist/configuration');
 const {
-  CredentialEncryptionService,
-} = require('../dist/common/crypto/credential-encryption.service');
+  UserCredentialsService,
+} = require('../dist/features/user-credentials/user-credentials.service');
+const {
+  UserCredential,
+} = require('../dist/features/user-credentials/entities/user-credential.entity');
 const {
   SafeHttpClient,
 } = require('../dist/features/classification/http/safe-http-client');
@@ -60,7 +63,10 @@ async function main() {
       .where('c.user_id=:id', { id: values.user })
       .getOne();
     if (!connection) throw new Error('No connection for this user');
-    const cipher = new CredentialEncryptionService(config);
+    const cipher = new UserCredentialsService(
+      config,
+      db.getRepository(UserCredential),
+    );
     const credentials = connection.encrypted_credentials
       ? JSON.parse(cipher.decrypt(connection.encrypted_credentials))
       : {};
