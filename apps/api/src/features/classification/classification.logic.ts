@@ -40,7 +40,7 @@ function maskEmails(value: string): string {
 
 /** ISO 13616 check: move the first four characters to the end, mod 97 is 1. */
 function isIban(candidate: string): boolean {
-  const compact = candidate.replace(/ /g, '').toUpperCase();
+  const compact = candidate.split(' ').join('').toUpperCase();
   if (compact.length < 15 || compact.length > 34) return false;
   let remainder = 0;
   for (const char of compact.slice(4) + compact.slice(0, 4)) {

@@ -48,33 +48,36 @@ export function ClassificationSettingsScreen() {
     });
   }
 
-  /** Reports a save, claiming a test only when the API ran one. */
-  function notifySaved(tested: boolean, result: DecisionConnectionDto) {
-    if (!tested) {
-      notifications.show({
-        color: 'success',
-        message: t('classification.savedPaused', 'Connection saved.'),
-      });
-    } else if (result.lastTestStatus === 'ok') {
+  /** A paused connection is saved without contacting the service. */
+  function notifySavedUntested() {
+    notifications.show({
+      color: 'success',
+      message: t('classification.savedPaused', 'Connection saved.'),
+    });
+  }
+
+  /** Reports the test the API ran while saving an active connection. */
+  function notifySavedTested(result: DecisionConnectionDto) {
+    if (result.lastTestStatus === 'ok') {
       notifications.show({
         color: 'success',
         message: t('classification.saved', 'Connection saved and tested.'),
       });
-    } else {
-      notifications.show({
-        color: 'warning',
-        title: result.isActive
-          ? t(
-              'classification.testWarningTitle',
-              'Saved, but the test did not pass',
-            )
-          : t(
-              'classification.inactiveTitle',
-              'Saved, but suggestions are paused',
-            ),
-        message: describeStatus(result.lastTestStatus),
-      });
+      return;
     }
+    notifications.show({
+      color: 'warning',
+      title: result.isActive
+        ? t(
+            'classification.testWarningTitle',
+            'Saved, but the test did not pass',
+          )
+        : t(
+            'classification.inactiveTitle',
+            'Saved, but suggestions are paused',
+          ),
+      message: describeStatus(result.lastTestStatus),
+    });
   }
 
   async function save(request: CreateDecisionConnectionRequest) {
@@ -83,7 +86,8 @@ export function ClassificationSettingsScreen() {
         ? actions.update.mutateAsync(request)
         : actions.create.mutateAsync(request));
       setIsEditing(false);
-      notifySaved(request.isActive !== false, result);
+      if (request.isActive === false) notifySavedUntested();
+      else notifySavedTested(result);
     } catch {
       notifications.show({
         color: 'error',
