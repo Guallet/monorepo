@@ -5,15 +5,19 @@ authorised representative dataset before making quality claims.
 
 ## Behaviour
 
-Settings → Transaction classification manages one Jev-compatible connection.
+Settings → Category suggestions manages one Jev-compatible connection.
 Creating/updating tests it; failed tests save it inactive. Draft tests use neutral
 text only. Notes sharing is off by default. Credentials omitted on update are
 retained; switching authentication to `none` removes them. Custom headers are
 restricted to `x-...key` and `x-...token` to exclude transport/routing headers.
 
 New uncategorised transactions from manual creation, bank upsert, CSV, JSON and
-OFE writes create durable work in the same database transaction. Rules run even
-without a provider. `notes` is supported by the rules engine. Remaining work uses
+OFE writes create durable work in the same database transaction. Rules come
+first: the inbox evaluates the user's active rules live on every read and
+returns the first match as `processedCategoryId`/`ruleId`, so rules work without
+a provider. The worker skips transactions a rule already matches, so they never
+reach the provider and no stored suggestion competes with the rule. `notes` is
+supported by the rules engine. Remaining work uses
 bounded yes/no batches across all leaf categories, with direction as context and
 no name-based category filtering. Scores are estimates, not measured accuracy.
 
@@ -69,8 +73,9 @@ A process crash after delivery or during HTTP leaves durable work for recovery.
   30 days; acceptance rate is accepted / (accepted + rejected), null without
   reviews. This is not classification accuracy.
 
-Inbox responses add `suggestion` and populate existing `processedCategoryId` and
-`ruleId` fields. Shared client/hooks live in the `classification` domain. Category
+Inbox responses populate `processedCategoryId` and `ruleId` from live rule
+matching, and add `suggestion` (a pending provider suggestion) only when no rule
+matches. Shared client/hooks live in the `classification` domain. Category
 updates distinguish omitted fields from explicit null (clear category).
 
 ## Validation

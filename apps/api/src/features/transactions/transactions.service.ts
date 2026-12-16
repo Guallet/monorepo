@@ -179,9 +179,7 @@ export class TransactionsService {
         ...transaction,
         rule_id: match?.id,
         processed_category_id: match?.resultCategoryId,
-        suggestion: match
-          ? undefined
-          : providerSuggestions.get(transaction.id),
+        suggestion: match ? undefined : providerSuggestions.get(transaction.id),
       };
     });
   }

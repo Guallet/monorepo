@@ -34,11 +34,13 @@ export function InboxTransactionEditModal({
   const { locale } = useLocale();
   const { updateTransactionMutation } = useTransactionMutations();
 
-  // The rule suggestion is shown as a hint only: accepting it is an explicit
+  // The rule or service suggestion is shown as a hint only: accepting it is an explicit
   // action (Confirm on the card, or picking it here), never a side effect of
   // saving notes.
   const { category: suggestedCategory } = useCategory(
-    transaction.processedCategoryId ?? null,
+    transaction.processedCategoryId ??
+      transaction.suggestion?.categoryId ??
+      null,
   );
   const [selectedCategory, setSelectedCategory] = useState<CategoryDto | null>(
     null,

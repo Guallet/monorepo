@@ -1,0 +1,20 @@
+meta {
+  name: Test draft connection
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/decision-connections/test
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "displayName": "My decision service",
+    "baseUrl": "https://decisions.example.com/v1",
+    "authType": "bearer",
+    "apiKey": "replace-with-your-token"
+  }
+}

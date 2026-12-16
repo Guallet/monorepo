@@ -23,10 +23,12 @@ import { TextRow, useTheme } from '@guallet/ui-react';
 import {
   IconAlertTriangle,
   IconBuildingBank,
+  IconCategory,
   IconDatabaseExport,
   IconDownload,
   IconKey,
   IconLanguage,
+  IconPlugConnected,
   IconRobot,
   IconTrash,
   IconUpload,
@@ -100,10 +102,6 @@ export function SettingsScreen() {
       <BaseScreen title={t('screens.settings.title', 'Settings')}>
         <Stack gap={spacing.md}>
           <UserSettingsCard />
-          <TextRow
-            label={t('classification.title', 'Transaction classification')}
-            onClick={() => navigate({ to: '/settings/classification' })}
-          />
 
           <SettingsSection
             title={t('screens.settings.preferences.title', 'User preferences')}
@@ -133,6 +131,24 @@ export function SettingsScreen() {
                 'Manage connections',
               )}
               onClick={() => void navigate({ to: '/settings/connections' })}
+            />
+          </SettingsSection>
+
+          <SettingsSection
+            title={t('classification.title', 'Category suggestions')}
+            description={t(
+              'screens.settings.classification.description',
+              'Get suggestions for inbox transactions that none of your rules match.',
+            )}
+            icon={<IconCategory size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'screens.settings.classification.manageRow.label',
+                'Manage suggestion service',
+              )}
+              leftSection={<IconPlugConnected size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/classification' })}
             />
           </SettingsSection>
 

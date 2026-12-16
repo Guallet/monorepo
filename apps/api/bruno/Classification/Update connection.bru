@@ -1,0 +1,21 @@
+meta {
+  name: Update connection
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/decision-connections
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "isActive": true
+  }
+}
+
+docs {
+  Omitted credentials are kept. Saving tests the connection again.
+}
