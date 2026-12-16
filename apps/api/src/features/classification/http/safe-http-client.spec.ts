@@ -2,7 +2,11 @@ import { ConfigService } from '@nestjs/config';
 import { createServer, Server, RequestListener } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { AppConfig } from 'src/configuration';
-import { SafeHttpClient, isPublicAddress } from './safe-http-client';
+import {
+  SafeHttpClient,
+  isPrivateAddress,
+  isPublicAddress,
+} from './safe-http-client';
 import { JevClient } from '../jev-client.service';
 import { DecisionConnection } from '../entities/decision-connection.entity';
 
@@ -81,7 +85,28 @@ describe('safe decision HTTP', () => {
       new SafeHttpClient(config()).validate('http://127.0.0.2:8017/v1'),
     ).resolves.toMatchObject({ address: '127.0.0.2' });
   });
-  it('never sends plain HTTP to a public address, even a listed one', async () => {
+  it.each([
+    ['10.1.2.3', true],
+    ['172.20.0.5', true],
+    ['192.168.1.10', true],
+    ['127.0.0.2', true],
+    ['::1', true],
+    ['fd12::1', true],
+    ['::ffff:10.0.0.1', true],
+    ['192.0.0.9', false],
+    ['192.0.0.10', false],
+    ['8.8.8.8', false],
+    ['64:ff9b::808:808', false],
+    ['2606:4700::1111', false],
+  ])('classifies %s as private: %s', (address, expected) =>
+    expect(isPrivateAddress(address)).toBe(expected),
+  );
+  it('never sends plain HTTP to a non-private address, even a listed one', async () => {
+    await expect(
+      new SafeHttpClient(config(8017, true, ['192.0.0.9:80'])).validate(
+        'http://192.0.0.9/v1',
+      ),
+    ).rejects.toMatchObject({ code: 'blocked' });
     await expect(
       new SafeHttpClient(config()).validate('http://93.184.216.34/v1'),
     ).rejects.toMatchObject({ code: 'blocked' });

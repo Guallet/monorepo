@@ -77,7 +77,8 @@ The outbound client validates every request, pins the validated DNS address,
 preserves TLS hostname verification, uses no environment proxy, rejects redirects,
 and limits total duration and response size. Private endpoints require an exact
 administrator destination/port allowlist. HTTP requires a separate opt-in and is
-used only for those listed targets when they resolve to private addresses; there,
+used only for those listed targets when every resolved address is in a private
+range (RFC 1918, shared 100.64/10, loopback, IPv6 unique-local); there,
 payloads and credentials travel unencrypted on that network. Every other address,
 including a listed one that resolves publicly, requires HTTPS. A saved credential is only ever sent to the
 address it was saved for; changing the address requires entering it again.

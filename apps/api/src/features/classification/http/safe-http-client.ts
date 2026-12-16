@@ -66,6 +66,28 @@ export function isPublicAddress(address: string): boolean {
         publicV6.check(ip, 'ipv6') &&
         !reservedV6.check(ip, 'ipv6');
 }
+/** Ranges that stay inside a private network, the only places plain HTTP may go. */
+const privateNetworks = new BlockList();
+for (const [address, prefix] of [
+  ['10.0.0.0', 8], //NOSONAR -- RFC1918 private range for the HTTP allow policy.
+  ['100.64.0.0', 10], //NOSONAR -- shared-address range for the HTTP allow policy.
+  ['127.0.0.0', 8],
+  ['172.16.0.0', 12], //NOSONAR -- RFC1918 private range for the HTTP allow policy.
+  ['192.168.0.0', 16], //NOSONAR -- RFC1918 private range for the HTTP allow policy.
+] as const)
+  privateNetworks.addSubnet(address, prefix);
+privateNetworks.addAddress('::1', 'ipv6');
+privateNetworks.addSubnet('fc00::', 7, 'ipv6'); //NOSONAR -- unique-local range for the HTTP allow policy.
+/**
+ * Whether the address is in an explicitly private range. Not the inverse of
+ * isPublicAddress: special-purpose addresses such as 192.0.0.9 are neither.
+ */
+export function isPrivateAddress(address: string): boolean {
+  const ip = canonicalIp(address);
+  const family = isIP(ip);
+  if (family === 4) return privateNetworks.check(ip);
+  return family === 6 && privateNetworks.check(ip, 'ipv6');
+}
 export function isMetadataAddress(address: string): boolean {
   const ip = canonicalIp(address);
   return (
@@ -146,7 +168,7 @@ export class SafeHttpClient {
     // would cross public networks in clear text.
     if (
       url.protocol === 'http:' &&
-      (!privateAllowed || addresses.some((a) => isPublicAddress(a.address)))
+      (!privateAllowed || !addresses.every((a) => isPrivateAddress(a.address)))
     )
       throw new DecisionError('blocked');
     return { url, ...addresses[0] };
