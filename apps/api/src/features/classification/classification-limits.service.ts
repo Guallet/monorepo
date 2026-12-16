@@ -14,38 +14,55 @@ export class ClassificationLimits implements OnModuleDestroy {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       connectTimeout: 3000,
+      // A connected but unresponsive Redis must not hang a classification or
+      // a connection test; the caller's retry or best-effort handler runs.
+      commandTimeout: 3000,
     });
     this.redis.on('error', () => {});
   }
   onModuleDestroy() {
     this.redis.disconnect();
   }
+  /**
+   * Reserves `requests` provider calls in the connection's per-minute budget,
+   * all or nothing, so a multi-batch classification never stops halfway and
+   * repeats batches it already paid for.
+   */
   async request({
     userId,
     connectionId,
+    requests = 1,
   }: {
     userId: string;
     connectionId: string;
+    requests?: number;
   }) {
     const redis = this.redis;
     const key = `classification:${hash(userId)}:${connectionId}`;
     const limit = this.config.getOrThrow('decision', {
       infer: true,
     }).requestsPerMinute;
+    // A reservation larger than the whole budget could never succeed.
+    if (requests > limit) throw new DecisionError('protocol');
     const wait = Number(
       await redis.eval(
         `
       local cooldown = redis.call('PTTL', KEYS[2])
       if cooldown > 0 then return cooldown end
-      local n = redis.call('INCR', KEYS[1])
-      if n == 1 then redis.call('PEXPIRE', KEYS[1], 60000) end
-      if n > tonumber(ARGV[1]) then return redis.call('PTTL', KEYS[1]) end
+      local cost = tonumber(ARGV[2])
+      local n = redis.call('INCRBY', KEYS[1], cost)
+      if n == cost then redis.call('PEXPIRE', KEYS[1], 60000) end
+      if n > tonumber(ARGV[1]) then
+        redis.call('DECRBY', KEYS[1], cost)
+        return math.max(redis.call('PTTL', KEYS[1]), 1)
+      end
       return 0
     `,
         2,
         `${key}:requests`,
         `${key}:cooldown`,
         limit,
+        requests,
       ),
     );
     if (wait > 0) throw new DecisionError('rate_limit', wait);

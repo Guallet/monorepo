@@ -1,9 +1,10 @@
+import { BadRequestException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { UserCredentialsService } from '../user-credentials/user-credentials.service';
 import { ClassificationLimits } from './classification-limits.service';
 import { DecisionConnectionsService } from './decision-connections.service';
 import { DecisionConnection } from './entities/decision-connection.entity';
-import { SafeHttpClient } from './http/safe-http-client';
+import { DecisionError, SafeHttpClient } from './http/safe-http-client';
 import { JevClient } from './jev-client.service';
 
 describe('DecisionConnectionsService.save', () => {
@@ -26,7 +27,14 @@ describe('DecisionConnectionsService.save', () => {
     last_test_at: new Date('2026-12-01T00:00:00Z'),
   } as DecisionConnection;
 
+  let stored: DecisionConnection = existing;
   let saved: DecisionConnection | undefined;
+  let encryptions = 0;
+  // Each encryption is unique, like a real cipher with a random IV.
+  const cipher = {
+    encrypt: vi.fn((plain: string) => `${++encryptions}|${plain}`),
+    decrypt: vi.fn((sealed: string) => sealed.slice(sealed.indexOf('|') + 1)),
+  };
   const http = { validate: vi.fn() };
   const client = { scores: vi.fn() };
   const manager = {
@@ -42,7 +50,7 @@ describe('DecisionConnectionsService.save', () => {
     createQueryBuilder: vi.fn(() => ({
       where: vi.fn().mockReturnThis(),
       addSelect: vi.fn().mockReturnThis(),
-      getOne: vi.fn().mockResolvedValue({ ...existing }),
+      getOne: vi.fn(() => Promise.resolve({ ...stored })),
     })),
   };
   const db = {
@@ -52,7 +60,7 @@ describe('DecisionConnectionsService.save', () => {
 
   const service = new DecisionConnectionsService(
     db,
-    {} as UserCredentialsService,
+    cipher as unknown as UserCredentialsService,
     http as unknown as SafeHttpClient,
     client as unknown as JevClient,
     { request: vi.fn() } as unknown as ClassificationLimits,
@@ -61,6 +69,7 @@ describe('DecisionConnectionsService.save', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     saved = undefined;
+    stored = existing;
   });
 
   it('pauses without contacting or resolving the service', async () => {
@@ -89,13 +98,84 @@ describe('DecisionConnectionsService.save', () => {
     expect(saved?.last_test_at).toBeNull();
   });
 
-  it('tests an active connection and saves it inactive when the test fails', async () => {
+  it('keeps an active connection on when the service is briefly unavailable', async () => {
     client.scores.mockRejectedValueOnce(new Error('down'));
 
     await service.save({ userId: 'user-1', dto: {}, create: false });
 
     expect(client.scores).toHaveBeenCalledTimes(1);
-    expect(saved?.is_active).toBe(false);
+    expect(saved?.is_active).toBe(true);
     expect(saved?.last_test_status).toBe('unavailable');
+  });
+
+  it('pauses the connection when the service rejects its credentials', async () => {
+    client.scores.mockRejectedValueOnce(new DecisionError('auth'));
+
+    await service.save({ userId: 'user-1', dto: {}, create: false });
+
+    expect(saved?.is_active).toBe(false);
+    expect(saved?.last_test_status).toBe('auth');
+  });
+
+  describe('with a saved secret', () => {
+    const sealed = '7|{"apiKey":"secret-key"}';
+    beforeEach(() => {
+      stored = {
+        ...existing,
+        auth_type: 'bearer',
+        encrypted_credentials: sealed,
+        credential_hint: '-key',
+      } as DecisionConnection;
+    });
+
+    it('keeps the ciphertext when credentials do not change', async () => {
+      await service.save({
+        userId: 'user-1',
+        dto: { displayName: 'Renamed' },
+        create: false,
+      });
+
+      expect(saved?.encrypted_credentials).toBe(sealed);
+      expect(cipher.encrypt).not.toHaveBeenCalled();
+    });
+
+    it('re-encrypts when the secret changes', async () => {
+      await service.save({
+        userId: 'user-1',
+        dto: { apiKey: 'new-secret' },
+        create: false,
+      });
+
+      expect(saved?.encrypted_credentials).not.toBe(sealed);
+      expect(saved?.credential_hint).toBe('cret');
+    });
+
+    it('never sends the saved secret to a new address', async () => {
+      await expect(
+        service.save({
+          userId: 'user-1',
+          dto: { baseUrl: 'https://elsewhere.example.com/v1' },
+          create: false,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(client.scores).not.toHaveBeenCalled();
+    });
+
+    it('lets a draft test of the same address use the saved secret', async () => {
+      client.scores.mockResolvedValueOnce({});
+
+      const result = await service.test({
+        userId: 'user-1',
+        dto: {
+          displayName: 'Service',
+          baseUrl: existing.base_url,
+          authType: 'bearer',
+          model: 'other-model',
+        },
+      });
+
+      expect(result).toEqual({ ok: true, status: 'ok' });
+      expect(client.scores.mock.calls[0][1]).toEqual({ apiKey: 'secret-key' });
+    });
   });
 });

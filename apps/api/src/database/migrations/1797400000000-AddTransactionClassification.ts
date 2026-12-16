@@ -73,7 +73,10 @@ BEGIN
     PERFORM classification_invalidate(OLD.user_id, 'decision_api');
     RETURN OLD;
   END IF;
-  IF TG_OP='INSERT' OR (to_jsonb(NEW) - ARRAY['updated_at','last_test_at','last_test_status','revision']) IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['updated_at','last_test_at','last_test_status','revision']) THEN
+  -- Only fields that change what is sent or how results are judged count.
+  -- Renaming, pausing/resuming and test results keep pending suggestions.
+  IF TG_OP='INSERT' OR (NEW.base_url, NEW.model, NEW.auth_type, NEW.auth_header_name, NEW.encrypted_credentials, NEW.min_confidence, NEW.min_margin, NEW.send_notes)
+      IS DISTINCT FROM (OLD.base_url, OLD.model, OLD.auth_type, OLD.auth_header_name, OLD.encrypted_credentials, OLD.min_confidence, OLD.min_margin, OLD.send_notes) THEN
     NEW.revision := CASE WHEN TG_OP='INSERT' THEN 1 ELSE OLD.revision+1 END;
     PERFORM classification_invalidate(NEW.user_id, 'decision_api');
   END IF;
@@ -104,7 +107,8 @@ BEGIN
       ELSE
         UPDATE transaction_suggestions SET status='superseded',updated_at=now() WHERE transaction_id=NEW.id AND user_id=owner_id AND status='pending';
       END IF;
-      IF NEW."categoryId" IS NULL AND NEW.deleted_at IS NULL THEN
+      IF NEW."categoryId" IS NULL AND NEW.deleted_at IS NULL
+        AND EXISTS (SELECT 1 FROM decision_connections WHERE user_id=owner_id AND is_active) THEN
         INSERT INTO classification_work(user_id, run_id, transaction_id, transaction_revision)
           VALUES(owner_id, uuid_generate_v4(), NEW.id, NEW.revision);
       END IF;
@@ -120,7 +124,10 @@ BEGIN
   SELECT a.user_id INTO owner_id FROM accounts a JOIN users u ON u.id=a.user_id WHERE a.id=NEW."accountId" AND u.deleted_at IS NULL;
   IF owner_id IS NOT NULL THEN
     INSERT INTO classification_state(user_id) VALUES(owner_id) ON CONFLICT DO NOTHING;
-    IF NEW."categoryId" IS NULL AND NEW.deleted_at IS NULL THEN
+    -- Users without an active connection get no background work; once they
+    -- connect, "Suggest categories" queues their inbox.
+    IF NEW."categoryId" IS NULL AND NEW.deleted_at IS NULL
+      AND EXISTS (SELECT 1 FROM decision_connections WHERE user_id=owner_id AND is_active) THEN
       INSERT INTO classification_work(user_id, run_id, transaction_id, transaction_revision) VALUES(owner_id, uuid_generate_v4(), NEW.id, NEW.revision);
     END IF;
   END IF;

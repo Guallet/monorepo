@@ -117,7 +117,8 @@ describe('safe decision HTTP', () => {
       });
     });
     const client = new JevClient(new SafeHttpClient(settings), settings);
-    const before = vi.fn().mockResolvedValue(undefined);
+    const reserve = vi.fn().mockResolvedValue(undefined);
+    const beforeBatch = vi.fn().mockResolvedValue(undefined);
     const result = await client.scores(
       {
         base_url: base,
@@ -131,11 +132,13 @@ describe('safe decision HTTP', () => {
         categoryId: `${i}`,
         label: `${i}`,
       })),
-      before,
+      { reserve, beforeBatch },
     );
     expect(result).toEqual({ q0: 0.9, q1: 0.1, q2: 0.1 });
     expect(requests).toHaveLength(2);
-    expect(before).toHaveBeenCalledTimes(2);
+    // The whole budget is reserved once; freshness is checked per batch.
+    expect(reserve).toHaveBeenCalledExactlyOnceWith(2);
+    expect(beforeBatch).toHaveBeenCalledTimes(2);
   });
   it.each([302, 401, 403, 422, 429, 500])(
     'maps status %s without leaking upstream bodies',

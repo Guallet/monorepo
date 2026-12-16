@@ -38,15 +38,79 @@ function maskEmails(value: string): string {
     .join('');
 }
 
+/** ISO 13616 check: move the first four characters to the end, mod 97 is 1. */
+function isIban(candidate: string): boolean {
+  const compact = candidate.replace(/ /g, '').toUpperCase();
+  if (compact.length < 15 || compact.length > 34) return false;
+  let remainder = 0;
+  for (const char of compact.slice(4) + compact.slice(0, 4)) {
+    const value = Number.parseInt(char, 36);
+    remainder = (remainder * (value > 9 ? 100 : 10) + value) % 97;
+  }
+  return remainder === 1;
+}
+
+/**
+ * Masks IBANs, contiguous or in groups of four. The checksum keeps ordinary
+ * text such as "PP12 AMAZON MARKETPLACE" intact. A short trailing word the
+ * pattern swallowed (" TO") is retried without it.
+ */
+function maskIbans(value: string): string {
+  return value.replace(
+    /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/gi,
+    (match) => {
+      if (isIban(match)) return '[iban]';
+      const cut = match.lastIndexOf(' ');
+      return cut > 0 && isIban(match.slice(0, cut))
+        ? `[iban]${match.slice(cut)}`
+        : match;
+    },
+  );
+}
+
+const DIGIT_SEPARATORS = new Set([' ', '-', '.']);
+const isDigit = (char: string | undefined) =>
+  char !== undefined && char >= '0' && char <= '9';
+
+/**
+ * Masks long numbers written in groups, such as "4111 1111 1111 1111" or
+ * "4111-1111-1111-1111". A run is digits joined by single separators; runs
+ * holding 13 or more digits (card length) are masked. Linear, no regex.
+ */
+function maskGroupedNumbers(value: string): string {
+  let out = '';
+  let i = 0;
+  while (i < value.length) {
+    if (!isDigit(value[i])) {
+      out += value[i];
+      i++;
+      continue;
+    }
+    let end = i;
+    let digits = 0;
+    let j = i;
+    while (j < value.length) {
+      if (isDigit(value[j])) {
+        digits++;
+        j++;
+        end = j;
+      } else if (DIGIT_SEPARATORS.has(value[j]) && isDigit(value[j + 1])) j++;
+      else break;
+    }
+    out += digits >= 13 ? '[number]' : value.slice(i, end);
+    i = end;
+  }
+  return out;
+}
+
 export function maskText(
   value: string | null | undefined,
   limit: number,
 ): string {
   const cleaned = boundInput(value ?? '')
     .normalize('NFKC')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\b[A-Z]{2}\d{2}[A-Z0-9 ]{11,60}\b/gi, '[iban]');
-  return maskEmails(cleaned)
+    .replace(/[\u0000-\u001f\u007f]/g, ' ');
+  return maskGroupedNumbers(maskEmails(maskIbans(cleaned)))
     .replace(/\d{6,}/g, '[number]')
     .replace(/\s+/g, ' ')
     .trim()

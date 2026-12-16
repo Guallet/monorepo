@@ -9,7 +9,10 @@ import {
   useClassificationStats,
   useDecisionConnection,
 } from '@guallet/api-react';
-import { CreateDecisionConnectionRequest } from '@guallet/api-client';
+import {
+  CreateDecisionConnectionRequest,
+  DecisionConnectionDto,
+} from '@guallet/api-client';
 import {
   IconAlertTriangle,
   IconArrowLeft,
@@ -45,27 +48,42 @@ export function ClassificationSettingsScreen() {
     });
   }
 
+  /** Reports a save, claiming a test only when the API ran one. */
+  function notifySaved(tested: boolean, result: DecisionConnectionDto) {
+    if (!tested) {
+      notifications.show({
+        color: 'success',
+        message: t('classification.savedPaused', 'Connection saved.'),
+      });
+    } else if (result.lastTestStatus === 'ok') {
+      notifications.show({
+        color: 'success',
+        message: t('classification.saved', 'Connection saved and tested.'),
+      });
+    } else {
+      notifications.show({
+        color: 'warning',
+        title: result.isActive
+          ? t(
+              'classification.testWarningTitle',
+              'Saved, but the test did not pass',
+            )
+          : t(
+              'classification.inactiveTitle',
+              'Saved, but suggestions are paused',
+            ),
+        message: describeStatus(result.lastTestStatus),
+      });
+    }
+  }
+
   async function save(request: CreateDecisionConnectionRequest) {
     try {
       const result = await (connection
         ? actions.update.mutateAsync(request)
         : actions.create.mutateAsync(request));
       setIsEditing(false);
-      if (result.lastTestStatus === 'ok') {
-        notifications.show({
-          color: 'success',
-          message: t('classification.saved', 'Connection saved and tested.'),
-        });
-      } else {
-        notifications.show({
-          color: 'warning',
-          title: t(
-            'classification.inactiveTitle',
-            'Saved, but suggestions are paused',
-          ),
-          message: describeStatus(result.lastTestStatus),
-        });
-      }
+      notifySaved(request.isActive !== false, result);
     } catch {
       notifications.show({
         color: 'error',

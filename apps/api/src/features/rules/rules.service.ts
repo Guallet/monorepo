@@ -14,7 +14,7 @@ import {
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 import {
-  evaluateRules,
+  evaluateRule,
   isValidOperatorForField,
   TransactionFieldType,
   RuleEvaluationResult,
@@ -380,9 +380,28 @@ export class RulesService {
       )
       .map(toDomainRule);
 
-    return transactions.map((transaction) =>
-      evaluateRules(transaction, domainRules),
-    );
+    // A malformed stored rule (say, an invalid regex) is logged and skipped,
+    // matching the inbox, instead of failing every transaction it meets.
+    const sorted = [...domainRules].sort((a, b) => a.order - b.order);
+    const broken = new Set<string>();
+    return transactions.map((transaction) => {
+      const match = sorted.find((rule) => {
+        if (broken.has(rule.id)) return false;
+        try {
+          return evaluateRule(transaction, rule);
+        } catch (error) {
+          broken.add(rule.id);
+          this.logger.warn(
+            `Skipping categorisation rule ${rule.id}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          return false;
+        }
+      });
+      return {
+        categoryId: match?.resultCategoryId ?? null,
+        matchedRuleId: match?.id ?? null,
+      };
+    });
   }
 
   /**

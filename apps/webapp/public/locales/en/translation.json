@@ -1900,7 +1900,8 @@
             "category": {
               "label": "Category",
               "placeholder": "Select a category",
-              "suggestion": "Suggested by your rules: {{name}}"
+              "suggestion": "Suggested by your rules: {{name}}",
+              "serviceSuggestion": "Suggested by your categorisation service: {{name}}"
             },
             "notes": {
               "label": "Notes",
@@ -2244,7 +2245,8 @@
       "lastTested": "Tested {{when}}",
       "moreActions": "More actions",
       "edit": "Edit connection",
-      "attentionTitle": "Suggestions are paused"
+      "attentionTitle": "Suggestions are paused",
+      "warningTitle": "The last test did not pass"
     },
     "delete": "Delete connection",
     "active": "Suggest categories for new transactions",
@@ -2356,6 +2358,9 @@
     "title": "Category suggestions",
     "deleteHelp": "This deletes the saved credentials and removes pending suggestions from this service. Your review history stays.",
     "dismissError": "Could not dismiss the suggestion. Try again.",
-    "dismissTooltip": "Dismiss suggestion"
+    "dismissTooltip": "Dismiss suggestion",
+    "savePaused": "Save changes",
+    "savedPaused": "Connection saved.",
+    "testWarningTitle": "Saved, but the test did not pass"
   }
 }

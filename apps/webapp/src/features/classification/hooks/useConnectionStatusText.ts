@@ -49,12 +49,24 @@ export function useConnectionStatusText() {
   return { describeStatus };
 }
 
+/**
+ * Whether suggestions are flowing. Only `isActive` decides that: the worker
+ * keeps using an active connection after a temporary failure such as a rate
+ * limit. An inactive one needs attention when a failure switched it off.
+ */
 export function connectionHealth(connection: {
   isActive: boolean;
   lastTestStatus: string | null;
 }): ConnectionHealth {
-  if (connection.lastTestStatus && connection.lastTestStatus !== 'ok') {
-    return 'attention';
-  }
-  return connection.isActive ? 'active' : 'paused';
+  if (connection.isActive) return 'active';
+  return hasFailedTest(connection) ? 'attention' : 'paused';
+}
+
+/** Whether the last test failed, which an active connection shows as a warning. */
+export function hasFailedTest(connection: {
+  lastTestStatus: string | null;
+}): boolean {
+  return Boolean(
+    connection.lastTestStatus && connection.lastTestStatus !== 'ok',
+  );
 }

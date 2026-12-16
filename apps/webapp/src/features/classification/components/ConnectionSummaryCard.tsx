@@ -28,6 +28,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { useTranslation } from 'react-i18next';
 import {
   connectionHealth,
+  hasFailedTest,
   useConnectionStatusText,
 } from '../hooks/useConnectionStatusText';
 import { ConnectionStatusBadge } from './ConnectionStatusBadge';
@@ -173,6 +174,20 @@ export function ConnectionSummaryCard({
             title={t(
               'classification.summary.attentionTitle',
               'Suggestions are paused',
+            )}
+          >
+            {describeStatus(connection.lastTestStatus)}
+          </Alert>
+        )}
+        {health === 'active' && hasFailedTest(connection) && (
+          <Alert
+            color="warning"
+            variant="light"
+            radius="md"
+            icon={<IconAlertTriangle size={20} strokeWidth={1.5} />}
+            title={t(
+              'classification.summary.warningTitle',
+              'The last test did not pass',
             )}
           >
             {describeStatus(connection.lastTestStatus)}

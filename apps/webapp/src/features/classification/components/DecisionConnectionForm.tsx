@@ -15,7 +15,7 @@ import {
 import { useForm } from '@mantine/form';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { z } from 'zod';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@guallet/ui-react';
 import {
@@ -63,6 +63,8 @@ export function DecisionConnectionForm({
   const { spacing } = useTheme();
   const { describeStatus } = useConnectionStatusText();
   const [testResult, setTestResult] = useState<DecisionTestDto | null>(null);
+  // Bumped on every edit, so a slow test cannot report on values since changed.
+  const draftRevision = useRef(0);
   const isEditing = connection !== null;
 
   const required = t('classification.validation.required', 'Required');
@@ -82,9 +84,12 @@ export function DecisionConnectionForm({
       sendNotes: z.boolean(),
     })
     .superRefine((values, context) => {
-      // A new credential is needed unless one is already saved for this type.
+      // A new credential is needed unless one is saved for this type and
+      // address: the API never sends a saved secret to a different address.
       const keepsSavedCredential =
-        connection?.hasCredentials && connection.authType === values.authType;
+        connection?.hasCredentials &&
+        connection.authType === values.authType &&
+        connection.baseUrl === values.baseUrl;
       if (
         values.authType !== 'none' &&
         !values.secret &&
@@ -136,7 +141,10 @@ export function DecisionConnectionForm({
       sendNotes: connection?.sendNotes ?? false,
     },
     validate: zod4Resolver(schema),
-    onValuesChange: () => setTestResult(null),
+    onValuesChange: () => {
+      draftRevision.current += 1;
+      setTestResult(null);
+    },
   });
 
   function request(): CreateDecisionConnectionRequest {
@@ -155,16 +163,30 @@ export function DecisionConnectionForm({
 
   async function handleTest() {
     if (form.validate().hasErrors) return;
+    const revision = draftRevision.current;
+    let result: DecisionTestDto;
     try {
-      setTestResult(await onTestDraft(request()));
+      result = await onTestDraft(request());
     } catch {
-      setTestResult({ ok: false, status: 'unavailable' });
+      result = { ok: false, status: 'unavailable' };
     }
+    if (revision === draftRevision.current) setTestResult(result);
   }
 
   const percent = (value: number) => `${Math.round(value * 100)}%`;
   const keepsCredential =
-    connection?.hasCredentials && connection.authType === form.values.authType;
+    connection?.hasCredentials &&
+    connection.authType === form.values.authType &&
+    connection.baseUrl === form.values.baseUrl;
+  const willTest = connection?.isActive ?? true;
+
+  function saveLabel() {
+    if (!isEditing) return t('classification.connect', 'Connect service');
+    // A paused connection is saved without contacting the service.
+    return willTest
+      ? t('classification.saveChanges', 'Save and test')
+      : t('classification.savePaused', 'Save changes');
+  }
 
   return (
     <form onSubmit={form.onSubmit(() => onSave(request()))}>
@@ -423,20 +445,16 @@ export function DecisionConnectionForm({
             {t('common.cancel', 'Cancel')}
           </Button>
           <Group gap={spacing.sm}>
-            {!isEditing && (
-              <Button
-                variant="default"
-                loading={isTesting}
-                disabled={isSaving}
-                onClick={() => void handleTest()}
-              >
-                {t('classification.test', 'Test connection')}
-              </Button>
-            )}
+            <Button
+              variant="default"
+              loading={isTesting}
+              disabled={isSaving}
+              onClick={() => void handleTest()}
+            >
+              {t('classification.test', 'Test connection')}
+            </Button>
             <Button type="submit" loading={isSaving} disabled={isTesting}>
-              {isEditing
-                ? t('classification.saveChanges', 'Save and test')
-                : t('classification.connect', 'Connect service')}
+              {saveLabel()}
             </Button>
           </Group>
         </Group>

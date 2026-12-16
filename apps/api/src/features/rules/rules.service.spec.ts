@@ -231,4 +231,44 @@ describe('RulesService', () => {
       ).rejects.toThrow('Too many conditions. Maximum allowed: 50');
     });
   });
+
+  describe('evaluateTransactions', () => {
+    it('skips a malformed rule and still applies the next matching rule', async () => {
+      const rule = (id: string, order: number, value: string) => ({
+        id,
+        userId: 'user-1',
+        name: id,
+        conditionLogic: 'and',
+        resultCategoryId: `category-${id}`,
+        order,
+        isActive: true,
+        conditions: [
+          {
+            id: `${id}-c`,
+            field: 'description',
+            operator: 'matches',
+            value,
+            order: 0,
+          },
+        ],
+      });
+      mockRulesRepository.find.mockResolvedValue([
+        rule('broken', 0, '(foo'),
+        rule('coffee', 1, 'COFFEE'),
+      ]);
+
+      const results = await service.evaluateTransactions({
+        userId: 'user-1',
+        transactions: [
+          { id: 't1', description: 'COFFEE SHOP' },
+          { id: 't2', description: 'COFFEE AGAIN' },
+        ] as unknown as Transaction[],
+      });
+
+      expect(results).toEqual([
+        { categoryId: 'category-coffee', matchedRuleId: 'coffee' },
+        { categoryId: 'category-coffee', matchedRuleId: 'coffee' },
+      ]);
+    });
+  });
 });

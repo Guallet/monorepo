@@ -334,7 +334,8 @@ bundled in the default compose deployment. Results require manual review.
 Public endpoints require HTTPS by default. For an administrator-approved private
 service, set `DECISION_PRIVATE_TARGETS=decision-service:8017`; this is an exact
 hostname and port, not a wildcard. Set `DECISION_ALLOW_HTTP=true` only if the
-approved service needs HTTP. Optionally restrict all requests with
+approved service needs HTTP; credentials then travel unencrypted on that private
+network, and are never sent over HTTP to any other address. Optionally restrict all requests with
 `DECISION_ALLOWED_HOSTS=decision-service`. The destination must be reachable from
 the API container. Private access never permits metadata or configured Guallet
 API/database/Redis addresses; use a separate container/IP for the decision service.

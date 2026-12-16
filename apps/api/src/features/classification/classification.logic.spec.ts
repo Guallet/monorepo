@@ -19,6 +19,26 @@ describe('classification decisions', () => {
     );
     expect(maskText('GB82 WEST 1234 5698 7654 32', 300)).toBe('[iban]');
     expect(maskText('TESCO 3412', 300)).toBe('TESCO 3412');
+    // IBANs are confirmed by checksum, so merchant text is not swallowed.
+    expect(maskText('to GB82WEST12345698765432 ok', 300)).toBe('to [iban] ok');
+    expect(maskText('gb82 west 1234 5698 7654 32 TO', 300)).toBe('[iban] TO');
+    expect(maskText('PP12 AMAZON MARKETPLACE LONDON', 300)).toBe(
+      'PP12 AMAZON MARKETPLACE LONDON',
+    );
+    expect(maskText('ab12 coffee shop downtown', 300)).toBe(
+      'ab12 coffee shop downtown',
+    );
+    // Card numbers are masked however they are grouped.
+    for (const card of [
+      '4111111111111111',
+      '4111 1111 1111 1111',
+      '4111-1111-1111-1111',
+      '4111.1111.1111.1111',
+    ])
+      expect(maskText(`CARD ${card} PAID`, 300)).toBe('CARD [number] PAID');
+    expect(maskText('ON 2024-01-15 REF 12-34', 300)).toBe(
+      'ON 2024-01-15 REF 12-34',
+    );
     expect(maskText('pay first.last@mail.example.co.uk now', 300)).toBe(
       'pay [email] now',
     );
@@ -31,6 +51,8 @@ describe('classification decisions', () => {
     const started = Date.now();
     maskText(`${'a.'.repeat(50_000)}`, 300);
     maskText(`x@${'a'.repeat(50_000)}`, 300);
+    maskText(`${'1 '.repeat(50_000)}`, 300);
+    maskText(`${'GB82 '.repeat(20_000)}`, 300);
     expect(Date.now() - started).toBeLessThan(200);
     const tx = {
       description: '  SHOP\n HERE ',

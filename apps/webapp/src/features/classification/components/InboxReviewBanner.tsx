@@ -170,11 +170,13 @@ export function InboxReviewBanner({
               </Text>
             </Stack>
           </Group>
-          {canSuggest && !result && (
+          {canSuggest && (!runId || progress.isError) && (
             <Button
               variant="light"
               leftSection={<IconListSearch size={16} strokeWidth={1.5} />}
-              loading={run.isPending}
+              // Stays busy until the first progress response, so a second
+              // click cannot start a duplicate run.
+              loading={isRunning}
               onClick={startRun}
               style={{ flexShrink: 0 }}
             >

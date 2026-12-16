@@ -106,9 +106,23 @@ export class ClassificationService {
       );
     if (!transactions.length)
       throw new BadRequestException('No uncategorized transactions');
+    // Work already queued for the same revision (by ingestion or an earlier
+    // run) joins this run instead of being queued again, so a transaction is
+    // never sent to the provider twice for the same input.
+    const adopted: { transaction_id: string }[] = await manager.query(
+      `UPDATE classification_work w SET run_id=$1, updated_at=now()
+         FROM transactions t
+        WHERE w.transaction_id=t.id AND w.transaction_revision=t.revision
+          AND w.user_id=$2 AND w.status='queued' AND w.transaction_id = ANY($3::uuid[])
+        RETURNING w.transaction_id`,
+      [runId, userId, transactions.map((t) => t.id)],
+    );
+    const queued = new Set(adopted.map((row) => row.transaction_id));
+    const fresh = transactions.filter((t) => !queued.has(t.id));
+    if (!fresh.length) return;
     // Capture revisions in the same statement used by the creation trigger.
     await manager.getRepository(ClassificationWork).insert(
-      transactions.map((t) => ({
+      fresh.map((t) => ({
         user_id: userId,
         run_id: runId,
         transaction_id: t.id,
@@ -315,6 +329,11 @@ export class ClassificationService {
     transaction: Transaction;
     setConnection: (connection: DecisionConnection | null) => void;
   }): Promise<ClassificationResult> {
+    // Without an active connection there is nothing to ask, so skip before
+    // loading categories and rules.
+    const connection = await this.connections.get({ userId, secrets: true });
+    setConnection(connection);
+    if (!connection?.is_active) return { kind: 'complete', status: 'skipped' };
     const categories = await this.db
       .getRepository(Category)
       .findBy({ user_id: userId });
@@ -332,7 +351,7 @@ export class ClassificationService {
       state,
       transaction,
       categories,
-      setConnection,
+      connection,
     });
   }
 
@@ -342,18 +361,15 @@ export class ClassificationService {
     state,
     transaction,
     categories,
-    setConnection,
+    connection,
   }: {
     userId: string;
     work: ClassificationWork;
     state: ClassificationState;
     transaction: Transaction;
     categories: Category[];
-    setConnection: (connection: DecisionConnection | null) => void;
+    connection: DecisionConnection;
   }): Promise<ClassificationResult> {
-    const connection = await this.connections.get({ userId, secrets: true });
-    setConnection(connection);
-    if (!connection?.is_active) return { kind: 'complete', status: 'skipped' };
     const options = buildOptions(categories);
     const input = buildState(transaction, connection.send_notes);
     if (!options.length || (!input.description && !input.notes))
@@ -380,6 +396,7 @@ export class ClassificationService {
     const scores = await this.requestScores({
       userId,
       work,
+      state,
       transaction,
       connection,
       input,
@@ -402,6 +419,7 @@ export class ClassificationService {
   private async requestScores({
     userId,
     work,
+    state,
     transaction,
     connection,
     input,
@@ -409,6 +427,7 @@ export class ClassificationService {
   }: {
     userId: string;
     work: ClassificationWork;
+    state: ClassificationState;
     transaction: Transaction;
     connection: DecisionConnection;
     input: ReturnType<typeof buildState>;
@@ -419,15 +438,30 @@ export class ClassificationService {
       this.connections.credentials(connection),
       input,
       options,
-      async () => {
-        await this.assertFreshInputs({ userId, work, transaction, connection });
-        try {
-          await this.limits.request({ userId, connectionId: connection.id });
-        } catch (error) {
-          if (error instanceof DecisionError && error.code === 'rate_limit')
-            throw new LocalRateLimitError(error.retryAfterMs);
-          throw error;
-        }
+      {
+        reserve: async (requests) => {
+          try {
+            await this.limits.request({
+              userId,
+              connectionId: connection.id,
+              requests,
+            });
+          } catch (error) {
+            if (error instanceof DecisionError && error.code === 'rate_limit')
+              throw new LocalRateLimitError(error.retryAfterMs);
+            throw error;
+          }
+        },
+        // Rules may change while batches are sent; a rule that now matches
+        // must stop further disclosure, not just discard the result.
+        beforeBatch: () =>
+          this.assertFreshInputs({
+            userId,
+            work,
+            state,
+            transaction,
+            connection,
+          }),
       },
     );
   }
@@ -435,21 +469,28 @@ export class ClassificationService {
   private async assertFreshInputs({
     userId,
     work,
+    state,
     transaction,
     connection,
   }: {
     userId: string;
     work: ClassificationWork;
+    state: ClassificationState;
     transaction: Transaction;
     connection: DecisionConnection;
   }) {
-    const [currentConnection, currentTransaction] = await Promise.all([
-      this.connections.get({ userId }),
-      this.db.getRepository(Transaction).findOne({
-        where: { id: transaction.id, account: { user_id: userId } },
-      }),
-    ]);
+    const [currentConnection, currentTransaction, currentState] =
+      await Promise.all([
+        this.connections.get({ userId }),
+        this.db.getRepository(Transaction).findOne({
+          where: { id: transaction.id, account: { user_id: userId } },
+        }),
+        this.db
+          .getRepository(ClassificationState)
+          .findOneBy({ user_id: userId }),
+      ]);
     if (
+      currentState?.revision !== state.revision ||
       !currentConnection?.is_active ||
       currentConnection.id !== connection.id ||
       currentConnection.revision !== connection.revision ||
@@ -483,7 +524,9 @@ export class ClassificationService {
           id: transaction.id,
           userId,
         })
-        .setLock('pessimistic_write', undefined, ['t'])
+        // NO KEY UPDATE does not block the foreign-key share lock a concurrent
+        // run takes when it inserts work for this transaction.
+        .setLock('for_no_key_update', undefined, ['t'])
         .getOne();
       const config = await manager.findOne(ClassificationState, {
         where: { user_id: userId },

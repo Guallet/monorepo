@@ -16,6 +16,9 @@ import { JevClient, Credentials, authHeaders } from './jev-client.service';
 import { DecisionError, SafeHttpClient } from './http/safe-http-client';
 import { ClassificationLimits } from './classification-limits.service';
 
+/** Test results that mean the connection cannot work until the user fixes it. */
+export const PAUSING_FAILURES = new Set(['auth', 'blocked', 'protocol']);
+
 @Injectable()
 export class DecisionConnectionsService {
   constructor(
@@ -58,6 +61,14 @@ export class DecisionConnectionsService {
         ) as Credentials)
       : {};
   }
+  /**
+   * Builds the connection to save or test from the request and the stored one.
+   *
+   * A stored secret is reused only for the same address and authentication
+   * type, so a stale or altered form cannot send it to another destination.
+   * Unchanged credentials keep their ciphertext: re-encrypting with a fresh IV
+   * would look like a configuration change and supersede pending suggestions.
+   */
   private merge(
     userId: string,
     dto: CreateDecisionConnectionDto | UpdateDecisionConnectionDto,
@@ -77,10 +88,12 @@ export class DecisionConnectionsService {
       send_notes: dto.sendNotes ?? existing?.send_notes ?? false,
       is_active: dto.isActive ?? existing?.is_active ?? true,
     });
-    const credentials: Credentials =
-      existing && c.auth_type === existing.auth_type
-        ? this.credentials(existing)
-        : {};
+    const reusable =
+      existing &&
+      c.auth_type === existing.auth_type &&
+      c.base_url === existing.base_url;
+    const stored: Credentials = reusable ? this.credentials(existing) : {};
+    const credentials: Credentials = { ...stored };
     for (const key of [
       'apiKey',
       'headerValue',
@@ -91,20 +104,24 @@ export class DecisionConnectionsService {
     if (c.auth_type === 'none') {
       c.encrypted_credentials = null;
       c.credential_hint = null;
-    } else {
-      authHeaders(c, credentials);
+      return c;
+    }
+    authHeaders(c, credentials);
+    if (
+      !reusable ||
+      JSON.stringify(credentials) !== JSON.stringify(stored) ||
+      !existing?.encrypted_credentials
+    )
       c.encrypted_credentials = this.cipher.encrypt(
         JSON.stringify(credentials),
       );
-      const credentialsByType: Record<string, string | undefined> = {
-        basic: credentials.clientSecret,
-        header: credentials.headerValue,
-        bearer: credentials.apiKey,
-      };
-      const secret = credentialsByType[c.auth_type];
-      c.credential_hint =
-        secret && secret.length > 4 ? secret.slice(-4) : '••••';
-    }
+    const credentialsByType: Record<string, string | undefined> = {
+      basic: credentials.clientSecret,
+      header: credentials.headerValue,
+      bearer: credentials.apiKey,
+    };
+    const secret = credentialsByType[c.auth_type];
+    c.credential_hint = secret && secret.length > 4 ? secret.slice(-4) : '••••';
     return c;
   }
   async test({
@@ -116,9 +133,10 @@ export class DecisionConnectionsService {
   }) {
     let c: DecisionConnection | null;
     try {
-      c = dto
-        ? this.merge(userId, dto)
-        : await this.get({ userId, secrets: true });
+      // A draft test may omit a saved secret; it is reused only for the
+      // stored address, exactly as a save would.
+      const saved = await this.get({ userId, secrets: true });
+      c = dto ? this.merge(userId, dto, saved) : saved;
     } catch (error) {
       if (error instanceof DecisionError)
         return { ok: false, status: error.code };
@@ -135,6 +153,10 @@ export class DecisionConnectionsService {
         );
     return result;
   }
+  /**
+   * Sends one neutral question. Tests have their own request budget so a busy
+   * worker cannot make a save fail, and vice versa.
+   */
   private async probe(c: DecisionConnection) {
     try {
       await this.client.scores(
@@ -142,11 +164,14 @@ export class DecisionConnectionsService {
         this.credentials(c),
         { description: 'Hello' },
         [{ key: 'q0', categoryId: '', label: 'Greeting' }],
-        () =>
-          this.limits.request({
-            userId: c.user_id,
-            connectionId: c.id ?? 'draft',
-          }),
+        {
+          reserve: (requests) =>
+            this.limits.request({
+              userId: c.user_id,
+              connectionId: `${c.id ?? 'draft'}:test`,
+              requests,
+            }),
+        },
       );
       return { ok: true, status: 'ok' };
     } catch (error) {
@@ -186,7 +211,9 @@ export class DecisionConnectionsService {
       const result = await this.probe(c);
       c.last_test_at = new Date();
       c.last_test_status = result.status;
-      if (!result.ok) c.is_active = false;
+      // Only failures that retrying cannot fix pause the connection. A busy
+      // or briefly unreachable service keeps it on; the worker retries.
+      if (PAUSING_FAILURES.has(result.status)) c.is_active = false;
     } else if (settingsChanged) {
       // A paused connection is not contacted. Changed settings make the last
       // test result meaningless, so clear it instead of showing a stale one.

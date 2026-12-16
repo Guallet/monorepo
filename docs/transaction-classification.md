@@ -6,28 +6,42 @@ make no quality claims.
 ## Behaviour
 
 Settings → Category suggestions manages one Jev-compatible connection.
-Creating/updating tests it; failed tests save it inactive. Draft tests use neutral
-text only. Notes sharing is off by default. Credentials omitted on update are
-retained; switching authentication to `none` removes them. Custom headers are
+Saving an active connection tests it. Only failures the user must fix (`auth`,
+`blocked`, `protocol`) save it inactive; a rate limit or brief outage keeps it on
+and the worker retries. Pausing saves without contacting the service. Tests use
+their own request budget and neutral text only. Notes sharing is off by default.
+Credentials omitted on update are retained, and reused (also by draft tests) only
+for the same address and authentication type; unchanged credentials keep their
+ciphertext. Switching authentication to `none` removes them. Custom headers are
 restricted to `x-...key` and `x-...token` to exclude transport/routing headers.
 
-New uncategorised transactions from manual creation, bank upsert, CSV, JSON and
-OFE writes create durable work in the same database transaction. Rules come
+For users with an active connection, new uncategorised transactions from manual
+creation, bank upsert, CSV, JSON and OFE writes create durable work in the same
+database transaction. Users without one get no background work; "Suggest
+categories" queues the inbox once they connect. A run adopts work already queued
+for the same transaction revision instead of queueing it twice. Rules come
 first: the inbox evaluates the user's active rules live on every read and
 returns the first match as `processedCategoryId`/`ruleId`, so rules work without
 a provider. The worker skips transactions a rule already matches, so they never
 reach the provider and no stored suggestion competes with the rule. `notes` is
-supported by the rules engine. Remaining work uses
+supported by the rules engine. A malformed stored rule is logged and skipped on both paths. Remaining work uses
 bounded yes/no batches across all leaf categories, with direction as context and
-no name-based category filtering. Scores are estimates, not measured accuracy.
+no name-based category filtering. The request budget for all of a transaction's
+batches is reserved before the first is sent, so a classification never stops
+halfway; one needing more requests than the per-minute limit fails as a
+configuration error. Before each batch the worker re-checks the transaction,
+connection and rules, so a rule added meanwhile stops further sending. Scores are estimates, not measured accuracy.
 
 The inbox offers accept, choose another category, and dismiss. Accepted/corrected
 feedback is committed atomically with the transaction update. Inbox runs visit
 uncategorized transactions in UUID-ordered pages of 10,000, keeping a per-user
 cursor so older backlogs continue across runs. A dismissed
 fingerprint is not suggested again unless inputs/configuration change. Existing
-inbox transactions can be submitted manually. Category/rule/connection edits
-invalidate pending results without automatically incurring new provider charges.
+inbox transactions can be submitted manually. Category/rule edits and
+connection changes that affect what is sent or how results are judged (address,
+model, authentication, credentials, thresholds, notes sharing) invalidate pending
+results without automatically incurring new provider charges. Renaming, pausing
+and resuming keep them.
 
 Auto-apply, multiple choice, hierarchical selection, persistent decision caching,
 mobile settings, bulk acceptance and automatic rule creation remain deferred.

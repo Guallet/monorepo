@@ -39,6 +39,12 @@ export function authHeaders(
   }
   throw new DecisionError('auth');
 }
+export type ScoreHooks = {
+  /** Reserves the request budget for every batch before the first is sent. */
+  reserve: (requests: number) => Promise<void>;
+  /** Runs before each batch; throws to stop sending, e.g. on stale inputs. */
+  beforeBatch?: () => Promise<void>;
+};
 const responseSchema = z.object({
   answers: z.record(
     z.string(),
@@ -56,15 +62,17 @@ export class JevClient {
     credentials: Credentials,
     state: unknown,
     options: CategoryOption[],
-    beforeRequest: () => Promise<void>,
+    hooks: ScoreHooks,
   ): Promise<Record<string, number>> {
     const scores: Record<string, number> = {};
     const max = this.config.getOrThrow('decision', {
       infer: true,
     }).maxQuestions;
     if (options.length > 500) throw new DecisionError('protocol');
+    const headers = authHeaders(connection, credentials);
+    await hooks.reserve(Math.ceil(options.length / max));
     for (let offset = 0; offset < options.length; offset += max) {
-      await beforeRequest(); //NOSONAR -- Maintain request-budget ordering.
+      await hooks.beforeBatch?.(); //NOSONAR -- Check freshness before each send.
       const batch = options.slice(offset, offset + max);
       const raw = await this.http.post(
         //NOSONAR -- Preserve per-connection request ordering.
@@ -82,7 +90,7 @@ export class JevClient {
             ]),
           ),
         },
-        authHeaders(connection, credentials),
+        headers,
       );
       const parsed = responseSchema.safeParse(raw);
       if (

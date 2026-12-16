@@ -123,10 +123,7 @@ export class SafeHttpClient {
     const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
     if (policy.allowedHosts.length && !policy.allowedHosts.includes(hostname))
       throw new DecisionError('blocked');
-    const port = url.port || (url.protocol === 'https:' ? '443' : '80');
-    const privateAllowed = policy.privateTargets.includes(
-      `${url.hostname.toLowerCase()}:${port}`,
-    );
+    const privateAllowed = this.isPrivateTarget(url);
     const protectedHosts = this.protectedHosts();
     if (protectedHosts.includes(hostname)) throw new DecisionError('blocked');
     const addresses = await this.resolveAddresses(hostname);
@@ -145,6 +142,15 @@ export class SafeHttpClient {
     )
       throw new DecisionError('blocked');
     return { url, ...addresses[0] };
+  }
+
+  /** Whether the operator listed this exact host and port as a private target. */
+  private isPrivateTarget(url: URL): boolean {
+    const policy = this.config.getOrThrow('decision', { infer: true });
+    const port = url.port || (url.protocol === 'https:' ? '443' : '80');
+    return policy.privateTargets.includes(
+      `${url.hostname.toLowerCase()}:${port}`,
+    );
   }
 
   private parseTarget(value: string, allowHttp: boolean): URL {
@@ -232,6 +238,16 @@ export class SafeHttpClient {
       void this.validate(baseUrl)
         .then(({ url, address, family }) => {
           if (expired) return;
+          // Plain HTTP is tolerated only inside an operator-approved private
+          // network; never send credentials in clear text anywhere else.
+          if (
+            url.protocol === 'http:' &&
+            Object.keys(headers).length > 0 &&
+            !this.isPrivateTarget(url)
+          ) {
+            finish(new DecisionError('blocked'));
+            return;
+          }
           const payload = JSON.stringify(body);
           if (Buffer.byteLength(payload) > 65536) {
             finish(new DecisionError('protocol'));

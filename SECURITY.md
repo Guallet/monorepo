@@ -59,7 +59,9 @@ For sensitive matters, use the reporting methods listed above.
 
 Classification is opt-in per user and suggestion-only. An active connection sends
 masked descriptions, currency, direction, and category labels to the user's
-chosen Jev-compatible service. Notes default to off. Masking is best-effort:
+chosen Jev-compatible service. Masking replaces checksum-valid IBANs, email
+addresses, card-length digit groups (spaced, hyphenated or dotted) and other runs
+of six or more digits. Notes default to off. Masking is best-effort:
 free text may still contain personal information. No exact amounts, dates,
 account IDs, or category UUIDs are transmitted.
 
@@ -74,7 +76,10 @@ and transaction text must never be logged.
 The outbound client validates every request, pins the validated DNS address,
 preserves TLS hostname verification, uses no environment proxy, rejects redirects,
 and limits total duration and response size. Private endpoints require an exact
-administrator destination/port allowlist. HTTP requires a separate opt-in.
+administrator destination/port allowlist. HTTP requires a separate opt-in, and
+credentials are sent over HTTP only to those listed private targets, where they
+travel unencrypted on that network. A saved credential is only ever sent to the
+address it was saved for; changing the address requires entering it again.
 Metadata addresses and configured database, Redis, and API addresses remain
 blocked, including aliases resolving to those addresses. Colocating a decision
 service on an IP used by these protected services is intentionally unsupported.
