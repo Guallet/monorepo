@@ -555,17 +555,14 @@ describe('CategoriesService', () => {
       expect(mockCategoryRepository.save).not.toHaveBeenCalled();
     });
 
-    it('blocks deleting a parent and checks both legacy parent mappings', async () => {
+    it('blocks deleting a parent that has subcategories', async () => {
       mockCategoryRepository.findOne.mockResolvedValue(root);
       mockCategoryRepository.exists.mockResolvedValue(true);
       await expect(
         service.removeUserCategory({ user_id: 'user', category_id: 'root' }),
       ).rejects.toThrow('Move or delete the subcategories');
       expect(mockCategoryRepository.exists).toHaveBeenCalledWith({
-        where: [
-          { user_id: 'user', parentId: 'root' },
-          { user_id: 'user', parent: { id: 'root' } },
-        ],
+        where: { user_id: 'user', parentId: 'root' },
       });
       expect(mockCategoryRepository.remove).not.toHaveBeenCalled();
     });

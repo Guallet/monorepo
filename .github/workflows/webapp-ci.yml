@@ -90,6 +90,9 @@ jobs:
         working-directory: apps/webapp
         run: pnpm test
 
+      - name: Run shared API package tests
+        run: pnpm --filter @guallet/api-client --filter @guallet/api-react test
+
       - name: Build WEBAPP
         working-directory: apps/webapp
         # i18next-parser needs the compiler API missing from TypeScript 7.0.

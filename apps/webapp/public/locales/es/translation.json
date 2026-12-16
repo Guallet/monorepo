@@ -388,6 +388,47 @@
         "cancelButton": "Cancel"
       }
     },
+    "categories": {
+      "delete": {
+        "button": "Eliminar categoría",
+        "confirm": {
+          "message": "¿Seguro que quieres eliminar esta categoría? Sus transacciones se conservan y quedan sin categoría.",
+          "title": "Eliminar categoría"
+        },
+        "error": {
+          "title": "No se ha podido eliminar la categoría"
+        },
+        "hasSubcategories": "Mueve o elimina las subcategorías de esta categoría antes de eliminarla.",
+        "success": {
+          "message": "Se ha eliminado {{name}}.",
+          "title": "Categoría eliminada"
+        }
+      },
+      "errors": {
+        "delete": {
+          "conflict": "Esta categoría tiene subcategorías o la usa un presupuesto o una regla de categorización. Muévelas o quítalas primero.",
+          "generic": "No se ha podido eliminar la categoría. Inténtalo de nuevo.",
+          "invalid": "No se ha podido eliminar esta categoría. Actualiza la página e inténtalo de nuevo.",
+          "notFound": "Esta categoría ya no existe. Actualiza la página."
+        },
+        "save": {
+          "conflict": "Mueve las subcategorías de esta categoría antes de cambiar su categoría principal.",
+          "generic": "No se ha podido guardar la categoría. Inténtalo de nuevo.",
+          "invalid": "Revisa el nombre y la categoría principal, e inténtalo de nuevo.",
+          "notFound": "Esta categoría o su categoría principal ya no existe. Actualiza la página e inténtalo de nuevo."
+        },
+        "tooManyRequests": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo."
+      },
+      "save": {
+        "error": {
+          "title": "No se ha podido guardar la categoría"
+        },
+        "success": {
+          "message": "Se ha actualizado {{name}}.",
+          "title": "Categoría actualizada"
+        }
+      }
+    },
     "institutions": {
       "form": {
         "notifications": {

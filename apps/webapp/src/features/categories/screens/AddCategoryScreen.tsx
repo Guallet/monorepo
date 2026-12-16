@@ -2,6 +2,8 @@ import { GualletColorPicker } from '@/components/GualletColorPicker/GualletColor
 import { IconPicker } from '@/components/IconPicker/IconPicker';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { useCategoryMutations } from '@guallet/api-react';
+import { notifications } from '@mantine/notifications';
+import { categoryErrorMessage } from '../categoryErrors';
 import { useTheme } from '@guallet/ui-react';
 import { Box, Button, Card, Group, Stack, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
@@ -58,7 +60,14 @@ export function AddCategoryScreen({
           }
         },
         onError: (error) => {
-          console.error(error);
+          notifications.show({
+            title: t(
+              'feature.categories.save.error.title',
+              'Could not save category',
+            ),
+            message: categoryErrorMessage(t, error, 'save'),
+            color: 'red',
+          });
         },
       },
     );

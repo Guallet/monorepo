@@ -172,7 +172,8 @@ export class CategoriesService {
           'Move or delete the subcategories in this category first.',
         );
       }
-      // Removing a budget's last category would silently broaden its scope.
+      // Deleting a budget's category would silently change what it tracks,
+      // and a budget left without categories can no longer be read.
       if (
         await manager.getRepository(Budget).exists({
           where: { user_id: args.user_id, categories: { id: category.id } },
@@ -211,13 +212,8 @@ export class CategoriesService {
     user_id: string,
     id: string,
   ) {
-    // Legacy categories can have only parentId populated. Check both mappings.
-    return repository.exists({
-      where: [
-        { user_id, parentId: id },
-        { user_id, parent: { id } },
-      ],
-    });
+    // `parentId` and the `parent` relation share one column.
+    return repository.exists({ where: { user_id, parentId: id } });
   }
 
   private async validateParent(
