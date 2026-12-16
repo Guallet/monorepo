@@ -1,3 +1,4 @@
+import { RE2JS } from 're2js';
 import {
   AccountOperator,
   AccountOperatorType,
@@ -62,16 +63,44 @@ export function evaluateStringCondition(
     case StringOperator.CONTAINS:
       return normalizedFieldValue.includes(normalizedValue);
     case StringOperator.MATCHES:
-      try {
-        const regex = new RegExp(value, 'i');
-        return regex.test(fieldValue);
-      } catch {
-        // Invalid regex pattern
-        return false;
-      }
+      return compileRulePattern(value)?.test(fieldValue) ?? false;
     default:
       return false;
   }
+}
+
+/** Longest pattern a `matches` condition may use. */
+export const MAX_RULE_PATTERN_LENGTH = 500;
+
+const MAX_CACHED_PATTERNS = 500;
+const patternCache = new Map<string, RE2JS | null>();
+
+/**
+ * Compiles a user-supplied `matches` pattern with RE2, which runs in linear
+ * time, so a pattern such as `(a+)+$` cannot stall the event loop through
+ * catastrophic backtracking. Returns null for patterns RE2 cannot compile
+ * (including lookarounds and backreferences) or that exceed the length limit.
+ */
+export function compileRulePattern(pattern: string): RE2JS | null {
+  if (patternCache.has(pattern)) {
+    return patternCache.get(pattern) ?? null;
+  }
+
+  let compiled: RE2JS | null = null;
+  if (pattern.length <= MAX_RULE_PATTERN_LENGTH) {
+    try {
+      compiled = RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE);
+    } catch {
+      compiled = null;
+    }
+  }
+
+  if (patternCache.size >= MAX_CACHED_PATTERNS) {
+    const oldest = patternCache.keys().next().value;
+    if (oldest !== undefined) patternCache.delete(oldest);
+  }
+  patternCache.set(pattern, compiled);
+  return compiled;
 }
 
 /**
@@ -155,12 +184,22 @@ function parseDate(dateStr: string): Date | null {
 }
 
 /**
- * Compare dates at day precision (ignoring time)
+ * Compare dates at UTC calendar-day precision (ignoring time). Bank dates are
+ * calendar days stored at midnight UTC, so the server's time zone must not
+ * shift them onto a different day.
  */
 function compareDatesAtDayPrecision(date1: Date, date2: Date): number {
-  const d1 = new Date(date1.getFullYear(), date1.getMonth(), date1.getDate());
-  const d2 = new Date(date2.getFullYear(), date2.getMonth(), date2.getDate());
-  return d1.getTime() - d2.getTime();
+  const d1 = Date.UTC(
+    date1.getUTCFullYear(),
+    date1.getUTCMonth(),
+    date1.getUTCDate(),
+  );
+  const d2 = Date.UTC(
+    date2.getUTCFullYear(),
+    date2.getUTCMonth(),
+    date2.getUTCDate(),
+  );
+  return d1 - d2;
 }
 
 /**

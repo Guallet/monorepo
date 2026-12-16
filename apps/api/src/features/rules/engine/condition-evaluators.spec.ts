@@ -3,6 +3,8 @@ import {
   evaluateStringCondition,
   evaluateNumberCondition,
   evaluateDateTimeCondition,
+  compileRulePattern,
+  MAX_RULE_PATTERN_LENGTH,
 } from './condition-evaluators';
 import {
   AccountOperator,
@@ -255,6 +257,32 @@ describe('Condition Evaluators', () => {
           ),
         ).toBe(true);
       });
+
+      it('should evaluate catastrophic-backtracking patterns in linear time', () => {
+        const start = performance.now();
+        const result = evaluateStringCondition(
+          `${'a'.repeat(5000)}!`,
+          StringOperator.MATCHES,
+          '^(a+)+$',
+        );
+        expect(result).toBe(false);
+        expect(performance.now() - start).toBeLessThan(1000);
+      });
+
+      it('should not match patterns RE2 cannot compile', () => {
+        expect(
+          evaluateStringCondition('foofoo', StringOperator.MATCHES, '(foo)\\1'),
+        ).toBe(false);
+        expect(compileRulePattern('foo(?=bar)')).toBeNull();
+      });
+
+      it('should not match patterns longer than the limit', () => {
+        const pattern = 'a'.repeat(MAX_RULE_PATTERN_LENGTH + 1);
+        expect(compileRulePattern(pattern)).toBeNull();
+        expect(
+          evaluateStringCondition(pattern, StringOperator.MATCHES, pattern),
+        ).toBe(false);
+      });
     });
 
     it('should return false for null fieldValue', () => {
@@ -445,6 +473,30 @@ describe('Condition Evaluators', () => {
   });
 
   describe('evaluateDateTimeCondition', () => {
+    it('should compare UTC calendar days regardless of the server time zone', () => {
+      const originalTz = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      try {
+        const fieldValue = new Date('2024-01-15T15:00:00Z');
+        expect(
+          evaluateDateTimeCondition(
+            fieldValue,
+            DateTimeOperator.EQUALS,
+            '2024-01-15',
+          ),
+        ).toBe(true);
+        expect(
+          evaluateDateTimeCondition(
+            new Date('2024-01-15T00:00:00Z'),
+            DateTimeOperator.BEFORE,
+            '2024-01-16',
+          ),
+        ).toBe(true);
+      } finally {
+        process.env.TZ = originalTz;
+      }
+    });
+
     const date = new Date('2024-06-15');
 
     describe('equals operator', () => {

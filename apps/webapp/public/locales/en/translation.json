@@ -1824,7 +1824,8 @@
           "form": {
             "category": {
               "label": "Category",
-              "placeholder": "Select a category"
+              "placeholder": "Select a category",
+              "suggestion": "Suggested by your rules: {{name}}"
             },
             "notes": {
               "label": "Notes",

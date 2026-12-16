@@ -20,7 +20,10 @@ import { InboxTransaction } from './entities/inbox-transaction.model';
 import { Account } from '../accounts/entities/account.entity';
 import { Category } from '../categories/entities/category.entity';
 import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
-import { evaluateRules } from '../rules/engine';
+import {
+  CategorizationRule as DomainCategorizationRule,
+  evaluateRule,
+} from '../rules/engine';
 import { toDomainRule } from '../rules/rule.mapper';
 
 @Injectable()
@@ -115,60 +118,82 @@ export class TransactionsService {
       skip: offset,
     });
 
-    return await this.withCategorySuggestions(userId, transactions);
+    return await this.withCategorySuggestions({ userId, transactions });
   }
 
   /**
-   * Runs the user's categorisation rules over inbox transactions and attaches
-   * the first matching rule's category as a suggestion. Suggestions pointing
-   * at categories the user no longer owns are dropped.
+   * Runs the user's active categorisation rules over inbox transactions and
+   * attaches the first matching rule's category as a suggestion.
+   *
+   * Rules whose category the user no longer owns are skipped before
+   * evaluation, so a lower rule with a valid category can still match. A
+   * malformed stored rule is logged and skipped rather than failing the page.
    */
-  private async withCategorySuggestions(
-    userId: string,
-    transactions: Transaction[],
-  ): Promise<InboxTransaction[]> {
-    const rules =
-      transactions.length === 0
-        ? []
-        : (
-            await this.rulesRepository.find({
-              where: { userId, isActive: true },
-              relations: { conditions: true },
-              order: { order: 'ASC' },
-            })
-          ).map(toDomainRule);
+  private async withCategorySuggestions({
+    userId,
+    transactions,
+  }: {
+    userId: string;
+    transactions: Transaction[];
+  }): Promise<InboxTransaction[]> {
+    const rules = await this.getUsableRules({
+      userId,
+      hasTransactions: transactions.length > 0,
+    });
+    const brokenRuleIds = new Set<string>();
 
-    const matches = transactions.map((transaction) =>
-      evaluateRules(transaction, rules),
-    );
+    return transactions.map((transaction) => {
+      const match = rules.find((rule) => {
+        if (brokenRuleIds.has(rule.id)) return false;
+        try {
+          return evaluateRule(transaction, rule);
+        } catch (error) {
+          brokenRuleIds.add(rule.id);
+          this.logger.warn(
+            `Skipping categorisation rule ${rule.id}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          return false;
+        }
+      });
 
-    const suggestedCategoryIds = [
-      ...new Set(
-        matches
-          .map((match) => match.categoryId)
-          .filter((id): id is string => id != null),
-      ),
-    ];
-    const ownedCategoryIds = new Set(
-      suggestedCategoryIds.length === 0
-        ? []
-        : (
-            await this.categoryRepository.find({
-              select: { id: true },
-              where: { id: In(suggestedCategoryIds), user_id: userId },
-            })
-          ).map((category) => category.id),
-    );
-
-    return transactions.map((transaction, index) => {
-      const { categoryId, matchedRuleId } = matches[index];
-      const isValid = categoryId != null && ownedCategoryIds.has(categoryId);
       return {
         ...transaction,
-        rule_id: isValid ? (matchedRuleId ?? undefined) : undefined,
-        processed_category_id: isValid ? categoryId : undefined,
+        rule_id: match?.id,
+        processed_category_id: match?.resultCategoryId,
       };
     });
+  }
+
+  /** Active rules, in order, whose result category the user still owns. */
+  private async getUsableRules({
+    userId,
+    hasTransactions,
+  }: {
+    userId: string;
+    hasTransactions: boolean;
+  }): Promise<DomainCategorizationRule[]> {
+    if (!hasTransactions) return [];
+
+    const rules = await this.rulesRepository.find({
+      where: { userId, isActive: true },
+      relations: { conditions: true },
+      order: { order: 'ASC' },
+    });
+    if (rules.length === 0) return [];
+
+    const categoryIds = [...new Set(rules.map((r) => r.resultCategoryId))];
+    const ownedCategoryIds = new Set(
+      (
+        await this.categoryRepository.find({
+          select: { id: true },
+          where: { id: In(categoryIds), user_id: userId },
+        })
+      ).map((category) => category.id),
+    );
+
+    return rules
+      .filter((rule) => ownedCategoryIds.has(rule.resultCategoryId))
+      .map(toDomainRule);
   }
 
   async getUserTransactionsInboxCount({

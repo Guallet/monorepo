@@ -72,6 +72,25 @@ describe('RulesService', () => {
   });
 
   describe('create', () => {
+    it('should reject matches patterns that RE2 cannot compile', async () => {
+      const dto: CreateRuleDto = {
+        name: 'Backreference',
+        resultCategoryId: 'category-1',
+        conditions: [
+          {
+            field: 'description',
+            operator: 'matches',
+            value: '(foo)\\1',
+            order: 0,
+          },
+        ],
+      };
+
+      await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
+        'Invalid pattern',
+      );
+    });
+
     it('should throw BadRequestException for too many conditions', async () => {
       const tooManyConditions = Array.from({ length: 51 }, (_, i) => ({
         field: 'description',

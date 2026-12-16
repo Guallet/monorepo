@@ -254,6 +254,67 @@ describe('TransactionsService', () => {
       expect(item.rule_id).toBeUndefined();
     });
 
+    it('falls through to the next rule when a higher rule targets a deleted category', async () => {
+      const outgoingRule = {
+        ...groceriesRule,
+        id: 'rule-2',
+        name: 'Outgoing',
+        resultCategoryId: 'cat-outgoing',
+        order: 1,
+        conditions: [
+          {
+            id: 'cond-2',
+            field: 'amount',
+            operator: 'less_than',
+            value: '0',
+            order: 0,
+          },
+        ],
+      };
+      mockTransactionRepository.find.mockResolvedValue([tesco]);
+      mockRulesRepository.find.mockResolvedValue([groceriesRule, outgoingRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-outgoing' }]);
+
+      const [item] = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(item).toMatchObject({
+        processed_category_id: 'cat-outgoing',
+        rule_id: 'rule-2',
+      });
+    });
+
+    it('skips a malformed stored rule instead of failing the inbox', async () => {
+      const brokenRule = {
+        ...groceriesRule,
+        id: 'rule-broken',
+        conditions: [
+          {
+            id: 'cond-x',
+            field: 'amount',
+            operator: 'contains',
+            value: 'tesco',
+            order: 0,
+          },
+        ],
+      };
+      const fallbackRule = { ...groceriesRule, id: 'rule-ok', order: 1 };
+      mockTransactionRepository.find.mockResolvedValue([tesco, rent]);
+      mockRulesRepository.find.mockResolvedValue([brokenRule, fallbackRule]);
+      mockCategoryRepository.find.mockResolvedValue([{ id: 'cat-groceries' }]);
+
+      const result = await service.getUserTransactionsInbox({
+        userId: 'user-123',
+      });
+
+      expect(result[0]).toMatchObject({
+        processed_category_id: 'cat-groceries',
+        rule_id: 'rule-ok',
+      });
+      expect(result[1].processed_category_id).toBeUndefined();
+    });
+
     it('skips rule and category lookups for an empty page', async () => {
       mockTransactionRepository.find.mockResolvedValue([]);
 

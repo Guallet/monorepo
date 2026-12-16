@@ -34,16 +34,15 @@ export function InboxTransactionEditModal({
   const { locale } = useLocale();
   const { updateTransactionMutation } = useTransactionMutations();
 
-  const initialCategoryId = transaction.processedCategoryId ?? null;
-  const { category: loadedCategory } = useCategory(initialCategoryId);
-  // undefined = no user override yet; fall through to loadedCategory
-  const [categoryOverride, setCategoryOverride] = useState<
-    CategoryDto | null | undefined
-  >(undefined);
-  const selectedCategory =
-    categoryOverride === undefined
-      ? (loadedCategory ?? null)
-      : categoryOverride;
+  // The rule suggestion is shown as a hint only: accepting it is an explicit
+  // action (Confirm on the card, or picking it here), never a side effect of
+  // saving notes.
+  const { category: suggestedCategory } = useCategory(
+    transaction.processedCategoryId ?? null,
+  );
+  const [selectedCategory, setSelectedCategory] = useState<CategoryDto | null>(
+    null,
+  );
 
   const form = useForm<EditFormValues>({
     initialValues: { notes: transaction.notes ?? '' },
@@ -73,7 +72,7 @@ export function InboxTransactionEditModal({
   }).format(new Date(transaction.date));
 
   function handleClose() {
-    setCategoryOverride(undefined);
+    setSelectedCategory(null);
     onClose();
   }
 
@@ -99,7 +98,7 @@ export function InboxTransactionEditModal({
         ),
         color: 'green',
       });
-      onClose();
+      handleClose();
     } catch {
       notifications.show({
         title: t(
@@ -158,8 +157,17 @@ export function InboxTransactionEditModal({
             'Select a category',
           )}
           selectedCategory={selectedCategory}
-          onSelectionChanged={(cat) => setCategoryOverride(cat)}
+          onSelectionChanged={(cat) => setSelectedCategory(cat)}
         />
+        {suggestedCategory && !selectedCategory && (
+          <Text size="xs" c="dimmed" mt={-8}>
+            {t(
+              'screens.transactions.inbox.edit.form.category.suggestion',
+              'Suggested by your rules: {{name}}',
+              { name: suggestedCategory.name },
+            )}
+          </Text>
+        )}
 
         {/* Notes */}
         <Textarea
@@ -175,7 +183,7 @@ export function InboxTransactionEditModal({
 
         {/* Actions */}
         <Group justify="flex-end" gap="xs">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={handleClose}>
             {t('screens.transactions.inbox.edit.form.cancelButton', 'Cancel')}
           </Button>
           <Button
