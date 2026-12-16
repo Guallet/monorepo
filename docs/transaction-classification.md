@@ -1,7 +1,7 @@
 # Transaction classification v1
 
-Status: implemented for validation; provider accuracy requires evaluation on an
-authorised representative dataset before making quality claims.
+Status: implemented for validation; provider accuracy has not been measured, so
+make no quality claims.
 
 ## Behaviour
 
@@ -84,37 +84,14 @@ updates distinguish omitted fields from explicit null (clear category).
 pnpm --filter api test
 pnpm --filter webapp typecheck
 pnpm lint
-# Use an isolated database whose name ends in _classification_test:
-DATABASE_NAME=guallet_classification_test CLASSIFICATION_TEST_REDIS_PORT=6379 pnpm --filter api test:classification:integration
 ```
 
-The integration command builds first and applies migrations to the explicitly
-selected test database. It uses a local fake provider, synthetic users and
-transactions, and cleans up its fixtures. It checks rollback, duplicate delivery,
-feedback, dismissal, rule priority, credential handling, stale responses and user
-isolation/deletion. Setting `CLASSIFICATION_TEST_REDIS_PORT` also exercises real
-BullMQ delivery, failed dispatch recovery, and connection-scoped Redis limits.
-The evaluation harness is also exercised against synthetic labelled fixtures.
-API CI runs these checks with PostgreSQL 18 and Redis 8. HTTP tests cover address policy, mixed DNS responses, pinned
-addresses, redirects, upstream errors, size limits and total deadlines.
-
-Verify migration rollback/reapply on an isolated database. Review the migration's
-triggers whenever changing transaction ingestion, category/rule writes or deletion.
-
-## Evaluation
-
-```bash
-pnpm --filter api classification:eval --user USER_ID --allow-send --limit 500 --seed 1 --output classification-evaluation
-```
-
-Run only against an explicitly authorised development dataset and its configured
-provider. Production is disabled. The harness runs the production state/options/
-HTTP/resolver logic, groups identical inputs, excludes conflicting labels, tunes
-thresholds on a deterministic 60% split, and reports held-out precision/coverage,
-sample counts, category confusions, latency and request counts in Markdown/CSV.
-Reports contain category IDs but no transaction text. Evaluation never changes
-transaction categories. Small or recent-data samples do not establish general
-accuracy; automation remains out of scope regardless of the reported scores.
+Unit tests cover the classification logic, connection handling and the HTTP
+client: address policy, mixed DNS responses, pinned addresses, redirects,
+upstream errors, size limits and total deadlines. There are no automated tests
+against a real PostgreSQL or Redis, so verify migration rollback/reapply on an
+isolated database, and review the migration's triggers whenever changing
+transaction ingestion, category/rule writes or deletion.
 
 The yes/no wire contract was checked against the
 [Jev documentation](https://github.com/jev-ai/system-one-jev) and
