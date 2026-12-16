@@ -8,6 +8,7 @@ import {
   RuleCondition,
 } from './entities/categorization-rule.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
+import { Category } from '../categories/entities/category.entity';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
@@ -21,12 +22,7 @@ describe('RulesService', () => {
   // Rule writes run in a transaction that takes the user's category lock.
   const mockTransactionManager = {
     query: vi.fn(),
-    // `unknown` keeps the mocks' own types free of a circular reference.
-    getRepository: vi.fn((entity: unknown): unknown => {
-      if (entity === CategorizationRule) return mockRulesRepository;
-      if (entity === RuleCondition) return mockConditionsRepository;
-      return mockCategoriesRepository;
-    }),
+    withRepository: vi.fn(<T>(repository: T) => repository),
   };
   const mockRulesRepository = {
     manager: {
@@ -75,6 +71,10 @@ describe('RulesService', () => {
         {
           provide: getRepositoryToken(Transaction),
           useValue: mockTransactionsRepository,
+        },
+        {
+          provide: getRepositoryToken(Category),
+          useValue: mockCategoriesRepository,
         },
       ],
     }).compile();

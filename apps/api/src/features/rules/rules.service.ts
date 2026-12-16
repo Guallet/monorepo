@@ -6,7 +6,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { lockUserCategories } from '../categories/category-lock';
 import {
   CategorizationRule as CategorizationRuleEntity,
@@ -44,16 +44,20 @@ export class RulesService {
 
     @InjectRepository(Transaction)
     private readonly transactionsRepository: Repository<Transaction>,
+
+    @InjectRepository(Category)
+    private readonly categoriesRepository: Repository<Category>,
   ) {}
 
   private async validateCategory(
-    manager: EntityManager,
+    categories: Repository<Category>,
     userId: string,
     categoryId: string,
   ) {
-    const category = await manager
-      .getRepository(Category)
-      .findOneBy({ id: categoryId, user_id: userId });
+    const category = await categories.findOneBy({
+      id: categoryId,
+      user_id: userId,
+    });
     if (!category) throw new BadRequestException('Category not found');
   }
 
@@ -64,17 +68,18 @@ export class RulesService {
   private withCategoryLock<T>(
     userId: string,
     operation: (repositories: {
-      manager: EntityManager;
       rules: Repository<CategorizationRuleEntity>;
       conditions: Repository<RuleCondition>;
+      categories: Repository<Category>;
     }) => Promise<T>,
   ): Promise<T> {
     return this.rulesRepository.manager.transaction(async (manager) => {
       await lockUserCategories(manager, userId);
+      // withRepository binds the injected repositories to this transaction.
       return operation({
-        manager,
-        rules: manager.getRepository(CategorizationRuleEntity),
-        conditions: manager.getRepository(RuleCondition),
+        rules: manager.withRepository(this.rulesRepository),
+        conditions: manager.withRepository(this.conditionsRepository),
+        categories: manager.withRepository(this.categoriesRepository),
       });
     });
   }
@@ -151,14 +156,14 @@ export class RulesService {
 
     return this.withCategoryLock(
       userId,
-      async ({ manager, rules, conditions }) => {
+      async ({ rules, conditions, categories }) => {
         // Enforce per-user rule count limit to prevent abuse
         const existingRuleCount = await rules.count({ where: { userId } });
         if (existingRuleCount >= MAX_RULES_PER_USER) {
           throw new BadRequestException(TOO_MANY_RULES_MESSAGE);
         }
 
-        await this.validateCategory(manager, userId, dto.resultCategoryId);
+        await this.validateCategory(categories, userId, dto.resultCategoryId);
 
         // Get the next order number
         const maxOrderResult = await rules
@@ -250,7 +255,7 @@ export class RulesService {
 
     return this.withCategoryLock(
       userId,
-      async ({ manager, rules, conditions }) => {
+      async ({ rules, conditions, categories }) => {
         const existingRule = await rules.findOne({
           where: { id, userId },
           relations: { conditions: true },
@@ -260,7 +265,7 @@ export class RulesService {
         }
 
         if (dto.resultCategoryId !== undefined)
-          await this.validateCategory(manager, userId, dto.resultCategoryId);
+          await this.validateCategory(categories, userId, dto.resultCategoryId);
 
         // Update rule properties
         if (dto.name !== undefined) existingRule.name = dto.name;

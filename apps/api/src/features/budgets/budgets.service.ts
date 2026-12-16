@@ -6,14 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Budget } from './entities/budget.entity';
-import {
-  And,
-  EntityManager,
-  In,
-  LessThan,
-  MoreThanOrEqual,
-  Repository,
-} from 'typeorm';
+import { And, In, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { Category } from '../categories/entities/category.entity';
 import { lockUserCategories } from '../categories/category-lock';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -30,6 +23,8 @@ export class BudgetsService {
     private readonly repository: Repository<Budget>,
     @InjectRepository(Transaction)
     private readonly transactionRepository: Repository<Transaction>,
+    @InjectRepository(Category)
+    private readonly categoryRepository: Repository<Category>,
   ) {}
 
   async findAllForUser(user_id: string) {
@@ -137,18 +132,18 @@ export class BudgetsService {
       throw new BadRequestException('Categories cannot be empty');
     }
 
-    return this.withCategoryLock(userId, async (manager, repository) => {
+    return this.withCategoryLock(userId, async (budgets, categories) => {
       await this.validateCategories(
-        manager,
+        categories,
         userId,
         createBudgetDto.categories,
       );
-      const budget = repository.create({
+      const budget = budgets.create({
         ...createBudgetDto,
         user_id: userId,
         categories: createBudgetDto.categories.map((id) => ({ id })),
       });
-      return repository.save(budget);
+      return budgets.save(budget);
     });
   }
 
@@ -161,8 +156,8 @@ export class BudgetsService {
     budgetId: string;
     updateBudgetDto: UpdateBudgetDto;
   }): Promise<Budget> {
-    return this.withCategoryLock(userId, async (manager, repository) => {
-      const existingBudget = await repository.findOne({
+    return this.withCategoryLock(userId, async (budgets, categories) => {
+      const existingBudget = await budgets.findOne({
         where: { id: budgetId, user_id: userId },
       });
 
@@ -170,22 +165,22 @@ export class BudgetsService {
         throw new NotFoundException();
       }
 
-      const categories =
+      const categoryIds =
         updateBudgetDto.categories && updateBudgetDto.categories.length > 0
           ? updateBudgetDto.categories
           : undefined;
-      if (categories)
-        await this.validateCategories(manager, userId, categories);
+      if (categoryIds)
+        await this.validateCategories(categories, userId, categoryIds);
 
-      return repository.save({
+      return budgets.save({
         ...existingBudget,
         name: updateBudgetDto.name ?? existingBudget.name,
         amount: updateBudgetDto.amount ?? existingBudget.amount,
         currency: updateBudgetDto.currency ?? existingBudget.currency,
         colour: updateBudgetDto.colour ?? existingBudget.colour,
         icon: updateBudgetDto.icon ?? existingBudget.icon,
-        ...(categories && {
-          categories: categories.map((id) => ({ id })),
+        ...(categoryIds && {
+          categories: categoryIds.map((id) => ({ id })),
         }),
       });
     });
@@ -193,14 +188,12 @@ export class BudgetsService {
 
   /** Budgets may only reference the user's own, existing categories. */
   private async validateCategories(
-    manager: EntityManager,
+    categories: Repository<Category>,
     userId: string,
     categoryIds: string[],
   ) {
     const ids = [...new Set(categoryIds)];
-    const found = await manager
-      .getRepository(Category)
-      .countBy({ user_id: userId, id: In(ids) });
+    const found = await categories.countBy({ user_id: userId, id: In(ids) });
     if (found !== ids.length) {
       throw new BadRequestException('Category not found');
     }
@@ -213,13 +206,17 @@ export class BudgetsService {
   private withCategoryLock<T>(
     userId: string,
     operation: (
-      manager: EntityManager,
-      repository: Repository<Budget>,
+      budgets: Repository<Budget>,
+      categories: Repository<Category>,
     ) => Promise<T>,
   ): Promise<T> {
     return this.repository.manager.transaction(async (manager) => {
       await lockUserCategories(manager, userId);
-      return operation(manager, manager.getRepository(Budget));
+      // withRepository binds the injected repositories to this transaction.
+      return operation(
+        manager.withRepository(this.repository),
+        manager.withRepository(this.categoryRepository),
+      );
     });
   }
 

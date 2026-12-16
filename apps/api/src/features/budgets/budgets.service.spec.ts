@@ -3,6 +3,7 @@ import { BudgetsService } from './budgets.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Budget } from './entities/budget.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
+import { Category } from '../categories/entities/category.entity';
 import {
   BadRequestException,
   InternalServerErrorException,
@@ -21,9 +22,7 @@ describe('BudgetsService', () => {
   // Budget writes run in a transaction that takes the user's category lock.
   const mockTransactionManager = {
     query: vi.fn(),
-    getRepository: vi.fn((entity: unknown) =>
-      entity === Budget ? mockBudgetRepository : mockCategoryRepository,
-    ),
+    withRepository: vi.fn(<T>(repository: T) => repository),
   };
   const mockBudgetRepository = {
     find: vi.fn(),
@@ -53,6 +52,10 @@ describe('BudgetsService', () => {
         {
           provide: getRepositoryToken(Transaction),
           useValue: mockTransactionRepository,
+        },
+        {
+          provide: getRepositoryToken(Category),
+          useValue: mockCategoryRepository,
         },
       ],
     }).compile();

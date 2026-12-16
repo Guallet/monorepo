@@ -7,11 +7,17 @@ import {
   RuleCondition,
 } from './entities/categorization-rule.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
+import { Category } from '../categories/entities/category.entity';
 import { TransactionsModule } from '../transactions/transactions.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([CategorizationRule, RuleCondition, Transaction]),
+    TypeOrmModule.forFeature([
+      CategorizationRule,
+      RuleCondition,
+      Transaction,
+      Category,
+    ]),
     TransactionsModule,
   ],
   controllers: [RulesController],
