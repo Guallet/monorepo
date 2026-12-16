@@ -8,10 +8,13 @@ export class AddTransactionClassification1797400000000 implements MigrationInter
       `CREATE TABLE "classification_state" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "user_id" text NOT NULL, "revision" integer NOT NULL DEFAULT '1', "inbox_cursor" uuid, CONSTRAINT "PK_d92c9a1e41543acc775c37602db" PRIMARY KEY ("user_id"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "classification_work" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "run_id" uuid, "transaction_id" uuid NOT NULL, "transaction_revision" integer NOT NULL, "status" text NOT NULL DEFAULT 'queued', "attempts" integer NOT NULL DEFAULT '0', "available_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "error_code" text, "latency_ms" integer, CONSTRAINT "PK_508abf28d0371a6164d239e0f5b" PRIMARY KEY ("id"))`,
+      `CREATE TABLE "classification_work" ("created_at" TIMESTAMP NOT NULL DEFAULT now(), "updated_at" TIMESTAMP NOT NULL DEFAULT now(), "deleted_at" TIMESTAMP, "id" uuid NOT NULL DEFAULT uuid_generate_v4(), "user_id" text NOT NULL, "transaction_id" uuid NOT NULL, "transaction_revision" integer NOT NULL, "status" text NOT NULL DEFAULT 'queued', "attempts" integer NOT NULL DEFAULT '0', "available_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "error_code" text, "latency_ms" integer, CONSTRAINT "PK_508abf28d0371a6164d239e0f5b" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(
-      `CREATE INDEX "IDX_de03ba13966fe476c46c9d4d91" ON "classification_work"  ("run_id") `,
+      `CREATE TABLE "classification_run_items" ("run_id" uuid NOT NULL, "work_id" uuid NOT NULL, "user_id" text NOT NULL, CONSTRAINT "PK_classification_run_items" PRIMARY KEY ("run_id", "work_id"))`,
+    );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_c8af485776fe596efd3cc6ec51" ON "classification_run_items"  ("work_id") `,
     );
     await queryRunner.query(
       `CREATE INDEX "IDX_fa57e2b181f33b861c27b91f1c" ON "classification_work"  ("user_id", "status", "available_at") `,
@@ -40,6 +43,8 @@ ALTER TABLE decision_connections ADD CONSTRAINT decision_connection_owner FOREIG
 ALTER TABLE classification_state ADD CONSTRAINT classification_state_owner FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE classification_work ADD CONSTRAINT classification_work_owner FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE classification_work ADD CONSTRAINT classification_work_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE;
+ALTER TABLE classification_run_items ADD CONSTRAINT classification_run_item_work FOREIGN KEY (work_id) REFERENCES classification_work(id) ON DELETE CASCADE;
+ALTER TABLE classification_run_items ADD CONSTRAINT classification_run_item_owner FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE transaction_suggestions ADD CONSTRAINT suggestion_owner FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE transaction_suggestions ADD CONSTRAINT suggestion_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE;
 ALTER TABLE transaction_suggestions ADD CONSTRAINT suggestion_category FOREIGN KEY (suggested_category_id) REFERENCES categories(id) ON DELETE SET NULL;
@@ -113,7 +118,6 @@ BEGIN
       END IF;
       IF NEW."categoryId" IS NULL AND NEW.deleted_at IS NULL
         AND EXISTS (SELECT 1 FROM decision_connections WHERE user_id=owner_id AND is_active) THEN
-        -- Background work has no run; a later run can adopt it.
         INSERT INTO classification_work(user_id, transaction_id, transaction_revision)
           VALUES(owner_id, NEW.id, NEW.revision);
       END IF;
@@ -197,8 +201,9 @@ DROP FUNCTION classification_invalidate(text,text);`);
       `DROP INDEX "public"."IDX_fa57e2b181f33b861c27b91f1c"`,
     );
     await queryRunner.query(
-      `DROP INDEX "public"."IDX_de03ba13966fe476c46c9d4d91"`,
+      `DROP INDEX "public"."IDX_c8af485776fe596efd3cc6ec51"`,
     );
+    await queryRunner.query(`DROP TABLE "classification_run_items"`);
     await queryRunner.query(`DROP TABLE "classification_work"`);
     await queryRunner.query(`DROP TABLE "classification_state"`);
   }

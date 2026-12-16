@@ -9,6 +9,7 @@ import { Transaction } from '../transactions/entities/transaction.entity';
 import { Category } from '../categories/entities/category.entity';
 import { RulesService } from '../rules/rules.service';
 import { ClassificationWork } from './entities/classification-work.entity';
+import { ClassificationRunItem } from './entities/classification-run-item.entity';
 import { ClassificationState } from './entities/classification-state.entity';
 import { TransactionSuggestion } from './entities/transaction-suggestion.entity';
 import { DecisionConnection } from './entities/decision-connection.entity';
@@ -64,26 +65,26 @@ export class ClassificationService {
   }): Promise<ClassificationRunDto> {
     if ((dto.scope === 'inbox') === Boolean(dto.transactionIds))
       throw new BadRequestException('Choose inbox or transaction IDs');
-    const runId = await this.db.transaction((manager) =>
-      this.enqueueRun(manager, userId, dto, randomUUID()),
+    const runId = randomUUID();
+    await this.db.transaction((manager) =>
+      this.enqueueRun(manager, userId, dto, runId),
     );
     return this.status({ userId, runId });
   }
 
   /**
-   * Queues the requested transactions and returns the run to follow.
+   * Queues the requested transactions and records them as this run's items.
    *
-   * A transaction is never queued twice for the same revision. Background work
-   * (no run) joins this run. Work an earlier run already holds stays there so
-   * its caller keeps seeing progress; when that covers everything requested,
-   * the earlier run is returned instead of an empty new one.
+   * A transaction is never queued twice for the same revision: work already
+   * queued (by ingestion or another run) is shared, and counts towards every
+   * run that asked for it, so each caller sees its full progress.
    */
   private async enqueueRun(
     manager: EntityManager,
     userId: string,
     dto: ClassificationRunRequestDto,
     runId: string,
-  ): Promise<string> {
+  ): Promise<void> {
     const owners: { id: string }[] = await manager.query(
       'SELECT id FROM users WHERE id=$1 AND deleted_at IS NULL FOR KEY SHARE',
       [userId],
@@ -114,39 +115,36 @@ export class ClassificationService {
     if (!transactions.length)
       throw new BadRequestException('No uncategorized transactions');
     const ids = transactions.map((t) => t.id);
-    const adopted: { transaction_id: string }[] = await manager.query(
-      `UPDATE classification_work w SET run_id=$1, updated_at=now()
-         FROM transactions t
-        WHERE w.transaction_id=t.id AND w.transaction_revision=t.revision
-          AND w.user_id=$2 AND w.status='queued' AND w.run_id IS NULL
-          AND w.transaction_id = ANY($3::uuid[])
-        RETURNING w.transaction_id`,
-      [runId, userId, ids],
-    );
-    const held: { transaction_id: string; run_id: string }[] =
+    const shared: { id: string; transaction_id: string }[] =
       await manager.query(
-        `SELECT w.transaction_id, w.run_id FROM classification_work w
+        `SELECT w.id, w.transaction_id FROM classification_work w
            JOIN transactions t ON t.id=w.transaction_id AND t.revision=w.transaction_revision
-          WHERE w.user_id=$1 AND w.status='queued' AND w.run_id IS NOT NULL
-            AND w.run_id <> $2 AND w.transaction_id = ANY($3::uuid[])`,
-        [userId, runId, ids],
+          WHERE w.user_id=$1 AND w.status='queued' AND w.transaction_id = ANY($2::uuid[])`,
+        [userId, ids],
       );
-    const queued = new Set(
-      [...adopted, ...held].map((row) => row.transaction_id),
-    );
+    const queued = new Set(shared.map((row) => row.transaction_id));
     const fresh = transactions.filter((t) => !queued.has(t.id));
-    if (!fresh.length && !adopted.length) return held[0].run_id;
-    if (!fresh.length) return runId;
-    // Capture revisions in the same statement used by the creation trigger.
-    await manager.getRepository(ClassificationWork).insert(
-      fresh.map((t) => ({
-        user_id: userId,
+    const workIds = shared.map((row) => row.id);
+    if (fresh.length) {
+      // Capture revisions in the same statement used by the creation trigger.
+      const inserted = await manager.getRepository(ClassificationWork).insert(
+        fresh.map((t) => ({
+          user_id: userId,
+          transaction_id: t.id,
+          transaction_revision: t.revision,
+        })),
+      );
+      workIds.push(
+        ...inserted.identifiers.map((row) => (row as { id: string }).id),
+      );
+    }
+    await manager.getRepository(ClassificationRunItem).insert(
+      workIds.map((workId) => ({
         run_id: runId,
-        transaction_id: t.id,
-        transaction_revision: t.revision,
+        work_id: workId,
+        user_id: userId,
       })),
     );
-    return runId;
   }
 
   private findRequestedTransactions(
@@ -204,7 +202,9 @@ export class ClassificationService {
     runId: string;
   }): Promise<ClassificationRunDto> {
     const rows: { status: string; count: string }[] = await this.db.query(
-      'SELECT status, count(*)::text AS count FROM classification_work WHERE user_id=$1 AND run_id=$2 GROUP BY status',
+      `SELECT w.status, count(*)::text AS count FROM classification_run_items r
+         JOIN classification_work w ON w.id=r.work_id
+        WHERE r.user_id=$1 AND r.run_id=$2 GROUP BY w.status`,
       [userId, runId],
     );
     if (!rows.length) throw new NotFoundException();

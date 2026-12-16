@@ -5,6 +5,7 @@ import { UserCredentialsModule } from '../user-credentials/user-credentials.modu
 import { RulesModule } from '../rules/rules.module';
 import { DecisionConnection } from './entities/decision-connection.entity';
 import { TransactionSuggestion } from './entities/transaction-suggestion.entity';
+import { ClassificationRunItem } from './entities/classification-run-item.entity';
 import { ClassificationWork } from './entities/classification-work.entity';
 import { ClassificationState } from './entities/classification-state.entity';
 import {
@@ -30,6 +31,7 @@ import { SafeHttpClient } from './http/safe-http-client';
       DecisionConnection,
       TransactionSuggestion,
       ClassificationWork,
+      ClassificationRunItem,
       ClassificationState,
     ]),
     RulesModule,

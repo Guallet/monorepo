@@ -20,8 +20,9 @@ For users with an active connection, new uncategorised transactions from manual
 creation, bank upsert, CSV, JSON and OFE writes create durable work in the same
 database transaction. Users without one get no background work; "Suggest
 categories" queues the inbox once they connect. A transaction is never queued
-twice for the same revision: a run adopts background work, work an earlier run
-holds stays with that run, and a request it fully covers returns that run. Rules come
+twice for the same revision: work already queued (by ingestion or another run)
+is shared, and run membership is stored separately, so every run reports
+progress for all of its transactions. Rules come
 first: the inbox evaluates the user's active rules live on every read and
 returns the first match as `processedCategoryId`/`ruleId`, so rules work without
 a provider. The worker skips transactions a rule already matches, so they never

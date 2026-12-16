@@ -21,10 +21,6 @@ export class ClassificationWork extends BaseDbEntity {
   })
   @Column('text')
   user_id: string;
-  /** Null for background work queued by ingestion; set by a requested run. */
-  @Index()
-  @Column('uuid', { nullable: true })
-  run_id: string | null;
   @ForeignKey(() => Transaction, 'id', {
     name: 'classification_work_transaction',
     onDelete: 'CASCADE',
