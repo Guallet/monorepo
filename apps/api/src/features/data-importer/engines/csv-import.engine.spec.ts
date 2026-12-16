@@ -41,6 +41,42 @@ describe('CsvImportEngine', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it('fails the import when a requested category cannot be created', async () => {
+    const createAccount = vi.fn().mockResolvedValue({ id: 'account-1' });
+    const createCategory = vi
+      .fn()
+      .mockRejectedValue(new Error('Category creation failed'));
+    const engine = new CsvImportEngine(
+      {} as DataSource,
+      { create: createAccount } as unknown as AccountsService,
+      { create: createCategory } as unknown as CategoriesService,
+      {
+        findUserData: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+    );
+
+    await expect(
+      engine.execute('user-1', {
+        format: 'csv',
+        csvData: [],
+        fieldMappings: {
+          account: 'Account',
+          date: 'Date',
+          amount: 'Amount',
+          description: 'Description',
+          notes: '',
+          category: 'Category',
+        },
+        accountMappings: { First: { name: 'First', shouldCreate: true } },
+        categoryMappings: {
+          Groceries: { name: 'Groceries', shouldCreate: true },
+        },
+      }),
+    ).rejects.toThrow(
+      'Category mapping for "Groceries" could not be created: Category creation failed',
+    );
+  });
+
   it('looks up account currency once and saves batches in order', async () => {
     const events: string[] = [];
     const save = vi.fn().mockImplementation(async (entities: unknown[]) => {
