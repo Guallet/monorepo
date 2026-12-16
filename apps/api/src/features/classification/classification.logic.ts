@@ -14,18 +14,39 @@ const MAX_MASK_INPUT = 4096;
  */
 function boundInput(value: string): string {
   if (value.length <= MAX_MASK_INPUT) return value;
-  return value.slice(0, MAX_MASK_INPUT).replace(/\S+$/, '');
+  let end = MAX_MASK_INPUT;
+  while (end > 0 && !isWhitespace(value[end - 1])) end--;
+  return value.slice(0, end);
+}
+
+function isWhitespace(char: string | undefined): boolean {
+  return char !== undefined && char.trim() === '';
+}
+
+function looksLikeEmail(token: string): boolean {
+  const at = token.lastIndexOf('@');
+  if (at <= 0) return false;
+  const labels = token.slice(at + 1).split('.');
+  return labels.length > 1 && labels.every((label) => label.length > 0);
+}
+
+/** Replaces each whitespace-separated token that holds an address. */
+function maskEmails(value: string): string {
+  return value
+    .split(/(\s+)/)
+    .map((token) => (looksLikeEmail(token) ? '[email]' : token))
+    .join('');
 }
 
 export function maskText(
   value: string | null | undefined,
   limit: number,
 ): string {
-  return boundInput(value ?? '')
+  const cleaned = boundInput(value ?? '')
     .normalize('NFKC')
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\b[A-Z]{2}\d{2}[A-Z0-9 ]{11,60}\b/gi, '[iban]')
-    .replace(/[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+/g, '[email]')
+    .replace(/\b[A-Z]{2}\d{2}[A-Z0-9 ]{11,60}\b/gi, '[iban]');
+  return maskEmails(cleaned)
     .replace(/\d{6,}/g, '[number]')
     .replace(/\s+/g, ' ')
     .trim()

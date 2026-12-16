@@ -453,9 +453,8 @@ export class ClassificationService {
       !currentConnection?.is_active ||
       currentConnection.id !== connection.id ||
       currentConnection.revision !== connection.revision ||
-      !currentTransaction ||
-      currentTransaction.revision !== work.transaction_revision ||
-      currentTransaction.categoryId
+      currentTransaction?.revision !== work.transaction_revision ||
+      currentTransaction?.categoryId
     )
       throw new StaleClassificationError();
   }

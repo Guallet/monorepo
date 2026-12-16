@@ -22,11 +22,15 @@ describe('classification decisions', () => {
     expect(maskText('pay first.last@mail.example.co.uk now', 300)).toBe(
       'pay [email] now',
     );
+    expect(maskText('ref (a@b@shop.io) @handle x@y', 300)).toBe(
+      'ref [email] @handle x@y',
+    );
     // Long input is bounded, and a token cut at the boundary is dropped.
     const long = `${'word '.repeat(819)}123456789012`;
     expect(maskText(long, 5000)).not.toMatch(/\d/);
     const started = Date.now();
     maskText(`${'a.'.repeat(50_000)}`, 300);
+    maskText(`x@${'a'.repeat(50_000)}`, 300);
     expect(Date.now() - started).toBeLessThan(200);
     const tx = {
       description: '  SHOP\n HERE ',
