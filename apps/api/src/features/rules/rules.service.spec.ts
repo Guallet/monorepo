@@ -15,11 +15,23 @@ import { UpdateRuleDto } from './dto/update-rule.dto';
 describe('RulesService', () => {
   let service: RulesService;
 
-  const mockRulesRepository = {
+  const mockCategoriesRepository = {
+    findOneBy: vi.fn().mockResolvedValue({ id: 'category-1' }),
+  };
+  // Rule writes run in a transaction that takes the user's category lock.
+  const mockTransactionManager = {
+    query: vi.fn(),
+    getRepository: vi.fn((entity: unknown) => {
+      if (entity === CategorizationRule) return mockRulesRepository;
+      if (entity === RuleCondition) return mockConditionsRepository;
+      return mockCategoriesRepository;
+    }),
+  };
+  const mockRulesRepository: Record<string, any> = {
     manager: {
-      getRepository: vi.fn(() => ({
-        findOneBy: vi.fn().mockResolvedValue({ id: 'category-1' }),
-      })),
+      transaction: vi.fn((operation: (manager: unknown) => unknown) =>
+        operation(mockTransactionManager),
+      ),
     },
     find: vi.fn(),
     findOne: vi.fn(),
@@ -119,6 +131,27 @@ describe('RulesService', () => {
       await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
         'Too many rules. Maximum allowed: 1000',
       );
+    });
+
+    it('validates the category while holding the category lock', async () => {
+      mockRulesRepository.count.mockResolvedValue(0);
+      mockCategoriesRepository.findOneBy.mockResolvedValueOnce(null);
+      const dto: CreateRuleDto = {
+        name: 'New Rule',
+        resultCategoryId: 'deleted-category',
+        conditions: [
+          { field: 'description', operator: 'contains', value: 'x', order: 0 },
+        ],
+      };
+
+      await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
+        'Category not found',
+      );
+      expect(mockTransactionManager.query).toHaveBeenCalledWith(
+        'SELECT pg_advisory_xact_lock(hashtext($1))',
+        ['categories:user-1'],
+      );
+      expect(mockRulesRepository.save).not.toHaveBeenCalled();
     });
   });
 

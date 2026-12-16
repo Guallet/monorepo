@@ -13,6 +13,7 @@ import { EntityManager, Repository } from 'typeorm';
 import { Budget } from '../budgets/entities/budget.entity';
 import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
 import { defaultCategories } from './defaultCategories';
+import { lockUserCategories } from './category-lock';
 
 @Injectable()
 export class CategoriesService {
@@ -252,10 +253,8 @@ export class CategoriesService {
     ) => Promise<T>,
   ): Promise<T> {
     return this.categoryRepository.manager.transaction(async (manager) => {
-      // Serialize hierarchy edits for this user, including create vs delete.
-      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
-        `categories:${user_id}`,
-      ]);
+      // Serialize hierarchy edits and reference checks for this user.
+      await lockUserCategories(manager, user_id);
       return operation(manager, manager.getRepository(Category));
     });
   }
