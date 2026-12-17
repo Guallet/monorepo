@@ -11,12 +11,23 @@ export type TransactionDto = {
   categoryId: string | null;
 };
 
+/** Income and spending in one currency, across every matching transaction. */
+export type TransactionTotalsDto = {
+  currency: string;
+  /** Sum of the positive amounts. */
+  income: number;
+  /** Sum of the negative amounts, as a positive number. */
+  spending: number;
+};
+
 export type TransactionQueryResultDto = {
   meta: {
     total: number;
     page: number;
     pageSize: number;
     hasMore: boolean;
+    /** Totals per currency for every matching transaction, not one page. */
+    totals: TransactionTotalsDto[];
   };
   transactions: TransactionDto[];
 };

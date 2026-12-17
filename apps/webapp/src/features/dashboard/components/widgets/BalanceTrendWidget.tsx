@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { WidgetCard } from './WidgetCard';
 import { useTransactionsWithFilter } from '@guallet/api-react';
@@ -23,8 +24,8 @@ export function BalanceTrendWidget({
   const { transactions, isLoading } = useTransactionsWithFilter({
     page: 1,
     pageSize: 1000,
-    startDate: startDate ? new Date(startDate) : null,
-    endDate: endDate ? new Date(endDate) : null,
+    startDate: startDate ? dayjs(startDate).toDate() : null,
+    endDate: endDate ? dayjs(endDate).toDate() : null,
   });
 
   const sampledData = useMemo(() => {

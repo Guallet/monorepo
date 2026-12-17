@@ -1,4 +1,5 @@
-import { useAccounts, useAllTransactionsWithFilter } from '@guallet/api-react';
+import { useAccounts, useTransactionTotals } from '@guallet/api-react';
+import type { TransactionTotalsDto } from '@guallet/api-client';
 import { Money } from '@guallet/money';
 import { SimpleGrid } from '@mantine/core';
 import dayjs from 'dayjs';
@@ -14,26 +15,12 @@ interface DashboardKpisProps {
 
 type Totals = { income: number; spending: number };
 
-/**
- * The API reads range bounds as calendar dates in UTC, like the other
- * dashboard widgets send them, so send the day itself, not local midnight.
- */
-const toApiDate = (date: dayjs.Dayjs | null) =>
-  date ? new Date(date.format('YYYY-MM-DD')) : null;
+/** The client sends a date as its local calendar day, the day picked. */
+const toApiDate = (date: dayjs.Dayjs | null) => (date ? date.toDate() : null);
 
-function totalsFor(
-  transactions: { amount: number; currency: string }[],
-  currency: string,
-): Totals {
-  return transactions
-    .filter((t) => t.currency === currency)
-    .reduce(
-      (acc, t) =>
-        t.amount > 0
-          ? { ...acc, income: acc.income + t.amount }
-          : { ...acc, spending: acc.spending - t.amount },
-      { income: 0, spending: 0 },
-    );
+function totalsFor(totals: TransactionTotalsDto[], currency: string): Totals {
+  const match = totals.find((t) => t.currency === currency);
+  return { income: match?.income ?? 0, spending: match?.spending ?? 0 };
 }
 
 /**
@@ -63,11 +50,11 @@ export function DashboardKpis({
     start && lengthInDays ? start.subtract(lengthInDays, 'day') : null;
   const previousEnd = start ? start.subtract(1, 'day') : null;
 
-  const current = useAllTransactionsWithFilter({
+  const current = useTransactionTotals({
     startDate: toApiDate(start),
     endDate: toApiDate(end),
   });
-  const previous = useAllTransactionsWithFilter(
+  const previous = useTransactionTotals(
     {
       startDate: toApiDate(previousStart),
       endDate: toApiDate(previousEnd),
@@ -105,8 +92,8 @@ export function DashboardKpis({
     accounts.filter((a) => a.currency !== currency).map((a) => a.currency),
   ).size;
 
-  const now = totalsFor(current.transactions, currency);
-  const before = totalsFor(previous.transactions, currency);
+  const now = totalsFor(current.totals, currency);
+  const before = totalsFor(previous.totals, currency);
   const saved = now.income - now.spending;
   const savedRate = currentLoaded && now.income > 0 ? saved / now.income : null;
 

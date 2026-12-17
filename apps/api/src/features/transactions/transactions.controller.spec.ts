@@ -13,6 +13,7 @@ describe('TransactionsController', () => {
   const mockTransactionsService = {
     getUserTransactions: vi.fn(),
     getUserTransactionsCount: vi.fn(),
+    getUserTransactionsTotals: vi.fn(),
     getUserTransactionsInbox: vi.fn(),
     getUserTransactionsInboxCount: vi.fn(),
     create: vi.fn(),
@@ -103,6 +104,54 @@ describe('TransactionsController', () => {
           filters: expect.objectContaining({ categories: ['category-1'] }),
         }),
       );
+    });
+
+    it('should return totals for every matching transaction', async () => {
+      const totals = [{ currency: 'GBP', income: 1200.5, spending: 300.25 }];
+      mockTransactionsService.getUserTransactions.mockResolvedValue([]);
+      mockTransactionsService.getUserTransactionsCount.mockResolvedValue(0);
+      mockTransactionsService.getUserTransactionsTotals.mockResolvedValue(
+        totals,
+      );
+
+      const result = await controller.getTransactions(mockUser, {
+        page: 1,
+        pageSize: 1,
+        accounts: ['account-1'],
+      });
+
+      expect(result.meta.totals).toEqual(totals);
+      expect(
+        mockTransactionsService.getUserTransactionsTotals,
+      ).toHaveBeenCalledWith({
+        userId: mockUser.id,
+        filters: expect.objectContaining({ accounts: ['account-1'] }),
+      });
+    });
+
+    it('should read the date range as whole UTC days in any server timezone', async () => {
+      const originalTimezone = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      try {
+        mockTransactionsService.getUserTransactions.mockResolvedValue([]);
+        mockTransactionsService.getUserTransactionsCount.mockResolvedValue(0);
+        mockTransactionsService.getUserTransactionsTotals.mockResolvedValue([]);
+
+        await controller.getTransactions(mockUser, {
+          page: 1,
+          pageSize: 50,
+          startDate: new Date('2024-01-01'),
+          endDate: new Date('2024-01-31T01:00:00.000Z'),
+        });
+
+        const { startDate, endDate } =
+          mockTransactionsService.getUserTransactions.mock.calls[0][0];
+        expect(startDate.toISOString()).toBe('2024-01-01T00:00:00.000Z');
+        expect(endDate.toISOString()).toBe('2024-01-31T23:59:59.999Z');
+      } finally {
+        if (originalTimezone === undefined) delete process.env.TZ;
+        else process.env.TZ = originalTimezone;
+      }
     });
 
     it('should throw BadRequestException for invalid query', async () => {

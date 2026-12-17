@@ -16,7 +16,12 @@ params:query {
 }
 
 docs {
-  Optional filters: accounts (comma-separated account ids), startDate
-  and endDate (ISO dates). pageSize is at most 1000; a missing or invalid
-  page or pageSize falls back to 1 and 50.
+  Optional filters: accounts and categories (comma-separated ids), and
+  startDate and endDate (YYYY-MM-DD). Dates are calendar days in UTC: the
+  range runs from startDate 00:00:00.000Z to endDate 23:59:59.999Z, and is
+  applied only when both are set. pageSize is at most 1000; a missing or
+  invalid page or pageSize falls back to 1 and 50.
+
+  meta.totals gives income and spending per currency for every matching
+  transaction, not only the returned page.
 }

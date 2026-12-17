@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import { primeQueryCache } from '../primeQueryCache';
-import { loadAllTransactionPages } from './loadAllTransactionPages';
 
 const TRANSACTIONS_QUERY_KEY = 'transactions';
 const TRANSACTIONS_DEFAULT_PAGE_SIZE = 50;
@@ -228,33 +227,28 @@ export function useTransactionsWithFilter(filters: {
 }
 
 /**
- * Every transaction that matches the filters, loaded page by page. Use it
- * for totals that must cover the whole range rather than one page.
+ * Income and spending per currency for every transaction that matches the
+ * filters, added up by the API rather than from loaded pages.
  */
-export function useAllTransactionsWithFilter(
+export function useTransactionTotals(
   filters: TransactionFilters,
   { enabled = true }: { readonly enabled?: boolean } = {},
 ) {
   const gualletClient = useGualletClient();
 
   const query = useQuery({
-    queryKey: [TRANSACTIONS_QUERY_KEY, 'filter-all', filters],
+    queryKey: [TRANSACTIONS_QUERY_KEY, 'totals', filters],
     enabled,
-    queryFn: ({ signal }) =>
-      loadAllTransactionPages(
-        (page, pageSize) =>
-          gualletClient.transactions.loadTransactions({
-            ...filters,
-            page,
-            pageSize,
-          }),
-        signal,
-      ),
+    queryFn: async () => {
+      // The totals come with any page; one row is the smallest the API allows.
+      const result = await gualletClient.transactions.loadTransactions({
+        ...filters,
+        page: 1,
+        pageSize: 1,
+      });
+      return result.meta.totals;
+    },
   });
 
-  return {
-    ...query,
-    transactions:
-      query.data?.map((dto) => ({ ...dto, date: new Date(dto.date) })) ?? [],
-  };
+  return { ...query, totals: query.data ?? [] };
 }
