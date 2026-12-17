@@ -1,0 +1,113 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--gu-page);
+}
+
+/* Top bar: close, title, and the form's actions. */
+.topBar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  height: 64px;
+  padding-inline: var(--mantine-spacing-xl);
+  background: var(--mantine-color-white);
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: var(--mantine-spacing-xl);
+  padding-top: 40px;
+}
+
+.body[data-with-aside] {
+  max-width: 1080px;
+}
+
+.columns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-xl);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.aside {
+  position: sticky;
+  top: calc(64px + var(--mantine-spacing-xl));
+  flex: 0 0 300px;
+}
+
+/* Pinned submit button, shown on phones only. */
+.bottomBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding-bottom: calc(
+    var(--mantine-spacing-sm) + env(safe-area-inset-bottom, 0px)
+  );
+  background: var(--mantine-color-white);
+  border-top: 1px solid var(--gu-border);
+}
+
+/* Doubled class: Stack's own `display: flex` can load after this file. */
+@media (max-width: $mantine-breakpoint-md) {
+  .aside.aside {
+    display: none;
+  }
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .topBar {
+    height: 56px;
+    padding-inline: var(--mantine-spacing-xs);
+  }
+
+  /* Centre the title between the close button and a spacer of equal width. */
+  .titles {
+    text-align: center;
+  }
+
+  .topBar::after {
+    content: '';
+    width: 36px;
+    flex: none;
+  }
+
+  .actions {
+    display: none;
+  }
+
+  .body {
+    padding: var(--mantine-spacing-md);
+  }
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .bottomBar {
+    display: none;
+  }
+}

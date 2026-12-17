@@ -344,6 +344,37 @@ The theme centres them with `radius="lg"` and a blurred 40% overlay on
 desktop, and makes them full screen below `sm`. Put the primary action last,
 on the right; on phones long button rows wrap.
 
+### Form screens
+
+Every create and edit form is a full-window page built with `FormScreen`
+(`apps/webapp/src/components/Forms/`). The app sidebar and phone header are
+hidden while it is open.
+
+- **Top bar** — close (✕) on the left, the section eyebrow and title, then
+  Cancel and the primary save action on the right. Saving never needs a
+  scroll. On phones the title is centred and the save action becomes one
+  full-width button pinned to the bottom of the screen.
+- **Amount first** — money forms lead with `AmountInput`: a large tabular
+  amount with the currency symbol, coloured red for money out and green for
+  money in. Currency sits beside it.
+- **One card** — fields live in a single `FormCard`, split into
+  `FormSection`s by hairlines. A section may have a short title, a one-line
+  description and a status on the right (`3 selected`, `£6,000.00 linked`).
+  Mark optional fields with a dimmed `(optional)` after the label.
+- **Visible choices** — prefer choices the user can see over hidden
+  dropdowns: segmented controls for 2–3 types, colour swatches
+  (`ColourSwatchPicker`), selected items as pills, account cards with
+  checkboxes.
+- **Preview column** — from `md` up, an `aside` beside the form shows a live
+  `FormPreviewCard` of how the item will look in lists, plus at most one
+  `FormHintCard` with help or a worked-out figure. Below `md` the aside is
+  hidden, so never put a required field or the only copy of key information
+  there.
+- **Delete** — edit forms put irreversible actions in a `FormDangerZone`
+  card under the form, never in the top bar.
+- Content that brings its own forms (a wizard, `RuleForm`) passes `formId` so
+  the top-bar save submits it, or leaves out `onSubmit` to show only close.
+
 ### Button variants
 
 Mantine `variant` prop:
@@ -398,6 +429,7 @@ Disabled: `bg="#D1D5DB"`, `color="#9CA3AF"`. Never opacity hack.
 | `apps/webapp/src/index.css` | CSS custom properties mirror of all tokens, `.gu-eyebrow`, `.gu-money`, `.gu-hover-surface` |
 | `apps/webapp/src/components/Layout/` | App shell, sidebar, mobile header |
 | `apps/webapp/src/components/Screens/` | `BaseScreen` and `ScreenHeader` |
+| `apps/webapp/src/components/Forms/` | `FormScreen`, `FormCard`, `FormSection`, `AmountInput`, preview, hint and danger-zone cards |
 
 ### Consuming tokens in components
 

@@ -1,105 +1,40 @@
-import { GualletColorPicker } from '@/components/GualletColorPicker/GualletColorPicker';
-import { IconPicker } from '@/components/IconPicker/IconPicker';
-import { BaseScreen } from '@/components/Screens/BaseScreen';
-import { CategoryPicker } from '@/features/categories/components/CategoryPicker/CategoryPicker';
+import { FormHintCard } from '@/components/Forms/FormHintCard';
+import { FormScreen } from '@/components/Forms/FormScreen';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
-import { useLocale } from '@/i18n/useLocale';
-import { CategoryDto } from '@guallet/api-client';
 import { useAccounts, useBudgetMutations } from '@guallet/api-react';
-import { Currency } from '@guallet/money';
-import { useTheme } from '@guallet/ui-react';
-import {
-  Box,
-  Button,
-  Card,
-  Group,
-  NumberInput,
-  Select,
-  Stack,
-  TextInput,
-} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  BudgetFormFields,
+  BudgetFormValues,
+} from '../components/BudgetFormFields';
+import { BudgetPreview } from '../components/BudgetPreview';
+import { useBudgetFormValidation } from '../hooks/useBudgetFormValidation';
+import { COLOUR_SWATCHES } from '@/components/ColourSwatchPicker/colourSwatches';
 
 export function CreateBudgetScreen() {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
   const { createBudgetMutation } = useBudgetMutations();
-  const { locale } = useLocale();
   const { accounts } = useAccounts();
   const navigate = useNavigate();
   const defaultCurrency = useDefaultCurrency();
+  const validate = useBudgetFormValidation();
 
-  const form = useForm({
-    mode: 'uncontrolled',
+  const form = useForm<BudgetFormValues>({
     initialValues: {
       name: '',
       amount: 0,
       currency: defaultCurrency,
-      colour: '',
+      colour: COLOUR_SWATCHES[0],
       icon: '',
-      categories: [] as CategoryDto[],
+      categories: [],
     },
-    validate: {
-      name: (value) =>
-        value.length < 2
-          ? t('screens.budgets.create.form.name.error', 'Name is too short')
-          : null,
-      amount: (value) =>
-        value <= 0
-          ? t(
-              'screens.budgets.create.form.amount.error',
-              'Amount must be positive',
-            )
-          : null,
-      currency: (value) =>
-        value
-          ? null
-          : t(
-              'screens.budgets.create.form.currency.error',
-              'Currency is required',
-            ),
-      colour: (value) =>
-        value
-          ? null
-          : t(
-              'screens.budgets.create.form.colorPicker.error',
-              'Colour is required',
-            ),
-      categories: (value: CategoryDto[]) =>
-        value.length === 0
-          ? t(
-              'screens.budgets.create.form.categories.error',
-              'Select at least one category',
-            )
-          : null,
-    },
+    validate,
   });
 
-  const availableCurrencies = useMemo(() => {
-    const currencyCodes = [
-      ...accounts.map((account) => account.currency),
-      defaultCurrency,
-    ];
-
-    return currencyCodes
-      .filter((code, index, self) => self.indexOf(code) === index)
-      .map((code) => Currency.fromISOCode(code, locale));
-  }, [accounts, defaultCurrency, locale]);
-
-  const currencyOptions = useMemo(
-    () =>
-      availableCurrencies.map((currency) => ({
-        value: currency.code,
-        label: `${currency.symbol} - ${currency.name} - ${currency.code}`,
-      })),
-    [availableCurrencies],
-  );
-
-  const handleSubmit = (values: typeof form.values) => {
+  const handleSubmit = (values: BudgetFormValues) => {
     createBudgetMutation.mutate(
       {
         request: {
@@ -136,134 +71,55 @@ export function CreateBudgetScreen() {
     );
   };
 
-  return (
-    <BaseScreen title={t('screens.budgets.create.title', 'New budget')}>
-      <Box maw={560} mx="auto">
-        <form onSubmit={form.onSubmit(handleSubmit)}>
-          <Stack gap={spacing.md}>
-            <Card
-              withBorder
-              shadow="sm"
-              radius="lg"
-              p={{ base: 'md', sm: 'lg' }}
-            >
-              <Stack gap={spacing.md}>
-                <TextInput
-                  required
-                  label={t('screens.budgets.create.form.name.label', 'Name')}
-                  placeholder={t(
-                    'screens.budgets.create.form.name.placeholder',
-                    'Budget name',
-                  )}
-                  {...form.getInputProps('name')}
-                />
-                <Select
-                  required
-                  label={t(
-                    'screens.budgets.create.form.currency.label',
-                    'Currency',
-                  )}
-                  description={t(
-                    'screens.budgets.create.form.currency.description',
-                    'Currencies from your accounts and your default currency are available.',
-                  )}
-                  placeholder={t(
-                    'screens.budgets.create.form.currency.placeholder',
-                    'Select currency',
-                  )}
-                  data={currencyOptions}
-                  {...form.getInputProps('currency')}
-                />
-                <NumberInput
-                  required
-                  label={t(
-                    'screens.budgets.create.form.amount.label',
-                    'Budget amount',
-                  )}
-                  min={0}
-                  {...form.getInputProps('amount')}
-                />
-                <GualletColorPicker
-                  label={t(
-                    'screens.budgets.create.form.colorPicker.label',
-                    'Color',
-                  )}
-                  placeholder={t(
-                    'screens.budgets.create.form.colorPicker.placeholder',
-                    'Select a color',
-                  )}
-                  value={form.values.colour}
-                  onColourSelected={(colour: string) => {
-                    form.setFieldValue('colour', colour);
-                  }}
-                />
-                <IconPicker
-                  {...form.getInputProps('icon')}
-                  name="icon"
-                  required
-                  label={t('screens.budgets.create.form.icon.label', 'Icon')}
-                  description={t(
-                    'screens.budgets.create.form.icon.description',
-                    'Select an icon for the budget',
-                  )}
-                  value={form.values.icon}
-                  onValueChanged={(iconName) =>
-                    form.setFieldValue('icon', iconName ?? '')
-                  }
-                />
-                <CategoryPicker
-                  mode="multiple"
-                  required
-                  label={t(
-                    'screens.budgets.create.form.categories.label',
-                    'Categories',
-                  )}
-                  selectedCategories={form.values.categories}
-                  onSelectionChanged={(categories: CategoryDto[]) => {
-                    form.setFieldValue('categories', categories);
-                  }}
-                />
-              </Stack>
-            </Card>
+  const { values } = form;
 
-            <Stack gap="xs" hiddenFrom="sm">
-              <Button
-                type="submit"
-                fullWidth
-                size="md"
-                loading={createBudgetMutation.isPending}
-              >
-                {t(
-                  'screens.budgets.create.form.submitButton.label',
-                  'Create budget',
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                fullWidth
-                size="md"
-                onClick={() => navigate({ to: '/budgets' })}
-              >
-                {t('screens.budgets.create.form.cancelButton.label', 'Cancel')}
-              </Button>
-            </Stack>
-            <Group justify="flex-end" gap="xs" visibleFrom="sm">
-              <Button
-                variant="outline"
-                onClick={() => navigate({ to: '/budgets' })}
-              >
-                {t('screens.budgets.create.form.cancelButton.label', 'Cancel')}
-              </Button>
-              <Button type="submit" loading={createBudgetMutation.isPending}>
-                {t(
-                  'screens.budgets.create.form.submitButton.label',
-                  'Create budget',
-                )}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Box>
-    </BaseScreen>
+  return (
+    <FormScreen
+      eyebrow={t('screens.budgets.eyebrow', 'Budgets')}
+      title={t('screens.budgets.create.title', 'New budget')}
+      description={t(
+        'screens.budgets.create.description',
+        'Set a spending limit for one or more categories.',
+      )}
+      onSubmit={form.onSubmit(handleSubmit)}
+      onClose={() => navigate({ to: '/budgets' })}
+      submitLabel={t(
+        'screens.budgets.create.form.submitButton.label',
+        'Create budget',
+      )}
+      isSubmitting={createBudgetMutation.isPending}
+      aside={
+        <>
+          <BudgetPreview
+            name={values.name}
+            amount={values.amount}
+            spent={0}
+            currency={values.currency}
+            colour={values.colour}
+            icon={values.icon}
+          />
+          <FormHintCard
+            variant="info"
+            title={t(
+              'screens.budgets.create.hint.title',
+              'Budgets reset every month',
+            )}
+          >
+            {t(
+              'screens.budgets.create.hint.description',
+              'Spending in the chosen categories counts from the first day of each month. Set the limit a little below what you usually spend to save more.',
+            )}
+          </FormHintCard>
+        </>
+      }
+    >
+      <BudgetFormFields
+        form={form}
+        currencies={[
+          ...accounts.map((account) => account.currency),
+          defaultCurrency,
+        ]}
+      />
+    </FormScreen>
   );
 }

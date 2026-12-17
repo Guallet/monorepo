@@ -5,6 +5,9 @@
         "tooltip": "Eliminar"
       }
     },
+    "colourSwatchPicker": {
+      "swatch": "Color {{colour}}"
+    },
     "currencyPicker": {
       "modal": {
         "title": "Seleccionar moneda"
@@ -48,9 +51,11 @@
         }
       }
     },
-    "colorPicker": {
-      "label": "Color",
-      "placeholder": "Selecciona el color"
+    "formPreviewCard": {
+      "title": "Vista previa"
+    },
+    "formScreen": {
+      "close": "Cerrar"
     },
     "accountInput": {
       "label": "Cuenta",
@@ -120,6 +125,9 @@
         "value_other": "{{count}} seleccionadas"
       }
     },
+    "transactionPreview": {
+      "noDescription": "Descripción"
+    },
     "transactionsFilter": {
       "categories": {
         "label": "Categorías"
@@ -129,6 +137,25 @@
       "open": "Filters",
       "title": "Filter transactions"
     }
+  },
+  "common": {
+    "actions": {
+      "cancel": "Cancelar"
+    },
+    "back": "Back",
+    "retry": "Reintentar",
+    "optional": "Optional",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "cadence": {
+      "weekly": "Weekly",
+      "biweekly": "Every 2 weeks",
+      "monthly": "Monthly",
+      "quarterly": "Quarterly",
+      "yearly": "Yearly"
+    },
+    "loading": "Cargando…",
+    "save": "Save"
   },
   "layout": {
     "brand": {
@@ -155,14 +182,14 @@
       "rules": "Rules",
       "reports": "Reports",
       "assistant": "AI assistant",
+      "toolsGroup": "Herramientas",
       "tools": {
         "loans": "Loans",
         "mortgages": "Mortgages",
         "stampDuty": "UK stamp duty",
         "salary": "UK salary calculator"
       },
-      "label": "Main",
-      "toolsGroup": "Herramientas"
+      "label": "Main"
     },
     "userMenu": {
       "open": "Open account menu",
@@ -420,6 +447,61 @@
         "categoryCount_other": "{{count}} categories",
         "spentOf": "{{spent}} of {{budget}} spent"
       },
+      "create": {
+        "form": {
+          "name": {
+            "label": "Nombre",
+            "placeholder": "Por ejemplo, comida y bebida",
+            "error": "El nombre es demasiado corto"
+          },
+          "amount": {
+            "label": "Importe del presupuesto",
+            "error": "El importe debe ser positivo"
+          },
+          "currency": {
+            "label": "Moneda",
+            "error": "La moneda es obligatoria"
+          },
+          "sections": {
+            "categories": {
+              "title": "Categorías",
+              "description": "El gasto en estas categorías cuenta para el límite."
+            }
+          },
+          "categories": {
+            "selected_one": "{{count}} seleccionada",
+            "selected_many": "{{count}} seleccionadas",
+            "selected_other": "{{count}} seleccionadas",
+            "label": "Categorías",
+            "remove": "Quitar {{name}}",
+            "error": "Selecciona al menos una categoría"
+          },
+          "icon": {
+            "label": "Icono"
+          },
+          "colorPicker": {
+            "label": "Color",
+            "error": "El color es obligatorio"
+          },
+          "submitButton": {
+            "label": "Crear presupuesto"
+          }
+        },
+        "notifications": {
+          "success": {
+            "message": "Presupuesto creado correctamente."
+          },
+          "error": {
+            "title": "No se pudo crear el presupuesto"
+          }
+        },
+        "title": "Nuevo presupuesto",
+        "description": "Pon un límite de gasto para una o varias categorías.",
+        "hint": {
+          "title": "Los presupuestos se reinician cada mes",
+          "description": "El gasto en las categorías elegidas cuenta desde el primer día de cada mes. Pon el límite un poco por debajo de lo que sueles gastar para ahorrar más."
+        }
+      },
       "header": {
         "title": "Budget overview",
         "budgetCount_one": "{{count}} budget",
@@ -429,6 +511,12 @@
         "budgeted": "Budgeted",
         "spent": "Spent",
         "remaining": "Remaining"
+      },
+      "preview": {
+        "noName": "Nombre del presupuesto",
+        "spentOf": "{{spent}} de {{amount}}",
+        "left": "Quedan {{amount}} este mes",
+        "over": "{{amount}} por encima este mes"
       },
       "details": {
         "title": "Budget",
@@ -481,84 +569,51 @@
           }
         }
       },
-      "create": {
-        "form": {
-          "name": {
-            "error": "Name is too short",
-            "label": "Nombre",
-            "placeholder": "Nombre del presupuesto"
-          },
-          "amount": {
-            "error": "Amount must be positive",
-            "label": "Monto del presupuesto"
-          },
-          "currency": {
-            "error": "Currency is required",
-            "label": "Moneda",
-            "description": "Solo se muestran monedas disponibles de tus cuentas existentes.",
-            "placeholder": "Selecciona la moneda"
-          },
-          "colorPicker": {
-            "error": "Colour is required",
-            "label": "Color",
-            "placeholder": "Selecciona el color de la categoría"
-          },
-          "categories": {
-            "error": "Select at least one category",
-            "label": "Categorías"
-          },
-          "icon": {
-            "label": "Ícono",
-            "description": "Selecciona un ícono para el presupuesto"
-          },
-          "submitButton": {
-            "label": "Crear presupuesto"
-          },
-          "cancelButton": {
-            "label": "Cancel"
-          }
-        },
-        "notifications": {
-          "success": {
-            "message": "Tu nuevo presupuesto ha sido creado exitosamente."
-          },
-          "error": {
-            "title": "Error al crear el presupuesto"
-          }
-        },
-        "title": "New budget"
-      },
+      "eyebrow": "Presupuestos",
       "edit": {
-        "notFound": "Budget not found.",
+        "title": "Editar presupuesto",
+        "notFound": "No se encontró el presupuesto.",
         "notifications": {
-          "success": "Budget updated successfully.",
+          "success": "Presupuesto actualizado correctamente.",
           "error": {
-            "title": "Could not update budget"
+            "title": "No se pudo actualizar el presupuesto"
           }
         },
-        "title": "Edit budget",
-        "save": "Save changes"
+        "save": "Guardar cambios"
       }
     },
     "categories": {
       "add": {
-        "title": "New category",
         "fields": {
           "name": {
-            "label": "Name",
-            "placeholder": "Enter category name"
+            "label": "Nombre",
+            "placeholder": "Por ejemplo, comer fuera"
           },
           "icon": {
-            "label": "Icon",
-            "description": "Select an icon for the category"
+            "label": "Icono"
           },
           "colour": {
-            "label": "Colour"
+            "label": "Color"
           }
         },
-        "submitButton": "Create category",
-        "cancelButton": "Cancel"
+        "subcategoryTitle": "Nueva subcategoría",
+        "title": "Nueva categoría",
+        "description": "Agrupa transacciones para que los presupuestos y los informes puedan sumarlas.",
+        "submitButton": "Crear categoría"
       },
+      "form": {
+        "sections": {
+          "appearance": {
+            "title": "Apariencia",
+            "description": "Cómo se ve la categoría junto a las transacciones."
+          }
+        }
+      },
+      "preview": {
+        "noName": "Nombre de la categoría",
+        "parent": "En {{name}}"
+      },
+      "eyebrow": "Categorías",
       "details": {
         "title": "Category"
       },
@@ -572,7 +627,8 @@
         }
       },
       "edit": {
-        "title": "Edit category"
+        "title": "Editar categoría",
+        "submitButton": "Guardar cambios"
       }
     },
     "settings": {
@@ -654,23 +710,23 @@
         "agents": {
           "form": {
             "provider": {
-              "error": "AI provider is required",
+              "error": "El proveedor de IA es obligatorio",
               "label": "AI provider"
             },
             "name": {
-              "error": "Name is required",
-              "label": "Agent name",
-              "placeholder": "Transaction helper"
+              "error": "El nombre es obligatorio",
+              "label": "Nombre del agente",
+              "placeholder": "Ayudante de transacciones"
             },
             "model": {
-              "error": "Model is required",
-              "label": "Model",
-              "placeholder": "Select model"
+              "error": "El modelo es obligatorio",
+              "label": "Modelo",
+              "placeholder": "Selecciona un modelo"
             },
-            "success": "Agent saved.",
-            "error": "Failed to save agent.",
+            "success": "Agente guardado.",
+            "error": "No se pudo guardar el agente.",
             "customPrompt": {
-              "label": "Custom prompt"
+              "label": "Instrucciones personalizadas"
             }
           },
           "savedTitle": "Saved agents",
@@ -686,7 +742,7 @@
             "description": "Try a different search term or clear the current filter to see all your agents.",
             "clearSearch": "Clear search"
           },
-          "addButton": "Add agent"
+          "addButton": "Añadir agente"
         },
         "error": {
           "title": "Error"
@@ -696,29 +752,30 @@
           "configTitle": "Agent configuration",
           "configDescription": "Edit the provider, model, name, and prompt for this agent."
         },
-        "backButton": "AI",
-        "cancelButton": "Cancel",
+        "backButton": "IA",
+        "cancelButton": "Cancelar",
         "saveButton": "Save",
         "providers": {
           "form": {
             "displayName": {
-              "error": "Name is required",
-              "label": "Provider name",
-              "placeholder": "OpenAI personal key"
+              "error": "El nombre es obligatorio",
+              "label": "Nombre del proveedor",
+              "placeholder": "Clave personal de OpenAI"
             },
-            "success": "AI provider saved.",
+            "success": "Proveedor de IA guardado.",
             "apiToken": {
-              "invalid": "API token is not valid",
+              "invalid": "El token de API no es válido",
               "replaceLabel": "Replace API token",
               "replacePlaceholder": "Leave blank to keep the existing token",
               "currentHint": "Current token: {{hint}}",
-              "error": "API token is required",
-              "label": "API token",
-              "placeholder": "Paste API token"
+              "error": "El token de API es obligatorio",
+              "label": "Token de API",
+              "placeholder": "Pega el token de API",
+              "description": "Se guarda cifrado. Después de guardar solo se muestran sus últimos caracteres."
             },
-            "error": "Failed to save AI provider.",
+            "error": "No se pudo guardar el proveedor de IA.",
             "provider": {
-              "label": "Provider"
+              "label": "Proveedor"
             }
           },
           "delete": {
@@ -735,7 +792,7 @@
             "title": "AI provider",
             "description": "Rename this AI provider or replace its API token."
           },
-          "backButton": "AI providers",
+          "backButton": "Proveedores de IA",
           "configTitle": "Provider configuration",
           "savedTitle": "Saved providers",
           "count_one": "{{count}} AI provider",
@@ -743,7 +800,7 @@
           "count_other": "{{count}} AI providers",
           "title": "AI providers",
           "searchPlaceholder": "Search AI providers...",
-          "addButton": "Add provider",
+          "addButton": "Añadir proveedor",
           "empty": {
             "title": "No AI providers",
             "description": "Create an AI provider before adding agents."
@@ -754,13 +811,14 @@
             "clearSearch": "Clear search"
           },
           "manageButton": "AI providers",
-          "tokenConfigured": "Token configured",
+          "tokenConfigured": "Token configurado",
           "modal": {
-            "title": "Add AI provider"
+            "title": "Añadir proveedor de IA"
           },
           "new": {
-            "title": "New AI provider",
-            "description": "Choose a provider and add an API token that can list models."
+            "title": "Nuevo proveedor de IA",
+            "description": "Elige un proveedor y añade un token de API que pueda listar modelos.",
+            "submitButton": "Guardar proveedor"
           },
           "manageRow": {
             "label": "Manage AI providers"
@@ -770,14 +828,14 @@
         "searchPlaceholder": "Search agents...",
         "addAgentButton": "Add agent",
         "new": {
-          "title": "New agent",
-          "providers": {
-            "title": "Choose provider",
-            "description": "Select the AI provider this agent will use."
-          },
+          "title": "Nuevo agente",
           "details": {
-            "title": "Agent details",
-            "description": "Choose a model and write the prompt this agent should follow."
+            "description": "Elige un modelo y escribe las instrucciones que debe seguir este agente.",
+            "title": "Detalles del agente"
+          },
+          "providers": {
+            "title": "Elige proveedor",
+            "description": "Selecciona el proveedor de IA que usará este agente."
           }
         },
         "description": "Manage AI providers and agents.",
@@ -1234,12 +1292,12 @@
     "rules": {
       "form": {
         "details": {
-          "title": "Rule details",
-          "description": "Name the rule and choose whether it should run now."
+          "title": "Detalles de la regla",
+          "description": "Pon nombre a la regla y elige si debe ejecutarse ya."
         },
         "name": {
           "label": "Nombre de la regla",
-          "placeholder": "ej. Tiendas de comestibles"
+          "placeholder": "p. ej. Supermercados"
         },
         "description": {
           "label": "Descripción",
@@ -1250,17 +1308,17 @@
         },
         "conditions": {
           "title": "Condiciones",
-          "description": "Choose what a transaction must match before the category is assigned.",
+          "description": "Elige qué debe cumplir una transacción antes de asignarle la categoría.",
           "logic": {
-            "all": "Coincidir con TODAS",
-            "any": "Coincidir con CUALQUIERA",
-            "allDivider": "And",
-            "anyDivider": "Or"
+            "all": "Cumplir todas",
+            "any": "Cumplir alguna",
+            "allDivider": "Y",
+            "anyDivider": "O"
           },
-          "dragHandle": "Drag condition",
-          "itemTitle": "Condition {{index}}",
+          "dragHandle": "Arrastrar condición",
+          "itemTitle": "Condición {{index}}",
           "removeButton": {
-            "label": "Remove condition"
+            "label": "Quitar condición"
           },
           "field": {
             "label": "Campo",
@@ -1275,19 +1333,19 @@
             "placeholder": "Ingresar valor"
           },
           "addButton": {
-            "label": "Agregar condición"
+            "label": "Añadir condición"
           }
         },
         "category": {
           "title": "Luego asignar categoría",
-          "description": "Matching transactions will be moved into this category.",
+          "description": "Las transacciones que coincidan pasarán a esta categoría.",
           "label": "Categoría",
           "placeholder": "Seleccionar categoría a asignar"
         },
-        "buttons": {
-          "cancel": "Cancelar"
-        },
-        "footerHint": "Rules apply to new matching transactions."
+        "footerHint": "Las reglas se aplican a las nuevas transacciones que coincidan.",
+        "hint": {
+          "description": "Las transacciones existentes conservan su categoría. Las reglas se aplican antes que las sugerencias de categoría."
+        }
       },
       "edit": {
         "notifications": {
@@ -1301,15 +1359,16 @@
           }
         },
         "title": "Editar regla",
-        "intro": {
-          "title": "Review rule behaviour",
-          "description": "Changes apply to future matching transactions. Existing transactions are not recategorised automatically."
-        },
+        "notFound": "Regla no encontrada.",
         "submitButton": {
-          "label": "Actualizar regla"
+          "label": "Guardar cambios"
         },
-        "notFound": "Regla no encontrada."
+        "intro": {
+          "title": "Revisa el comportamiento de la regla",
+          "description": "Los cambios se aplican a las próximas transacciones que coincidan. Las transacciones existentes no se recategorizan automáticamente."
+        }
       },
+      "eyebrow": "Reglas",
       "create": {
         "notifications": {
           "success": {
@@ -1321,10 +1380,9 @@
             "message": "Error al crear regla"
           }
         },
-        "title": "Crear nueva regla",
+        "title": "Nueva regla",
         "intro": {
-          "title": "Automate categorisation",
-          "description": "Define the transaction details to match, then choose the category Guallet should assign."
+          "description": "Define los datos de la transacción que deben coincidir y elige la categoría que Guallet debe asignar."
         },
         "submitButton": {
           "label": "Crear regla"
@@ -1422,135 +1480,135 @@
       "form": {
         "fields": {
           "name": {
-            "error": "Name is required",
-            "label": "Goal name",
-            "placeholder": "e.g. Emergency Fund, Vacation, New Car"
+            "error": "El nombre es obligatorio",
+            "label": "¿Para qué ahorras?",
+            "placeholder": "Por ejemplo, fondo de emergencia o coche nuevo"
           },
           "targetAmount": {
-            "error": "Target amount must be greater than 0",
-            "precision": "Enter no more than {{precision}} decimal places for {{currency}}.",
-            "label": "Target amount",
-            "placeholder": "Enter target amount"
+            "error": "El objetivo debe ser mayor que 0",
+            "precision": "Introduce como máximo {{precision}} decimales para {{currency}}.",
+            "label": "Importe objetivo"
           },
           "accounts": {
-            "unsupported": "Select accounts with a supported currency.",
-            "required": "Select at least one available account.",
-            "currency": "Linked accounts must use the same currency.",
-            "label": "Linked accounts",
-            "description": "Progress is calculated from the balance of these accounts.",
-            "placeholder": "Select accounts"
+            "unsupported": "Selecciona cuentas con una moneda compatible.",
+            "required": "Selecciona al menos una cuenta disponible.",
+            "currency": "Las cuentas vinculadas deben usar la misma moneda.",
+            "label": "Cuentas vinculadas",
+            "description": "El progreso es el saldo de estas cuentas.",
+            "linkedTotal": "{{amount}} vinculados"
           },
           "targetDate": {
-            "error": "Target date cannot be in the past",
-            "label": "Target date",
-            "placeholder": "When do you want to reach this goal?"
+            "error": "La fecha objetivo no puede estar en el pasado",
+            "label": "Conseguirlo antes de"
           },
           "description": {
-            "label": "Description",
-            "placeholder": "Optional description of your saving goal"
-          }
+            "label": "Descripción",
+            "placeholder": "Por ejemplo, tres meses de gastos básicos"
+          },
+          "optional": "(opcional)"
         },
         "notifications": {
-          "updated": "Saving goal updated successfully.",
-          "created": "Saving goal created successfully.",
+          "updated": "Objetivo de ahorro actualizado correctamente.",
+          "created": "Objetivo de ahorro creado correctamente.",
           "error": {
             "title": "Error",
-            "message": "Failed to save the saving goal. Please try again."
+            "message": "No se pudo guardar el objetivo de ahorro. Inténtalo de nuevo."
           }
         },
-        "updateButton": "Update goal",
-        "createButton": "Create goal",
-        "cancelButton": "Cancel"
+        "updateButton": "Guardar cambios",
+        "createButton": "Crear objetivo",
+        "hint": {
+          "reached": "Ya has alcanzado este objetivo",
+          "perMonth": "Aparta {{amount}} al mes",
+          "perMonthDescription_one": "Así llegas al objetivo el {{date}}, dentro de un mes.",
+          "perMonthDescription_many": "Así llegas al objetivo el {{date}}, dentro de {{count}} meses.",
+          "perMonthDescription_other": "Así llegas al objetivo el {{date}}, dentro de {{count}} meses."
+        }
+      },
+      "eyebrow": "Objetivos de ahorro",
+      "edit": {
+        "title": "Editar objetivo de ahorro",
+        "error": {
+          "title": "Error",
+          "message": "No se pudo cargar el objetivo de ahorro"
+        }
+      },
+      "create": {
+        "title": "Nuevo objetivo de ahorro",
+        "description": "Aparta dinero para algo concreto y mira cuánto te falta."
+      },
+      "preview": {
+        "noName": "Nombre del objetivo",
+        "savedOf": "{{saved}} de {{target}}"
       },
       "list": {
         "title": "Saving Goals",
         "addButton": "New Saving Goal"
-      },
-      "edit": {
-        "title": "Edit saving goal"
-      },
-      "create": {
-        "title": "New saving goal"
       }
     },
     "subscriptions": {
+      "form": {
+        "type": {
+          "subscription": "Suscripción",
+          "regularPayment": "Pago periódico",
+          "regularIncome": "Ingreso periódico"
+        },
+        "amount": {
+          "label": "Importe"
+        },
+        "currency": {
+          "label": "Moneda"
+        },
+        "name": {
+          "label": "Nombre",
+          "placeholder": "Por ejemplo, Netflix o el gimnasio"
+        },
+        "cadence": {
+          "label": "Frecuencia",
+          "weekly": "Semanal",
+          "biweekly": "Cada dos semanas",
+          "monthly": "Mensual",
+          "quarterly": "Trimestral",
+          "yearly": "Anual"
+        },
+        "startDate": {
+          "label": "Primer pago",
+          "placeholder": "Selecciona una fecha"
+        },
+        "imageUrl": {
+          "label": "URL del logotipo"
+        },
+        "optional": "(opcional)"
+      },
       "create": {
         "errors": {
           "currencyRequired": {
-            "title": "Currency required",
-            "message": "Please select a currency for the subscription."
+            "title": "Moneda obligatoria",
+            "message": "Selecciona una moneda para la suscripción."
           }
         },
         "notifications": {
-          "success": "{{name}} created successfully.",
+          "success": "{{name}} se creó correctamente.",
           "error": {
-            "title": "Could not create subscription",
-            "message": "A network or server error occurred. Please try again."
+            "title": "No se pudo crear la suscripción",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
           }
         },
-        "title": "New subscription",
-        "fields": {
-          "name": {
-            "label": "Name",
-            "placeholder": "e.g. Netflix, Spotify, Gym membership"
-          },
-          "type": {
-            "label": "Type"
-          },
-          "cadence": {
-            "label": "Frequency"
-          },
-          "amount": {
-            "label": "Amount",
-            "description": "The recurring payment amount"
-          },
-          "startDate": {
-            "label": "Start date",
-            "description": "When this payment starts or first occurs",
-            "placeholder": "Select a date"
-          },
-          "imageUrl": {
-            "label": "Image URL"
-          }
-        },
-        "submitButton": "Create subscription",
-        "cancelButton": "Cancel"
+        "title": "Nueva suscripción",
+        "description": "Sigue una factura, cuota o ingreso que se repite.",
+        "submitButton": "Crear suscripción"
       },
+      "eyebrow": "Suscripciones",
       "edit": {
         "notifications": {
-          "success": "{{name}} updated successfully.",
+          "success": "{{name}} se actualizó correctamente.",
           "error": {
-            "title": "Could not update subscription",
-            "message": "A network or server error occurred. Please try again."
+            "title": "No se pudo actualizar la suscripción",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
           }
         },
-        "title": "Edit subscription",
-        "fields": {
-          "name": {
-            "label": "Name",
-            "placeholder": "e.g. Netflix, Spotify, Gym membership"
-          },
-          "type": {
-            "label": "Type"
-          },
-          "cadence": {
-            "label": "Frequency"
-          },
-          "amount": {
-            "label": "Amount",
-            "description": "The recurring payment amount"
-          },
-          "startDate": {
-            "label": "Start date",
-            "description": "When this payment starts or first occurs",
-            "placeholder": "Select a date"
-          },
-          "imageUrl": {
-            "label": "Image URL"
-          }
-        },
-        "submitButton": "Save changes",
-        "cancelButton": "Cancel"
+        "title": "Editar suscripción",
+        "submitButton": "Guardar cambios"
       },
       "details": {
         "title": "Subscription"
@@ -1642,62 +1700,101 @@
         },
         "allLoaded": "All transactions loaded"
       },
+      "form": {
+        "type": {
+          "moneyOut": "Salida",
+          "moneyIn": "Entrada"
+        },
+        "amount": {
+          "label": "Importe"
+        },
+        "currency": {
+          "label": "Moneda"
+        },
+        "description": {
+          "label": "Descripción",
+          "placeholder": "Por ejemplo, Mercadona"
+        },
+        "account": {
+          "label": "Cuenta",
+          "placeholder": "Selecciona una cuenta",
+          "description": "La moneda sigue a la cuenta."
+        },
+        "date": {
+          "label": "Fecha",
+          "placeholder": "Selecciona la fecha de la transacción"
+        },
+        "category": {
+          "label": "Categoría",
+          "placeholder": "Selecciona una categoría"
+        },
+        "notes": {
+          "label": "Notas",
+          "optional": "(opcional)",
+          "placeholder": "Lo que quieras recordar de este pago"
+        }
+      },
       "create": {
         "notifications": {
           "success": {
-            "message": "Transacción creada correctamente"
+            "message": "Transacción creada correctamente."
           },
           "error": {
             "title": "Error",
-            "message": "No se pudo crear la transacción"
+            "message": "No se pudo crear la transacción."
           }
         },
-        "title": "Agregar transacción",
+        "title": "Añadir transacción",
+        "description": "Registra un pago o ingreso que tu banco no ha sincronizado.",
         "form": {
           "submitButton": {
-            "label": "Agregar transacción"
-          },
-          "cancelButton": {
-            "label": "Cancel"
+            "label": "Guardar transacción"
           }
+        },
+        "hint": {
+          "title": "Las cuentas conectadas se sincronizan solas",
+          "description": "Añade aquí transacciones en efectivo o de cuentas que llevas a mano. Las reglas que configures siguen sugiriendo una categoría.",
+          "link": "Conectar un banco"
         }
       },
+      "eyebrow": "Transacciones",
       "edit": {
         "notifications": {
           "update": {
             "success": {
-              "message": "Transacción actualizada correctamente"
+              "message": "Transacción actualizada correctamente."
             },
             "error": {
               "title": "Error",
-              "message": "No se pudo actualizar la transacción"
+              "message": "No se pudo actualizar la transacción."
             }
           },
           "delete": {
             "success": {
-              "message": "Transacción eliminada correctamente"
+              "message": "Transacción eliminada correctamente."
             },
             "error": {
               "title": "Error",
-              "message": "No se pudo eliminar la transacción"
+              "message": "No se pudo eliminar la transacción."
             }
           }
         },
         "title": "Editar transacción",
-        "deleteDialog": {
-          "title": "Eliminar transacción",
-          "message": "¿Estás seguro de que deseas eliminar esta transacción?"
-        },
         "form": {
           "submitButton": {
-            "label": "Actualizar transacción"
-          },
-          "cancelButton": {
-            "label": "Cancelar"
+            "label": "Guardar cambios"
           },
           "deleteButton": {
             "label": "Eliminar"
           }
+        },
+        "deleteDialog": {
+          "title": "Eliminar transacción",
+          "message": "¿Seguro que quieres eliminar esta transacción?"
+        },
+        "dangerZone": {
+          "title": "Eliminar transacción",
+          "description": "La elimina de tus cuentas e informes. No se puede deshacer."
         }
       },
       "list": {
@@ -1742,20 +1839,20 @@
       }
     },
     "user": {
+      "eyebrow": "Perfil",
       "edit": {
-        "title": "Edit profile",
+        "title": "Editar perfil",
+        "submitButton": "Guardar cambios",
         "fields": {
           "name": {
-            "label": "Name",
-            "placeholder": "Enter your name"
+            "label": "Nombre",
+            "placeholder": "Introduce tu nombre"
           },
           "email": {
-            "label": "Email",
-            "placeholder": "Enter your email"
+            "label": "Correo electrónico",
+            "placeholder": "Introduce tu correo electrónico"
           }
-        },
-        "submitButton": "Save changes",
-        "cancelButton": "Cancel"
+        }
       }
     }
   },
@@ -1970,7 +2067,8 @@
           "loan": "Personal, student, car",
           "other": "Cash, crypto, or anything else"
         },
-        "title": "New account"
+        "title": "Nueva cuenta",
+        "description": "Conecta un banco para sincronizar movimientos o lleva una cuenta a mano."
       },
       "accountType": {
         "currentAccounts": "Cuentas corrientes",
@@ -1989,37 +2087,46 @@
         "pension": "Pensión",
         "savingsAccount": "Cuenta de ahorro"
       },
+      "eyebrow": "Cuentas",
       "edit": {
         "notifications": {
-          "success": "{{name}} updated successfully.",
+          "success": "{{name}} se actualizó correctamente.",
           "error": {
-            "title": "Could not update account",
-            "message": "A network or server error occurred. Please try again."
+            "title": "No se pudo actualizar la cuenta",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
           }
         },
-        "title": "Edit account",
+        "title": "Editar cuenta",
+        "submitButton": "Guardar cambios",
         "fields": {
           "name": {
-            "label": "Account name",
-            "placeholder": "Enter account name"
+            "label": "Nombre de la cuenta",
+            "placeholder": "Por ejemplo, cuenta corriente conjunta"
           },
           "type": {
-            "label": "Account type"
+            "label": "Tipo de cuenta"
           },
           "institution": {
             "label": "Institución"
           },
+          "optional": "(opcional)",
           "balance": {
-            "label": "Balance",
-            "description": "Current balance of the account"
+            "description": "Lo que tiene la cuenta hoy.",
+            "label": "Saldo"
+          },
+          "currency": {
+            "label": "Moneda"
           },
           "balanceTransaction": {
-            "label": "Create a transaction to sync the balance",
-            "description": "Records a transaction to match the new balance, keeping history accurate."
+            "label": "Crear una transacción para ajustar el saldo",
+            "description": "Registra una transacción que cuadra el nuevo saldo, para que el historial siga siendo correcto."
           }
         },
-        "submitButton": "Save changes",
-        "cancelButton": "Cancel"
+        "sections": {
+          "balance": {
+            "title": "Saldo"
+          }
+        }
       }
     },
     "categories": {
@@ -2130,22 +2237,6 @@
         }
       }
     }
-  },
-  "common": {
-    "back": "Back",
-    "retry": "Reintentar",
-    "optional": "Optional",
-    "continue": "Continue",
-    "cancel": "Cancel",
-    "cadence": {
-      "weekly": "Weekly",
-      "biweekly": "Every 2 weeks",
-      "monthly": "Monthly",
-      "quarterly": "Quarterly",
-      "yearly": "Yearly"
-    },
-    "loading": "Cargando…",
-    "save": "Save"
   },
   "openbanking": {
     "loadError": "Could not load bank connections.",
