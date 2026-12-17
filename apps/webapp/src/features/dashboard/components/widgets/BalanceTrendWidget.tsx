@@ -28,9 +28,11 @@ export function BalanceTrendWidget({
   });
 
   const sampledData = useMemo(() => {
-    const sortedTransactions = [...transactions].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-    );
+    // Amounts in other currencies cannot be added without conversion, and
+    // the tooltip shows the default currency.
+    const sortedTransactions = transactions
+      .filter((transaction) => transaction.currency === currency)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
     const balanceData = sortedTransactions.reduce<
       Array<{ date: string; balance: number }>
@@ -70,7 +72,7 @@ export function BalanceTrendWidget({
         : aggregatedData;
 
     return sampled;
-  }, [transactions]);
+  }, [transactions, currency]);
 
   if (isLoading) {
     return (

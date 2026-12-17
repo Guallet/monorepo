@@ -238,16 +238,20 @@ export function useAllTransactionsWithFilter(filters: TransactionFilters) {
   const query = useQuery({
     queryKey: [TRANSACTIONS_QUERY_KEY, 'filter-all', filters],
     queryFn: async () => {
-      const transactions: TransactionDto[] = [];
+      // Keyed by id: a transaction added while pages load shifts the offsets,
+      // and the next page then repeats the row at the boundary.
+      const transactions = new Map<string, TransactionDto>();
       for (let page = 1; ; page++) {
         const result = await gualletClient.transactions.loadTransactions({
           ...filters,
           page,
           pageSize: ALL_TRANSACTIONS_PAGE_SIZE,
         });
-        transactions.push(...result.transactions);
+        for (const transaction of result.transactions) {
+          transactions.set(transaction.id, transaction);
+        }
         if (!result.meta.hasMore || result.transactions.length === 0) {
-          return transactions;
+          return [...transactions.values()];
         }
       }
     },
