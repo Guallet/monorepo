@@ -1,4 +1,4 @@
-import { Button, Group } from '@mantine/core';
+import { Button, Card, SimpleGrid } from '@mantine/core';
 import { Category } from '../../categories/models/Category';
 import { DateRangeButton } from '../../../components/DateRangeButton/DateRangeButton';
 import { MultiSelectCheckbox } from '../../../components/MultiSelectCheckbox/MultiComboBox';
@@ -34,9 +34,8 @@ export function ReportFilters({
   const { t } = useTranslation();
 
   return (
-    <div>
-      <h1>Reports Filters</h1>
-      <Group>
+    <Card padding="md">
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
         <MultiSelectCheckbox
           data={accounts.map((account) => ({
             value: account.id,
@@ -50,8 +49,11 @@ export function ReportFilters({
               dateRange,
             })
           }
-          placeholder="Select the accounts"
-          allItemsSelectedMessage="All accounts selected"
+          placeholder={t('components.reportFilters.accounts', 'All accounts')}
+          allItemsSelectedMessage={t(
+            'components.reportFilters.allAccounts',
+            'All accounts selected',
+          )}
         />
         <MultiSelectCheckbox
           data={categories.map((category) => ({
@@ -66,8 +68,14 @@ export function ReportFilters({
               dateRange,
             })
           }
-          placeholder="Select the categories"
-          allItemsSelectedMessage="All categories selected"
+          placeholder={t(
+            'components.reportFilters.categories',
+            'All categories',
+          )}
+          allItemsSelectedMessage={t(
+            'components.reportFilters.allCategories',
+            'All categories selected',
+          )}
         />
         <DateRangeButton
           selectedRange={dateRange}
@@ -93,7 +101,7 @@ export function ReportFilters({
             {t('screens.reports.filters.clearDateRange', 'Clear date range')}
           </Button>
         )}
-      </Group>
-    </div>
+      </SimpleGrid>
+    </Card>
   );
 }

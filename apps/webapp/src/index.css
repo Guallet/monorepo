@@ -98,6 +98,50 @@
 }
 
 #root {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  min-height: 100dvh;
+}
+
+/* Clarity: text tokens with AA contrast on white and the page background. */
+:root[data-mantine-color-scheme='light'] {
+  --mantine-color-dimmed: #5c6b77;
+  --mantine-color-body: #ffffff;
+}
+
+body {
+  background: var(--gu-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Negative tracking on headings, as DESIGN.MD specifies. */
+.mantine-Title-root[data-order='1'] {
+  letter-spacing: -0.02em;
+}
+.mantine-Title-root[data-order='2'] {
+  letter-spacing: -0.015em;
+}
+.mantine-Title-root[data-order='3'] {
+  letter-spacing: -0.01em;
+}
+
+/* Uppercase widget and section label. */
+.gu-eyebrow {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+}
+
+/* Neutral hover surface for menu triggers and rows. */
+.gu-hover-surface {
+  transition: background 150ms var(--gu-easing);
+}
+.gu-hover-surface:hover,
+.gu-hover-surface[data-expanded] {
+  background: var(--mantine-color-gray-0);
+}
+.gu-hover-surface:focus-visible {
+  outline: 2px solid var(--mantine-color-primary-6);
+  outline-offset: 2px;
 }

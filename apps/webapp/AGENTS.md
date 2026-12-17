@@ -50,11 +50,17 @@ Pattern: route file → screen component → sub-components. Screens use `BaseSc
 
 ### UI
 
-Mantine 8 is the component library. Forms use `@mantine/form` + `mantine-form-zod-resolver` + Zod. The `@/` path alias maps to `src/`.
+Mantine 9 is the component library. Forms use `@mantine/form` + `mantine-form-zod-resolver` + Zod. The `@/` path alias maps to `src/`.
 
 ### Design system
 
 **Read [DESIGN.MD](../../DESIGN.MD) before any UI work.** It covers colors, typography, spacing, radius, elevation, motion, and component rules. The summary below captures the most frequently needed constraints, but the full spec lives there.
+
+- Wrap screens in `BaseScreen` (eyebrow, title, description, actions); content is capped at 1200 px.
+- Use plain `<Card>`: the theme supplies the radius, border, shadow and padding. Do not nest grey or bordered boxes inside cards.
+- Every screen must work at 360 px wide without horizontal page scroll. Check new UI at a phone width as well as desktop.
+- On phones (below `sm`, 48em) every modal is full screen. The theme does this for all `Modal`s; do not override it per modal.
+- Show signed money with `<AmountLabel colored>` so positive and negative colours stay consistent.
 
 ### Component conventions
 

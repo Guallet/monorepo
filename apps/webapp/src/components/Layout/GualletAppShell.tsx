@@ -6,6 +6,10 @@ import { Outlet } from '@tanstack/react-router';
 import { useTheme } from '@guallet/ui-react';
 import { ImportJobMonitor } from '@/features/importer/components/ImportJobMonitor';
 
+/**
+ * Clarity app shell: a fixed sidebar from the `md` breakpoint up, and a
+ * compact top bar with a full-screen navigation menu below it.
+ */
 export default function GualletAppShell() {
   const [opened, { close, toggle }] = useDisclosure();
   const { colors } = useTheme();
@@ -14,16 +18,16 @@ export default function GualletAppShell() {
     <>
       <ImportJobMonitor />
       <AppShell
-        header={{ height: 60 }}
+        header={{ height: { base: 56, md: 0 } }}
         navbar={{
-          width: 300,
-          breakpoint: 'sm',
+          width: 256,
+          breakpoint: 'md',
           collapsed: { mobile: !opened },
         }}
         bg={colors.surface.background.page}
-        padding="md"
+        padding={{ base: 'md', md: 'xl' }}
       >
-        <AppShell.Header>
+        <AppShell.Header hiddenFrom="md">
           <AppHeader isOpened={opened} onToggle={toggle} />
         </AppShell.Header>
 

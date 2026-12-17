@@ -1,10 +1,32 @@
-.transactionRow {
-  color: light-dark(var(--mantine-color-black), var(--mantine-color-dark-0));
+.clickable {
+  cursor: pointer;
+  transition: background 150ms var(--gu-easing);
 
   @mixin hover {
-    background-color: light-dark(
-      var(--mantine-color-gray-0),
-      var(--mantine-color-dark-8)
-    );
+    background-color: var(--mantine-color-gray-0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-color-primary-6);
+    outline-offset: -2px;
+  }
+}
+
+/* Category icon chip on the bottom-right of the account avatar. */
+.categoryBadge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  & svg {
+    width: 14px;
+    height: 14px;
   }
 }

@@ -1,27 +1,19 @@
+import { useTranslation } from 'react-i18next';
 import { useSavingGoals, useAccounts } from '@guallet/api-react';
 import { WidgetCard } from './WidgetCard';
 import { Money } from '@guallet/money';
-import {
-  Loader,
-  Stack,
-  Text,
-  Progress,
-  Group,
-  Box,
-  Center,
-  ScrollArea,
-} from '@mantine/core';
-import { IconPigMoney, IconFlag } from '@tabler/icons-react';
-import { useTheme } from '@guallet/ui-react';
+import { Center, Group, Loader, Progress, Stack, Text } from '@mantine/core';
+import { IconPigMoney } from '@tabler/icons-react';
+import { WidgetEmpty } from './WidgetEmpty';
 import { useRouter } from '@tanstack/react-router';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 
 const MAX_ITEMS = 5;
 
 export function SavingGoalsWidget() {
+  const { t } = useTranslation();
   const { savingGoals, isLoading: goalsLoading } = useSavingGoals();
   const { accounts, isLoading: accountsLoading } = useAccounts();
-  const { colors } = useTheme();
   const router = useRouter();
   const defaultCurrency = useDefaultCurrency();
 
@@ -55,134 +47,89 @@ export function SavingGoalsWidget() {
       return b.progressPercentage - a.progressPercentage;
     });
 
-  const hasMore = goalsWithProgress.length > MAX_ITEMS;
+  const remaining = goalsWithProgress.length - MAX_ITEMS;
   const displayGoals = goalsWithProgress.slice(0, MAX_ITEMS);
 
   return (
     <WidgetCard
-      title="Saving Goals"
-      icon={<IconPigMoney size={20} />}
-      footer={
-        goalsWithProgress.length > 0 && (
-          <Text
-            component="a"
-            size="sm"
-            fw={500}
-            style={{
-              color: colors.accent.primary,
-              cursor: 'pointer',
-              textDecoration: 'none',
-              display: 'block',
-              textAlign: 'center',
-            }}
-            onClick={() => router.navigate({ to: '/saving-goals' })}
-          >
-            View all saving goals →
-          </Text>
-        )
-      }
+      title={t('screens.dashboard.widgets.savingGoals.title', 'Saving goals')}
+      viewAll={{
+        label: t('screens.dashboard.widgets.viewAll', 'View all'),
+        onClick: () => router.navigate({ to: '/saving-goals' }),
+      }}
     >
       {isLoading ? (
         <Center h={150}>
           <Loader size="md" />
         </Center>
-      ) : goalsWithProgress.length > 0 ? (
-        <ScrollArea.Autosize mah={280}>
-          <Stack gap="sm">
-            {displayGoals.map((goal) => {
-              const isComplete = goal.progressPercentage >= 100;
-              return (
-                <Box
-                  key={goal.id}
-                  p="sm"
-                  style={{
-                    borderRadius: '8px',
-                    backgroundColor: isComplete
-                      ? `${colors.support.primary}12`
-                      : colors.surface.background.secondary,
-                    border: `1px solid ${isComplete ? `${colors.support.primary}40` : colors.neutral.paleGrey}`,
-                  }}
-                >
-                  <Group justify="space-between" mb="xs">
-                    <Group gap="xs">
-                      <IconFlag
-                        size={14}
-                        style={{
-                          color: isComplete
-                            ? colors.support.primary
-                            : colors.accent.primary,
-                        }}
-                      />
-                      <Text fw={600} size="sm">
-                        {goal.name}
-                      </Text>
-                    </Group>
-                    <Text
-                      size="xs"
-                      fw={500}
-                      style={{
-                        color: isComplete ? colors.support.primary : undefined,
-                      }}
-                      c={isComplete ? undefined : 'dimmed'}
-                    >
-                      {goal.progressPercentage.toFixed(0)}%
-                    </Text>
-                  </Group>
-
-                  <Progress
-                    value={goal.progressPercentage}
-                    color={isComplete ? 'teal' : 'blue'}
-                    size="md"
-                    radius="xl"
-                    striped={isComplete}
-                    animated={isComplete}
-                  />
-
-                  <Group justify="space-between" mt="xs">
-                    <Text size="xs" c="dimmed">
-                      {Money.fromCurrencyCode({
+      ) : displayGoals.length > 0 ? (
+        <Stack gap="md">
+          {displayGoals.map((goal) => {
+            const isComplete = goal.progressPercentage >= 100;
+            return (
+              <Stack key={goal.id} gap={6}>
+                <Group justify="space-between" wrap="nowrap">
+                  <Text fw={600} size="sm" truncate>
+                    {goal.name}
+                  </Text>
+                  <Text
+                    size="xs"
+                    fw={600}
+                    className="gu-money"
+                    c={isComplete ? 'green.8' : 'dimmed'}
+                  >
+                    {new Intl.NumberFormat(undefined, {
+                      style: 'percent',
+                      maximumFractionDigits: 0,
+                    }).format(goal.progressPercentage / 100)}
+                  </Text>
+                </Group>
+                <Progress
+                  value={goal.progressPercentage}
+                  color={isComplete ? 'green.7' : 'primary'}
+                  size={6}
+                  radius="xl"
+                  aria-label={goal.name}
+                />
+                <Text size="xs" c="dimmed" className="gu-money">
+                  {t(
+                    'screens.dashboard.widgets.savingGoals.progress',
+                    '{{current}} of {{target}}',
+                    {
+                      current: Money.fromCurrencyCode({
                         currencyCode: goal.currency,
                         amount: goal.currentAmount,
-                      }).format()}
-                    </Text>
-                    <Text
-                      size="xs"
-                      fw={600}
-                      style={{
-                        color: isComplete
-                          ? colors.support.primary
-                          : colors.accent.primary,
-                      }}
-                    >
-                      {Money.fromCurrencyCode({
+                      }).format(),
+                      target: Money.fromCurrencyCode({
                         currencyCode: goal.currency,
                         amount: Number(goal.targetAmount),
-                      }).format()}
-                    </Text>
-                  </Group>
-                </Box>
-              );
-            })}
-            {hasMore && (
-              <Text size="xs" c="dimmed" ta="center">
-                +{goalsWithProgress.length - MAX_ITEMS} more goal
-                {goalsWithProgress.length - MAX_ITEMS !== 1 ? 's' : ''}
-              </Text>
-            )}
-          </Stack>
-        </ScrollArea.Autosize>
-      ) : (
-        <Center h={150}>
-          <Stack gap="xs" align="center">
-            <IconPigMoney
-              size={48}
-              style={{ color: colors.neutral.paleGrey }}
-            />
-            <Text size="sm" c="dimmed" ta="center">
-              No saving goals found.
+                      }).format(),
+                    },
+                  )}
+                </Text>
+              </Stack>
+            );
+          })}
+          {remaining > 0 && (
+            <Text size="xs" c="dimmed">
+              {t(
+                'screens.dashboard.widgets.savingGoals.more',
+                '{{count}} more goals',
+                {
+                  count: remaining,
+                },
+              )}
             </Text>
-          </Stack>
-        </Center>
+          )}
+        </Stack>
+      ) : (
+        <WidgetEmpty
+          icon={<IconPigMoney size={40} stroke={1.5} />}
+          message={t(
+            'screens.dashboard.widgets.savingGoals.empty',
+            'No saving goals yet.',
+          )}
+        />
       )}
     </WidgetCard>
   );

@@ -1,0 +1,23 @@
+/*
+ * Every Mantine modal (including the modals manager and confirm modals) is
+ * full screen on phones. Desktop keeps the centred dialog.
+ */
+@media (max-width: $mantine-breakpoint-sm) {
+  .content {
+    --modal-content-flex: 0 0 100%;
+    --modal-content-max-height: none;
+    --modal-content-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .inner {
+    --modal-inner-y-offset: 0;
+    --modal-inner-x-offset: 0;
+  }
+}
+
+.title {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

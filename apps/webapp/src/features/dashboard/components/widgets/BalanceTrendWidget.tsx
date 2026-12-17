@@ -1,10 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { WidgetCard } from './WidgetCard';
 import { useTransactionsWithFilter } from '@guallet/api-react';
-import { Loader, Center, Stack, Text } from '@mantine/core';
+import { Loader, Center } from '@mantine/core';
 import { IconChartLine } from '@tabler/icons-react';
-import { LineChart } from '@mantine/charts';
+import { AreaChart } from '@mantine/charts';
 import { useMemo } from 'react';
-import { useTheme } from '@guallet/ui-react';
+import { WidgetEmpty } from './WidgetEmpty';
 
 interface BalanceTrendWidgetProps {
   startDate: string | null;
@@ -15,6 +16,7 @@ export function BalanceTrendWidget({
   startDate,
   endDate,
 }: Readonly<BalanceTrendWidgetProps>) {
+  const { t } = useTranslation();
   const { transactions, isLoading } = useTransactionsWithFilter({
     page: 1,
     pageSize: 1000,
@@ -22,9 +24,7 @@ export function BalanceTrendWidget({
     endDate: endDate ? new Date(endDate) : null,
   });
 
-  const { colors, borderRadius } = useTheme();
-
-  const { sampledData, hasPositiveTrend } = useMemo(() => {
+  const sampledData = useMemo(() => {
     const sortedTransactions = [...transactions].sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
     );
@@ -66,17 +66,18 @@ export function BalanceTrendWidget({
           )
         : aggregatedData;
 
-    const positiveTrend =
-      sampled.length > 1 &&
-      (sampled.at(-1)?.balance ?? 0) > (sampled.at(0)?.balance ?? 0);
-
-    return { sampledData: sampled, hasPositiveTrend: positiveTrend };
+    return sampled;
   }, [transactions]);
 
   if (isLoading) {
     return (
-      <WidgetCard title="Balance Trend" icon={<IconChartLine size={20} />}>
-        <Center h={280}>
+      <WidgetCard
+        title={t(
+          'screens.dashboard.widgets.balanceTrend.title',
+          'Balance trend',
+        )}
+      >
+        <Center h={260}>
           <Loader size="md" />
         </Center>
       </WidgetCard>
@@ -85,53 +86,56 @@ export function BalanceTrendWidget({
 
   const chartContent =
     sampledData.length > 0 ? (
-      <Stack gap="xs">
-        <LineChart
-          h={280}
-          data={sampledData}
-          dataKey="date"
-          series={[
-            {
-              name: 'balance',
-              color: hasPositiveTrend ? 'teal.6' : 'red.6',
-              label: 'Balance',
-            },
-          ]}
-          curveType="natural"
-          connectNulls
-          strokeWidth={3}
-          dotProps={{ r: 4, strokeWidth: 2, fill: colors.neutral.white }}
-          activeDotProps={{ r: 6, strokeWidth: 2 }}
-          gridAxis="xy"
-          withLegend={false}
-          withTooltip
-          tooltipAnimationDuration={200}
-          yAxisProps={{
-            domain: ['dataMin - 100', 'dataMax + 100'],
-          }}
-          style={{
-            backgroundColor: colors.surface.background.secondary,
-            borderRadius: borderRadius.md,
-            padding: '12px',
-          }}
-        />
-        <Text size="xs" c="dimmed" ta="center">
-          Balance trend over selected period
-        </Text>
-      </Stack>
+      <AreaChart
+        h={260}
+        data={sampledData}
+        dataKey="date"
+        series={[
+          {
+            name: 'balance',
+            color: 'primary.6',
+            label: t(
+              'screens.dashboard.widgets.balanceTrend.series',
+              'Balance',
+            ),
+          },
+        ]}
+        curveType="monotone"
+        connectNulls
+        strokeWidth={2.5}
+        fillOpacity={0.12}
+        withGradient={false}
+        withDots={false}
+        gridAxis="y"
+        strokeDasharray="4 4"
+        tickLine="none"
+        withLegend={false}
+        withTooltip
+        tooltipAnimationDuration={200}
+        yAxisProps={{
+          domain: ['dataMin - 100', 'dataMax + 100'],
+        }}
+        valueFormatter={(value) =>
+          new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(
+            value,
+          )
+        }
+      />
     ) : (
-      <Center h={280}>
-        <Stack gap="xs" align="center">
-          <IconChartLine size={48} style={{ color: colors.neutral.paleGrey }} />
-          <Text size="sm" c="dimmed" ta="center">
-            No transaction data available.
-          </Text>
-        </Stack>
-      </Center>
+      <WidgetEmpty
+        icon={<IconChartLine size={40} stroke={1.5} />}
+        message={t(
+          'screens.dashboard.widgets.noData',
+          'No transaction data available.',
+        )}
+        height={260}
+      />
     );
 
   return (
-    <WidgetCard title="Balance Trend" icon={<IconChartLine size={20} />}>
+    <WidgetCard
+      title={t('screens.dashboard.widgets.balanceTrend.title', 'Balance trend')}
+    >
       {chartContent}
     </WidgetCard>
   );

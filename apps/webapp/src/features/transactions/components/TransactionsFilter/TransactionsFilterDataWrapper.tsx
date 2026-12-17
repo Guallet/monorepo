@@ -2,7 +2,8 @@ import { AccountDto, CategoryDto } from '@guallet/api-client';
 import { TransactionsFilter } from './TransactionsFilter';
 import { FilterData } from './FilterData';
 import { useAccounts, useCategories } from '@guallet/api-react';
-import { ActionIcon, Card, Group, Indicator, Modal, Text } from '@mantine/core';
+import { Badge, Button, Modal } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useDisclosure } from '@mantine/hooks';
 import { IconFilter } from '@tabler/icons-react';
@@ -20,6 +21,7 @@ export function TransactionsFilterDataWrapper({
   dateRange,
   onFiltersUpdate,
 }: Readonly<TransactionsFilterDataWrapperProps>) {
+  const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [opened, { open, close }] = useDisclosure(false);
   const { accounts } = useAccounts();
@@ -74,32 +76,29 @@ export function TransactionsFilterDataWrapper({
   if (isMobile) {
     return (
       <>
-        <Card withBorder radius="md" p="sm">
-          <Group justify="space-between" wrap="nowrap">
-            <Text size="sm" fw={500}>
-              Filters
-            </Text>
-            <Indicator
-              label={activeFiltersCount > 0 ? activeFiltersCount : undefined}
-              disabled={activeFiltersCount === 0}
-              inline
-              size={18}
-            >
-              <ActionIcon
-                variant="light"
-                size="lg"
-                onClick={open}
-                aria-label="Open filters"
-              >
-                <IconFilter size={20} />
-              </ActionIcon>
-            </Indicator>
-          </Group>
-        </Card>
+        <Button
+          variant="default"
+          fullWidth
+          justify="space-between"
+          leftSection={<IconFilter size={18} stroke={1.5} />}
+          rightSection={
+            activeFiltersCount > 0 ? (
+              <Badge size="sm" radius="xl" variant="filled">
+                {activeFiltersCount}
+              </Badge>
+            ) : undefined
+          }
+          onClick={open}
+        >
+          {t('components.transactionsFilter.open', 'Filters')}
+        </Button>
         <Modal
           opened={opened}
           onClose={close}
-          title={<Text fw={600}>Filter Transactions</Text>}
+          title={t(
+            'components.transactionsFilter.title',
+            'Filter transactions',
+          )}
           fullScreen={isMobile}
           centered
           size="lg"
