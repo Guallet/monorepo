@@ -161,7 +161,8 @@
         "stampDuty": "UK stamp duty",
         "salary": "UK salary calculator"
       },
-      "label": "Main"
+      "label": "Main",
+      "toolsGroup": "Herramientas"
     },
     "userMenu": {
       "open": "Open account menu",

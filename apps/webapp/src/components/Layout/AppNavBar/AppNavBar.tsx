@@ -129,7 +129,7 @@ const getMenuGroups = (t: TFunction, inboxCount: number): MenuGroup[] => [
       },
       {
         key: 'tools',
-        label: t('layout.nav.tools', 'Tools'),
+        label: t('layout.nav.toolsGroup', 'Tools'),
         icon: IconTools,
         subLinks: [
           { label: t('layout.nav.tools.loans', 'Loans'), link: '/tools/loan' },
