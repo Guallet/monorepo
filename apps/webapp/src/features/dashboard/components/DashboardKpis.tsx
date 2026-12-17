@@ -56,6 +56,8 @@ export function DashboardKpis({
 
   const start = startDate ? dayjs(startDate) : null;
   const end = endDate ? dayjs(endDate) : null;
+  // Without both ends there is no previous period of the same length.
+  const canCompare = start !== null && end !== null;
   const lengthInDays = start && end ? end.diff(start, 'day') + 1 : null;
   const previousStart =
     start && lengthInDays ? start.subtract(lengthInDays, 'day') : null;
@@ -65,14 +67,18 @@ export function DashboardKpis({
     startDate: toApiDate(start),
     endDate: toApiDate(end),
   });
-  const previous = useAllTransactionsWithFilter({
-    startDate: toApiDate(previousStart),
-    endDate: toApiDate(previousEnd),
-  });
+  const previous = useAllTransactionsWithFilter(
+    {
+      startDate: toApiDate(previousStart),
+      endDate: toApiDate(previousEnd),
+    },
+    { enabled: canCompare },
+  );
   const currentLoaded = current.isSuccess;
   // Compare only when both periods loaded: a failed request is not a period
   // with no transactions.
-  const bothLoaded = current.isSuccess && previous.isSuccess;
+  const bothLoaded = canCompare && current.isSuccess && previous.isSuccess;
+  const previousFailed = canCompare && previous.isError;
   const unavailable = t('screens.dashboard.kpis.unavailable', 'Unavailable');
   const loadFailed = t(
     'screens.dashboard.kpis.loadFailed',
@@ -118,6 +124,18 @@ export function DashboardKpis({
     'screens.dashboard.kpis.vsPrevious',
     'vs previous period',
   );
+  const comparisonFailed = t(
+    'screens.dashboard.kpis.comparisonFailed',
+    "Couldn't load the previous period",
+  );
+  const changeNote = (value: number | null) =>
+    current.isError
+      ? loadFailed
+      : previousFailed
+        ? comparisonFailed
+        : value === null
+          ? undefined
+          : vsPrevious;
 
   return (
     <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="lg">
@@ -148,13 +166,7 @@ export function DashboardKpis({
         isLoading={current.isLoading}
         delta={incomeChange === null ? undefined : percent(incomeChange)}
         trend={trendOf(incomeChange, true)}
-        note={
-          current.isError
-            ? loadFailed
-            : incomeChange === null
-              ? undefined
-              : vsPrevious
-        }
+        note={changeNote(incomeChange)}
       />
       <StatCard
         label={t('screens.dashboard.kpis.spending', 'Spending')}
@@ -162,13 +174,7 @@ export function DashboardKpis({
         isLoading={current.isLoading}
         delta={spendingChange === null ? undefined : percent(spendingChange)}
         trend={trendOf(spendingChange, false)}
-        note={
-          current.isError
-            ? loadFailed
-            : spendingChange === null
-              ? undefined
-              : vsPrevious
-        }
+        note={changeNote(spendingChange)}
       />
       <StatCard
         label={t('screens.dashboard.kpis.saved', 'Saved')}

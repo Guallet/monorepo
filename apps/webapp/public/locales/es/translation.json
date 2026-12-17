@@ -895,6 +895,7 @@
         "unavailable": "No disponible",
         "loadFailed": "No se pudo cargar esta cifra",
         "vsPrevious": "frente al periodo anterior",
+        "comparisonFailed": "No se pudo cargar el periodo anterior",
         "netWorth": "Patrimonio neto",
         "netWorthOtherCurrencies_one": "Más cuentas en {{count}} otra divisa",
         "netWorthOtherCurrencies_many": "Más cuentas en otras {{count}} divisas",

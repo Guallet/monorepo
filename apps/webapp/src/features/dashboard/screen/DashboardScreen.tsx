@@ -30,7 +30,17 @@ export function DashboardScreen() {
     dayjs().startOf('month').format('YYYY-MM-DD'),
     dayjs().format('YYYY-MM-DD'),
   ]);
-  const [startDate, endDate] = dateRange;
+  // While a range is being picked only one end is set. The widgets keep the
+  // last complete range rather than loading everything from one side.
+  const [appliedRange, setAppliedRange] = useState(dateRange);
+  const isPartial = (dateRange[0] === null) !== (dateRange[1] === null);
+  if (
+    !isPartial &&
+    (appliedRange[0] !== dateRange[0] || appliedRange[1] !== dateRange[1])
+  ) {
+    setAppliedRange(dateRange);
+  }
+  const [startDate, endDate] = appliedRange;
 
   const hour = new Date().getHours();
   const firstName = user?.name?.trim().split(/\s+/)[0];

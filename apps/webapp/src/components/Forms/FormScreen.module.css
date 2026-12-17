@@ -36,7 +36,7 @@
   max-width: 760px;
   margin-inline: auto;
   padding: var(--mantine-spacing-xl);
-  padding-top: 40px;
+  padding-top: var(--gu-space-xxl);
 }
 
 .body[data-with-aside] {
@@ -94,7 +94,8 @@
 
   .topBar::after {
     content: '';
-    width: 40px;
+    /* Matches the close button, which is spacing.xxl wide. */
+    width: var(--gu-space-xxl);
     flex: none;
   }
 

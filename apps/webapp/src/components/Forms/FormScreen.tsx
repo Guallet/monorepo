@@ -9,6 +9,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
+import { useTheme } from '@guallet/ui-react';
 import { IconX } from '@tabler/icons-react';
 import { FormEventHandler, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -64,6 +65,7 @@ export function FormScreen({
   ...props
 }: Readonly<FormScreenProps>) {
   const { t } = useTranslation();
+  const { spacing } = useTheme();
   useFocusedLayout();
 
   const hasSubmit = (!!onSubmit || !!formId) && !!submitLabel;
@@ -81,7 +83,7 @@ export function FormScreen({
         <ActionIcon
           variant="subtle"
           color="gray"
-          size={40}
+          size={spacing.xxl}
           onClick={onClose}
           aria-label={t('components.formScreen.close', 'Close')}
         >

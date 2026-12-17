@@ -51,7 +51,7 @@ export class TransactionsController {
     name: 'pageSize',
     type: Number,
     example: '50',
-    description: 'The number of items to return. Default is 50',
+    description: 'The number of items to return, at most 1000. Default is 50',
     required: false,
   })
   @ApiQuery({

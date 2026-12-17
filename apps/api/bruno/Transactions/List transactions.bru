@@ -17,5 +17,6 @@ params:query {
 
 docs {
   Optional filters: accounts (comma-separated account ids), startDate
-  and endDate (ISO dates).
+  and endDate (ISO dates). pageSize is at most 1000; a missing or invalid
+  page or pageSize falls back to 1 and 50.
 }

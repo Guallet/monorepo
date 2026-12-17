@@ -887,6 +887,7 @@
         "unavailable": "Unavailable",
         "loadFailed": "Couldn't load this figure",
         "vsPrevious": "vs previous period",
+        "comparisonFailed": "Couldn't load the previous period",
         "netWorth": "Net worth",
         "netWorthOtherCurrencies_one": "Plus accounts in {{count}} other currency",
         "netWorthOtherCurrencies_other": "Plus accounts in {{count}} other currencies",

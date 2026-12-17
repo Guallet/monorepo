@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import { primeQueryCache } from '../primeQueryCache';
+import { loadAllTransactionPages } from './loadAllTransactionPages';
 
 const TRANSACTIONS_QUERY_KEY = 'transactions';
 const TRANSACTIONS_DEFAULT_PAGE_SIZE = 50;
@@ -226,35 +227,29 @@ export function useTransactionsWithFilter(filters: {
   };
 }
 
-const ALL_TRANSACTIONS_PAGE_SIZE = 1000;
-
 /**
  * Every transaction that matches the filters, loaded page by page. Use it
  * for totals that must cover the whole range rather than one page.
  */
-export function useAllTransactionsWithFilter(filters: TransactionFilters) {
+export function useAllTransactionsWithFilter(
+  filters: TransactionFilters,
+  { enabled = true }: { readonly enabled?: boolean } = {},
+) {
   const gualletClient = useGualletClient();
 
   const query = useQuery({
     queryKey: [TRANSACTIONS_QUERY_KEY, 'filter-all', filters],
-    queryFn: async () => {
-      // Keyed by id: a transaction added while pages load shifts the offsets,
-      // and the next page then repeats the row at the boundary.
-      const transactions = new Map<string, TransactionDto>();
-      for (let page = 1; ; page++) {
-        const result = await gualletClient.transactions.loadTransactions({
-          ...filters,
-          page,
-          pageSize: ALL_TRANSACTIONS_PAGE_SIZE,
-        });
-        for (const transaction of result.transactions) {
-          transactions.set(transaction.id, transaction);
-        }
-        if (!result.meta.hasMore || result.transactions.length === 0) {
-          return [...transactions.values()];
-        }
-      }
-    },
+    enabled,
+    queryFn: ({ signal }) =>
+      loadAllTransactionPages(
+        (page, pageSize) =>
+          gualletClient.transactions.loadTransactions({
+            ...filters,
+            page,
+            pageSize,
+          }),
+        signal,
+      ),
   });
 
   return {
