@@ -112,13 +112,11 @@ export function SavingGoalsWidget() {
           })}
           {remaining > 0 && (
             <Text size="xs" c="dimmed">
-              {t(
-                'screens.dashboard.widgets.savingGoals.more',
-                '{{count}} more goals',
-                {
-                  count: remaining,
-                },
-              )}
+              {t('screens.dashboard.widgets.savingGoals.more', {
+                count: remaining,
+                defaultValue_one: '{{count}} more goal',
+                defaultValue_other: '{{count}} more goals',
+              })}
             </Text>
           )}
         </Stack>

@@ -1,7 +1,7 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { SavingGoalForm } from '@/features/savingGoals/components/SavingGoalForm';
 import { useSavingGoal } from '@guallet/api-react';
-import { Alert } from '@mantine/core';
+import { Alert, Box } from '@mantine/core';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -35,7 +35,12 @@ function EditSavingGoalPage() {
   }
 
   if (isLoading || !savingGoal) {
-    return <BaseScreen isLoading>{null}</BaseScreen>;
+    // The overlay needs a box with height to show in.
+    return (
+      <BaseScreen isLoading>
+        <Box mih={240} />
+      </BaseScreen>
+    );
   }
 
   return (

@@ -64,17 +64,17 @@ export function CurrentAccountsWidget() {
                 currencyCode={account.currency}
                 size="sm"
                 fw={600}
-                c={Number(account.balance.amount) < 0 ? 'error.6' : undefined}
+                colored
               />
             </Group>
           ))}
           {remaining > 0 && (
             <Text size="xs" c="dimmed">
-              {t(
-                'screens.dashboard.widgets.currentAccounts.more',
-                '{{count}} more accounts',
-                { count: remaining },
-              )}
+              {t('screens.dashboard.widgets.currentAccounts.more', {
+                count: remaining,
+                defaultValue_one: '{{count}} more account',
+                defaultValue_other: '{{count}} more accounts',
+              })}
             </Text>
           )}
         </Stack>

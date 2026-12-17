@@ -34,7 +34,8 @@ export function ReportFilters({
   const { t } = useTranslation();
 
   return (
-    <Card padding="md">
+    // The filter dropdowns render inline, so the card must not clip them.
+    <Card padding="md" style={{ overflow: 'visible' }}>
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
         <MultiSelectCheckbox
           data={accounts.map((account) => ({

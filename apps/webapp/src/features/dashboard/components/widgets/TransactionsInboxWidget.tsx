@@ -33,11 +33,11 @@ export function TransactionsInboxWidget() {
       ) : transactions.length > 0 ? (
         <Stack gap="md">
           <Text size="sm" c="dimmed">
-            {t(
-              'screens.dashboard.widgets.inbox.count',
-              '{{count}} transactions to categorise',
-              { count: totalPending },
-            )}
+            {t('screens.dashboard.widgets.inbox.count', {
+              count: totalPending,
+              defaultValue_one: '{{count}} transaction to categorise',
+              defaultValue_other: '{{count}} transactions to categorise',
+            })}
           </Text>
           <Stack gap="sm">
             {transactions.slice(0, MAX_ITEMS).map((item) => (

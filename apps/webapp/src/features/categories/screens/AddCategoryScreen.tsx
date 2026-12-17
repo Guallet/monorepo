@@ -6,19 +6,14 @@ import { categoryErrorMessage } from '../categoryErrors';
 import { useForm } from '@mantine/form';
 import { useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import {
   CategoryFormFields,
   CategoryFormValues,
 } from '../components/CategoryForm/CategoryFormFields';
 import { CategoryPreview } from '../components/CategoryForm/CategoryPreview';
-
-const categoryFormDataSchema = z.object({
-  name: z.string().trim().min(1, { message: 'Category name is required' }),
-  icon: z.string().min(1, { message: 'Select an icon' }),
-  colour: z.string().min(1, { message: 'Select a colour' }),
-});
+import { createCategoryFormSchema } from '../components/CategoryForm/categoryFormSchema';
 
 // The API requires both; start from the same defaults as the mobile form.
 const DEFAULT_ICON = 'IconTag';
@@ -35,9 +30,10 @@ export function AddCategoryScreen({
   const navigate = useNavigate();
   const { createCategoryMutation } = useCategoryMutations();
   const { category: parent } = useCategory(parentId ?? null);
+  const schema = useMemo(() => createCategoryFormSchema(t), [t]);
 
   const form = useForm<CategoryFormValues>({
-    validate: zod4Resolver(categoryFormDataSchema),
+    validate: zod4Resolver(schema),
     initialValues: { name: '', colour: DEFAULT_COLOUR, icon: DEFAULT_ICON },
   });
 

@@ -18,7 +18,7 @@ export function AppBrand({ onNavigate, ...props }: Readonly<AppBrandProps>) {
 
   return (
     <UnstyledButton
-      aria-label={t('layout.brand.home', 'Go to dashboard')}
+      aria-label={t('layout.brand.home', 'Guallet, go to dashboard')}
       onClick={() => {
         navigate({ to: '/dashboard' });
         onNavigate?.();

@@ -5,6 +5,8 @@ import { Loader, Center } from '@mantine/core';
 import { IconChartLine } from '@tabler/icons-react';
 import { AreaChart } from '@mantine/charts';
 import { useMemo } from 'react';
+import { Money } from '@guallet/money';
+import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { WidgetEmpty } from './WidgetEmpty';
 
 interface BalanceTrendWidgetProps {
@@ -17,6 +19,7 @@ export function BalanceTrendWidget({
   endDate,
 }: Readonly<BalanceTrendWidgetProps>) {
   const { t } = useTranslation();
+  const currency = useDefaultCurrency();
   const { transactions, isLoading } = useTransactionsWithFilter({
     page: 1,
     pageSize: 1000,
@@ -114,11 +117,17 @@ export function BalanceTrendWidget({
         tooltipAnimationDuration={200}
         yAxisProps={{
           domain: ['dataMin - 100', 'dataMax + 100'],
+          // Whole units keep the axis short; the tooltip shows the full amount.
+          tickFormatter: (value: number) =>
+            new Intl.NumberFormat(undefined, {
+              maximumFractionDigits: 0,
+            }).format(value),
         }}
         valueFormatter={(value) =>
-          new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(
-            value,
-          )
+          Money.fromCurrencyCode({
+            amount: value,
+            currencyCode: currency,
+          }).format()
         }
       />
     ) : (

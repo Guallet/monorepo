@@ -6,7 +6,9 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react';
 import dayjs from 'dayjs';
+import 'dayjs/locale/es';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { useLocale } from '@/i18n/useLocale';
 
 dayjs.extend(relativeTime);
 
@@ -34,6 +36,9 @@ export function NotificationWidgetRow({
   ...props
 }: Readonly<NotificationWidgetRowProps>) {
   const Icon = ICONS[notification.type] ?? IconInfoCircle;
+  // Re-renders when the app language changes; Day.js falls back to English
+  // for languages it has not loaded.
+  const { language } = useLocale();
 
   return (
     <Group gap="sm" align="flex-start" wrap="nowrap" {...props}>
@@ -50,7 +55,7 @@ export function NotificationWidgetRow({
           {notification.message}
         </Text>
         <Text size="xs" c="dimmed">
-          {dayjs(notification.createdAt).fromNow()}
+          {dayjs(notification.createdAt).locale(language).fromNow()}
         </Text>
       </Stack>
     </Group>

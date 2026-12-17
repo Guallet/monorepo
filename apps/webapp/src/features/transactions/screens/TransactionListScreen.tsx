@@ -257,6 +257,8 @@ export function TransactionListScreen({
         />
         <TransactionList
           transactions={transactions}
+          continuesFromPreviousPage={(metadata?.page ?? 1) > 1}
+          continuesOnNextPage={metadata?.hasMore ?? false}
           onTransactionClicked={(transaction) => {
             setSelectedTransaction(transaction);
             quickEditForm.setValues({

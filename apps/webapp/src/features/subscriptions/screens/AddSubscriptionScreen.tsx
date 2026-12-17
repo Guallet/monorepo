@@ -116,7 +116,7 @@ export function AddSubscriptionScreen() {
       )}
       isSubmitting={createSubscriptionMutation.isPending}
     >
-      <SubscriptionFormFields form={form} />
+      <SubscriptionFormFields form={form} requireStartDate />
     </FormScreen>
   );
 }

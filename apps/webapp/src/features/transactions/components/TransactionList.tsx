@@ -8,12 +8,21 @@ import { useLocale } from '@/i18n/useLocale';
 interface TransactionListProps {
   transactions: Transaction[];
   onTransactionClicked?: (transaction: Transaction) => void;
+  /**
+   * The list is one page of a longer list: the first day may continue from
+   * the previous page, and the last day onto the next. Those days hide their
+   * total, which would only cover the rows on this page.
+   */
+  continuesFromPreviousPage?: boolean;
+  continuesOnNextPage?: boolean;
 }
 
 /** Transactions grouped by day inside one card, newest first. */
 export function TransactionList({
   transactions,
   onTransactionClicked,
+  continuesFromPreviousPage = false,
+  continuesOnNextPage = false,
 }: Readonly<TransactionListProps>) {
   const { locale } = useLocale();
   const { colors } = useTheme();
@@ -44,8 +53,11 @@ export function TransactionList({
       {days.map(([date, dayTransactions], index) => {
         const day = new Date(date);
         const currencies = new Set(dayTransactions.map((t) => t.currency));
+        const isPartialDay =
+          (index === 0 && continuesFromPreviousPage) ||
+          (index === days.length - 1 && continuesOnNextPage);
         const dayTotal =
-          currencies.size === 1
+          currencies.size === 1 && !isPartialDay
             ? dayTransactions.reduce((sum, t) => sum + t.amount, 0)
             : null;
 
@@ -89,7 +101,7 @@ export function TransactionList({
                   currencyCode={[...currencies][0]}
                   size="sm"
                   fw={600}
-                  c="dimmed"
+                  colored
                 />
               )}
             </Group>

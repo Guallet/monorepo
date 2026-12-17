@@ -81,7 +81,7 @@ export function FormScreen({
         <ActionIcon
           variant="subtle"
           color="gray"
-          size={36}
+          size={40}
           onClick={onClose}
           aria-label={t('components.formScreen.close', 'Close')}
         >

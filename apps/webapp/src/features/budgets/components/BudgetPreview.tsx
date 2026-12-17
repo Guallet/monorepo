@@ -1,4 +1,5 @@
 import { FormPreviewCard } from '@/components/Forms/FormPreviewCard';
+import { toFiniteAmount } from '@/components/Forms/toFiniteAmount';
 import { CategoryIcon } from '@guallet/luna/icons';
 import { Money } from '@guallet/money';
 import { Box, CardProps, Group, Progress, Stack, Text } from '@mantine/core';
@@ -7,7 +8,8 @@ import { useTranslation } from 'react-i18next';
 
 interface BudgetPreviewProps extends CardProps {
   name: string;
-  amount: number;
+  /** May be a partial draft such as "-" while the user types. */
+  amount: number | string;
   spent: number;
   currency: string;
   colour: string;
@@ -17,7 +19,7 @@ interface BudgetPreviewProps extends CardProps {
 /** How the budget being edited will look on the budgets screen. */
 export function BudgetPreview({
   name,
-  amount,
+  amount: draftAmount,
   spent,
   currency,
   colour,
@@ -25,6 +27,7 @@ export function BudgetPreview({
   ...props
 }: Readonly<BudgetPreviewProps>) {
   const { t } = useTranslation();
+  const amount = toFiniteAmount(draftAmount);
   const tint = colour || 'var(--mantine-color-primary-6)';
   const format = (value: number) =>
     Money.fromCurrencyCode({ amount: value, currencyCode: currency }).format();

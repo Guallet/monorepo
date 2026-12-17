@@ -5,6 +5,7 @@ import {
   Input,
   InputWrapperProps,
 } from '@mantine/core';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COLOUR_SWATCHES } from './colourSwatches';
 
@@ -17,22 +18,48 @@ interface ColourSwatchPickerProps extends Omit<InputWrapperProps, 'onChange'> {
  * A row of colour swatches. A saved colour outside the palette is shown
  * first so it stays selectable.
  */
+const inPalette = (colour: string) =>
+  COLOUR_SWATCHES.some(
+    (swatch) => swatch.toLowerCase() === colour.toLowerCase(),
+  );
+
 export function ColourSwatchPicker({
   value,
   onChange,
+  id,
   ...props
 }: Readonly<ColourSwatchPickerProps>) {
   const { t } = useTranslation();
-  const isCustom =
-    !!value &&
-    !COLOUR_SWATCHES.some(
-      (swatch) => swatch.toLowerCase() === value.toLowerCase(),
-    );
-  const swatches = isCustom ? [value, ...COLOUR_SWATCHES] : COLOUR_SWATCHES;
+  const generatedId = useId();
+  const baseId = id ?? generatedId;
+  // Keep the colour the form opened with, so choosing a palette colour does
+  // not remove it from the options.
+  const [initialColour] = useState(value);
+  const custom = [initialColour, value].filter(
+    (colour, index, all) =>
+      !!colour && !inPalette(colour) && all.indexOf(colour) === index,
+  );
+  const swatches = [...custom, ...COLOUR_SWATCHES];
+  const hasError = !!props.error && typeof props.error !== 'boolean';
+  const describedBy =
+    [
+      hasError ? `${baseId}-error` : null,
+      props.description ? `${baseId}-description` : null,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
-    <Input.Wrapper {...props}>
-      <Group gap={10} mt={6} role="radiogroup">
+    <Input.Wrapper id={baseId} labelElement="div" {...props}>
+      <Group
+        gap={8}
+        mt={6}
+        role="radiogroup"
+        aria-labelledby={props.label ? `${baseId}-label` : undefined}
+        aria-describedby={describedBy}
+        aria-required={props.required || undefined}
+        aria-invalid={hasError || undefined}
+      >
         {swatches.map((swatch) => {
           const selected = swatch.toLowerCase() === value.toLowerCase();
           return (
@@ -47,15 +74,16 @@ export function ColourSwatchPicker({
                 colour: swatch,
               })}
               color={swatch}
-              size={32}
+              size={40}
               onClick={() => onChange(swatch)}
               style={{
                 cursor: 'pointer',
                 color: '#fff',
-                outline: selected
-                  ? `2px solid ${swatch}`
-                  : '2px solid transparent',
-                outlineOffset: 2,
+                // A ring, not an outline, so the keyboard focus outline
+                // still shows on every swatch.
+                boxShadow: selected
+                  ? `0 0 0 2px var(--mantine-color-body), 0 0 0 4px ${swatch}`
+                  : undefined,
               }}
             >
               {selected && <CheckIcon width={12} />}

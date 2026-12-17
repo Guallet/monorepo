@@ -74,13 +74,14 @@
 }
 
 /* Doubled class: Stack's own `display: flex` can load after this file. */
-@media (max-width: $mantine-breakpoint-md) {
+@media (max-width: calc($mantine-breakpoint-md - 0.0625em)) {
   .aside.aside {
     display: none;
   }
 }
 
-@media (max-width: $mantine-breakpoint-sm) {
+/* Ends just below sm, so exactly 48em shows the top-bar actions only. */
+@media (max-width: calc($mantine-breakpoint-sm - 0.0625em)) {
   .topBar {
     height: 56px;
     padding-inline: var(--mantine-spacing-xs);
@@ -93,7 +94,7 @@
 
   .topBar::after {
     content: '';
-    width: 36px;
+    width: 40px;
     flex: none;
   }
 

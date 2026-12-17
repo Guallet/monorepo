@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 36px;
+  min-height: 40px;
   padding: 6px 12px;
   border-radius: var(--mantine-radius-md);
   font-size: var(--mantine-font-size-sm);

@@ -96,13 +96,13 @@
       }
     },
     "transactionRow": {
-      "uncategorised": "Uncategorised"
+      "uncategorised": "Sin categoría"
     },
     "reportFilters": {
-      "accounts": "All accounts",
-      "allAccounts": "All accounts selected",
-      "categories": "All categories",
-      "allCategories": "All categories selected"
+      "accounts": "Todas las cuentas",
+      "allAccounts": "Todas las cuentas seleccionadas",
+      "categories": "Todas las categorías",
+      "allCategories": "Todas las categorías seleccionadas"
     },
     "preferredCurrenciesRow": {
       "notifications": {
@@ -134,8 +134,8 @@
       },
       "reset": "Reset filters",
       "apply": "Apply filters",
-      "open": "Filters",
-      "title": "Filter transactions"
+      "open": "Filtros",
+      "title": "Filtrar movimientos"
     }
   },
   "common": {
@@ -148,51 +148,51 @@
     "continue": "Continue",
     "cancel": "Cancel",
     "cadence": {
-      "weekly": "Weekly",
-      "biweekly": "Every 2 weeks",
-      "monthly": "Monthly",
-      "quarterly": "Quarterly",
-      "yearly": "Yearly"
+      "weekly": "Semanal",
+      "biweekly": "Cada 2 semanas",
+      "monthly": "Mensual",
+      "quarterly": "Trimestral",
+      "yearly": "Anual"
     },
     "loading": "Cargando…",
     "save": "Save"
   },
   "layout": {
     "brand": {
-      "home": "Go to dashboard"
+      "home": "Guallet, ir al panel"
     },
     "header": {
-      "toggleNavigation": "Toggle navigation"
+      "toggleNavigation": "Mostrar u ocultar navegación"
     },
     "nav": {
       "groups": {
-        "overview": "Overview",
-        "plan": "Plan",
-        "insights": "Insights"
+        "overview": "Resumen",
+        "plan": "Planificar",
+        "insights": "Análisis"
       },
-      "dashboard": "Dashboard",
-      "accounts": "Accounts",
-      "transactions": "Transactions",
-      "inbox": "Inbox",
-      "budgets": "Budgets",
-      "savingGoals": "Saving goals",
-      "subscriptions": "Subscriptions",
-      "categories": "Categories",
-      "manageCategories": "Manage categories",
-      "rules": "Rules",
-      "reports": "Reports",
-      "assistant": "AI assistant",
+      "dashboard": "Panel",
+      "accounts": "Cuentas",
+      "transactions": "Movimientos",
+      "inbox": "Bandeja de entrada",
+      "budgets": "Presupuestos",
+      "savingGoals": "Metas de ahorro",
+      "subscriptions": "Suscripciones",
+      "categories": "Categorías",
+      "manageCategories": "Gestionar categorías",
+      "rules": "Reglas",
+      "reports": "Informes",
+      "assistant": "Asistente de IA",
       "toolsGroup": "Herramientas",
       "tools": {
-        "loans": "Loans",
-        "mortgages": "Mortgages",
-        "stampDuty": "UK stamp duty",
-        "salary": "UK salary calculator"
+        "loans": "Préstamos",
+        "mortgages": "Hipotecas",
+        "stampDuty": "Stamp duty (Reino Unido)",
+        "salary": "Calculadora de salario (Reino Unido)"
       },
-      "label": "Main"
+      "label": "Principal"
     },
     "userMenu": {
-      "open": "Open account menu",
+      "open": "Abrir menú de la cuenta",
       "settings": "Settings",
       "logout": "Log out"
     }
@@ -201,7 +201,7 @@
     "reports": {
       "cashflow": {
         "title": "Flujo de caja",
-        "year": "Year"
+        "year": "Año"
       },
       "moneyFlow": {
         "title": "Flujo de dinero",
@@ -239,7 +239,7 @@
         "clearDateRange": "Limpiar intervalo de fechas"
       },
       "title": "Informes",
-      "eyebrow": "Reports"
+      "eyebrow": "Informes"
     },
     "assistant": {
       "composer": {
@@ -607,6 +607,11 @@
             "title": "Apariencia",
             "description": "Cómo se ve la categoría junto a las transacciones."
           }
+        },
+        "errors": {
+          "nameRequired": "El nombre de la categoría es obligatorio",
+          "iconRequired": "Selecciona un icono",
+          "colourRequired": "Selecciona un color"
         }
       },
       "preview": {
@@ -876,107 +881,109 @@
     },
     "dashboard": {
       "dateRange": {
-        "select": "Select dates",
-        "last7Days": "Last 7 days",
-        "last30Days": "Last 30 days",
-        "monthToDate": "Month to date",
-        "lastMonth": "Last month",
-        "quarterToDate": "Quarter to date",
-        "last12Months": "Last 12 months",
-        "yearToDate": "Year to date",
-        "lastYear": "Last year"
+        "select": "Seleccionar fechas",
+        "last7Days": "Últimos 7 días",
+        "last30Days": "Últimos 30 días",
+        "monthToDate": "Este mes",
+        "lastMonth": "Mes pasado",
+        "quarterToDate": "Este trimestre",
+        "last12Months": "Últimos 12 meses",
+        "yearToDate": "Este año",
+        "lastYear": "Año pasado"
       },
       "kpis": {
-        "vsPrevious": "vs previous period",
-        "netWorth": "Net worth",
-        "netWorthOtherCurrencies_one": "Plus accounts in {{count}} other currency",
-        "netWorthOtherCurrencies_many": "",
-        "netWorthOtherCurrencies_other": "Plus accounts in {{count}} other currencies",
-        "netWorthAccounts_one": "Across {{count}} account",
-        "netWorthAccounts_many": "",
-        "netWorthAccounts_other": "Across {{count}} accounts",
-        "income": "Income",
-        "spending": "Spending",
-        "saved": "Saved",
-        "ofIncome": "of income"
+        "unavailable": "No disponible",
+        "loadFailed": "No se pudo cargar esta cifra",
+        "vsPrevious": "frente al periodo anterior",
+        "netWorth": "Patrimonio neto",
+        "netWorthOtherCurrencies_one": "Más cuentas en {{count}} otra divisa",
+        "netWorthOtherCurrencies_many": "Más cuentas en otras {{count}} divisas",
+        "netWorthOtherCurrencies_other": "Más cuentas en otras {{count}} divisas",
+        "netWorthAccounts_one": "En {{count}} cuenta",
+        "netWorthAccounts_many": "En {{count}} cuentas",
+        "netWorthAccounts_other": "En {{count}} cuentas",
+        "income": "Ingresos",
+        "spending": "Gastos",
+        "saved": "Ahorrado",
+        "ofIncome": "de los ingresos"
       },
       "widgets": {
         "balanceTrend": {
-          "title": "Balance trend",
-          "series": "Balance"
+          "title": "Evolución del saldo",
+          "series": "Saldo"
         },
-        "noData": "No transaction data available.",
+        "noData": "No hay datos de movimientos.",
         "budgets": {
-          "title": "Budgets",
-          "usage": "{{name}}: {{percent}}% used",
-          "more_one": "{{count}} more budget",
-          "more_many": "",
-          "more_other": "{{count}} more budgets",
-          "empty": "No budgets found."
+          "title": "Presupuestos",
+          "usage": "{{name}}: {{percent}} % usado",
+          "more_one": "{{count}} presupuesto más",
+          "more_many": "{{count}} presupuestos más",
+          "more_other": "{{count}} presupuestos más",
+          "empty": "No hay presupuestos."
         },
-        "viewAll": "View all",
+        "viewAll": "Ver todo",
         "currentAccounts": {
-          "title": "Current accounts",
-          "credit": "Credit card",
-          "current": "Current account",
-          "more_one": "{{count}} more accounts",
-          "more_many": "{{count}} more accounts",
-          "more_other": "{{count}} more accounts",
-          "empty": "No current accounts yet."
+          "title": "Cuentas corrientes",
+          "credit": "Tarjeta de crédito",
+          "current": "Cuenta corriente",
+          "more_one": "{{count}} cuenta más",
+          "more_many": "{{count}} cuentas más",
+          "more_other": "{{count}} cuentas más",
+          "empty": "Aún no hay cuentas corrientes."
         },
         "expenditureByCategory": {
-          "title": "Spending by category",
-          "share": "Share of spending",
-          "empty": "No categorised spending in this period."
+          "title": "Gastos por categoría",
+          "share": "Parte del gasto",
+          "empty": "No hay gastos categorizados en este periodo."
         },
         "inbox": {
-          "unknownAccount": "Account",
-          "title": "Needs a category",
-          "review": "Review",
-          "count_one": "{{count}} transactions to categorise",
-          "count_many": "{{count}} transactions to categorise",
-          "count_other": "{{count}} transactions to categorise",
-          "empty": "Everything is categorised."
+          "unknownAccount": "Cuenta",
+          "title": "Sin categoría",
+          "review": "Revisar",
+          "count_one": "{{count}} movimiento por categorizar",
+          "count_many": "{{count}} movimientos por categorizar",
+          "count_other": "{{count}} movimientos por categorizar",
+          "empty": "Todo está categorizado."
         },
         "recentTransactions": {
-          "title": "Recent transactions",
-          "empty": "No transactions found."
+          "title": "Movimientos recientes",
+          "empty": "No hay movimientos."
         },
         "incomeVsSpending": {
-          "title": "Income vs spending",
-          "income": "Income",
-          "spending": "Spending"
+          "title": "Ingresos y gastos",
+          "income": "Ingresos",
+          "spending": "Gastos"
         },
         "notifications": {
-          "title": "Notifications",
-          "unread_one": "{{count}} unread",
-          "unread_many": "{{count}} unread",
-          "unread_other": "{{count}} unread",
-          "empty": "You are all caught up."
+          "title": "Notificaciones",
+          "unread_one": "{{count}} sin leer",
+          "unread_many": "{{count}} sin leer",
+          "unread_other": "{{count}} sin leer",
+          "empty": "Estás al día."
         },
         "recurringPayments": {
-          "title": "Recurring payments",
-          "monthlyTotal": "Per month",
-          "more_one": "{{count}} more",
-          "more_many": "{{count}} more",
-          "more_other": "{{count}} more",
-          "empty": "No recurring payments found."
+          "title": "Pagos recurrentes",
+          "monthlyTotal": "Al mes",
+          "more_one": "{{count}} más",
+          "more_many": "{{count}} más",
+          "more_other": "{{count}} más",
+          "empty": "No hay pagos recurrentes."
         },
         "savingGoals": {
-          "title": "Saving goals",
-          "progress": "{{current}} of {{target}}",
-          "more_one": "{{count}} more goals",
-          "more_many": "{{count}} more goals",
-          "more_other": "{{count}} more goals",
-          "empty": "No saving goals yet."
+          "title": "Metas de ahorro",
+          "progress": "{{current}} de {{target}}",
+          "more_one": "{{count}} meta más",
+          "more_many": "{{count}} metas más",
+          "more_other": "{{count}} metas más",
+          "empty": "Aún no hay metas de ahorro."
         }
       },
       "greeting": {
-        "morning": "Good morning",
-        "afternoon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Buenos días",
+        "afternoon": "Buenas tardes",
+        "evening": "Buenas noches"
       },
-      "addTransaction": "Add transaction"
+      "addTransaction": "Añadir movimiento"
     },
     "importer": {
       "status": {
@@ -1833,7 +1840,7 @@
         "header": {
           "title": "Transacciones",
           "add": {
-            "label": "Add transaction"
+            "label": "Añadir movimiento"
           }
         }
       }

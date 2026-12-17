@@ -131,7 +131,7 @@ export function NotificationIcon() {
         <ActionIcon
           variant="subtle"
           color="gray"
-          size="lg"
+          size={40}
           aria-label={t('screens.notifications.screen.title', 'Notifications')}
           onClick={() => setOpened((o) => !o)}
         >

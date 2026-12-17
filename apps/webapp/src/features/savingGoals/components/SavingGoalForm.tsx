@@ -33,6 +33,14 @@ interface FormValues {
 }
 
 /** Full-window form for a new or existing saving goal. */
+function parseCurrency(code: string) {
+  try {
+    return Currency.fromISOCode(code);
+  } catch {
+    return null;
+  }
+}
+
 export function SavingGoalForm({
   savingGoal,
   isLoading = false,
@@ -126,12 +134,12 @@ export function SavingGoalForm({
     form.values.accounts.includes(account.id),
   )?.currency;
   const currencyCode = selectedCurrency ?? defaultCurrency;
-  let currency = Currency.fromISOCode(defaultCurrency);
-  try {
-    currency = Currency.fromISOCode(currencyCode);
-  } catch {
-    // Validation explains unsupported saved currencies before submission.
-  }
+  // Either code can be unsupported (settings accept any three letters), so
+  // fall back step by step; validation explains it before submission.
+  const currency =
+    parseCurrency(currencyCode) ??
+    parseCurrency(defaultCurrency) ??
+    Currency.fromISOCode('GBP');
 
   const linkedTotal = accounts
     .filter((account) => form.values.accounts.includes(account.id))

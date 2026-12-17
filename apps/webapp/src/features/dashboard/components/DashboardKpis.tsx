@@ -1,4 +1,4 @@
-import { useAccounts, useTransactionsWithFilter } from '@guallet/api-react';
+import { useAccounts, useAllTransactionsWithFilter } from '@guallet/api-react';
 import { Money } from '@guallet/money';
 import { SimpleGrid } from '@mantine/core';
 import dayjs from 'dayjs';
@@ -13,6 +13,13 @@ interface DashboardKpisProps {
 }
 
 type Totals = { income: number; spending: number };
+
+/**
+ * The API reads range bounds as calendar dates in UTC, like the other
+ * dashboard widgets send them, so send the day itself, not local midnight.
+ */
+const toApiDate = (date: dayjs.Dayjs | null) =>
+  date ? new Date(date.format('YYYY-MM-DD')) : null;
 
 function totalsFor(
   transactions: { amount: number; currency: string }[],
@@ -41,7 +48,11 @@ export function DashboardKpis({
   const { t } = useTranslation();
   const { locale } = useLocale();
   const currency = useDefaultCurrency();
-  const { accounts, isLoading: accountsLoading } = useAccounts();
+  const {
+    accounts,
+    isLoading: accountsLoading,
+    isError: accountsFailed,
+  } = useAccounts();
 
   const start = startDate ? dayjs(startDate) : null;
   const end = endDate ? dayjs(endDate) : null;
@@ -50,18 +61,23 @@ export function DashboardKpis({
     start && lengthInDays ? start.subtract(lengthInDays, 'day') : null;
   const previousEnd = start ? start.subtract(1, 'day') : null;
 
-  const current = useTransactionsWithFilter({
-    page: 1,
-    pageSize: 1000,
-    startDate: start?.toDate() ?? null,
-    endDate: end?.toDate() ?? null,
+  const current = useAllTransactionsWithFilter({
+    startDate: toApiDate(start),
+    endDate: toApiDate(end),
   });
-  const previous = useTransactionsWithFilter({
-    page: 1,
-    pageSize: 1000,
-    startDate: previousStart?.toDate() ?? null,
-    endDate: previousEnd?.toDate() ?? null,
+  const previous = useAllTransactionsWithFilter({
+    startDate: toApiDate(previousStart),
+    endDate: toApiDate(previousEnd),
   });
+  const currentLoaded = current.isSuccess;
+  // Compare only when both periods loaded: a failed request is not a period
+  // with no transactions.
+  const bothLoaded = current.isSuccess && previous.isSuccess;
+  const unavailable = t('screens.dashboard.kpis.unavailable', 'Unavailable');
+  const loadFailed = t(
+    'screens.dashboard.kpis.loadFailed',
+    "Couldn't load this figure",
+  );
 
   const money = (amount: number) =>
     Money.fromCurrencyCode({ amount, currencyCode: currency }).format();
@@ -72,7 +88,7 @@ export function DashboardKpis({
       signDisplay: signed ? 'exceptZero' : 'auto',
     }).format(value);
   const change = (now: number, before: number) =>
-    before > 0 ? (now - before) / before : null;
+    bothLoaded && before > 0 ? (now - before) / before : null;
 
   const accountsInCurrency = accounts.filter((a) => a.currency === currency);
   const netWorth = accountsInCurrency.reduce(
@@ -86,7 +102,7 @@ export function DashboardKpis({
   const now = totalsFor(current.transactions, currency);
   const before = totalsFor(previous.transactions, currency);
   const saved = now.income - now.spending;
-  const savedRate = now.income > 0 ? saved / now.income : null;
+  const savedRate = currentLoaded && now.income > 0 ? saved / now.income : null;
 
   const incomeChange = change(now.income, before.income);
   const spendingChange = change(now.spending, before.spending);
@@ -107,42 +123,56 @@ export function DashboardKpis({
     <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="lg">
       <StatCard
         label={t('screens.dashboard.kpis.netWorth', 'Net worth')}
-        value={money(netWorth)}
+        value={accountsFailed ? unavailable : money(netWorth)}
         isLoading={accountsLoading}
         note={
-          otherCurrencies > 0
-            ? t('screens.dashboard.kpis.netWorthOtherCurrencies', {
-                count: otherCurrencies,
-                defaultValue_one: 'Plus accounts in {{count}} other currency',
-                defaultValue_other:
-                  'Plus accounts in {{count}} other currencies',
-              })
-            : t('screens.dashboard.kpis.netWorthAccounts', {
-                count: accountsInCurrency.length,
-                defaultValue_one: 'Across {{count}} account',
-                defaultValue_other: 'Across {{count}} accounts',
-              })
+          accountsFailed
+            ? loadFailed
+            : otherCurrencies > 0
+              ? t('screens.dashboard.kpis.netWorthOtherCurrencies', {
+                  count: otherCurrencies,
+                  defaultValue_one: 'Plus accounts in {{count}} other currency',
+                  defaultValue_other:
+                    'Plus accounts in {{count}} other currencies',
+                })
+              : t('screens.dashboard.kpis.netWorthAccounts', {
+                  count: accountsInCurrency.length,
+                  defaultValue_one: 'Across {{count}} account',
+                  defaultValue_other: 'Across {{count}} accounts',
+                })
         }
       />
       <StatCard
         label={t('screens.dashboard.kpis.income', 'Income')}
-        value={money(now.income)}
+        value={current.isError ? unavailable : money(now.income)}
         isLoading={current.isLoading}
         delta={incomeChange === null ? undefined : percent(incomeChange)}
         trend={trendOf(incomeChange, true)}
-        note={incomeChange === null ? undefined : vsPrevious}
+        note={
+          current.isError
+            ? loadFailed
+            : incomeChange === null
+              ? undefined
+              : vsPrevious
+        }
       />
       <StatCard
         label={t('screens.dashboard.kpis.spending', 'Spending')}
-        value={money(now.spending)}
+        value={current.isError ? unavailable : money(now.spending)}
         isLoading={current.isLoading}
         delta={spendingChange === null ? undefined : percent(spendingChange)}
         trend={trendOf(spendingChange, false)}
-        note={spendingChange === null ? undefined : vsPrevious}
+        note={
+          current.isError
+            ? loadFailed
+            : spendingChange === null
+              ? undefined
+              : vsPrevious
+        }
       />
       <StatCard
         label={t('screens.dashboard.kpis.saved', 'Saved')}
-        value={money(saved)}
+        value={current.isError ? unavailable : money(saved)}
         isLoading={current.isLoading}
         delta={savedRate === null ? undefined : percent(savedRate, false)}
         trend={
@@ -153,9 +183,11 @@ export function DashboardKpis({
               : 'negative'
         }
         note={
-          savedRate === null
-            ? undefined
-            : t('screens.dashboard.kpis.ofIncome', 'of income')
+          current.isError
+            ? loadFailed
+            : savedRate === null
+              ? undefined
+              : t('screens.dashboard.kpis.ofIncome', 'of income')
         }
       />
     </SimpleGrid>

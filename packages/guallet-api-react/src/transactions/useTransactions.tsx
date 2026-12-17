@@ -225,3 +225,37 @@ export function useTransactionsWithFilter(filters: {
     ...query,
   };
 }
+
+const ALL_TRANSACTIONS_PAGE_SIZE = 1000;
+
+/**
+ * Every transaction that matches the filters, loaded page by page. Use it
+ * for totals that must cover the whole range rather than one page.
+ */
+export function useAllTransactionsWithFilter(filters: TransactionFilters) {
+  const gualletClient = useGualletClient();
+
+  const query = useQuery({
+    queryKey: [TRANSACTIONS_QUERY_KEY, 'filter-all', filters],
+    queryFn: async () => {
+      const transactions: TransactionDto[] = [];
+      for (let page = 1; ; page++) {
+        const result = await gualletClient.transactions.loadTransactions({
+          ...filters,
+          page,
+          pageSize: ALL_TRANSACTIONS_PAGE_SIZE,
+        });
+        transactions.push(...result.transactions);
+        if (!result.meta.hasMore || result.transactions.length === 0) {
+          return transactions;
+        }
+      }
+    },
+  });
+
+  return {
+    ...query,
+    transactions:
+      query.data?.map((dto) => ({ ...dto, date: new Date(dto.date) })) ?? [],
+  };
+}

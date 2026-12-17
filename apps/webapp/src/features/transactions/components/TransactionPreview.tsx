@@ -1,4 +1,5 @@
 import { FormPreviewCard } from '@/components/Forms/FormPreviewCard';
+import { toFiniteAmount } from '@/components/Forms/toFiniteAmount';
 import { useLocale } from '@/i18n/useLocale';
 import { CardProps, Text } from '@mantine/core';
 import dayjs from 'dayjs';
@@ -8,7 +9,8 @@ import { TransactionRow } from './TransactionRow';
 interface TransactionPreviewProps extends CardProps {
   accountId: string;
   description: string;
-  amount: number;
+  /** May be a partial draft such as "-" while the user types. */
+  amount: number | string;
   currency: string;
   /** Mantine date inputs give `YYYY-MM-DD` strings; saved values are dates. */
   date: Date | string | null;
@@ -36,7 +38,7 @@ export function TransactionPreview({
         transaction={{
           id: 'preview',
           accountId,
-          amount,
+          amount: toFiniteAmount(amount),
           currency,
           description:
             description ||

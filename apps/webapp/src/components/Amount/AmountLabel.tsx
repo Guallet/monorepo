@@ -43,8 +43,7 @@ export function AmountLabel({
         ...props.style,
       }}
     >
-      {colored && amount > 0 ? '+' : ''}
-      {money.format()}
+      {money.format({ showPositiveSign: colored })}
     </Text>
   );
 }

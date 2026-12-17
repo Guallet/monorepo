@@ -157,7 +157,7 @@
   },
   "layout": {
     "brand": {
-      "home": "Go to dashboard"
+      "home": "Guallet, go to dashboard"
     },
     "header": {
       "toggleNavigation": "Toggle navigation"
@@ -602,6 +602,11 @@
             "title": "Appearance",
             "description": "How the category looks next to transactions."
           }
+        },
+        "errors": {
+          "nameRequired": "Category name is required",
+          "iconRequired": "Select an icon",
+          "colourRequired": "Select a colour"
         }
       },
       "preview": {
@@ -879,6 +884,8 @@
         "lastYear": "Last year"
       },
       "kpis": {
+        "unavailable": "Unavailable",
+        "loadFailed": "Couldn't load this figure",
         "vsPrevious": "vs previous period",
         "netWorth": "Net worth",
         "netWorthOtherCurrencies_one": "Plus accounts in {{count}} other currency",
@@ -908,7 +915,7 @@
           "title": "Current accounts",
           "credit": "Credit card",
           "current": "Current account",
-          "more_one": "{{count}} more accounts",
+          "more_one": "{{count}} more account",
           "more_other": "{{count}} more accounts",
           "empty": "No current accounts yet."
         },
@@ -921,7 +928,7 @@
           "unknownAccount": "Account",
           "title": "Needs a category",
           "review": "Review",
-          "count_one": "{{count}} transactions to categorise",
+          "count_one": "{{count}} transaction to categorise",
           "count_other": "{{count}} transactions to categorise",
           "empty": "Everything is categorised."
         },
@@ -950,7 +957,7 @@
         "savingGoals": {
           "title": "Saving goals",
           "progress": "{{current}} of {{target}}",
-          "more_one": "{{count}} more goals",
+          "more_one": "{{count}} more goal",
           "more_other": "{{count}} more goals",
           "empty": "No saving goals yet."
         }

@@ -21,11 +21,17 @@ import { SubscriptionFormValues } from '../models/subscriptionForm';
 
 interface SubscriptionFormFieldsProps {
   form: UseFormReturnType<SubscriptionFormValues>;
+  /**
+   * New subscriptions need a first payment date. Saved ones may have none,
+   * so editing keeps it optional and lets the user clear it.
+   */
+  requireStartDate?: boolean;
 }
 
 /** Fields shared by the new and edit subscription screens. */
 export function SubscriptionFormFields({
   form,
+  requireStartDate = false,
 }: Readonly<SubscriptionFormFieldsProps>) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
@@ -145,7 +151,8 @@ export function SubscriptionFormFields({
             {...form.getInputProps('cadence')}
           />
           <DateInput
-            required
+            required={requireStartDate}
+            clearable={!requireStartDate}
             label={t(
               'screens.subscriptions.form.startDate.label',
               'First payment',
