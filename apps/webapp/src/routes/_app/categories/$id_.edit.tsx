@@ -7,5 +7,7 @@ export const Route = createFileRoute('/_app/categories/$id_/edit')({
 
 function EditCategoryPage() {
   const { id } = Route.useParams();
-  return <EditCategoryScreen categoryId={id} />;
+  // A new form per category: the router keeps this component mounted when
+  // only the id changes, and a draft must not carry over to another category.
+  return <EditCategoryScreen key={id} categoryId={id} />;
 }
