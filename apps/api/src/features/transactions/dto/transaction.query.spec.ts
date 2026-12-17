@@ -23,6 +23,21 @@ describe('transactionsQueryFilterSchema', () => {
     ).toMatchObject({ page: 1, pageSize: 50 });
   });
 
+  it('reads includeTotals as a boolean and leaves it unset by default', () => {
+    expect(
+      transactionsQueryFilterSchema.parse({ includeTotals: 'true' }),
+    ).toMatchObject({ includeTotals: true });
+    expect(
+      transactionsQueryFilterSchema.parse({ includeTotals: 'false' }),
+    ).toMatchObject({ includeTotals: false });
+    expect(transactionsQueryFilterSchema.parse({})?.includeTotals).toBe(
+      undefined,
+    );
+    expect(() =>
+      transactionsQueryFilterSchema.parse({ includeTotals: 'yes' }),
+    ).toThrow();
+  });
+
   it('does not allow more than 1000 rows a page', () => {
     expect(
       transactionsQueryFilterSchema.parse({ pageSize: '5000' }),

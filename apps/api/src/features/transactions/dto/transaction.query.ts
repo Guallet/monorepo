@@ -27,6 +27,11 @@ export const transactionsQueryFilterSchema = z
       .optional(),
     startDate: z.coerce.date().optional(),
     endDate: z.coerce.date().optional(),
+    // Totals cost an extra aggregate query, so only callers that ask get them.
+    includeTotals: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
   })
   .optional();
 

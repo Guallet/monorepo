@@ -26,8 +26,11 @@ export type TransactionQueryResultDto = {
     page: number;
     pageSize: number;
     hasMore: boolean;
-    /** Totals per currency for every matching transaction, not one page. */
-    totals: TransactionTotalsDto[];
+    /**
+     * Totals per currency for every matching transaction, not one page.
+     * Present only when the request sets includeTotals.
+     */
+    totals?: TransactionTotalsDto[];
   };
   transactions: TransactionDto[];
 };

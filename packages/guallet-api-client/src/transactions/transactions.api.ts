@@ -35,6 +35,7 @@ export class TransactionsApi {
     categories,
     startDate,
     endDate,
+    includeTotals,
   }: {
     page: number;
     pageSize?: number | null;
@@ -42,6 +43,8 @@ export class TransactionsApi {
     categories?: string[] | null;
     startDate?: Date | null;
     endDate?: Date | null;
+    /** Also return meta.totals for every matching transaction. */
+    includeTotals?: boolean;
   }): Promise<TransactionQueryResultDto> {
     const params = new URLSearchParams({
       page: page.toString(),
@@ -62,6 +65,9 @@ export class TransactionsApi {
     }
     if (endDate) {
       params.append('endDate', toCalendarDay(endDate));
+    }
+    if (includeTotals) {
+      params.append('includeTotals', 'true');
     }
 
     const queryPath = `${TRANSACTIONS_PATH}?${params.toString()}`;

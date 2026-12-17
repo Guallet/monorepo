@@ -61,10 +61,11 @@ export class TransactionsResultMetadataDto {
   hasMore: boolean;
   @ApiProperty({
     type: () => [TransactionTotalsDto],
+    required: false,
     description:
-      'Totals per currency across every transaction that matches the filters, not only this page',
+      'Totals per currency across every transaction that matches the filters, not only this page. Present only when includeTotals=true',
   })
-  totals: TransactionTotalsDto[];
+  totals?: TransactionTotalsDto[];
   @ApiProperty({
     type: Object,
     additionalProperties: true,
@@ -88,7 +89,7 @@ export class TransactionsResultDto {
   }: {
     transactions: Transaction[];
     total: number;
-    totals: TransactionTotalsDto[];
+    totals?: TransactionTotalsDto[];
     hasMore: boolean;
     query: TransactionsQueryFilter;
   }): TransactionsResultDto {
@@ -105,7 +106,7 @@ export class TransactionsResultDto {
         page: page,
         pageSize: pageSize,
         hasMore: hasMore,
-        totals: totals,
+        ...(totals && { totals: totals }),
         query: query,
       },
       transactions: transactions.map((x) => TransactionDto.fromDomain(x)),

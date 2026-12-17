@@ -271,8 +271,11 @@ export function TransactionListScreen({
           style={{ alignSelf: 'center' }}
           withEdges={!isMobile}
           size={isMobile ? 'sm' : 'md'}
-          // total counts transactions; the pager needs the number of pages.
-          total={Math.ceil((metadata?.total ?? 0) / pageSize)}
+          // total counts transactions; the pager needs the number of pages,
+          // at the page size the API used (it can lower the one requested).
+          total={Math.ceil(
+            (metadata?.total ?? 0) / (metadata?.pageSize ?? pageSize),
+          )}
           siblings={isMobile ? 0 : 1}
           value={page}
           onChange={(page) => {

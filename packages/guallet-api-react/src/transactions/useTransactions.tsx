@@ -245,7 +245,12 @@ export function useTransactionTotals(
         ...filters,
         page: 1,
         pageSize: 1,
+        includeTotals: true,
       });
+      // An API without totals must not read as a period with no transactions.
+      if (!result.meta.totals) {
+        throw new Error('The API did not return transaction totals');
+      }
       return result.meta.totals;
     },
   });

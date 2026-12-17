@@ -87,6 +87,14 @@ export class TransactionsController {
       'Last day of the range, inclusive, as a calendar day (YYYY-MM-DD) read in UTC: to 23:59:59.999Z. A full timestamp is reduced to its UTC day. Applied only together with startDate',
     required: false,
   })
+  @ApiQuery({
+    name: 'includeTotals',
+    type: Boolean,
+    example: 'true',
+    description:
+      'When true, meta.totals holds income and spending per currency for every matching transaction. Default is false',
+    required: false,
+  })
   @Get()
   async getTransactions(
     @RequestUser() user: UserPrincipal,
@@ -103,6 +111,7 @@ export class TransactionsController {
       endDate,
       accounts,
       categories,
+      includeTotals = false,
     } = query;
 
     this.logger.log(`Transaction Query: ${JSON.stringify(query)}`);
@@ -141,10 +150,12 @@ export class TransactionsController {
         userId: user.id,
         filters: filters,
       }),
-      this.transactionsService.getUserTransactionsTotals({
-        userId: user.id,
-        filters: filters,
-      }),
+      includeTotals
+        ? this.transactionsService.getUserTransactionsTotals({
+            userId: user.id,
+            filters: filters,
+          })
+        : Promise.resolve(undefined),
     ]);
 
     return TransactionsResultDto.fromDomain({

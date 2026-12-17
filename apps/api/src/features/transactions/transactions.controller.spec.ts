@@ -118,6 +118,7 @@ describe('TransactionsController', () => {
         page: 1,
         pageSize: 1,
         accounts: ['account-1'],
+        includeTotals: true,
       });
 
       expect(result.meta.totals).toEqual(totals);
@@ -127,6 +128,21 @@ describe('TransactionsController', () => {
         userId: mockUser.id,
         filters: expect.objectContaining({ accounts: ['account-1'] }),
       });
+    });
+
+    it('should not compute totals unless they are requested', async () => {
+      mockTransactionsService.getUserTransactions.mockResolvedValue([]);
+      mockTransactionsService.getUserTransactionsCount.mockResolvedValue(0);
+
+      const result = await controller.getTransactions(mockUser, {
+        page: 1,
+        pageSize: 50,
+      });
+
+      expect(result.meta.totals).toBeUndefined();
+      expect(
+        mockTransactionsService.getUserTransactionsTotals,
+      ).not.toHaveBeenCalled();
     });
 
     it('should read the date range as whole UTC days in any server timezone', async () => {
