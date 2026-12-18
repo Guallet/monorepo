@@ -1,4 +1,6 @@
-import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { FormCard } from '@/components/Forms/FormCard';
+import { FormScreen } from '@/components/Forms/FormScreen';
+import { FormSection } from '@/components/Forms/FormSection';
 import {
   AI_PROVIDERS,
   ApiError,
@@ -13,9 +15,7 @@ import {
 import { useTheme } from '@guallet/ui-react';
 import {
   Badge,
-  Box,
   Button,
-  Card,
   Group,
   Modal,
   PasswordInput,
@@ -31,14 +31,7 @@ import {
 import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import {
-  IconArrowLeft,
-  IconCheck,
-  IconKey,
-  IconPlus,
-  IconRefresh,
-  IconRobot,
-} from '@tabler/icons-react';
+import { IconCheck, IconKey, IconPlus, IconRefresh } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -283,157 +276,108 @@ export function NewAiAgentScreen() {
 
   return (
     <>
-      <BaseScreen
-        isLoading={isLoadingConnections}
+      <FormScreen
+        eyebrow={t('screens.settings.ai.backButton', 'AI')}
         title={t('screens.settings.ai.new.title', 'New agent')}
-        actions={
-          <Button
-            variant="subtle"
-            leftSection={<IconArrowLeft size={16} strokeWidth={1.5} />}
-            onClick={() => navigate({ to: '/settings/ai' })}
-          >
-            {t('screens.settings.ai.backButton', 'AI')}
-          </Button>
-        }
+        description={t(
+          'screens.settings.ai.new.details.description',
+          'Choose a model and write the prompt this agent should follow.',
+        )}
+        onSubmit={agentForm.onSubmit(handleAgentSubmit)}
+        onClose={() => navigate({ to: '/settings/ai' })}
+        submitLabel={t('screens.settings.ai.agents.addButton', 'Add agent')}
+        isSubmitting={createAgentMutation.isPending || isFetchingModels}
+        isSubmitDisabled={connections.length === 0}
+        isLoading={isLoadingConnections}
       >
-        <Stack maw={1100} mx="auto" gap={spacing.md} pb={spacing.xl}>
-          <Card withBorder shadow="sm" radius="lg" p={spacing.lg}>
-            <Stack gap={spacing.md}>
-              <Group justify="space-between" align="center">
-                <Box>
-                  <Text fw={700}>
-                    {t(
-                      'screens.settings.ai.new.providers.title',
-                      'Choose provider',
-                    )}
-                  </Text>
-                  <Text size="sm" c="dimmed">
-                    {t(
-                      'screens.settings.ai.new.providers.description',
-                      'Select the AI provider this agent will use.',
-                    )}
-                  </Text>
-                </Box>
-                <Button
-                  variant="outline"
-                  leftSection={<IconPlus size={16} strokeWidth={1.5} />}
-                  onClick={providerModal.open}
-                >
-                  {t('screens.settings.ai.providers.addButton', 'Add provider')}
-                </Button>
-              </Group>
-
-              <SimpleGrid cols={{ base: 1, md: 2 }} spacing={spacing.md}>
-                {connections.map((connection) => (
-                  <ProviderConnectionRow
-                    key={connection.id}
-                    connection={connection}
-                    selected={selectedConnectionId === connection.id}
-                    onSelect={() => selectConnection(connection.id)}
-                    tokenLabel={t(
-                      'screens.settings.ai.providers.tokenConfigured',
-                      'Token configured',
-                    )}
-                  />
-                ))}
-              </SimpleGrid>
-            </Stack>
-          </Card>
-
-          <Card withBorder shadow="sm" radius="lg" p={spacing.lg}>
-            <form onSubmit={agentForm.onSubmit(handleAgentSubmit)}>
-              <Stack gap={spacing.md}>
-                <Group gap={spacing.sm}>
-                  <ThemeIcon variant="light" radius="md" size={40}>
-                    <IconRobot size={20} strokeWidth={1.5} />
-                  </ThemeIcon>
-                  <Box>
-                    <Text fw={700}>
-                      {t(
-                        'screens.settings.ai.new.details.title',
-                        'Agent details',
-                      )}
-                    </Text>
-                    <Text size="sm" c="dimmed">
-                      {t(
-                        'screens.settings.ai.new.details.description',
-                        'Choose a model and write the prompt this agent should follow.',
-                      )}
-                    </Text>
-                  </Box>
-                </Group>
-
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing={spacing.md}>
-                  <TextInput
-                    required
-                    label={t(
-                      'screens.settings.ai.agents.form.name.label',
-                      'Agent name',
-                    )}
-                    placeholder={t(
-                      'screens.settings.ai.agents.form.name.placeholder',
-                      'Transaction helper',
-                    )}
-                    {...agentForm.getInputProps('name')}
-                  />
-                  <Select
-                    required
-                    searchable
-                    label={t(
-                      'screens.settings.ai.agents.form.model.label',
-                      'Model',
-                    )}
-                    data={modelOptions}
-                    disabled={!selectedConnectionId}
-                    placeholder={t(
-                      'screens.settings.ai.agents.form.model.placeholder',
-                      'Select model',
-                    )}
-                    rightSection={
-                      selectedConnectionId ? (
-                        <IconRefresh size={16} strokeWidth={1.5} />
-                      ) : undefined
-                    }
-                    onDropdownOpen={() => {
-                      if (selectedConnectionId) {
-                        void refetchModels();
-                      }
-                    }}
-                    {...agentForm.getInputProps('modelId')}
-                  />
-                </SimpleGrid>
-
-                <Textarea
-                  label={t(
-                    'screens.settings.ai.agents.form.customPrompt.label',
-                    'Custom prompt',
+        <FormCard>
+          <FormSection
+            title={t(
+              'screens.settings.ai.new.providers.title',
+              'Choose provider',
+            )}
+            description={t(
+              'screens.settings.ai.new.providers.description',
+              'Select the AI provider this agent will use.',
+            )}
+          >
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+              {connections.map((connection) => (
+                <ProviderConnectionRow
+                  key={connection.id}
+                  connection={connection}
+                  selected={selectedConnectionId === connection.id}
+                  onSelect={() => selectConnection(connection.id)}
+                  tokenLabel={t(
+                    'screens.settings.ai.providers.tokenConfigured',
+                    'Token configured',
                   )}
-                  minRows={5}
-                  autosize
-                  {...agentForm.getInputProps('customPrompt')}
                 />
-
-                <Group justify="flex-end" gap={spacing.xs}>
-                  <Button
-                    variant="outline"
-                    onClick={() => navigate({ to: '/settings/ai' })}
-                  >
-                    {t('screens.settings.ai.cancelButton', 'Cancel')}
-                  </Button>
-                  <Button
-                    type="submit"
-                    loading={createAgentMutation.isPending || isFetchingModels}
-                    disabled={connections.length === 0}
-                    leftSection={<IconPlus size={16} strokeWidth={1.5} />}
-                  >
-                    {t('screens.settings.ai.agents.addButton', 'Add agent')}
-                  </Button>
-                </Group>
-              </Stack>
-            </form>
-          </Card>
-        </Stack>
-      </BaseScreen>
+              ))}
+            </SimpleGrid>
+            <Button
+              variant="default"
+              leftSection={<IconPlus size={16} strokeWidth={1.5} />}
+              onClick={providerModal.open}
+              style={{ alignSelf: 'flex-start' }}
+            >
+              {t('screens.settings.ai.providers.addButton', 'Add provider')}
+            </Button>
+          </FormSection>
+          <FormSection
+            title={t('screens.settings.ai.new.details.title', 'Agent details')}
+          >
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <TextInput
+                required
+                label={t(
+                  'screens.settings.ai.agents.form.name.label',
+                  'Agent name',
+                )}
+                placeholder={t(
+                  'screens.settings.ai.agents.form.name.placeholder',
+                  'Transaction helper',
+                )}
+                {...agentForm.getInputProps('name')}
+              />
+              <Select
+                required
+                searchable
+                label={t(
+                  'screens.settings.ai.agents.form.model.label',
+                  'Model',
+                )}
+                data={modelOptions}
+                disabled={!selectedConnectionId}
+                placeholder={t(
+                  'screens.settings.ai.agents.form.model.placeholder',
+                  'Select model',
+                )}
+                rightSection={
+                  selectedConnectionId ? (
+                    <IconRefresh size={16} strokeWidth={1.5} />
+                  ) : undefined
+                }
+                onDropdownOpen={() => {
+                  if (selectedConnectionId) {
+                    void refetchModels();
+                  }
+                }}
+                {...agentForm.getInputProps('modelId')}
+              />
+            </SimpleGrid>
+            <Textarea
+              label={t(
+                'screens.settings.ai.agents.form.customPrompt.label',
+                'Custom prompt',
+              )}
+              minRows={5}
+              autosize
+              {...agentForm.getInputProps('customPrompt')}
+            />
+          </FormSection>
+        </FormCard>
+      </FormScreen>
 
       <Modal
         opened={isProviderModalOpen}

@@ -28,6 +28,12 @@ import {
 } from '../rules/engine';
 import { toDomainRule } from '../rules/rule.mapper';
 
+export type TransactionTotals = {
+  currency: string;
+  income: number;
+  spending: number;
+};
+
 @Injectable()
 export class TransactionsService {
   private readonly logger = new Logger(TransactionsService.name);
@@ -262,6 +268,67 @@ export class TransactionsService {
         },
       },
     });
+  }
+
+  /** Income and spending per currency for every transaction the filters match. */
+  async getUserTransactionsTotals({
+    userId,
+    filters: { accounts, categories, startDate, endDate },
+  }: {
+    userId: string;
+    filters: {
+      accounts?: string[];
+      categories?: string[];
+      startDate?: Date;
+      endDate?: Date;
+    };
+  }): Promise<TransactionTotals[]> {
+    if (accounts?.length === 0) {
+      throw new BadRequestException('Accounts cannot be empty');
+    }
+
+    const query = this.repository
+      .createQueryBuilder('transaction')
+      .innerJoin('transaction.account', 'account')
+      .select('transaction.currency', 'currency')
+      .addSelect(
+        'COALESCE(SUM(CASE WHEN transaction.amount > 0 THEN transaction.amount ELSE 0 END), 0)',
+        'income',
+      )
+      .addSelect(
+        'COALESCE(SUM(CASE WHEN transaction.amount < 0 THEN -transaction.amount ELSE 0 END), 0)',
+        'spending',
+      )
+      .where('account.user_id = :userId', { userId })
+      .groupBy('transaction.currency')
+      .orderBy('transaction.currency');
+
+    // The same filters as getUserTransactions and getUserTransactionsCount.
+    if (accounts) {
+      query.andWhere('transaction.accountId IN (:...accounts)', { accounts });
+    }
+    if (categories) {
+      query.andWhere('transaction.categoryId IN (:...categories)', {
+        categories,
+      });
+    }
+    if (startDate && endDate) {
+      query.andWhere('transaction.date BETWEEN :startDate AND :endDate', {
+        startDate,
+        endDate,
+      });
+    }
+
+    const rows = await query.getRawMany<{
+      currency: string;
+      income: string | number;
+      spending: string | number;
+    }>();
+    return rows.map((row) => ({
+      currency: row.currency,
+      income: Number(row.income),
+      spending: Number(row.spending),
+    }));
   }
 
   async getUserTransactions({

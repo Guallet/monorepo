@@ -6,15 +6,7 @@ import {
 import { CategoryDto } from '@guallet/api-client';
 import type { Transaction } from '@guallet/api-react';
 import { ResponsiveModal } from '@guallet/ui-react';
-import {
-  ActionIcon,
-  Button,
-  Group,
-  Pagination,
-  Stack,
-  Textarea,
-  Tooltip,
-} from '@mantine/core';
+import { Button, Group, Pagination, Stack, Textarea } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { TransactionList } from '../components/TransactionList';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
@@ -29,6 +21,7 @@ import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { z } from 'zod';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
+import { useIsMobile } from '@/hooks/useIsMobile';
 
 const quickEditTransactionSchema = z.object({
   notes: z.string().nullable().optional(),
@@ -60,6 +53,7 @@ export function TransactionListScreen({
   onFiltersUpdated,
 }: Readonly<TransactionListScreenProps>) {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const [selectedTransaction, setSelectedTransaction] =
     useState<Transaction | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<CategoryDto | null>(
@@ -141,21 +135,27 @@ export function TransactionListScreen({
       isLoading={isLoading}
       title={t('screens.transactions.list.header.title', 'Transactions')}
       actions={
-        <Tooltip
-          label={t(
-            'screens.transactions.list.header.add.tooltip',
-            'Add new transaction',
-          )}
-        >
-          <ActionIcon
-            variant="outline"
+        <>
+          <Button
+            visibleFrom="xs"
+            leftSection={<IconPlus size={18} />}
             onClick={() => {
               onAddTransaction();
             }}
           >
-            <IconPlus style={{ width: '70%', height: '70%' }} stroke={1.5} />
-          </ActionIcon>
-        </Tooltip>
+            {t('screens.transactions.list.header.add.label', 'Add transaction')}
+          </Button>
+          <Button
+            hiddenFrom="xs"
+            fullWidth
+            leftSection={<IconPlus size={18} />}
+            onClick={() => {
+              onAddTransaction();
+            }}
+          >
+            {t('screens.transactions.list.header.add.label', 'Add transaction')}
+          </Button>
+        </>
       }
     >
       <Stack>
@@ -207,7 +207,7 @@ export function TransactionListScreen({
                   );
                 }}
               />
-              <Group justify="space-between">
+              <Group justify="space-between" gap="sm">
                 <Button
                   type="button"
                   variant="outline"
@@ -257,6 +257,8 @@ export function TransactionListScreen({
         />
         <TransactionList
           transactions={transactions}
+          continuesFromPreviousPage={(metadata?.page ?? 1) > 1}
+          continuesOnNextPage={metadata?.hasMore ?? false}
           onTransactionClicked={(transaction) => {
             setSelectedTransaction(transaction);
             quickEditForm.setValues({
@@ -267,9 +269,14 @@ export function TransactionListScreen({
         />
         <Pagination
           style={{ alignSelf: 'center' }}
-          withEdges
-          total={metadata?.total ?? 0}
-          siblings={1}
+          withEdges={!isMobile}
+          size={isMobile ? 'sm' : 'md'}
+          // total counts transactions; the pager needs the number of pages,
+          // at the page size the API used (it can lower the one requested).
+          total={Math.ceil(
+            (metadata?.total ?? 0) / (metadata?.pageSize ?? pageSize),
+          )}
+          siblings={isMobile ? 0 : 1}
           value={page}
           onChange={(page) => {
             onPageChange(page);

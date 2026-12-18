@@ -1,7 +1,7 @@
-import { Burger, Group, Title, UnstyledButton } from '@mantine/core';
-import { useNavigate } from '@tanstack/react-router';
-import { GualletLogo } from '../GualletLogo/GualletLogo';
+import { Burger, Group } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 import { NotificationIcon } from '@/features/notifications/components/NotificationIcon';
+import { AppBrand } from './AppBrand';
 import { UserMenuButton } from './UserMenuButton';
 
 interface Props {
@@ -9,32 +9,23 @@ interface Props {
   onToggle: () => void;
 }
 
+/** Compact top bar shown below the `md` breakpoint. */
 export default function AppHeader({ isOpened, onToggle }: Readonly<Props>) {
-  const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
-    <Group h="100%" px="md" justify="space-between">
-      <Group>
+    <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+      <Group gap="sm" wrap="nowrap">
         <Burger
           opened={isOpened}
           onClick={onToggle}
-          hiddenFrom="sm"
           size="sm"
+          aria-label={t('layout.header.toggleNavigation', 'Toggle navigation')}
         />
-        <UnstyledButton
-          variant="transparent"
-          onClick={() => {
-            navigate({ to: '/dashboard' });
-          }}
-        >
-          <Group>
-            <GualletLogo size={40} />
-            <Title order={2}>Guallet</Title>
-          </Group>
-        </UnstyledButton>
+        <AppBrand onNavigate={() => isOpened && onToggle()} />
       </Group>
 
-      <Group>
+      <Group gap="xs" wrap="nowrap">
         <NotificationIcon />
         <UserMenuButton />
       </Group>

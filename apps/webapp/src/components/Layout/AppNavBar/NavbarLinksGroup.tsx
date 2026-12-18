@@ -1,69 +1,46 @@
 import { useState } from 'react';
-import { Box, Collapse, UnstyledButton, rem } from '@mantine/core';
+import { Badge, Box, Collapse, UnstyledButton } from '@mantine/core';
 import { Icon, IconChevronDown } from '@tabler/icons-react';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import classes from './NavbarLinksGroup.module.css';
 
 interface LinksGroupProps {
   icon: Icon;
   label: string;
-  initiallyOpened?: boolean;
   link?: string;
+  badge?: number;
   subLinks?: { label: string; link: string }[];
+  /** The most specific menu link matching the current route. */
+  activeLink: string | null;
   onItemSelected: () => void;
-}
-
-function isPathActive(itemPath: string, currentPath: string): boolean {
-  return currentPath === itemPath || currentPath.startsWith(`${itemPath}/`);
 }
 
 export function LinksGroup({
   icon: Icon,
   label,
-  initiallyOpened,
   link,
+  badge,
   subLinks,
+  activeLink,
   onItemSelected,
 }: Readonly<LinksGroupProps>) {
   const hasLinks = Array.isArray(subLinks) && subLinks.length > 0;
   const navigate = useNavigate();
-  const { location } = useRouterState();
-  const currentPath = location.pathname;
 
-  const isDirectlyActive = !!link && isPathActive(link, currentPath);
+  const isDirectlyActive = !!link && link === activeLink;
   const hasActiveSub =
-    hasLinks && subLinks.some((sub) => isPathActive(sub.link, currentPath));
+    hasLinks && subLinks.some((sub) => sub.link === activeLink);
 
-  const [manuallyOpened, setManuallyOpened] = useState(
-    initiallyOpened || false,
-  );
+  const [manuallyOpened, setManuallyOpened] = useState(false);
   const opened = manuallyOpened || hasActiveSub;
-
-  const items = (hasLinks ? subLinks : []).map((sub) => {
-    const isSubActive = isPathActive(sub.link, currentPath);
-    return (
-      <UnstyledButton
-        key={sub.label}
-        className={classes.subLink}
-        data-active={isSubActive || undefined}
-        onClick={() => {
-          navigate({ to: sub.link });
-          onItemSelected();
-        }}
-      >
-        {isSubActive && <span className={classes.dot} />}
-        <span style={{ paddingLeft: isSubActive ? 0 : rem(12) }}>
-          {sub.label}
-        </span>
-      </UnstyledButton>
-    );
-  });
 
   return (
     <>
       <UnstyledButton
         className={classes.control}
         data-active={isDirectlyActive || hasActiveSub || undefined}
+        aria-current={isDirectlyActive ? 'page' : undefined}
+        aria-expanded={hasLinks ? opened : undefined}
         onClick={() => {
           if (hasLinks) {
             setManuallyOpened((isOpened) => !isOpened);
@@ -73,23 +50,47 @@ export function LinksGroup({
           }
         }}
       >
-        <Icon style={{ width: rem(18), height: rem(18), flexShrink: 0 }} />
+        <Icon className={classes.icon} stroke={1.5} />
         <Box style={{ flex: 1 }}>{label}</Box>
+        {!!badge && badge > 0 && (
+          <Badge
+            size="sm"
+            variant="filled"
+            radius="xl"
+            className={classes.badge}
+          >
+            {badge > 99 ? '99+' : badge}
+          </Badge>
+        )}
         {hasLinks && (
           <IconChevronDown
             className={classes.chevron}
-            stroke={1.8}
-            style={{
-              width: rem(16),
-              height: rem(16),
-              transform: opened ? 'rotate(180deg)' : 'rotate(0deg)',
-            }}
+            stroke={1.5}
+            data-opened={opened || undefined}
           />
         )}
       </UnstyledButton>
       {hasLinks && (
         <Collapse expanded={opened}>
-          <Box className={classes.subLinksContainer}>{items}</Box>
+          <Box className={classes.subLinksContainer}>
+            {subLinks.map((sub) => {
+              const isSubActive = sub.link === activeLink;
+              return (
+                <UnstyledButton
+                  key={sub.link}
+                  className={classes.subLink}
+                  data-active={isSubActive || undefined}
+                  aria-current={isSubActive ? 'page' : undefined}
+                  onClick={() => {
+                    navigate({ to: sub.link });
+                    onItemSelected();
+                  }}
+                >
+                  {sub.label}
+                </UnstyledButton>
+              );
+            })}
+          </Box>
         </Collapse>
       )}
     </>

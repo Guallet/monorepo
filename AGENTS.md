@@ -8,7 +8,7 @@ files under `.agents/skills/` contain detailed, task-specific workflows.
 | App / Package     | Tech                                                 | Path                           |
 | ----------------- | ---------------------------------------------------- | ------------------------------ |
 | API               | NestJS 11, TypeORM, Better Auth, BullMQ              | `apps/api`                     |
-| Webapp            | Vite 7, React 19, TanStack Router + Query, Mantine 8 | `apps/webapp`                  |
+| Webapp            | Vite 7, React 19, TanStack Router + Query, Mantine 9 | `apps/webapp`                  |
 | Mobile            | Expo 54, React Native 0.81, Expo Router, Luna UI     | `apps/mobile`                  |
 | API client types  | TypeScript (no runtime, types + fetch wrappers)      | `packages/guallet-api-client`  |
 | React query hooks | TanStack Query wrappers over the API client          | `packages/guallet-api-react`   |
