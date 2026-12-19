@@ -1,0 +1,146 @@
+name: EAS Update - Pull request preview
+
+on:
+  pull_request:
+    branches:
+      - develop
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/guallet-api-client/**'
+      - 'packages/guallet-api-react/**'
+      - 'packages/guallet-auth/**'
+      - 'packages/guallet-calculators/**'
+      - 'packages/guallet-luna-mobile/**'
+      - 'packages/guallet-money/**'
+      - 'packages/guallet-theme/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - 'turbo.json'
+      - '.github/workflows/eas-update-pr-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-eas-pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs the pull request's code with EXPO_TOKEN but no write access to the
+  # repository or the pull request. Fork and Dependabot pull requests get no
+  # repository secrets, so they are skipped.
+  publish:
+    name: Publish pull request preview
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      link: ${{ steps.links.outputs.link }}
+      qr: ${{ steps.links.outputs.qr }}
+    env:
+      # Previews open in the development client, so they are published with
+      # its variant and EAS environment to match its runtime version.
+      APP_VARIANT: development
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Check out pull request head
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.4.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.20.x
+          cache: pnpm
+
+      - name: Install EAS CLI
+        run: npm install --global --ignore-scripts eas-cli@28.5.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Each pull request publishes to its own EAS branch, pr-<number>, which
+      # no channel points to, so installed apps never receive it.
+      - name: Publish update to pull request branch
+        id: update
+        working-directory: apps/mobile
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          eas update --branch "pr-$PR_NUMBER" --environment development \
+            --platform android --message "PR #$PR_NUMBER $HEAD_SHA" \
+            --non-interactive --json > update.json
+          group="$(node --input-type=module -e "import { readFileSync } from 'node:fs'; const [update] = JSON.parse(readFileSync('update.json', 'utf8')); if (!/^[0-9a-f-]{36}$/.test(update?.group ?? '')) throw new Error('EAS update did not return an update group'); process.stdout.write(update.group)")"
+          rm -f update.json
+          echo "group=$group" >> "$GITHUB_OUTPUT"
+
+      # The QR code opens the update in the development client, which
+      # registers the exp+<slug> scheme; release builds do not.
+      - name: Build preview links
+        id: links
+        working-directory: apps/mobile
+        env:
+          GROUP_ID: ${{ steps.update.outputs.group }}
+        run: |
+          pnpm exec expo config --type public --json > expo-config.json
+          node --input-type=module -e "
+            import { appendFileSync, readFileSync } from 'node:fs';
+            const config = JSON.parse(readFileSync('expo-config.json', 'utf8'));
+            const projectId = config.extra.eas.projectId;
+            const group = process.env.GROUP_ID;
+            const qr = new URL('https://qr.expo.dev/development-client');
+            qr.searchParams.set('appScheme', 'exp+' + config.slug);
+            qr.searchParams.set('url', 'https://u.expo.dev/' + projectId + '/group/' + group);
+            const link = 'https://expo.dev/projects/' + projectId + '/updates/' + group;
+            appendFileSync(process.env.GITHUB_OUTPUT, 'link=' + link + '\nqr=' + qr.href + '\n');
+          "
+          rm -f expo-config.json
+
+      - name: Write update summary
+        env:
+          UPDATE_LINK: ${{ steps.links.outputs.link }}
+          UPDATE_QR: ${{ steps.links.outputs.qr }}
+        run: |
+          printf '[View EAS update](%s)\n\n' "$UPDATE_LINK" >> "$GITHUB_STEP_SUMMARY"
+          printf '![Update QR code](%s)\n' "$UPDATE_QR" >> "$GITHUB_STEP_SUMMARY"
+
+  # Holds write access to the pull request, but never checks out or runs
+  # repository code.
+  comment:
+    name: Comment preview on pull request
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          UPDATE_LINK: ${{ needs.publish.outputs.link }}
+          UPDATE_QR: ${{ needs.publish.outputs.qr }}
+        run: |
+          marker='<!-- eas-pr-preview -->'
+          body="$(printf '%s\n### EAS preview for %s\n\nScan with the Android device that has the Guallet development build installed.\n\n[View EAS update](%s)\n\n![Update QR code](%s)\n' \
+            "$marker" "$HEAD_SHA" "$UPDATE_LINK" "$UPDATE_QR")"
+          comment_id="$(gh api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")"
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" > /dev/null
+          fi

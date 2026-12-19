@@ -132,6 +132,18 @@ native code, bump `version` and run `EAS Build - Development`; otherwise
 installed dev apps would receive JavaScript that their native code cannot
 run.
 
+### Pull request previews
+
+Pull requests into `develop` that change the mobile app or its packages publish
+an Android update to their own EAS branch, `pr-<number>`. No channel points to
+these branches, so installed apps never download them. The workflow comments on
+the pull request with a QR code; scan it with an Android device that has the
+development-client build (`development` profile) installed to open the update.
+The build must have the same app `version` as the pull request.
+
+Previews are skipped for pull requests from forks and Dependabot, which get no
+repository secrets. They do not wait for Mobile CI.
+
 ## Built with
 
 ![React Native](https://img.shields.io/badge/react_native-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
