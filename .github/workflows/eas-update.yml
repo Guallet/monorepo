@@ -62,7 +62,7 @@ jobs:
           cache: pnpm
 
       - name: Install EAS CLI
-        run: npm install --global eas-cli@28.5.0
+        run: npm install --global --ignore-scripts eas-cli@28.5.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
