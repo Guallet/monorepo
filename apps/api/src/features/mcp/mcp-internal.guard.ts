@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
 import { AppConfig } from 'src/configuration';
 
@@ -24,21 +24,21 @@ export interface McpInternalRequest extends Request {
  */
 @Injectable()
 export class McpInternalGuard implements CanActivate {
-  private readonly expectedKeyDigest?: Buffer;
+  private readonly expectedKey?: Buffer;
 
   constructor(configService: ConfigService<AppConfig>) {
     const key = configService.get('mcp', { infer: true })?.internalApiKey;
-    this.expectedKeyDigest = key ? digest(key) : undefined;
+    this.expectedKey = key ? Buffer.from(key) : undefined;
   }
 
   canActivate(context: ExecutionContext): boolean {
-    if (!this.expectedKeyDigest) {
+    if (!this.expectedKey) {
       throw new ServiceUnavailableException('The MCP server is not enabled');
     }
 
     const request = context.switchToHttp().getRequest<McpInternalRequest>();
     const key = request.header(MCP_INTERNAL_KEY_HEADER);
-    if (!key || !timingSafeEqual(digest(key), this.expectedKeyDigest)) {
+    if (!key || !matches(key, this.expectedKey)) {
       throw new UnauthorizedException();
     }
 
@@ -52,5 +52,13 @@ export class McpInternalGuard implements CanActivate {
   }
 }
 
-const digest = (value: string): Buffer =>
-  createHash('sha256').update(value).digest();
+/**
+ * Constant-time comparison of the presented key. Only the key's length can
+ * leak through timing, which reveals nothing useful about a random secret.
+ */
+const matches = (presented: string, expected: Buffer): boolean => {
+  const candidate = Buffer.from(presented);
+  return (
+    candidate.length === expected.length && timingSafeEqual(candidate, expected)
+  );
+};

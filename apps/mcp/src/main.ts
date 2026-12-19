@@ -15,7 +15,6 @@ const handler = createMcpApp(config, {
 
 const server = serve({ fetch: handler, port: config.port }, ({ port }) => {
   console.log(`Guallet MCP server ${version} listening on port ${port}`);
-  console.log(`MCP endpoint: ${config.resourceUrl}`);
 });
 
 const shutdown = () => server.close(() => process.exit(0));
