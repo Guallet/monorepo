@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   Card,
   Center,
@@ -8,7 +7,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { IconAlertCircle } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
 import { Navigate, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@guallet/auth';
@@ -16,11 +15,14 @@ import { authClient } from '@/auth/auth';
 import { AuthLayout } from '@/features/auth/components/AuthLayout';
 import { OAuthClientSummary } from '../components/OAuthClientSummary';
 import { OAuthErrorState } from '../components/OAuthErrorState';
+import { OAuthStepErrorAlert } from '../components/OAuthStepErrorAlert';
 import { useOAuthClient } from '../hooks/useOAuthClient';
 import { useOAuthStep } from '../hooks/useOAuthStep';
 import {
+  freshSignInRequirement,
   parseOAuthRequest,
   readSignedOAuthQuery,
+  storeSignedOAuthQuery,
 } from '../models/signedOAuthQuery';
 
 /**
@@ -64,9 +66,36 @@ export function OAuthAuthorizeScreen() {
     return <Navigate to="/login" search={{ redirect: '/oauth/authorize' }} />;
   }
 
+  const signIn = freshSignInRequirement(request, session?.session.createdAt);
+
   const handleSwitchAccount = async () => {
-    await logout();
+    const result = await logout();
+    if (!result.success) {
+      notifications.show({
+        color: 'red',
+        message: t(
+          'oauth.authorize.signOutFailed',
+          'We could not sign you out. Try again.',
+        ),
+      });
+      return;
+    }
     await navigate({ to: '/login', search: { redirect: '/oauth/authorize' } });
+  };
+
+  const handleContinue = async () => {
+    if (signIn === 'signInAgain') {
+      await handleSwitchAccount();
+      return;
+    }
+    if (signIn === 'satisfied' && oauthQuery) {
+      // The continue endpoint would send the user back here; the consent
+      // endpoint accepts the fresh session for `prompt=login`.
+      storeSignedOAuthQuery('consent', oauthQuery);
+      await navigate({ to: '/oauth/consent' });
+      return;
+    }
+    step.mutate({ endpoint: '/oauth2/continue', body: { selected: true } });
   };
 
   return (
@@ -79,7 +108,7 @@ export function OAuthAuthorizeScreen() {
           <OAuthClientSummary
             clientId={request.clientId}
             client={client}
-            redirectHost={request.redirectHost}
+            redirectTarget={request.redirectTarget}
           />
         </Card>
         <Text>
@@ -87,21 +116,19 @@ export function OAuthAuthorizeScreen() {
             email: session?.user.email ?? '',
           })}
         </Text>
-        {step.error && (
-          <Alert color="red" icon={<IconAlertCircle />}>
-            {step.error.message}
-          </Alert>
+        {signIn === 'signInAgain' && (
+          <Text size="sm" c="dimmed">
+            {t(
+              'oauth.authorize.signInAgainNotice',
+              'This app asks you to sign in again before connecting.',
+            )}
+          </Text>
         )}
-        <Button
-          loading={step.isPending}
-          onClick={() =>
-            step.mutate({
-              endpoint: '/oauth2/continue',
-              body: { selected: true },
-            })
-          }
-        >
-          {t('oauth.authorize.continue', 'Continue')}
+        <OAuthStepErrorAlert error={step.error} />
+        <Button loading={step.isPending} onClick={handleContinue}>
+          {signIn === 'signInAgain'
+            ? t('oauth.authorize.signInAgain', 'Sign in again')
+            : t('oauth.authorize.continue', 'Continue')}
         </Button>
         <Button
           variant="default"

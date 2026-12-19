@@ -2689,7 +2689,8 @@
     },
     "error": {
       "title": "No se pudo conectar",
-      "goToDashboard": "Ir a Guallet"
+      "goToDashboard": "Ir a Guallet",
+      "stepFailed": "Algo ha salido mal. Inténtalo de nuevo o vuelve a empezar desde la aplicación que estás conectando."
     },
     "scopes": {
       "openid": "Confirmar quién eres",
@@ -2703,7 +2704,10 @@
       "title": "Conectar una aplicación a Guallet",
       "signedInAs": "Has iniciado sesión como {{email}}.",
       "continue": "Continuar",
-      "switchAccount": "Usar otra cuenta"
+      "switchAccount": "Usar otra cuenta",
+      "signOutFailed": "No hemos podido cerrar tu sesión. Inténtalo de nuevo.",
+      "signInAgainNotice": "Esta aplicación te pide que vuelvas a iniciar sesión antes de conectarla.",
+      "signInAgain": "Volver a iniciar sesión"
     },
     "consent": {
       "title": "¿Permitir el acceso a tus datos de Guallet?",

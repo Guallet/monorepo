@@ -34,7 +34,9 @@ design.
    your client. It will open the Guallet sign-in page on first use.
 
 With Docker, start it with `docker compose --profile mcp up` after creating
-`mcp.env`.
+`mcp.env`. Compose sets `GUALLET_AUTH_ISSUER` to `http://localhost:5000/auth`;
+export `GUALLET_AUTH_ISSUER` with your public API URL + `/auth` when the API is
+served elsewhere.
 
 ## Commands
 

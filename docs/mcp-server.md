@@ -106,7 +106,10 @@ API (`api.env.sample`):
 
 MCP app (`mcp.env.sample`): `MCP_RESOURCE_URL` and `MCP_INTERNAL_API_KEY` must
 match the API; `GUALLET_API_URL` is how the app reaches the API, and
-`GUALLET_AUTH_ISSUER` overrides the issuer when that URL is private.
+`GUALLET_AUTH_ISSUER` sets the public issuer (`BETTER_AUTH_BASE_URL` +
+`/auth`) when that URL is private. Docker Compose reaches the API at
+`http://api:5000`, so it sets `GUALLET_AUTH_ISSUER` (default
+`http://localhost:5000/auth`); set it to your public API URL when deploying.
 
 The OAuth tables (`jwks`, `oauthClient`, `oauthAccessToken`,
 `oauthRefreshToken`, `oauthConsent`, `oauthResource`, `oauthClientResource`,
@@ -119,9 +122,20 @@ enabled.
 - The protocol layer accepts both the 2026-07-28 stateless protocol and
   2025-era clients (stateless fallback; `GET`/`DELETE` session operations
   answer `405`).
-- Authorization requests with `prompt=login` are not supported: the sign-in
-  page cannot force a fresh login for an existing session.
+- For `prompt=login` (or a `max_age` the session exceeds), the authorize page
+  asks the user to sign in again and then goes straight to consent. The shared
+  sign-in screens do not send Better Auth the signed request, so Better Auth's
+  own post-sign-in handling does not run.
 - Users cannot yet see or revoke connected apps in Settings. Revoking requires
-  deleting the user's rows in `oauthConsent` and `oauthRefreshToken`.
+  deleting the user's rows in `oauthConsent` and `oauthRefreshToken`. Access
+  tokens are self-contained JWTs that the MCP app verifies locally, so one
+  already issued keeps working until it expires (one hour). To cut access
+  immediately, rotate `MCP_INTERNAL_API_KEY` or stop the MCP app.
+- The `/internal/mcp/*` routes are served on the API's public port. In
+  production, block `/internal/` at the reverse proxy, or keep the API on a
+  private network, so only the MCP app can reach them.
+- The client's `logo_uri` is not shown on the consent page: anyone can
+  register a client, and loading a remote logo would reveal the user's IP
+  address to its host.
 - DPoP replay protection in the MCP app is in memory, which is only correct
   for a single MCP app instance.

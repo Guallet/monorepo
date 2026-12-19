@@ -131,6 +131,9 @@ services:
       PORT: 5100
       # Reach the API over the internal Docker network.
       GUALLET_API_URL: http://api:5000
+      # Tokens carry the API's public issuer (BETTER_AUTH_BASE_URL + /auth),
+      # not the Docker address, and clients discover it from here.
+      GUALLET_AUTH_ISSUER: ${GUALLET_AUTH_ISSUER:-http://localhost:5000/auth}
     ports:
       - '5100:5100'
     networks:

@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   Card,
   Center,
@@ -9,7 +8,6 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { IconAlertCircle } from '@tabler/icons-react';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@guallet/auth';
@@ -17,6 +15,7 @@ import { AuthLayout } from '@/features/auth/components/AuthLayout';
 import { OAuthClientSummary } from '../components/OAuthClientSummary';
 import { OAuthErrorState } from '../components/OAuthErrorState';
 import { OAuthScopeList } from '../components/OAuthScopeList';
+import { OAuthStepErrorAlert } from '../components/OAuthStepErrorAlert';
 import { useOAuthClient } from '../hooks/useOAuthClient';
 import { useOAuthStep } from '../hooks/useOAuthStep';
 import {
@@ -75,7 +74,7 @@ export function OAuthConsentScreen() {
             <OAuthClientSummary
               clientId={request.clientId}
               client={client}
-              redirectHost={request.redirectHost}
+              redirectTarget={request.redirectTarget}
             />
             <Text size="sm" fw={500}>
               {t('oauth.consent.wantsTo', '{{name}} wants to:', { name })}
@@ -89,11 +88,7 @@ export function OAuthConsentScreen() {
             'The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.',
           )}
         </Text>
-        {step.error && (
-          <Alert color="red" icon={<IconAlertCircle />}>
-            {step.error.message}
-          </Alert>
-        )}
+        <OAuthStepErrorAlert error={step.error} />
         <Group grow>
           <Button
             variant="default"

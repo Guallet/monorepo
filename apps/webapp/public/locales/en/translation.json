@@ -2659,7 +2659,8 @@
     },
     "error": {
       "title": "Unable to connect",
-      "goToDashboard": "Go to Guallet"
+      "goToDashboard": "Go to Guallet",
+      "stepFailed": "Something went wrong. Try again, or start again from the app you are connecting."
     },
     "scopes": {
       "openid": "Confirm who you are",
@@ -2673,7 +2674,10 @@
       "title": "Connect an app to Guallet",
       "signedInAs": "You are signed in as {{email}}.",
       "continue": "Continue",
-      "switchAccount": "Use a different account"
+      "switchAccount": "Use a different account",
+      "signOutFailed": "We could not sign you out. Try again.",
+      "signInAgainNotice": "This app asks you to sign in again before connecting.",
+      "signInAgain": "Sign in again"
     },
     "consent": {
       "title": "Allow access to your Guallet data?",

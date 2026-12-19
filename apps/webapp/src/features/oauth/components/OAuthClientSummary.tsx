@@ -7,17 +7,19 @@ import type { OAuthPublicClient } from '../hooks/useOAuthClient';
 interface OAuthClientSummaryProps extends GroupProps {
   clientId: string;
   client?: OAuthPublicClient | null;
-  redirectHost: string | null;
+  redirectTarget: string | null;
 }
 
 /**
  * Names the application asking for access. Client names can be chosen by
- * anyone who registers a client, so the redirect host is always shown too.
+ * anyone who registers a client, so the redirect target is always shown too.
+ * The client's `logo_uri` is not loaded: anyone can register a client, and a
+ * remote logo would tell its host who opened the page.
  */
 export function OAuthClientSummary({
   clientId,
   client,
-  redirectHost,
+  redirectTarget,
   ...props
 }: Readonly<OAuthClientSummaryProps>) {
   const { t } = useTranslation();
@@ -25,17 +27,17 @@ export function OAuthClientSummary({
 
   return (
     <Group wrap="nowrap" align="flex-start" {...props}>
-      <Avatar src={client?.logo_uri} radius="md" size="lg">
+      <Avatar radius="md" size="lg">
         <IconPlugConnected />
       </Avatar>
       <Stack gap={2} style={{ minWidth: 0 }}>
         <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
           {name}
         </Text>
-        {redirectHost && (
+        {redirectTarget && (
           <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
             {t('oauth.client.redirectsTo', 'Returns you to {{host}}', {
-              host: redirectHost,
+              host: redirectTarget,
             })}
           </Text>
         )}
