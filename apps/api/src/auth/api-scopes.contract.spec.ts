@@ -11,66 +11,44 @@ import { API_SCOPES_KEY } from './api-scopes.decorator';
  * authentication, OAuth apps, consents, personal tokens, credentials or the
  * account itself.
  */
+/** The five list/get/create/update/delete routes of a resource. */
+function crudRoutes(path: string, scope: string): Record<string, string[]> {
+  const read = [`${scope}:read`];
+  const write = [`${scope}:write`];
+  return {
+    [`GET /${path}`]: read,
+    [`GET /${path}/:id`]: read,
+    [`POST /${path}`]: write,
+    [`PATCH /${path}/:id`]: write,
+    [`DELETE /${path}/:id`]: write,
+  };
+}
+
 const TOKEN_ROUTES: Record<string, string[]> = {
-  'GET /accounts': ['accounts:read'],
-  'POST /accounts': ['accounts:write'],
-  'GET /accounts/:id': ['accounts:read'],
+  ...crudRoutes('accounts', 'accounts'),
   'GET /accounts/:id/transactions': ['accounts:read', 'transactions:read'],
   'GET /accounts/:id/charts': ['accounts:read'],
-  'PATCH /accounts/:id': ['accounts:write'],
-  'DELETE /accounts/:id': ['accounts:write'],
 
-  'GET /budgets': ['budgets:read'],
-  'GET /budgets/:id': ['budgets:read'],
+  ...crudRoutes('budgets', 'budgets'),
   'GET /budgets/:id/transactions': ['budgets:read', 'transactions:read'],
-  'POST /budgets': ['budgets:write'],
-  'PATCH /budgets/:id': ['budgets:write'],
-  'DELETE /budgets/:id': ['budgets:write'],
 
-  'GET /categories': ['categories:read'],
-  'GET /categories/:id': ['categories:read'],
-  'POST /categories': ['categories:write'],
-  'PATCH /categories/:id': ['categories:write'],
-  'DELETE /categories/:id': ['categories:write'],
-
-  'GET /institutions': ['institutions:read'],
-  'GET /institutions/:id': ['institutions:read'],
-  'POST /institutions': ['institutions:write'],
-  'PATCH /institutions/:id': ['institutions:write'],
-  'DELETE /institutions/:id': ['institutions:write'],
-
-  'GET /regular-payments': ['budgets:read'],
-  'GET /regular-payments/:id': ['budgets:read'],
-  'POST /regular-payments': ['budgets:write'],
-  'PATCH /regular-payments/:id': ['budgets:write'],
-  'DELETE /regular-payments/:id': ['budgets:write'],
-
-  'GET /saving-goals': ['budgets:read'],
-  'GET /saving-goals/:id': ['budgets:read'],
-  'POST /saving-goals': ['budgets:write'],
-  'PATCH /saving-goals/:id': ['budgets:write'],
-  'DELETE /saving-goals/:id': ['budgets:write'],
+  ...crudRoutes('categories', 'categories'),
+  ...crudRoutes('institutions', 'institutions'),
+  ...crudRoutes('regular-payments', 'budgets'),
+  ...crudRoutes('saving-goals', 'budgets'),
 
   'GET /reports/cashflow': ['reports:read'],
   'GET /reports/money-flow': ['reports:read'],
 
-  'GET /rules': ['categories:read'],
+  ...crudRoutes('rules', 'categories'),
   'GET /rules/fields': ['categories:read'],
   'GET /rules/limits': ['categories:read'],
-  'GET /rules/:id': ['categories:read'],
   'GET /rules/evaluate/:id': ['categories:read', 'transactions:read'],
-  'POST /rules': ['categories:write'],
-  'PATCH /rules/:id': ['categories:write'],
-  'DELETE /rules/:id': ['categories:write'],
   'POST /rules/reorder': ['categories:write'],
   'POST /rules/:id/conditions/reorder': ['categories:write'],
 
-  'GET /transactions': ['transactions:read'],
+  ...crudRoutes('transactions', 'transactions'),
   'GET /transactions/inbox': ['transactions:read'],
-  'GET /transactions/:id': ['transactions:read'],
-  'POST /transactions': ['transactions:write'],
-  'PATCH /transactions/:id': ['transactions:write'],
-  'DELETE /transactions/:id': ['transactions:write'],
 
   'GET /users': ['profile', 'email'],
   'GET /users/settings': ['profile'],
