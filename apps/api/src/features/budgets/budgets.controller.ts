@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   BadRequestException,
   Controller,
@@ -69,6 +70,7 @@ export class BudgetsController {
     required: false,
   })
   @ApiQuery({ name: 'year', type: Number, required: false })
+  @ApiScopes('budgets:read')
   @Get()
   async findAll(
     @RequestUser() user: UserPrincipal,
@@ -101,6 +103,7 @@ export class BudgetsController {
     required: false,
   })
   @ApiQuery({ name: 'year', type: Number, required: false })
+  @ApiScopes('budgets:read')
   @Get(':id')
   async findOne(
     @Param('id') id: string,
@@ -131,6 +134,7 @@ export class BudgetsController {
     required: false,
   })
   @ApiQuery({ name: 'year', type: Number, required: false })
+  @ApiScopes('budgets:read', 'transactions:read')
   @Get(':id/transactions')
   async getBudgetTransactions(
     @RequestUser() user: UserPrincipal,
@@ -151,6 +155,7 @@ export class BudgetsController {
   @ApiOperation({ summary: 'create' })
   @ApiCreatedResponse({ type: () => BudgetDto })
   @ApiBody({ type: () => CreateBudgetDto })
+  @ApiScopes('budgets:write')
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(
@@ -176,6 +181,7 @@ export class BudgetsController {
   @ApiOkResponse({ type: () => BudgetDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateBudgetDto })
+  @ApiScopes('budgets:write')
   @Patch(':id')
   async update(
     @Param('id') id: string,
@@ -201,6 +207,7 @@ export class BudgetsController {
   @ApiOperation({ summary: 'delete' })
   @ApiOkResponse({ type: () => BudgetDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('budgets:write')
   @Delete(':id')
   async delete(
     @Param('id') id: string,

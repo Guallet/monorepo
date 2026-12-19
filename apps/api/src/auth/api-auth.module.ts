@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AccessTokenVerifier } from './access-token.verifier';
 import { ApiAuthGuard } from './api-auth.guard';
+import { ApiTokenRateLimiter } from './api-token-rate-limiter';
 import { PersonalTokenVerifier } from './personal-token.verifier';
 
 /**
@@ -13,6 +14,7 @@ import { PersonalTokenVerifier } from './personal-token.verifier';
   providers: [
     AccessTokenVerifier,
     PersonalTokenVerifier,
+    ApiTokenRateLimiter,
     { provide: APP_GUARD, useClass: ApiAuthGuard },
   ],
   exports: [AccessTokenVerifier],

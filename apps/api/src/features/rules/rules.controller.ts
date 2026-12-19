@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -39,6 +40,7 @@ export class RulesController {
   ) {}
 
   @ApiBody({ type: () => CreateRuleDto })
+  @ApiScopes('categories:write')
   @Post()
   @ApiOperation({ summary: 'Create a new categorization rule' })
   @ApiResponse({ status: 201, type: RuleDto })
@@ -58,6 +60,7 @@ export class RulesController {
     return RuleDto.fromEntity(rule);
   }
 
+  @ApiScopes('categories:read')
   @Get()
   @ApiOperation({ summary: 'Get all categorization rules' })
   @ApiResponse({ status: 200, type: [RuleDto] })
@@ -101,12 +104,14 @@ export class RulesController {
       },
     },
   })
+  @ApiScopes('categories:read')
   @Get('fields')
   @ApiOperation({ summary: 'Get available fields and operators for rules' })
   getFieldDefinitions() {
     return this.rulesService.getFieldDefinitions();
   }
 
+  @ApiScopes('categories:read')
   @Get('limits')
   @ApiOperation({ summary: 'Get rules limits and error messages' })
   @ApiResponse({ status: 200, type: LimitsDto })
@@ -115,6 +120,7 @@ export class RulesController {
   }
 
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('categories:read')
   @Get(':id')
   @ApiOperation({ summary: 'Get a specific rule by ID' })
   @ApiResponse({ status: 200, type: RuleDto })
@@ -128,6 +134,7 @@ export class RulesController {
 
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateRuleDto })
+  @ApiScopes('categories:write')
   @Patch(':id')
   @ApiOperation({ summary: 'Update a categorization rule' })
   @ApiResponse({ status: 200, type: RuleDto })
@@ -142,6 +149,7 @@ export class RulesController {
 
   @ApiOkResponse({ type: () => RuleDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('categories:write')
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a categorization rule' })
   async remove(
@@ -156,6 +164,7 @@ export class RulesController {
   }
 
   @ApiBody({ type: () => ReorderRulesDto })
+  @ApiScopes('categories:write')
   @Post('reorder')
   @ApiOperation({ summary: 'Reorder categorization rules' })
   @ApiResponse({ status: 200, type: [RuleDto] })
@@ -172,6 +181,7 @@ export class RulesController {
 
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => ReorderConditionsDto })
+  @ApiScopes('categories:write')
   @Post(':id/conditions/reorder')
   @ApiOperation({ summary: 'Reorder conditions within a rule' })
   @ApiResponse({ status: 200, type: RuleDto })
@@ -189,6 +199,7 @@ export class RulesController {
   }
 
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('categories:read', 'transactions:read')
   @Get('evaluate/:id')
   @ApiOperation({ summary: 'Evaluate a transaction by ID against all rules' })
   @ApiResponse({ status: 200, type: RuleEvaluationResultDto })

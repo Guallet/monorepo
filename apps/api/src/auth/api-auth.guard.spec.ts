@@ -17,6 +17,10 @@ import { AccessTokenVerifier } from './access-token.verifier';
 import { ApiAuthGuard, AuthenticatedRequest } from './api-auth.guard';
 import { ApiScopes } from './api-scopes.decorator';
 import type {
+  ApiTokenRateLimiter,
+  ApiTokenRateLimitResult,
+} from './api-token-rate-limiter';
+import type {
   PersonalTokenVerification,
   PersonalTokenVerifier,
 } from './personal-token.verifier';
@@ -60,6 +64,8 @@ describe('ApiAuthGuard', () => {
   };
   let patResult: PersonalTokenVerification;
   let patVerifier: { verify: ReturnType<typeof vi.fn> };
+  let rateLimitResult: ApiTokenRateLimitResult;
+  let rateLimiter: { consume: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     session = null;
@@ -86,6 +92,8 @@ describe('ApiAuthGuard', () => {
         token === PAT ? patResult : { status: 'invalid' },
       ),
     };
+    rateLimitResult = { allowed: true };
+    rateLimiter = { consume: vi.fn(async () => rateLimitResult) };
   });
 
   const createGuard = (apiResourceUrl: string | null = API_RESOURCE) =>
@@ -94,6 +102,7 @@ describe('ApiAuthGuard', () => {
       { instance: { api: { getSession } } } as unknown as AuthService,
       verifier as unknown as AccessTokenVerifier,
       patVerifier as unknown as PersonalTokenVerifier,
+      rateLimiter as unknown as ApiTokenRateLimiter,
       {
         get: () => ({ oauth: { webappUrl: 'x', apiResourceUrl } }),
       } as unknown as ConfigService<AppConfig>,
@@ -103,8 +112,9 @@ describe('ApiAuthGuard', () => {
     handler: Handler | 'list',
     headers: Record<string, string> = {},
     controller: { prototype: object } = TestController,
+    method = 'GET',
   ) => {
-    const request = { headers } as unknown as AuthenticatedRequest;
+    const request = { headers, method } as unknown as AuthenticatedRequest;
     const responseHeaders: Record<string, string> = {};
     const response = {
       setHeader: (name: string, value: string) => {
@@ -407,6 +417,78 @@ describe('ApiAuthGuard', () => {
         BadRequestException,
       );
       expect(patVerifier.verify).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('token rate limits', () => {
+    it('counts an OAuth request against its app and user', async () => {
+      const { context } = createContext('readTransactions', bearer());
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(rateLimiter.consume).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ type: 'oauth', clientId: 'client-1' }),
+        'GET',
+      );
+    });
+
+    it('counts a personal token request against its key', async () => {
+      patResult = {
+        status: 'valid',
+        keyId: 'key-1',
+        userId: 'user-1',
+        email: 'user@example.com',
+        scopes: ['transactions:read', 'transactions:write'],
+      };
+      const { context } = createContext(
+        'writeTransactions',
+        bearer(PAT),
+        TestController,
+        'POST',
+      );
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(rateLimiter.consume).toHaveBeenCalledWith(
+        'user-1',
+        expect.objectContaining({ type: 'pat', keyId: 'key-1' }),
+        'POST',
+      );
+    });
+
+    it('answers 429 with Retry-After over the limit', async () => {
+      rateLimitResult = { allowed: false, retryAfterSeconds: 30 };
+      const { request, responseHeaders, context } = createContext(
+        'readTransactions',
+        bearer(),
+      );
+
+      const error: unknown = await createGuard()
+        .canActivate(context)
+        .catch((e: unknown) => e);
+      expect((error as HttpException).getStatus()).toBe(429);
+      expect(responseHeaders['Retry-After']).toBe('30');
+      expect(request.principal).toBeUndefined();
+    });
+
+    it('does not count sessions', async () => {
+      session = { user: { id: 'user-1', email: 'user@example.com' } };
+      const { context } = createContext('readTransactions');
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(rateLimiter.consume).not.toHaveBeenCalled();
+    });
+
+    it('does not count refused tokens', async () => {
+      const { context } = createContext('sessionOnly', bearer());
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+      const invalid = createContext('readTransactions', bearer('bad-token'));
+      await expect(createGuard().canActivate(invalid.context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(rateLimiter.consume).not.toHaveBeenCalled();
     });
   });
 });
