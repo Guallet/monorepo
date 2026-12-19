@@ -1,5 +1,5 @@
 import {
-  buildMcpConfig,
+  buildOAuthProviderConfig,
   environmentSchema,
   parseEnvironment,
 } from './configuration';
@@ -119,18 +119,19 @@ describe('MCP configuration', () => {
     WEBAPP_URL: 'https://app.example.com/',
   };
 
-  it('leaves MCP disabled when the resource URL is not set', () => {
+  it('leaves the OAuth provider disabled when no resource URL is set', () => {
     const parsed = parseEnvironment({ ...validEnvironment, WEBAPP_URL: '' });
 
-    expect(buildMcpConfig(parsed)).toBeUndefined();
+    expect(buildOAuthProviderConfig(parsed)).toBeUndefined();
   });
 
   it('builds the MCP configuration and trims the webapp URL', () => {
     const parsed = parseEnvironment(mcpEnvironment);
 
-    expect(buildMcpConfig(parsed)).toEqual({
-      resourceUrl: 'https://mcp.example.com/mcp',
+    expect(buildOAuthProviderConfig(parsed)).toEqual({
       webappUrl: 'https://app.example.com',
+      mcpResourceUrl: 'https://mcp.example.com/mcp',
+      apiResourceUrl: undefined,
     });
   });
 
@@ -153,5 +154,55 @@ describe('MCP configuration', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe('API resource configuration', () => {
+  const apiEnvironment = {
+    ...validEnvironment,
+    API_RESOURCE_URL: 'https://api.example.com',
+    WEBAPP_URL: 'https://app.example.com',
+  };
+
+  it('enables the OAuth provider without MCP', () => {
+    const parsed = parseEnvironment(apiEnvironment);
+
+    expect(buildOAuthProviderConfig(parsed)).toEqual({
+      webappUrl: 'https://app.example.com',
+      mcpResourceUrl: undefined,
+      apiResourceUrl: 'https://api.example.com',
+    });
+  });
+
+  it('enables both resources together', () => {
+    const parsed = parseEnvironment({
+      ...apiEnvironment,
+      MCP_RESOURCE_URL: 'https://mcp.example.com/mcp',
+      MCP_INTERNAL_API_KEY: 'k'.repeat(32),
+    });
+
+    expect(buildOAuthProviderConfig(parsed)).toMatchObject({
+      mcpResourceUrl: 'https://mcp.example.com/mcp',
+      apiResourceUrl: 'https://api.example.com',
+    });
+  });
+
+  it('requires WEBAPP_URL when the API resource URL is set', () => {
+    const result = environmentSchema.safeParse({
+      ...apiEnvironment,
+      WEBAPP_URL: '',
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ['WEBAPP_URL'],
+        message: 'WEBAPP_URL is required when API_RESOURCE_URL is set',
+      }),
+    ]);
+  });
+
+  it('does not require the MCP internal key without MCP', () => {
+    expect(environmentSchema.safeParse(apiEnvironment).success).toBe(true);
   });
 });

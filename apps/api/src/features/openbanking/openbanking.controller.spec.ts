@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
+import { UserPrincipal } from 'src/auth/user-principal';
 import { OpenbankingController } from './openbanking.controller';
 import { OpenbankingService } from './openbanking.service';
 
@@ -108,7 +109,8 @@ describe('Openbanking controller response boundary', () => {
       logger: false,
     });
     app.use((req, _res, next) => {
-      req.session = { user: { id: 'owner', email: 'owner@example.test' } };
+      // Stands in for ApiAuthGuard, which sets the authenticated principal.
+      req.principal = new UserPrincipal('owner', 'owner@example.test');
       next();
     });
     await app.listen(0, '127.0.0.1');

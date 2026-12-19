@@ -1,8 +1,11 @@
 # External apps (design)
 
-Status: **design, not implemented.** This document describes how users will
-connect external apps and scripts to the Guallet API. Update it as the
-implementation lands, and turn the open questions into decisions.
+Status: **phase 1 implemented** (authorization server resources, shared token
+verifier, `ApiAuthGuard`, `@ApiScopes`). No endpoint accepts access tokens yet,
+and no client can obtain API tokens until Developer apps link clients to the
+API resource (phase 4). This document describes how users will connect
+external apps and scripts to the Guallet API. Update it as the implementation
+lands, and turn the open questions into decisions.
 
 ## Goals
 
@@ -78,14 +81,21 @@ Set `enforcePerClientResources: true`, and link each self-service client to
 anonymously registered client can then never obtain an API token. The token
 endpoint answers `invalid_target`.
 
-The provider should be enabled by its own switch (`OAUTH_PROVIDER_ENABLED`, or
-the presence of `API_RESOURCE_URL`), not only by `MCP_RESOURCE_URL`. The MCP
-pieces stay conditional on `MCP_RESOURCE_URL`.
+The provider is enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`. The MCP
+pieces (the `mcp` and `cimd` plugins, anonymous registration) are only
+registered with `MCP_RESOURCE_URL`; with the API resource alone, the plain
+`oauthProvider` plugin is used and dynamic registration is off.
 
-> **Verify first:** whether `@better-auth/mcp` accepts more than one resource
-> and per-resource scope limits. If it does not, configure `oauthProvider`
-> directly with `resources` and keep the MCP-specific options (CIMD profile,
-> DCR defaults) on it.
+Implementation notes (`apps/api/src/auth/better-auth.ts`):
+
+- `@better-auth/mcp` passes extra `resources` through to `oauthProvider`, so
+  both resources are configured as objects with their own `allowedScopes`.
+  The provider narrows a token's scopes to that allowlist.
+- `resourceSeedMode: 'merge'` makes the configuration the source of truth for
+  these rows, so changed allowlists or lifetimes reach existing databases.
+- Anonymous and CIMD registrations can only request
+  `clientRegistrationDefaultScopes` (the MCP set), so adding API scopes to the
+  provider does not widen what they can register for.
 
 ### Tokens
 
@@ -176,13 +186,24 @@ For token callers (3 and 4):
   **(default-deny)**.
 - Every listed scope must be granted. Otherwise answer `403` with
   `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"`.
-- OAuth tokens are verified as `McpAccessTokenVerifier` does: issuer, JWKS,
+- OAuth tokens are verified by the shared `AccessTokenVerifier`
+  (`apps/api/src/auth/`), which `McpInternalGuard` also uses: issuer, JWKS,
   `typ: at+jwt`, `aud = API_RESOURCE_URL`, `azp` and `sub`, expiry. The
-  `oauthConsent` row for user + client must still grant the scopes, so a
-  revocation takes effect on the next call. Extract a shared
-  `AccessTokenVerifier` parameterised by audience and use it in both places.
+  `oauthConsent` row for user + client must still grant the handler's scopes,
+  and the client must not be disabled, so a revocation takes effect on the next
+  call. An invalid token or a revoked consent answers `401` with
+  `WWW-Authenticate: Bearer error="invalid_token"`. The token is checked before
+  default-deny, so an invalid token never learns whether an endpoint takes
+  tokens.
+- `@ApiScopes` is read from the handler only. A controller-level decorator
+  opens nothing.
+- `@AllowAnonymous()` routes ignore bearer tokens. Routes with their own
+  scheme, such as `/internal/mcp/*`, are unaffected.
 - A cookie and a bearer header in the same request: reject it with `400`
   rather than guess which one applies.
+- The Better Auth Nest module's global guard is disabled
+  (`disableGlobalAuthGuard`, passed to `forRootAsync` itself); `ApiAuthModule`
+  registers `ApiAuthGuard` as the only global guard.
 
 The guard attaches the principal to the request, and `@RequestUser()` reads it
 from there instead of from `request.session.user`:
@@ -190,7 +211,8 @@ from there instead of from `request.session.user`:
 ```ts
 type AuthContext =
   | { type: 'session' }
-  | { type: 'oauth'; clientId: string; consentId: string; scopes: string[] }
+  | { type: 'oauth'; clientId: string; scopes: string[] }
+  // Phase 2:
   | { type: 'pat'; keyId: string; scopes: string[] };
 
 class UserPrincipal {

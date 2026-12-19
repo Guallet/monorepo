@@ -1,0 +1,307 @@
+import {
+  BadRequestException,
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import {
+  AllowAnonymous,
+  AuthService,
+  OptionalAuth,
+} from '@thallesp/nestjs-better-auth';
+import { AppConfig } from 'src/configuration';
+import { AccessTokenVerifier } from './access-token.verifier';
+import { ApiAuthGuard, AuthenticatedRequest } from './api-auth.guard';
+import { ApiScopes } from './api-scopes.decorator';
+import { UserPrincipal } from './user-principal';
+
+const API_RESOURCE = 'https://api.example.com';
+const TOKEN = 'valid-token';
+
+class TestController {
+  sessionOnly() {}
+
+  @OptionalAuth()
+  optional() {}
+
+  @AllowAnonymous()
+  anonymous() {}
+
+  @ApiScopes('transactions:read')
+  readTransactions() {}
+
+  @ApiScopes('transactions:read', 'transactions:write')
+  writeTransactions() {}
+}
+
+@ApiScopes('accounts:read')
+class ScopedController {
+  list() {}
+}
+
+type Handler = keyof TestController;
+
+describe('ApiAuthGuard', () => {
+  let session: { user: { id: string; email: string } } | null;
+  let tokenScopes: string[];
+  let consent: { email: string } | null;
+  let getSession: ReturnType<typeof vi.fn>;
+  let verifier: {
+    verify: ReturnType<typeof vi.fn>;
+    findConsent: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    session = null;
+    tokenScopes = ['openid', 'transactions:read', 'transactions:write'];
+    consent = { email: 'user@example.com' };
+    getSession = vi.fn(async () => session);
+    verifier = {
+      verify: vi.fn(async (token: string) =>
+        token === TOKEN
+          ? { userId: 'user-1', clientId: 'client-1', scopes: tokenScopes }
+          : null,
+      ),
+      findConsent: vi.fn(async () => consent),
+    };
+  });
+
+  const createGuard = (apiResourceUrl: string | null = API_RESOURCE) =>
+    new ApiAuthGuard(
+      new Reflector(),
+      { instance: { api: { getSession } } } as unknown as AuthService,
+      verifier as unknown as AccessTokenVerifier,
+      {
+        get: () => ({ oauth: { webappUrl: 'x', apiResourceUrl } }),
+      } as unknown as ConfigService<AppConfig>,
+    );
+
+  const createContext = (
+    handler: Handler | 'list',
+    headers: Record<string, string> = {},
+    controller: { prototype: object } = TestController,
+  ) => {
+    const request = { headers } as unknown as AuthenticatedRequest;
+    const responseHeaders: Record<string, string> = {};
+    const response = {
+      setHeader: (name: string, value: string) => {
+        responseHeaders[name] = value;
+      },
+    };
+    const context = {
+      getType: () => 'http',
+      getHandler: () =>
+        (controller.prototype as Record<string, unknown>)[handler],
+      getClass: () => controller,
+      switchToHttp: () => ({
+        getRequest: () => request,
+        getResponse: () => response,
+      }),
+    } as unknown as ExecutionContext;
+    return { request, responseHeaders, context };
+  };
+
+  const bearer = (token = TOKEN) => ({ authorization: `Bearer ${token}` });
+
+  describe('sessions', () => {
+    it('authenticates a session as before', async () => {
+      session = { user: { id: 'user-1', email: 'user@example.com' } };
+      const { request, context } = createContext('sessionOnly');
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(request.session).toBe(session);
+      expect(request.principal).toEqual(
+        new UserPrincipal('user-1', 'user@example.com'),
+      );
+      expect(request.principal?.auth).toEqual({ type: 'session' });
+    });
+
+    it('accepts a session on an endpoint that also takes tokens', async () => {
+      session = { user: { id: 'user-1', email: 'user@example.com' } };
+      const { context } = createContext('readTransactions');
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(verifier.verify).not.toHaveBeenCalled();
+    });
+
+    it('rejects a request without credentials', async () => {
+      const { context } = createContext('sessionOnly');
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it('lets anonymous calls through optional routes', async () => {
+      const { request, context } = createContext('optional');
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(request.principal).toBeUndefined();
+    });
+
+    it('ignores authorization schemes other than bearer', async () => {
+      const { context } = createContext('readTransactions', {
+        authorization: 'Basic dXNlcjpwYXNz',
+      });
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(verifier.verify).not.toHaveBeenCalled();
+    });
+
+    it('refuses non-HTTP contexts', async () => {
+      const { context } = createContext('sessionOnly');
+      const rpc = { ...context, getType: () => 'rpc' } as ExecutionContext;
+
+      await expect(createGuard().canActivate(rpc)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+  });
+
+  describe('access tokens', () => {
+    it('authenticates a token with the required scope', async () => {
+      const { request, context } = createContext('readTransactions', bearer());
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(verifier.verify).toHaveBeenCalledWith(TOKEN, API_RESOURCE);
+      expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1', [
+        'transactions:read',
+      ]);
+      expect(request.session).toBeNull();
+      expect(request.principal).toMatchObject({
+        id: 'user-1',
+        email: 'user@example.com',
+        auth: {
+          type: 'oauth',
+          clientId: 'client-1',
+          scopes: tokenScopes,
+        },
+      });
+    });
+
+    it('accepts a lowercase scheme', async () => {
+      const { context } = createContext('readTransactions', {
+        authorization: `bearer ${TOKEN}`,
+      });
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+    });
+
+    it('requires every scope listed on the handler', async () => {
+      tokenScopes = ['transactions:read'];
+      const { responseHeaders, context } = createContext(
+        'writeTransactions',
+        bearer(),
+      );
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(responseHeaders['WWW-Authenticate']).toBe(
+        'Bearer error="insufficient_scope", scope="transactions:read transactions:write"',
+      );
+      expect(verifier.findConsent).not.toHaveBeenCalled();
+    });
+
+    it('refuses tokens on endpoints that did not opt in', async () => {
+      const { context } = createContext('sessionOnly', bearer());
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(verifier.findConsent).not.toHaveBeenCalled();
+    });
+
+    it('refuses tokens on optional routes that did not opt in', async () => {
+      const { context } = createContext('optional', bearer());
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('does not open handlers through a controller-level decorator', async () => {
+      tokenScopes = ['accounts:read'];
+      const { context } = createContext('list', bearer(), ScopedController);
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('ignores tokens on anonymous routes', async () => {
+      const { request, context } = createContext('anonymous', bearer('bad'));
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(verifier.verify).not.toHaveBeenCalled();
+      expect(request.principal).toBeUndefined();
+    });
+
+    it('rejects an invalid token with a bearer challenge', async () => {
+      const { responseHeaders, context } = createContext(
+        'readTransactions',
+        bearer('bad'),
+      );
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(responseHeaders['WWW-Authenticate']).toBe(
+        'Bearer error="invalid_token"',
+      );
+    });
+
+    it('rejects an invalid token before revealing whether the endpoint takes tokens', async () => {
+      const { context } = createContext('sessionOnly', bearer('bad'));
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it.each([
+      ['an empty bearer value', { authorization: 'Bearer' }],
+      ['several values', { authorization: `Bearer ${TOKEN} extra` }],
+    ])('rejects %s', async (_name, headers) => {
+      const { context } = createContext('readTransactions', headers);
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(verifier.verify).not.toHaveBeenCalled();
+    });
+
+    it('rejects a token whose consent was revoked', async () => {
+      consent = null;
+      const { request, context } = createContext('readTransactions', bearer());
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(request.principal).toBeUndefined();
+    });
+
+    it('rejects tokens when the API resource is not configured', async () => {
+      const { context } = createContext('readTransactions', bearer());
+
+      await expect(createGuard(null).canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(verifier.verify).not.toHaveBeenCalled();
+    });
+
+    it('rejects a session cookie and a token together', async () => {
+      session = { user: { id: 'user-1', email: 'user@example.com' } };
+      const { context } = createContext('readTransactions', bearer());
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(verifier.verify).not.toHaveBeenCalled();
+    });
+  });
+});

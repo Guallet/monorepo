@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppConfig } from 'src/configuration';
-import { McpAccessTokenVerifier } from './mcp-access-token.verifier';
+import { AccessTokenVerifier } from 'src/auth/access-token.verifier';
 import {
   MCP_ACCESS_TOKEN_HEADER,
   MCP_INTERNAL_KEY_HEADER,
@@ -15,19 +15,30 @@ import {
 
 const KEY = 'k'.repeat(40);
 const TOKEN = 'valid-token';
+const RESOURCE = 'http://localhost:5100/mcp';
+
+let tokenScopes: string[];
+let consent: { email: string } | null;
 
 const verifier = {
   verify: vi.fn(async (token: string) =>
-    token === TOKEN ? { userId: 'user-1', clientId: 'client-1' } : null,
+    token === TOKEN
+      ? { userId: 'user-1', clientId: 'client-1', scopes: tokenScopes }
+      : null,
   ),
+  findConsent: vi.fn(async () => consent),
 };
 
-const createGuard = (internalApiKey?: string) =>
+const createGuard = (
+  internalApiKey?: string,
+  mcpResourceUrl: string | null = RESOURCE,
+) =>
   new McpInternalGuard(
     {
-      get: () => ({ internalApiKey }),
+      get: (key: string) =>
+        key === 'mcp' ? { internalApiKey } : { oauth: { mcpResourceUrl } },
     } as unknown as ConfigService<AppConfig>,
-    verifier as unknown as McpAccessTokenVerifier,
+    verifier as unknown as AccessTokenVerifier,
   );
 
 const createContext = (headers: Record<string, string>) => {
@@ -41,7 +52,12 @@ const createContext = (headers: Record<string, string>) => {
 };
 
 describe('McpInternalGuard', () => {
-  beforeEach(() => verifier.verify.mockClear());
+  beforeEach(() => {
+    tokenScopes = ['openid', 'guallet:read'];
+    consent = { email: 'user@example.com' };
+    verifier.verify.mockClear();
+    verifier.findConsent.mockClear();
+  });
 
   it('takes the user from the verified access token', async () => {
     const { request, context } = createContext({
@@ -51,7 +67,46 @@ describe('McpInternalGuard', () => {
 
     await expect(createGuard(KEY).canActivate(context)).resolves.toBe(true);
     expect(request.mcpUserId).toBe('user-1');
-    expect(verifier.verify).toHaveBeenCalledWith(TOKEN);
+    expect(verifier.verify).toHaveBeenCalledWith(TOKEN, RESOURCE);
+    expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1', [
+      'guallet:read',
+    ]);
+  });
+
+  it('rejects a token without the read scope', async () => {
+    tokenScopes = ['openid', 'transactions:read'];
+    const { context } = createContext({
+      [MCP_INTERNAL_KEY_HEADER]: KEY,
+      [MCP_ACCESS_TOKEN_HEADER]: TOKEN,
+    });
+
+    await expect(createGuard(KEY).canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
+    expect(verifier.findConsent).not.toHaveBeenCalled();
+  });
+
+  it('rejects a token whose consent was revoked', async () => {
+    consent = null;
+    const { context } = createContext({
+      [MCP_INTERNAL_KEY_HEADER]: KEY,
+      [MCP_ACCESS_TOKEN_HEADER]: TOKEN,
+    });
+
+    await expect(createGuard(KEY).canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it('rejects requests when only the API resource is configured', async () => {
+    const { context } = createContext({
+      [MCP_INTERNAL_KEY_HEADER]: KEY,
+      [MCP_ACCESS_TOKEN_HEADER]: TOKEN,
+    });
+
+    await expect(createGuard(KEY, null).canActivate(context)).rejects.toThrow(
+      ServiceUnavailableException,
+    );
   });
 
   it('rejects requests when MCP is not configured', async () => {

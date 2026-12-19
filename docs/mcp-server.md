@@ -42,9 +42,13 @@ sequenceDiagram
 ## Authorization
 
 - The API is the authorization server. Its issuer is
-  `BETTER_AUTH_BASE_URL/auth`. Setting `MCP_RESOURCE_URL` turns it on; leaving
-  it empty registers none of the OAuth plugins and the internal endpoints answer
-  `503`.
+  `BETTER_AUTH_BASE_URL/auth`. Setting `MCP_RESOURCE_URL` or
+  `API_RESOURCE_URL` turns it on. Without `MCP_RESOURCE_URL` the MCP plugins
+  (CIMD and dynamic registration) are not registered and the internal endpoints
+  answer `503`. The API resource for external apps is described in
+  [external-apps.md](external-apps.md).
+- Each resource has its own scope allowlist. Self-registered MCP clients are
+  only linked to the MCP resource, so they cannot obtain API tokens.
 - Access tokens are JWTs (`typ: at+jwt`, EdDSA) bound to the MCP resource as
   their audience. The MCP app verifies them against `/auth/jwks` and requires
   the `guallet:read` scope and the `azp` and `sub` claims, so ID tokens signed
@@ -69,7 +73,8 @@ the API with two headers:
 - `x-guallet-access-token`: the user's access token. It goes in its own header,
   not `Authorization`, so the API's session handling never sees it.
 
-`McpInternalGuard` requires both. It verifies the token again against the API's
+`McpInternalGuard` requires both. It verifies the token again with the shared
+`AccessTokenVerifier` against the API's
 own JWKS (issuer, audience = `MCP_RESOURCE_URL`, `typ: at+jwt`, expiry and the
 `guallet:read` scope) and checks that an `oauthConsent` row for the token's user
 and client still grants `guallet:read`. The user id comes from the token, and

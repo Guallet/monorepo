@@ -1,12 +1,26 @@
+/** How the caller of a request authenticated. */
+export type AuthContext =
+  /** A Better Auth session cookie: the webapp or the mobile app. */
+  | { type: 'session' }
+  /** An OAuth access token issued to an external app for this API. */
+  | { type: 'oauth'; clientId: string; scopes: string[] };
+
 export class UserPrincipal {
   id: string;
   email: string;
   roles: UserRole[];
+  auth: AuthContext;
 
-  constructor(id: string, email: string, roles: UserRole[] = []) {
+  constructor(
+    id: string,
+    email: string,
+    roles: UserRole[] = [],
+    auth: AuthContext = { type: 'session' },
+  ) {
     this.id = id;
     this.email = email;
     this.roles = roles;
+    this.auth = auth;
   }
 
   isAdmin(): boolean {
