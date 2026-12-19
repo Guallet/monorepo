@@ -5,7 +5,7 @@ import { createLocalJWKSet, errors, jwtVerify } from 'jose';
 import type { JSONWebKeySet, JWTVerifyGetKey } from 'jose';
 import { DataSource } from 'typeorm';
 import { MCP_READ_SCOPE } from 'src/auth/mcp-oauth';
-import { AppConfig } from 'src/configuration';
+import { AppConfig, trimTrailingSlashes } from 'src/configuration';
 
 export interface McpTokenSubject {
   userId: string;
@@ -42,7 +42,7 @@ export class McpAccessTokenVerifier {
   ) {
     const auth = configService.get('auth', { infer: true });
     if (auth?.mcp) {
-      this.issuer = `${auth.baseUrl.replace(/\/+$/, '')}/auth`;
+      this.issuer = `${trimTrailingSlashes(auth.baseUrl)}/auth`;
       this.audience = auth.mcp.resourceUrl;
     }
   }

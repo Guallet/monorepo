@@ -182,6 +182,15 @@ export interface AppConfig {
   };
 }
 
+/** Removes trailing slashes without a backtracking regular expression. */
+export const trimTrailingSlashes = (value: string): string => {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+};
+
 export const buildMcpConfig = (
   environment: Pick<EnvironmentConfig, 'MCP_RESOURCE_URL' | 'WEBAPP_URL'>,
 ): McpConfig | undefined => {
@@ -191,7 +200,7 @@ export const buildMcpConfig = (
 
   return {
     resourceUrl: environment.MCP_RESOURCE_URL,
-    webappUrl: environment.WEBAPP_URL.replace(/\/+$/, ''),
+    webappUrl: trimTrailingSlashes(environment.WEBAPP_URL),
   };
 };
 

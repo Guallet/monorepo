@@ -29,9 +29,7 @@ export function extractSignedOAuthQuery(search: string): string | null {
 
 /** Call once at startup, before the router renders. */
 export function captureSignedOAuthQuery(location: Location): void {
-  const step = location.pathname.match(
-    /^\/oauth\/(authorize|consent)\/?$/,
-  )?.[1];
+  const step = /^\/oauth\/(authorize|consent)\/?$/.exec(location.pathname)?.[1];
   if (!step) {
     return;
   }

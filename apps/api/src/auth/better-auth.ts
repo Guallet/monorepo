@@ -1,13 +1,12 @@
 import { betterAuth } from 'better-auth';
 import { Pool } from 'pg';
-import { AuthConfig, DatabaseConfig } from 'src/configuration';
+import { AuthConfig, DatabaseConfig, McpConfig } from 'src/configuration';
 import { emailOTP, jwt, magicLink } from 'better-auth/plugins';
 import { expo } from '@better-auth/expo';
 import { cimd } from '@better-auth/cimd';
 import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { mcp } from '@better-auth/mcp';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { McpConfig } from 'src/configuration';
 import { MCP_OAUTH_SCOPES, MCP_READ_SCOPE } from './mcp-oauth';
 
 export const createAuth = ({

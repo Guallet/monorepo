@@ -111,10 +111,13 @@ export class McpDataService {
       builder.andWhere(
         new Brackets((where) => {
           where
-            .where("transaction.description ILIKE :pattern ESCAPE '\\'", {
-              pattern,
-            })
-            .orWhere("transaction.notes ILIKE :pattern ESCAPE '\\'", {
+            .where(
+              String.raw`transaction.description ILIKE :pattern ESCAPE '\'`,
+              {
+                pattern,
+              },
+            )
+            .orWhere(String.raw`transaction.notes ILIKE :pattern ESCAPE '\'`, {
               pattern,
             });
         }),
