@@ -38,7 +38,7 @@ export function captureSignedOAuthQuery(location: Location): void {
 
   const query = extractSignedOAuthQuery(location.search);
   if (query) {
-    sessionStorage.setItem(STORAGE_PREFIX + step, query);
+    storeSignedOAuthQuery(step as OAuthStep, query);
   }
 }
 
@@ -51,6 +51,11 @@ export function clearSignedOAuthQueries(): void {
   sessionStorage.removeItem(`${STORAGE_PREFIX}consent`);
 }
 
+/**
+ * The signed query is not a secret: it is the authorization request already
+ * in the page URL (client id, redirect URI, scope, state, PKCE challenge and
+ * Better Auth's signature), with no credential or token.
+ */
 export function storeSignedOAuthQuery(step: OAuthStep, query: string): void {
   sessionStorage.setItem(STORAGE_PREFIX + step, query);
 }
