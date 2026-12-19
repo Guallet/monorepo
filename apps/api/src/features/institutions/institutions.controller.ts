@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Body,
   Controller,
@@ -36,6 +37,7 @@ export class InstitutionsController {
 
   @ApiOperation({ summary: 'getUserInstitutions' })
   @ApiOkResponse({ type: () => InstitutionDto, isArray: true })
+  @ApiScopes('institutions:read')
   @Get()
   async getUserInstitutions(
     @RequestUser() user: UserPrincipal,
@@ -50,6 +52,7 @@ export class InstitutionsController {
   @ApiOkResponse({ type: () => InstitutionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiNotFoundResponse({ description: 'Institution not found.' })
+  @ApiScopes('institutions:read')
   @Get(':id')
   async getInstitution(
     @RequestUser() user: UserPrincipal,
@@ -69,6 +72,7 @@ export class InstitutionsController {
   @ApiOperation({ summary: 'create' })
   @ApiCreatedResponse({ type: () => InstitutionDto })
   @ApiBody({ type: () => CreateInstitutionRequest })
+  @ApiScopes('institutions:write')
   @Post()
   async create(
     @RequestUser() user: UserPrincipal,
@@ -89,6 +93,7 @@ export class InstitutionsController {
   @ApiForbiddenResponse({
     description: 'Shared institutions cannot be updated.',
   })
+  @ApiScopes('institutions:write')
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
@@ -111,6 +116,7 @@ export class InstitutionsController {
   @ApiForbiddenResponse({
     description: 'Shared institutions cannot be deleted.',
   })
+  @ApiScopes('institutions:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,

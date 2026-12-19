@@ -15,6 +15,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { Request, Response } from 'express';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
+import { ApiTokenRateLimiter } from './api-token-rate-limiter';
 import type { ApiScope } from './api-scopes';
 import { API_SCOPES_KEY } from './api-scopes.decorator';
 import { isPersonalToken } from './personal-access-tokens';
@@ -70,6 +71,7 @@ export class ApiAuthGuard implements CanActivate {
     private readonly authService: AuthService,
     private readonly tokenVerifier: AccessTokenVerifier,
     private readonly personalTokenVerifier: PersonalTokenVerifier,
+    private readonly rateLimiter: ApiTokenRateLimiter,
     configService: ConfigService<AppConfig>,
   ) {
     this.apiResourceUrl = configService.get('auth', {
@@ -118,15 +120,37 @@ export class ApiAuthGuard implements CanActivate {
       );
     }
 
-    request.principal = await this.authenticateToken(
+    const response = http.getResponse<Response>();
+    const principal = await this.authenticateToken(
       token,
       this.reflector.get<ApiScope[] | undefined>(
         API_SCOPES_KEY,
         context.getHandler(),
       ),
-      http.getResponse<Response>(),
+      response,
     );
+    await this.enforceRateLimit(principal, request.method, response);
+    request.principal = principal;
     return true;
+  }
+
+  /** Limits token callers separately from the user's interactive use. */
+  private async enforceRateLimit(
+    principal: UserPrincipal,
+    method: string,
+    response: Response,
+  ): Promise<void> {
+    if (principal.auth.type === 'session') {
+      return;
+    }
+    const result = await this.rateLimiter.consume(
+      principal.id,
+      principal.auth,
+      method,
+    );
+    if (!result.allowed) {
+      throw tooManyRequests(response, result.retryAfterSeconds);
+    }
   }
 
   private async authenticateToken(
@@ -172,11 +196,7 @@ export class ApiAuthGuard implements CanActivate {
   ): Promise<UserPrincipal> {
     const verified = await this.personalTokenVerifier.verify(token);
     if (verified.status === 'rate_limited') {
-      response.setHeader('Retry-After', String(verified.retryAfterSeconds));
-      throw new HttpException(
-        'Too many requests for this personal access token',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      throw tooManyRequests(response, verified.retryAfterSeconds);
     }
     if (verified.status === 'invalid') {
       throw invalidToken(response);
@@ -249,3 +269,15 @@ const invalidToken = (response: Response) => {
   response.setHeader('WWW-Authenticate', 'Bearer error="invalid_token"');
   return new UnauthorizedException('Invalid or expired access token');
 };
+
+/** A `429` that tells the caller when to retry. */
+function tooManyRequests(
+  response: Response,
+  retryAfterSeconds: number,
+): HttpException {
+  response.setHeader('Retry-After', String(retryAfterSeconds));
+  return new HttpException(
+    'Too many requests for this token',
+    HttpStatus.TOO_MANY_REQUESTS,
+  );
+}

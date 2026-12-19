@@ -105,7 +105,10 @@ marked `@ApiScopes(...)`. Users' own scripts can use personal access tokens
 (`gua_pat_` prefix, `personal-tokens` feature, Better Auth `api-key` plugin),
 which the same guard checks against the same scopes. Never add `@ApiScopes` to
 endpoints that manage authentication, OAuth clients, consents, credentials,
-personal tokens or the account itself.
+personal tokens or the account itself. `api-scopes.contract.spec.ts` pins every
+route that accepts tokens: update it and the scope table in
+`docs/external-apps.md` together with the decorator. Token calls are rate
+limited per OAuth app and user or per personal token (`ApiTokenRateLimiter`).
 
 ### Webapp
 

@@ -1,0 +1,25 @@
+meta {
+  name: List accounts with a token
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/accounts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{personalToken}}
+}
+
+docs {
+  Calls an endpoint as a script would, with a personal token instead of the
+  session cookie. Set personalToken to the secret shown once when the token
+  is created; the token needs the accounts:read scope. Send it from a client
+  that does not also send the session cookie, or the API answers 400.
+
+  Token calls are limited to 300 reads and 60 writes a minute per token. Over
+  the limit the API answers 429 with a Retry-After header.
+}

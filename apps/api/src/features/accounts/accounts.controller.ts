@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Body,
   Controller,
@@ -58,6 +59,7 @@ export class AccountsController {
 
   @ApiOperation({ summary: 'getUserAccounts' })
   @ApiOkResponse({ type: () => AccountDto, isArray: true })
+  @ApiScopes('accounts:read')
   @Get()
   async getUserAccounts(
     @RequestUser() user: UserPrincipal,
@@ -70,6 +72,7 @@ export class AccountsController {
   @ApiCreatedResponse({ type: () => AccountDto })
   @ApiBody({ type: () => CreateAccountRequest })
   @ApiNotFoundResponse({ description: 'Institution not found.' })
+  @ApiScopes('accounts:write')
   @Post()
   async create(
     @Body() createAccountDto: CreateAccountRequest,
@@ -85,6 +88,7 @@ export class AccountsController {
   @ApiOperation({ summary: 'getAccountDetails' })
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('accounts:read')
   @Get(':id')
   async getAccountDetails(
     @RequestUser() user: UserPrincipal,
@@ -131,6 +135,7 @@ export class AccountsController {
   @ApiOperation({ summary: 'getAccountTransactions' })
   @ApiOkResponse({ type: () => TransactionDto, isArray: true })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('accounts:read', 'transactions:read')
   @Get(':id/transactions')
   // Get the transactions for the account in the current month
   async getAccountTransactions(
@@ -162,6 +167,7 @@ export class AccountsController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiQuery({ name: 'startDate', type: String, required: false })
   @ApiQuery({ name: 'endDate', type: String, required: false })
+  @ApiScopes('accounts:read')
   @Get(':id/charts')
   async getAccountChart(
     @RequestUser() user: UserPrincipal,
@@ -278,6 +284,7 @@ export class AccountsController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateAccountRequest })
   @ApiNotFoundResponse({ description: 'Account or institution not found.' })
+  @ApiScopes('accounts:write')
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
@@ -295,6 +302,7 @@ export class AccountsController {
   @ApiOperation({ summary: 'remove' })
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('accounts:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,

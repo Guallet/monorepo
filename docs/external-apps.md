@@ -1,10 +1,10 @@
 # External apps (design)
 
-Status: **phases 1 and 2 implemented** (authorization server resources, shared
-token verifier, `ApiAuthGuard`, `@ApiScopes`, personal access tokens). No
-endpoint accepts tokens until phase 3 marks them with `@ApiScopes`, and no
-OAuth client can obtain API tokens until Developer apps link clients to the
-API resource (phase 4). This document describes how users will connect
+Status: **phases 1 to 3 implemented** (authorization server resources, shared
+token verifier, `ApiAuthGuard`, `@ApiScopes`, personal access tokens, scopes on
+the reviewed endpoints, token rate limits). No OAuth client can obtain API
+tokens until Developer apps link clients to the API resource (phase 4), so
+today only personal tokens reach the API. This document describes how users will connect
 external apps and scripts to the Guallet API. Update it as the implementation
 lands, and turn the open questions into decisions.
 
@@ -128,9 +128,21 @@ imply `read`; the consent screen asks for both when an app needs both.
 | `reports:read`       | `GET /reports/cashflow`, `/reports/money-flow`                            |
 | `offline_access`     | Refresh tokens (OAuth only)                                               |
 
-The exact mapping is applied per handler with `@ApiScopes(...)` and reviewed
-endpoint by endpoint. The table is the intended shape, not a list to apply
-blindly.
+The mapping is applied per handler with `@ApiScopes(...)`. Where it differs
+from the table above:
+
+- Routes that return transactions under another resource need
+  `transactions:read` as well: `GET /accounts/:id/transactions`,
+  `GET /budgets/:id/transactions` and `GET /rules/evaluate/:id`.
+- `GET /users` needs both `profile` and `email`; `GET /users/settings` needs
+  `profile`. `PATCH /users/settings` stays session-only.
+- `GET /accounts/:id/connection` (open banking link details) and
+  `POST /categories/seed` stay session-only.
+
+`apps/api/src/auth/api-scopes.contract.spec.ts` lists every route that accepts
+tokens with its scopes, and fails when any controller opens, closes or changes
+a route that is not in that list. Change the list, this table and the
+decorator together.
 
 ### Never reachable with a token
 
@@ -255,9 +267,23 @@ endpoints support it.
 
 ### Rate limiting
 
-Throttle token callers per `clientId` (OAuth) or `keyId` (PAT), separately from
-the user's interactive use, with the existing `@nestjs/throttler` setup and a
-custom tracker. Reads and writes get separate limits.
+`ApiTokenRateLimiter` (`apps/api/src/auth/`) counts token calls after the token
+is verified, separately from the user's interactive use, which is not counted:
+
+| Kind                             | Limit per minute |
+| -------------------------------- | ---------------- |
+| Reads (`GET`, `HEAD`, `OPTIONS`) | 300              |
+| Writes (every other method)      | 60               |
+
+The key is the OAuth app and user (`oauth:<clientId>:<userId>`) or the
+personal token (`pat:<keyId>`), so one app or token cannot use up another's
+budget. Over a limit the API answers `429 Too Many Requests` with a
+`Retry-After` header in seconds. The counters use the `@nestjs/throttler`
+storage, which is in memory per API instance; move it to Redis if the API runs
+on more than one instance. Personal tokens also keep the plugin's own limit of
+120 requests a minute, checked first.
+
+Refused tokens (invalid, insufficient scope, default-deny) are not counted.
 
 ### CORS
 
@@ -364,8 +390,10 @@ Mobile can show Connected apps later. Developer settings stay web-only.
 2. **Personal tokens.** `@better-auth/api-key`, the `/personal-tokens`
    endpoints, the migration, the settings UI. This is the quickest way to
    exercise the guard end to end.
-3. **Scope rollout.** Add `@ApiScopes` controller by controller, reads first
-   and then writes, each with an e2e test using a token. Rate limiting.
+3. **Scope rollout.** `@ApiScopes` on the reviewed endpoints, reads and
+   writes, a contract test that pins the list of token routes, and token rate
+   limits. The e2e suite is not run in CI, so endpoints were checked with a
+   personal token against a local API instead.
 4. **Developer apps and connected apps.** The Nest endpoints, consent page
    changes, settings UI, developer guide.
 5. **Later.** Idempotency keys, app webhooks, CORS for SPAs, app verification,

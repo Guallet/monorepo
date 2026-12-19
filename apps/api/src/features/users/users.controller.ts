@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -35,6 +36,7 @@ export class UsersController {
 
   @ApiOperation({ summary: 'findUserDetails' })
   @ApiOkResponse({ type: () => UserDto })
+  @ApiScopes('profile', 'email')
   @Get()
   async findUserDetails(@RequestUser() user: UserPrincipal): Promise<UserDto> {
     const userProfile = await this.usersService.findUserData(user.id);
@@ -90,6 +92,7 @@ export class UsersController {
 
   @ApiOperation({ summary: 'getUserSettings' })
   @ApiOkResponse({ type: () => UserSettingsDto })
+  @ApiScopes('profile')
   @Get('settings')
   async getUserSettings(
     @RequestUser() user: UserPrincipal,

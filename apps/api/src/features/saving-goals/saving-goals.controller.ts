@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -40,6 +41,7 @@ export class SavingGoalsController {
     type: SavingGoalDto,
   })
   @HttpCode(HttpStatus.CREATED)
+  @ApiScopes('budgets:write')
   @Post()
   async create(
     @RequestUser() user: UserPrincipal,
@@ -57,6 +59,7 @@ export class SavingGoalsController {
     description: 'A list of saving goals for the user',
     type: [SavingGoalDto],
   })
+  @ApiScopes('budgets:read')
   @Get()
   async findAll(@RequestUser() user: UserPrincipal): Promise<SavingGoalDto[]> {
     const goals = await this.savingGoalsService.findAllUserSavingGoals({
@@ -76,6 +79,7 @@ export class SavingGoalsController {
     description: 'The requested saving goal',
     type: SavingGoalDto,
   })
+  @ApiScopes('budgets:read')
   @Get(':id')
   async findOne(
     @RequestUser() user: UserPrincipal,
@@ -100,6 +104,7 @@ export class SavingGoalsController {
     type: SavingGoalDto,
   })
   @ApiBody({ type: UpdateSavingGoalDto })
+  @ApiScopes('budgets:write')
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
@@ -125,6 +130,7 @@ export class SavingGoalsController {
     description: 'The deleted saving goal',
     type: SavingGoalDto,
   })
+  @ApiScopes('budgets:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,

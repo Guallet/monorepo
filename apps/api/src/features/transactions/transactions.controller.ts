@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -95,6 +96,7 @@ export class TransactionsController {
       'When true, meta.totals holds income and spending per currency for every matching transaction. Default is false',
     required: false,
   })
+  @ApiScopes('transactions:read')
   @Get()
   async getTransactions(
     @RequestUser() user: UserPrincipal,
@@ -183,6 +185,7 @@ export class TransactionsController {
     description: 'The number of items to return. Default is 50',
     required: false,
   })
+  @ApiScopes('transactions:read')
   @Get('/inbox')
   async getUserTransactionInbox(
     @RequestUser() user: UserPrincipal,
@@ -237,6 +240,7 @@ export class TransactionsController {
   @ApiOperation({ summary: 'create' })
   @ApiCreatedResponse({ type: () => TransactionDto })
   @ApiBody({ type: () => CreateTransactionDto })
+  @ApiScopes('transactions:write')
   @Post()
   async create(
     @RequestUser() user: UserPrincipal,
@@ -255,6 +259,7 @@ export class TransactionsController {
   @ApiOperation({ summary: 'findOne' })
   @ApiOkResponse({ type: () => TransactionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('transactions:read')
   @Get(':id')
   async findOne(
     @RequestUser() user: UserPrincipal,
@@ -271,6 +276,7 @@ export class TransactionsController {
   @ApiOkResponse({ type: () => TransactionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateTransactionDto })
+  @ApiScopes('transactions:write')
   @Patch(':id')
   async async(
     @RequestUser() user: UserPrincipal,
@@ -288,6 +294,7 @@ export class TransactionsController {
   @ApiOperation({ summary: 'remove' })
   @ApiOkResponse({ type: () => TransactionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('transactions:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,
