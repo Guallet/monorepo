@@ -8,6 +8,22 @@ import { z } from 'zod';
  */
 export const environmentSchema = z
   .object({
+    DECISION_ALLOW_HTTP: z.enum(['true', 'false']).default('false'),
+    DECISION_PRIVATE_TARGETS: z.string().default(''),
+    DECISION_ALLOWED_HOSTS: z.string().default(''),
+    DECISION_REQUEST_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(100)
+      .max(30000)
+      .default(8000),
+    DECISION_MAX_QUESTIONS: z.coerce.number().int().min(1).max(24).default(24),
+    DECISION_REQUESTS_PER_MINUTE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(120)
+      .default(60),
     ENVIRONMENT: z.enum(['development', 'production']).default('development'),
     DATABASE_HOST: z.string().min(1).default('localhost'),
     DATABASE_PORT: z.coerce.number().default(5432),
@@ -41,8 +57,37 @@ export const environmentSchema = z
     NESTJS_OBSERVE_APP_KEY: z.string().optional(),
     NESTJS_OBSERVE_APP_SECRET: z.string().optional(),
     NESTJS_OBSERVE_SERVICE_ID: z.string().optional(),
+    // MCP SERVER (optional). Setting MCP_RESOURCE_URL turns the API into the
+    // OAuth authorization server for the separate MCP app.
+    MCP_RESOURCE_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.url().optional(),
+    ),
+    MCP_INTERNAL_API_KEY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(32).optional(),
+    ),
+    WEBAPP_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.url().optional(),
+    ),
   })
-  .loose();
+  .loose()
+  .superRefine((environment, context) => {
+    if (!environment.MCP_RESOURCE_URL) {
+      return;
+    }
+
+    for (const key of ['MCP_INTERNAL_API_KEY', 'WEBAPP_URL'] as const) {
+      if (!environment[key]) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} is required when MCP_RESOURCE_URL is set`,
+        });
+      }
+    }
+  });
 
 export type EnvironmentConfig = z.output<typeof environmentSchema>;
 
@@ -75,6 +120,15 @@ export interface AuthConfig {
   socialProviders?: {
     google?: SocialProviderConfig;
   };
+  /** Present only when the MCP authorization server is enabled. */
+  mcp?: McpConfig;
+}
+
+export interface McpConfig {
+  /** Canonical MCP resource URL; tokens are audience-bound to it. */
+  resourceUrl: string;
+  /** Webapp origin that hosts the OAuth login and consent pages. */
+  webappUrl: string;
 }
 
 export interface RedisConfig {
@@ -114,7 +168,41 @@ export interface AppConfig {
   email: EmailConfig;
   userCredentials: UserCredentialsConfig;
   observe: NestObserveConfig;
+  mcp: {
+    /** Shared secret the MCP app sends to the internal data endpoints. */
+    internalApiKey?: string;
+  };
+  decision: {
+    allowHttp: boolean;
+    privateTargets: string[];
+    allowedHosts: string[];
+    timeoutMs: number;
+    maxQuestions: number;
+    requestsPerMinute: number;
+  };
 }
+
+/** Removes trailing slashes without a backtracking regular expression. */
+export const trimTrailingSlashes = (value: string): string => {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+};
+
+export const buildMcpConfig = (
+  environment: Pick<EnvironmentConfig, 'MCP_RESOURCE_URL' | 'WEBAPP_URL'>,
+): McpConfig | undefined => {
+  if (!environment.MCP_RESOURCE_URL || !environment.WEBAPP_URL) {
+    return undefined;
+  }
+
+  return {
+    resourceUrl: environment.MCP_RESOURCE_URL,
+    webappUrl: trimTrailingSlashes(environment.WEBAPP_URL),
+  };
+};
 
 const configuration = (): AppConfig => {
   const environment = parseEnvironment(process.env);
@@ -142,6 +230,12 @@ const configuration = (): AppConfig => {
           clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
         },
       },
+      mcp: buildMcpConfig(environment),
+    },
+    mcp: {
+      internalApiKey: environment.MCP_RESOURCE_URL
+        ? environment.MCP_INTERNAL_API_KEY
+        : undefined,
     },
     redis: {
       host: environment.REDIS_HOST,
@@ -157,6 +251,18 @@ const configuration = (): AppConfig => {
         pass: process.env.SMTP_PASS,
         secure: process.env.SMTP_SECURE !== 'false',
       },
+    },
+    decision: {
+      allowHttp: environment.DECISION_ALLOW_HTTP === 'true',
+      privateTargets: environment.DECISION_PRIVATE_TARGETS.split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+      allowedHosts: environment.DECISION_ALLOWED_HOSTS.split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean),
+      timeoutMs: environment.DECISION_REQUEST_TIMEOUT_MS,
+      maxQuestions: environment.DECISION_MAX_QUESTIONS,
+      requestsPerMinute: environment.DECISION_REQUESTS_PER_MINUTE,
     },
     userCredentials: {
       encryptionKey: environment.DATABASE_CREDENTIALS_ENCRYPTION_KEY,

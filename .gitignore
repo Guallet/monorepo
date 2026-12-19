@@ -33,6 +33,7 @@ yarn-error.log*
 api.env
 database.env
 webapp.env
+mcp.env
 
 # turbo
 .turbo

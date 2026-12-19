@@ -104,7 +104,9 @@ export default function CategoryFormScreen({
       const request = {
         ...value,
         name: value.name.trim(),
-        parentId: value.parentId ?? undefined,
+        // null moves a subcategory back to the top level; undefined would
+        // leave its parent unchanged.
+        parentId: value.parentId ?? null,
       };
       try {
         if (categoryId) {

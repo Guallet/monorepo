@@ -27,8 +27,9 @@
     "build:android:local:development": "eas build --platform android --profile development --local",
     "sitemap:android": "npx uri-scheme open exp://192.168.1.166:8081/--/_sitemap --android",
     "eas:android:development": "eas build --profile development --platform android",
+    "eas:android:development-release": "eas build --profile development-release --platform android",
     "eas:android:preview": "eas build --profile preview --platform android",
-    "eas:update:preview": "eas update --channel preview --environment preview --platform all",
+    "eas:update-development": "eas update --channel development --environment development --platform android",
     "eas:env:push": "eas secret:push --scope project --env-file .env",
     "eas:env:pull": "eas env:pull --environment development"
   },
@@ -67,7 +68,7 @@
     "expo-status-bar": "57.0.1",
     "expo-symbols": "57.0.3",
     "expo-system-ui": "57.0.4",
-    "expo-updates": "~57.0.24",
+    "expo-updates": "57.0.29",
     "expo-web-browser": "57.0.3",
     "papaparse": "5.7.1",
     "react": "19.2.8",
@@ -90,6 +91,8 @@
     "@types/aes-js": "3.1.4",
     "@types/papaparse": "5.5.2",
     "@types/react": "19.2.18",
+    "@types/react-test-renderer": "19.1.0",
+    "react-test-renderer": "19.2.8",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

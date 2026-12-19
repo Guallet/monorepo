@@ -8,16 +8,13 @@ export type CategoryForm = {
 };
 
 export function categoryForm(
-  category: Pick<CategoryDto, 'name' | 'parentId'> & {
-    icon: string | null;
-    colour: string | null;
-  },
+  category: Pick<CategoryDto, 'name' | 'parentId' | 'icon' | 'colour'>,
 ): CategoryForm {
   return {
     name: category.name,
     parentId: category.parentId ?? null,
-    icon: category.icon ?? '',
-    colour: category.colour ?? '',
+    icon: category.icon,
+    colour: category.colour,
   };
 }
 

@@ -1,8 +1,8 @@
 # Mobile notifications
 
-The approved [Mobbin-informed design](../../../docs/mockups/mobile-notifications-design.md)
-is implemented as an authenticated notification stack plus a dashboard bell
-and preview. It uses the existing API client and shared React Query hooks.
+The approved Mobbin-informed design is implemented as an authenticated
+notification stack plus a dashboard bell and preview. It uses the existing API
+client and shared React Query hooks.
 
 ## Behaviour
 

@@ -1,6 +1,7 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
 
 const IS_DEV = process.env.APP_VARIANT === 'development';
+const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -30,6 +31,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // },
     predictiveBackGestureEnabled: false,
     package: IS_DEV ? 'io.guallet.mobile.dev' : 'io.guallet.mobile',
+    ...(GOOGLE_SERVICES_FILE
+      ? { googleServicesFile: GOOGLE_SERVICES_FILE }
+      : {}),
   },
   web: {
     output: 'static',
@@ -75,11 +79,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   updates: {
     url: 'https://u.expo.dev/4933c830-42b4-4f94-b2f7-a4ee70331431',
-    checkAutomatically: 'ON_LOAD',
-    fallbackToCacheTimeout: 0,
   },
   runtimeVersion: {
-    policy: 'fingerprint',
+    policy: 'appVersion',
   },
   extra: {
     router: {},

@@ -1,10 +1,11 @@
-import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { FormHintCard } from '@/components/Forms/FormHintCard';
+import { FormScreen } from '@/components/Forms/FormScreen';
+import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { useTransactionMutations } from '@guallet/api-react';
-import { useTheme } from '@guallet/ui-react';
-import { Box, Button, Card, Group, Stack } from '@mantine/core';
+import { Anchor } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -13,6 +14,7 @@ import {
   TransactionFormData,
   TransactionFormFields,
 } from '../components/TransactionFormFields';
+import { TransactionPreview } from '../components/TransactionPreview';
 
 const formSchema = z.object({
   type: z.enum(['expense', 'income']),
@@ -29,9 +31,9 @@ const formSchema = z.object({
 
 export function AddTransactionScreen() {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
   const navigate = useNavigate();
   const { createTransactionMutation } = useTransactionMutations();
+  const defaultCurrency = useDefaultCurrency();
 
   const form = useForm<TransactionFormData>({
     validate: zod4Resolver(formSchema),
@@ -86,72 +88,51 @@ export function AddTransactionScreen() {
     });
   }
 
-  return (
-    <BaseScreen
-      title={t('screens.transactions.create.title', 'Add transaction')}
-    >
-      <Box maw={560} mx="auto">
-        <form onSubmit={form.onSubmit(onFormSubmit)}>
-          <Stack gap={spacing.md}>
-            <Card
-              withBorder
-              shadow="sm"
-              radius="lg"
-              p={{ base: 'md', sm: 'lg' }}
-            >
-              <TransactionFormFields
-                form={form}
-                translationKeyPrefix="screens.transactions.create"
-              />
-            </Card>
+  const values = form.values;
 
-            <Stack gap="xs" hiddenFrom="sm">
-              <Button
-                type="submit"
-                fullWidth
-                size="md"
-                loading={createTransactionMutation.isPending}
-              >
-                {t(
-                  'screens.transactions.create.form.submitButton.label',
-                  'Add transaction',
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                fullWidth
-                size="md"
-                onClick={() => navigate({ to: '/transactions' })}
-              >
-                {t(
-                  'screens.transactions.create.form.cancelButton.label',
-                  'Cancel',
-                )}
-              </Button>
-            </Stack>
-            <Group justify="flex-end" gap="xs" visibleFrom="sm">
-              <Button
-                variant="outline"
-                onClick={() => navigate({ to: '/transactions' })}
-              >
-                {t(
-                  'screens.transactions.create.form.cancelButton.label',
-                  'Cancel',
-                )}
-              </Button>
-              <Button
-                type="submit"
-                loading={createTransactionMutation.isPending}
-              >
-                {t(
-                  'screens.transactions.create.form.submitButton.label',
-                  'Add transaction',
-                )}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Box>
-    </BaseScreen>
+  return (
+    <FormScreen
+      eyebrow={t('screens.transactions.eyebrow', 'Transactions')}
+      title={t('screens.transactions.create.title', 'Add transaction')}
+      description={t(
+        'screens.transactions.create.description',
+        'Record a payment or income your bank has not synced.',
+      )}
+      onSubmit={form.onSubmit(onFormSubmit)}
+      onClose={() => navigate({ to: '/transactions' })}
+      submitLabel={t(
+        'screens.transactions.create.form.submitButton.label',
+        'Save transaction',
+      )}
+      isSubmitting={createTransactionMutation.isPending}
+      aside={
+        <>
+          <TransactionPreview
+            accountId={values.accountId}
+            description={values.description}
+            amount={values.type === 'income' ? values.amount : -values.amount}
+            currency={values.currency ?? defaultCurrency}
+            date={values.date}
+            categoryId={values.categoryId ?? null}
+          />
+          <FormHintCard
+            title={t(
+              'screens.transactions.create.hint.title',
+              'Connected accounts sync on their own',
+            )}
+          >
+            {t(
+              'screens.transactions.create.hint.description',
+              'Add transactions here for cash, or for accounts you track by hand. Rules you set up still suggest a category.',
+            )}{' '}
+            <Anchor component={Link} to="/accounts/new" size="xs" fw={600}>
+              {t('screens.transactions.create.hint.link', 'Connect a bank')}
+            </Anchor>
+          </FormHintCard>
+        </>
+      }
+    >
+      <TransactionFormFields form={form} />
+    </FormScreen>
   );
 }

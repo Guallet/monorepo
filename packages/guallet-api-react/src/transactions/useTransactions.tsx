@@ -225,3 +225,35 @@ export function useTransactionsWithFilter(filters: {
     ...query,
   };
 }
+
+/**
+ * Income and spending per currency for every transaction that matches the
+ * filters, added up by the API rather than from loaded pages.
+ */
+export function useTransactionTotals(
+  filters: TransactionFilters,
+  { enabled = true }: { readonly enabled?: boolean } = {},
+) {
+  const gualletClient = useGualletClient();
+
+  const query = useQuery({
+    queryKey: [TRANSACTIONS_QUERY_KEY, 'totals', filters],
+    enabled,
+    queryFn: async () => {
+      // The totals come with any page; one row is the smallest the API allows.
+      const result = await gualletClient.transactions.loadTransactions({
+        ...filters,
+        page: 1,
+        pageSize: 1,
+        includeTotals: true,
+      });
+      // An API without totals must not read as a period with no transactions.
+      if (!result.meta.totals) {
+        throw new Error('The API did not return transaction totals');
+      }
+      return result.meta.totals;
+    },
+  });
+
+  return { ...query, totals: query.data ?? [] };
+}

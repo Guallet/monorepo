@@ -5,6 +5,7 @@ import {
 } from '@guallet/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
+import { refreshTransactionsAfterCategoryDeletion } from './refreshTransactionsAfterCategoryDeletion';
 
 const CATEGORIES_QUERY_KEY = 'categories';
 
@@ -17,7 +18,7 @@ export function useCategoryMutations() {
       return await gualletClient.categories.create(request);
     },
     onSuccess: async () => {
-      queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: [CATEGORIES_QUERY_KEY],
       });
     },
@@ -39,9 +40,9 @@ export function useCategoryMutations() {
         dto: request,
       });
     },
-    onSuccess: async (data) => {
-      queryClient.invalidateQueries({
-        queryKey: [CATEGORIES_QUERY_KEY, data.id],
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [CATEGORIES_QUERY_KEY],
       });
     },
     onError: async (error) => {
@@ -53,10 +54,17 @@ export function useCategoryMutations() {
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.categories.delete(id);
     },
-    onSuccess: async () => {
-      queryClient.invalidateQueries({
-        queryKey: [CATEGORIES_QUERY_KEY],
+    onSuccess: async (_data, { id }) => {
+      queryClient.removeQueries({
+        queryKey: [CATEGORIES_QUERY_KEY, id],
+        exact: true,
       });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [CATEGORIES_QUERY_KEY],
+        }),
+        refreshTransactionsAfterCategoryDeletion(queryClient),
+      ]);
     },
     onError: async (error) => {
       console.error(error);
@@ -78,8 +86,10 @@ export function useSeedDefaultCategoriesMutation() {
     mutationFn: async () => {
       return await gualletClient.categories.seedDefaults();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [CATEGORIES_QUERY_KEY] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: [CATEGORIES_QUERY_KEY],
+      });
     },
     onError: (error) => {
       console.error(error);

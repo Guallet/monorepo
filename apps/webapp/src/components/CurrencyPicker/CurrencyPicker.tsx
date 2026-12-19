@@ -1,6 +1,6 @@
 import { Currency } from '@guallet/money';
 import { ResponsiveModal } from '@guallet/ui-react';
-import { Input, InputWrapperProps } from '@mantine/core';
+import { Input, InputWrapperProps, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconSelector } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -62,7 +62,9 @@ export function CurrencyPicker({
               {t('components.currencyPicker.input.placeholder')}
             </Input.Placeholder>
           ) : (
-            `${currency.symbol} - ${currency.name} - ${currency.code}`
+            <Text span size="sm" truncate display="block">
+              {`${currency.code} · ${currency.name}`}
+            </Text>
           )}
         </Input>
       </Input.Wrapper>

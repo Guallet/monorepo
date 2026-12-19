@@ -2,8 +2,8 @@ export type CategoryPickerItem = {
   id: string;
   name: string;
   parentId: string | null;
-  icon?: string | null;
-  colour?: string | null;
+  icon: string;
+  colour: string;
 };
 
 export type CategoryPickerTree = {

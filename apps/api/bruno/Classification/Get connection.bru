@@ -1,0 +1,16 @@
+meta {
+  name: Get connection
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/decision-connections
+  body: none
+  auth: none
+}
+
+docs {
+  Returns an array with the user's single connection, or an empty array.
+  Credentials are never returned; credentialHint holds the last characters.
+}
