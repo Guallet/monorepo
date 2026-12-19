@@ -36,7 +36,7 @@ sequenceDiagram
   A-->>C: redirect with code
   C->>A: /auth/oauth2/token (PKCE, resource)
   C->>M: POST /mcp (Bearer access token)
-  M->>A: GET /internal/mcp/* (internal key + token subject)
+  M->>A: GET /internal/mcp/* (internal key + access token)
 ```
 
 ## Authorization
@@ -61,18 +61,28 @@ sequenceDiagram
 
 ## Data access
 
-The MCP app never forwards the user's access token. After verifying it, it
-calls `GET /internal/mcp/*` on the API with two headers:
+After verifying the access token, the MCP app calls `GET /internal/mcp/*` on
+the API with two headers:
 
 - `x-guallet-internal-key`: the shared `MCP_INTERNAL_API_KEY` (compared in
-  constant time).
-- `x-guallet-user-id`: the token's `sub`.
+  constant time), so only the MCP app can call these routes.
+- `x-guallet-access-token`: the user's access token. It goes in its own header,
+  not `Authorization`, so the API's session handling never sees it.
 
-Every query is scoped by that user id. These routes bypass the Better Auth
-session guard, are excluded from the OpenAPI document, and are not part of the
-public API contract. Keep `/internal/*` unreachable from the internet where
-possible, and treat the internal key like a database password: anyone holding
-it can read any user's data.
+`McpInternalGuard` requires both. It verifies the token again against the API's
+own JWKS (issuer, audience = `MCP_RESOURCE_URL`, `typ: at+jwt`, expiry and the
+`guallet:read` scope) and checks that an `oauthConsent` row for the token's user
+and client still grants `guallet:read`. The user id comes from the token, and
+every query is scoped by it. So:
+
+- the internal key alone reads nothing: a leaked key still needs a valid user
+  token for each user;
+- revoking a connection (deleting its consent) cuts the client off on its next
+  call, without waiting for the access token to expire.
+
+These routes bypass the Better Auth session guard, are excluded from the
+OpenAPI document, and are not part of the public API contract. Keep `/internal/`
+off public ingress where you can, and rotate the internal key if it leaks.
 
 Unlike the in-app AI assistant, which only receives aggregates, MCP tools return
 individual transactions. The consent page says so.
@@ -86,7 +96,7 @@ individual transactions. The consent page says so.
 | `list_categories`       | Categories with their parent                                                      |
 | `search_transactions`   | Paged transactions (max 200) filtered by text, account, category, date and amount |
 | `get_spending_summary`  | Income and spending per currency by month, category or both (≤ 3 years)           |
-| `list_budgets`          | Budgets with spending in their categories for a month, in the budget currency     |
+| `list_budgets`          | Budgets with the month's spending, computed as in the app (budget currency only)  |
 | `list_saving_goals`     | Saving goals                                                                      |
 | `list_regular_payments` | Recurring payments                                                                |
 
@@ -127,13 +137,11 @@ enabled.
   sign-in screens do not send Better Auth the signed request, so Better Auth's
   own post-sign-in handling does not run.
 - Users cannot yet see or revoke connected apps in Settings. Revoking requires
-  deleting the user's rows in `oauthConsent` and `oauthRefreshToken`. Access
-  tokens are self-contained JWTs that the MCP app verifies locally, so one
-  already issued keeps working until it expires (one hour). To cut access
-  immediately, rotate `MCP_INTERNAL_API_KEY` or stop the MCP app.
-- The `/internal/mcp/*` routes are served on the API's public port. In
-  production, block `/internal/` at the reverse proxy, or keep the API on a
-  private network, so only the MCP app can reach them.
+  deleting the user's rows in `oauthConsent` (which stops data access at once)
+  and `oauthRefreshToken`.
+- The `/internal/mcp/*` routes are served on the API's public port. They need
+  both the internal key and a valid user token, but blocking `/internal/` at
+  the reverse proxy is still recommended.
 - The client's `logo_uri` is not shown on the consent page: anyone can
   register a client, and loading a remote logo would reveal the user's IP
   address to its host.

@@ -41,6 +41,9 @@ describe('MCP app', () => {
         response.end(
           JSON.stringify([{ id: 'a1', name: 'Current', balance: '10.00' }]),
         );
+      } else if (url.startsWith('/internal/mcp/budgets')) {
+        response.statusCode = 401;
+        response.end(JSON.stringify({ message: 'Unauthorized' }));
       } else if (url.startsWith('/internal/mcp/transactions')) {
         response.statusCode = 400;
         response.end(
@@ -184,7 +187,7 @@ describe('MCP app', () => {
     await client.close();
   });
 
-  it('calls the API as the token subject without forwarding the token', async () => {
+  it('calls the API with the internal key and the token in an internal header', async () => {
     const token = await signToken();
     const client = await connect(token);
 
@@ -201,7 +204,7 @@ describe('MCP app', () => {
       },
     ]);
     expect(apiRequests).toHaveLength(1);
-    expect(apiRequests[0]?.headers['x-guallet-user-id']).toBe('user-1');
+    expect(apiRequests[0]?.headers['x-guallet-access-token']).toBe(token);
     expect(apiRequests[0]?.headers['x-guallet-internal-key']).toBe(
       INTERNAL_KEY,
     );
@@ -248,6 +251,24 @@ describe('MCP app', () => {
       {
         type: 'text',
         text: 'Guallet could not complete the request. Try again later.',
+      },
+    ]);
+    await client.close();
+  });
+
+  it('tells the model to reconnect when the API refuses the token', async () => {
+    const client = await connect(await signToken());
+
+    const result = await client.callTool({
+      name: 'list_budgets',
+      arguments: {},
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([
+      {
+        type: 'text',
+        text: 'Access to Guallet was revoked or has expired. Ask the user to reconnect this app to Guallet.',
       },
     ]);
     await client.close();

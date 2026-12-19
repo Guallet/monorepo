@@ -183,11 +183,23 @@ const call = async (
   } catch (error) {
     // Invalid input and missing records are actionable for the model;
     // anything else (including internal auth failures) is not.
-    const message =
-      error instanceof GualletApiError &&
-      (error.status === 400 || error.status === 404)
-        ? error.message
-        : 'Guallet could not complete the request. Try again later.';
+    const message = describeError(error);
     return { isError: true, content: [{ type: 'text', text: message }] };
   }
+};
+
+const REVOKED_MESSAGE =
+  'Access to Guallet was revoked or has expired. Ask the user to reconnect this app to Guallet.';
+
+const describeError = (error: unknown): string => {
+  if (error instanceof GualletApiError) {
+    if (error.status === 400 || error.status === 404) {
+      return error.message;
+    }
+    // The API refuses a token whose consent was revoked.
+    if (error.status === 401) {
+      return REVOKED_MESSAGE;
+    }
+  }
+  return 'Guallet could not complete the request. Try again later.';
 };

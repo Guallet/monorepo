@@ -1,7 +1,7 @@
 /**
- * Client for the API's internal, read-only MCP data endpoints. The user id is
- * the verified `sub` of the caller's access token; the access token itself is
- * never forwarded to the API.
+ * Client for the API's internal, read-only MCP data endpoints. It sends the
+ * shared internal key and the user's access token in an internal header; the
+ * API verifies the token again and takes the user from it.
  */
 export class GualletApiError extends Error {
   readonly status: number;
@@ -18,7 +18,7 @@ export type QueryValue = string | number | boolean | string[] | undefined;
 export interface GualletApiClientOptions {
   apiUrl: string;
   internalApiKey: string;
-  userId: string;
+  accessToken: string;
   timeoutMs: number;
   fetch?: typeof globalThis.fetch;
 }
@@ -51,7 +51,7 @@ export class GualletApiClient {
       headers: {
         accept: 'application/json',
         'x-guallet-internal-key': this.options.internalApiKey,
-        'x-guallet-user-id': this.options.userId,
+        'x-guallet-access-token': this.options.accessToken,
       },
       signal: AbortSignal.timeout(this.options.timeoutMs),
     });

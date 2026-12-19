@@ -90,9 +90,10 @@ data. The API is its OAuth 2.1 authorization server (Better Auth `jwt`, `mcp`
 and `cimd` plugins, enabled by `MCP_RESOURCE_URL`); the webapp hosts the
 `/oauth/authorize` and `/oauth/consent` pages. The MCP app verifies access
 tokens itself and reads data from the API's `/internal/mcp/*` endpoints with a
-shared key and the token subject; it never forwards the user's token. Those
-endpoints are internal, excluded from OpenAPI, and every query is scoped by the
-user id. Read `docs/mcp-server.md` before changing auth plugins, scopes or the
+shared key plus the user's access token in an internal header. The API verifies
+that token again, checks the user's consent for the client still exists, and
+takes the user id from it, so the key alone reads nothing. Those endpoints are
+internal, excluded from OpenAPI, and every query is scoped by that user id. Read `docs/mcp-server.md` before changing auth plugins, scopes or the
 internal endpoints.
 
 ### Webapp

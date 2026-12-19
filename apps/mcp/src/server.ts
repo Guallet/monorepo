@@ -49,10 +49,10 @@ export const createMcpApp = (
 
   const mcpHandler = createMcpHandler(
     ({ authInfo }) => {
-      const userId = authInfo?.extra?.userId;
-      if (typeof userId !== 'string' || !userId) {
+      const accessToken = authInfo?.token;
+      if (!accessToken) {
         // Unreachable: the protected handler only forwards verified tokens.
-        throw new Error('Missing authenticated user');
+        throw new Error('Missing access token');
       }
 
       const server = new McpServer(
@@ -64,7 +64,7 @@ export const createMcpApp = (
         new GualletApiClient({
           apiUrl: config.apiUrl,
           internalApiKey: config.internalApiKey,
-          userId,
+          accessToken,
           timeoutMs: config.apiRequestTimeoutMs,
           fetch: dependencies.fetch,
         }),

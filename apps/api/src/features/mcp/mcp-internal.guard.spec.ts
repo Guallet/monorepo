@@ -5,19 +5,30 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppConfig } from 'src/configuration';
+import { McpAccessTokenVerifier } from './mcp-access-token.verifier';
 import {
+  MCP_ACCESS_TOKEN_HEADER,
   MCP_INTERNAL_KEY_HEADER,
-  MCP_USER_ID_HEADER,
   McpInternalGuard,
   McpInternalRequest,
 } from './mcp-internal.guard';
 
 const KEY = 'k'.repeat(40);
+const TOKEN = 'valid-token';
+
+const verifier = {
+  verify: vi.fn(async (token: string) =>
+    token === TOKEN ? { userId: 'user-1', clientId: 'client-1' } : null,
+  ),
+};
 
 const createGuard = (internalApiKey?: string) =>
-  new McpInternalGuard({
-    get: () => ({ internalApiKey }),
-  } as unknown as ConfigService<AppConfig>);
+  new McpInternalGuard(
+    {
+      get: () => ({ internalApiKey }),
+    } as unknown as ConfigService<AppConfig>,
+    verifier as unknown as McpAccessTokenVerifier,
+  );
 
 const createContext = (headers: Record<string, string>) => {
   const request = {
@@ -30,36 +41,51 @@ const createContext = (headers: Record<string, string>) => {
 };
 
 describe('McpInternalGuard', () => {
-  it('accepts the internal key and exposes the user id', () => {
+  beforeEach(() => verifier.verify.mockClear());
+
+  it('takes the user from the verified access token', async () => {
     const { request, context } = createContext({
       [MCP_INTERNAL_KEY_HEADER]: KEY,
-      [MCP_USER_ID_HEADER]: ' user-1 ',
+      [MCP_ACCESS_TOKEN_HEADER]: TOKEN,
     });
 
-    expect(createGuard(KEY).canActivate(context)).toBe(true);
+    await expect(createGuard(KEY).canActivate(context)).resolves.toBe(true);
     expect(request.mcpUserId).toBe('user-1');
+    expect(verifier.verify).toHaveBeenCalledWith(TOKEN);
   });
 
-  it('rejects requests when MCP is not configured', () => {
+  it('rejects requests when MCP is not configured', async () => {
     const { context } = createContext({
       [MCP_INTERNAL_KEY_HEADER]: KEY,
-      [MCP_USER_ID_HEADER]: 'user-1',
+      [MCP_ACCESS_TOKEN_HEADER]: TOKEN,
     });
 
-    expect(() => createGuard().canActivate(context)).toThrow(
+    await expect(createGuard().canActivate(context)).rejects.toThrow(
       ServiceUnavailableException,
     );
   });
 
+  it('does not check the token when the key is wrong', async () => {
+    const { context } = createContext({
+      [MCP_INTERNAL_KEY_HEADER]: 'wrong',
+      [MCP_ACCESS_TOKEN_HEADER]: TOKEN,
+    });
+
+    await expect(createGuard(KEY).canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
+    expect(verifier.verify).not.toHaveBeenCalled();
+  });
+
   it.each([
-    [{ [MCP_USER_ID_HEADER]: 'user-1' }],
-    [{ [MCP_INTERNAL_KEY_HEADER]: 'wrong', [MCP_USER_ID_HEADER]: 'user-1' }],
+    [{ [MCP_ACCESS_TOKEN_HEADER]: TOKEN }],
     [{ [MCP_INTERNAL_KEY_HEADER]: KEY }],
-    [{ [MCP_INTERNAL_KEY_HEADER]: KEY, [MCP_USER_ID_HEADER]: '  ' }],
-  ])('rejects missing or wrong credentials %#', (headers) => {
+    [{ [MCP_INTERNAL_KEY_HEADER]: KEY, [MCP_ACCESS_TOKEN_HEADER]: '  ' }],
+    [{ [MCP_INTERNAL_KEY_HEADER]: KEY, [MCP_ACCESS_TOKEN_HEADER]: 'other' }],
+  ])('rejects missing or invalid credentials %#', async (headers) => {
     const { context } = createContext(headers);
 
-    expect(() => createGuard(KEY).canActivate(context)).toThrow(
+    await expect(createGuard(KEY).canActivate(context)).rejects.toThrow(
       UnauthorizedException,
     );
   });
