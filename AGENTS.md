@@ -167,7 +167,14 @@ Copy the sample files before starting:
 cp database.env.sample .env
 cp api.env.sample apps/api/.env
 cp webapp.env.sample apps/webapp/.env
+cp mcp.env.sample apps/mcp/.env   # optional: MCP server
 ```
+
+The MCP server is optional. To enable it, set `MCP_RESOURCE_URL`,
+`MCP_INTERNAL_API_KEY` and `WEBAPP_URL` in the API's `.env`, and use the same
+resource URL and key in `apps/mcp/.env`. Without `MCP_RESOURCE_URL` the API
+serves no OAuth provider or `/internal/mcp/*` endpoints. See
+[apps/mcp/README.md](apps/mcp/README.md).
 
 Local development uses PostgreSQL 18 and Redis 8 via Docker. Optional
 integrations such as open banking, email, Sentry, and NestJS Observe can remain
