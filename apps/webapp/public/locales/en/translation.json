@@ -633,6 +633,129 @@
     },
     "settings": {
       "title": "Settings",
+      "connectedApps": {
+        "row": {
+          "api": "API",
+          "mcp": "AI assistant",
+          "createdBy": "Created by {{name}}",
+          "returnsTo": "Returns to {{hosts}}",
+          "connectedOn": "Connected {{date}}",
+          "disconnect": "Disconnect",
+          "access_one": "{{count}} permission",
+          "access_other": "{{count}} permissions"
+        },
+        "revoke": {
+          "success": "App disconnected.",
+          "error": "The app could not be disconnected. Please try again.",
+          "title": "Disconnect app",
+          "message": "\"{{name}}\" will lose access to your data straight away. You can connect it again later from the app.",
+          "confirm": "Disconnect"
+        },
+        "error": {
+          "title": "Error"
+        },
+        "title": "Connected apps",
+        "description": "Apps and AI assistants you allowed to use your Guallet data. Disconnect one to stop its access straight away.",
+        "empty": {
+          "title": "No connected apps",
+          "description": "Apps you allow to access your data appear here."
+        }
+      },
+      "developerApps": {
+        "credentials": {
+          "copied": "Copied",
+          "copy": "Copy",
+          "title": "Your app’s credentials",
+          "warning": "This is the only time the client secret is shown. Store it on your server, never in a mobile or browser app. If you lose it, create a new one.",
+          "clientId": "Client ID",
+          "clientSecret": "Client secret",
+          "noSecret": "Public apps have no client secret. Use PKCE when you request authorization.",
+          "done": "Done"
+        },
+        "form": {
+          "name": {
+            "label": "Name",
+            "description": "Users see this name, and your name as its creator, when they connect the app.",
+            "placeholder": "Budget sync",
+            "required": "Name is required",
+            "tooLong": "Use at most {{max}} characters"
+          },
+          "type": {
+            "label": "App type",
+            "confidential": "Server app",
+            "confidentialDescription": "Runs on a server that can keep a client secret.",
+            "public": "Public app",
+            "publicDescription": "A mobile, desktop, command-line or browser app. It has no secret and uses PKCE."
+          },
+          "redirectUris": {
+            "title": "Redirect URIs",
+            "publicDescription": "One per line, matched exactly. Use https, http://127.0.0.1:<port> or your app’s own scheme.",
+            "confidentialDescription": "One per line, matched exactly. Server apps must use https.",
+            "required": "Add at least one redirect URI",
+            "tooMany": "Use at most {{max}} redirect URIs",
+            "invalid": "Each line must be a full URI, such as https://example.com/callback"
+          },
+          "links": {
+            "title": "Links",
+            "description": "Optional. Shown to users when they connect the app.",
+            "logoNotice": "Guallet does not show app logos, so users cannot be tracked when they open the consent page."
+          },
+          "homepage": "Home page",
+          "privacyPolicy": "Privacy policy",
+          "terms": "Terms",
+          "url": {
+            "invalid": "Use a full https:// address"
+          },
+          "rejected": "The app could not be registered. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme. You may also already have {{max}} apps.",
+          "error": "The app could not be registered. Please try again."
+        },
+        "row": {
+          "public": "Public",
+          "confidential": "Server",
+          "createdOn": "Created {{date}}"
+        },
+        "title": "Developer apps",
+        "description": "Register OAuth apps that call the Guallet API on behalf of other Guallet users, with their consent.",
+        "addButton": "Register app",
+        "empty": {
+          "title": "No developer apps",
+          "description": "Register an app to let other people connect it to their Guallet data. For your own scripts, an API token is simpler."
+        },
+        "limits": "You can register up to {{max}} apps. Apps you register are not reviewed by Guallet: users see that, and your name, when they connect them.",
+        "error": {
+          "title": "Error"
+        },
+        "edit": {
+          "saved": "App saved.",
+          "rejected": "The app could not be saved. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme.",
+          "error": "The app could not be saved. Please try again.",
+          "title": "Developer app",
+          "notFound": "This app does not exist or is not yours.",
+          "submit": "Save",
+          "credentialsTitle": "Credentials",
+          "secretHint": "The client secret is only shown when it is created."
+        },
+        "rotate": {
+          "error": "A new secret could not be created. Please try again.",
+          "button": "New client secret",
+          "title": "Create a new client secret?",
+          "message": "The current secret stops working straight away. Update your server with the new one. Users stay connected.",
+          "confirm": "Create new secret"
+        },
+        "delete": {
+          "success": "App deleted.",
+          "error": "The app could not be deleted. Please try again.",
+          "title": "Delete app",
+          "description": "Everyone who connected the app is disconnected straight away.",
+          "button": "Delete app",
+          "message": "Delete \"{{name}}\"? Everyone who connected it loses access straight away. This cannot be undone."
+        },
+        "new": {
+          "title": "Register app",
+          "description": "Your app can ask users for access to the Guallet API. Each user chooses whether to allow it.",
+          "submitButton": "Register app"
+        }
+      },
       "personalTokens": {
         "created": {
           "title": "Copy your token",
@@ -710,7 +833,6 @@
           "description": "Create a token to use the Guallet API from your own scripts."
         },
         "limits": "You can have up to 20 tokens. Each token can make up to 120 requests a minute.",
-        "summary": "Let your own scripts and tools use the Guallet API.",
         "manageRow": {
           "label": "Manage API tokens"
         }
@@ -926,6 +1048,16 @@
         "description": "Get suggestions for inbox transactions that none of your rules match.",
         "manageRow": {
           "label": "Manage suggestion service"
+        }
+      },
+      "apiAccess": {
+        "title": "Apps and API access",
+        "summary": "Review the apps you connected, and give your own scripts and apps access to the Guallet API.",
+        "connectedAppsRow": {
+          "label": "Connected apps"
+        },
+        "developerAppsRow": {
+          "label": "Developer apps"
         }
       },
       "institutions": {
@@ -2737,12 +2869,32 @@
   },
   "oauth": {
     "client": {
+      "createdBy": "Created by {{name}}",
       "redirectsTo": "Returns you to {{host}}"
     },
     "error": {
       "title": "Unable to connect",
       "goToDashboard": "Go to Guallet",
       "stepFailed": "Something went wrong. Try again, or start again from the app you are connecting."
+    },
+    "scopes": {
+      "changeHeading": "It will also be able to:",
+      "openid": "Confirm who you are",
+      "profile": "See your name and profile picture",
+      "email": "See your email address",
+      "offlineAccess": "Stay connected until you disconnect it",
+      "gualletRead": "Read your accounts, transactions, categories, budgets, saving goals and regular payments. It cannot change anything.",
+      "accountsRead": "Read your accounts and their balances",
+      "accountsWrite": "Create, change and delete your accounts",
+      "institutionsRead": "Read your institutions",
+      "institutionsWrite": "Create, change and delete your institutions",
+      "transactionsRead": "Read your transactions",
+      "transactionsWrite": "Create, change and delete your transactions",
+      "categoriesRead": "Read your categories and categorisation rules",
+      "categoriesWrite": "Create, change and delete your categories and categorisation rules",
+      "budgetsRead": "Read your budgets, saving goals and regular payments",
+      "budgetsWrite": "Create, change and delete your budgets, saving goals and regular payments",
+      "reportsRead": "Read reports about your finances"
     },
     "authorize": {
       "expired": "This connection request is missing or has expired. Start again from the app you are connecting.",
@@ -2754,17 +2906,19 @@
       "continue": "Continue",
       "switchAccount": "Use a different account"
     },
-    "scopes": {
-      "openid": "Confirm who you are",
-      "profile": "See your name and profile picture",
-      "email": "See your email address",
-      "offlineAccess": "Stay connected until you disconnect it",
-      "gualletRead": "Read your accounts, transactions, categories, budgets, saving goals and regular payments. It cannot change anything."
-    },
     "consent": {
+      "unverified": {
+        "title": "Unverified app",
+        "messageWithCreator": "{{name}} was created by {{creator}}, a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator.",
+        "message": "{{name}} was created by a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator."
+      },
+      "privacyPolicy": "App's privacy policy",
+      "terms": "App's terms",
       "title": "Allow access to your Guallet data?",
       "wantsTo": "{{name}} wants to:",
       "aiNotice": "The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.",
+      "apiNotice": "The app will be able to use your data as listed above until you disconnect it in Settings → Connected apps.",
+      "writeNotice": "Changes it makes are saved to your account like your own.",
       "deny": "Deny",
       "allow": "Allow"
     }

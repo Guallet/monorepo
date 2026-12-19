@@ -1,0 +1,15 @@
+meta {
+  name: Get developer app
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/developer/apps/{{developerAppClientId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Returns the app, or 404 if it does not exist or is not yours.
+}

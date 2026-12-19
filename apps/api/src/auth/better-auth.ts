@@ -19,6 +19,10 @@ import type {
 } from '@better-auth/oauth-provider';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MCP_OAUTH_SCOPES, MCP_READ_SCOPE } from './mcp-oauth';
+import {
+  oauthClientPrivileges,
+  oauthResourcePrivileges,
+} from './oauth-server-calls';
 import { API_ACCESS_TOKEN_TTL_SECONDS, API_TOKEN_SCOPES } from './api-scopes';
 import {
   API_KEY_PLUGIN_PATHS,
@@ -221,9 +225,10 @@ const createOAuthProviderPlugins = (config: OAuthProviderConfig) => {
     enforcePerClientResources: true,
     // Strict refresh-token rotation: a replayed token revokes the family.
     refreshTokenReuseInterval: 0,
-    // Users never manage OAuth clients directly; they only see client
-    // details on the consent page.
-    clientPrivileges: ({ action }) => action === 'read',
+    // Browsers only read client details (the consent page does). Developer
+    // apps are written by the API's own endpoints, which mark their calls.
+    clientPrivileges: oauthClientPrivileges,
+    resourcePrivileges: oauthResourcePrivileges,
   } satisfies Partial<OAuthOptions<Scope[]>>;
 
   if (!config.mcpResourceUrl) {

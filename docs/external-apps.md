@@ -1,12 +1,12 @@
 # External apps (design)
 
-Status: **phases 1 to 3 implemented** (authorization server resources, shared
+Status: **phases 1 to 4 implemented** (authorization server resources, shared
 token verifier, `ApiAuthGuard`, `@ApiScopes`, personal access tokens, scopes on
-the reviewed endpoints, token rate limits). No OAuth client can obtain API
-tokens until Developer apps link clients to the API resource (phase 4), so
-today only personal tokens reach the API. This document describes how users will connect
-external apps and scripts to the Guallet API. Update it as the implementation
-lands, and turn the open questions into decisions.
+the reviewed endpoints, token rate limits, Developer apps, Connected apps and
+the consent page). Phase 5 is still to do. This document describes how users connect
+external apps and scripts to the Guallet API. For app developers, see
+[developer-guide.md](developer-guide.md). Update this document as the
+implementation lands, and turn the open questions into decisions.
 
 ## Goals
 
@@ -307,13 +307,33 @@ call `/auth/oauth2/create-client` directly. The Nest layer:
 - keeps the [data-flow contract](../AGENTS.md#data-flow-contract): typed DTOs,
   OpenAPI, then api-client, api-react and webapp.
 
-`clientPrivileges` keeps answering `false` for direct browser calls to create,
-update and delete. Server-side calls from the Nest layer must still be allowed.
+Implemented in `apps/api/src/features/developer-apps/`. The service calls the
+plugin's server-only admin endpoints (`adminCreateOAuthClient`,
+`adminUpdateOAuthClient`, `adminUnlinkClientResource`) and `rotateClientSecret`
+and `deleteOAuthClient`, with the user's headers.
 
-> **Verify first:** how `clientPrivileges` treats `auth.api.*` calls made with
-> the user's headers. If it cannot tell them apart from browser calls, the
-> Nest layer has to write the client through the plugin's adapter, or use a
-> trusted-server flag.
+`clientPrivileges` can't tell those calls from a browser's: both carry the
+user's session. So the API marks its own calls
+(`apps/api/src/auth/oauth-server-calls.ts`): a random secret, made when the
+process starts, is sent in the `x-guallet-server-call` header. It never leaves
+the process. `clientPrivileges` allows `read` to anyone (the consent page reads
+client details) and every other action only with the marker.
+`resourcePrivileges` does the same for linking a client to a resource. A
+browser calling `/auth/oauth2/create-client` gets `401`, and the admin
+endpoints aren't served over HTTP.
+
+Every new client is created with `require_pkce: true`, `skip_consent: false`,
+the authorization code and refresh token grants, the API scopes, and a link to
+`API_RESOURCE_URL`. The `mcp` plugin links every new client to the MCP
+resource as well, so the service unlinks it straight away; if that fails, it
+deletes the client. Developer apps therefore can't get `guallet:read` tokens.
+Confidential apps use `client_secret_basic`; public apps use `none`. The
+redirect URI rules (https for confidential apps; loopback or custom schemes
+too for public ones) are the plugin's.
+
+A user can have at most 10 apps (`MAX_DEVELOPER_APPS_PER_USER`). The list
+shows only clients linked to the API resource, so MCP clients registered
+through CIMD or dynamic registration don't appear.
 
 | Endpoint                                | Purpose                                        |
 | --------------------------------------- | ---------------------------------------------- |
@@ -331,34 +351,44 @@ every requested scope in plain words. No remote logo is loaded (see
 
 ## Connected apps and personal tokens (user settings)
 
-| Endpoint                            | Purpose                                                            |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `GET /connected-apps`               | Consents: app, scopes, resource, redirect host, granted, last used |
-| `DELETE /connected-apps/:consentId` | Revoke: delete the consent and revoke its refresh tokens           |
-| `GET /personal-tokens`              | Name, prefix, scopes, created, expires, last used                  |
-| `POST /personal-tokens`             | Create; the response holds the token **once**                      |
-| `DELETE /personal-tokens/:id`       | Revoke                                                             |
+| Endpoint                             | Purpose                                                              |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `GET /connected-apps`                | One row per app: scopes, resources (API, MCP), redirect hosts, dates |
+| `GET /connected-apps/apps/:clientId` | The app's name, links and creator, for the consent page              |
+| `DELETE /connected-apps/:clientId`   | Revoke: delete the consents, revoke refresh and access tokens        |
+| `GET /personal-tokens`               | Name, prefix, scopes, created, expires, last used                    |
+| `POST /personal-tokens`              | Create; the response holds the token **once**                        |
+| `DELETE /personal-tokens/:id`        | Revoke                                                               |
 
-This also covers MCP connections, which today can only be revoked in the
-database.
+Connected apps are revoked per app, not per consent: an app can hold one
+consent per resource, and the user thinks of it as one connection. This also
+covers MCP connections, which before could only be revoked in the database.
+Revoking marks the app's refresh and access tokens for that user as revoked in
+the same transaction, so the API and MCP refuse them at once.
 
-"Last used" needs a write on authenticated requests. For consents, update it
-at most once every few minutes, so a busy app does not write on every call.
-Personal tokens already write on every request for their rate limit (see
-above).
+The app details endpoint lets any signed-in user read a client's public
+details, because the consent page needs them before consent exists. It returns
+no secrets or redirect URIs, and only enabled clients.
+
+"Last used" for connected apps is left for phase 5. It needs a write on
+authenticated requests; update it at most once every few minutes, so a busy
+app does not write on every call. Personal tokens already write on every
+request for their rate limit (see above).
 
 ## Webapp
 
-- **Settings → Connected apps:** list and revoke.
+- **Settings → Connected apps** (`/settings/connected-apps`, implemented):
+  list, permissions, and disconnect.
 - **Settings → API tokens** (`/settings/api-tokens`, implemented): personal
   tokens; create with name, access per resource and expiry, copy once, list
   and revoke.
-- **Settings → Developer:** OAuth apps (create, edit, rotate secret, delete;
-  client id and secret shown once).
-- **Consent page:** per-scope descriptions, grouped read/write, the
-  "unverified app" notice and the creator's name.
-- Translation keys for every scope description, kept in one place so the
-  consent page and settings use the same wording.
+- **Settings → Developer apps** (`/settings/developer-apps`, implemented):
+  register, edit, rotate the secret, delete; the secret is shown once.
+- **Consent page** (implemented): per-scope descriptions, reads first and
+  writes under "It will also be able to", the "unverified app" notice with the
+  creator's name and the app's links, and a note when write access is asked.
+- Scope descriptions live in `features/oauth/models/oauthScopes.ts`, so the
+  consent page and Connected apps use the same wording.
 
 Mobile can show Connected apps later. Developer settings stay web-only.
 
@@ -369,17 +399,20 @@ Mobile can show Connected apps later. Developer settings stay web-only.
 - `@ApiScopes` also applies `@ApiSecurity` for both schemes, so the contract
   shows which endpoints accept tokens. OpenAPI 3.0 allows scopes only on
   OAuth schemes, so a personal token needs the scopes listed under `oauth2`.
-- Write a developer guide in Markdown: registering an app, the authorization
-  flow, scopes, token refresh, PATs, rate limits and errors.
+- The developer guide is [developer-guide.md](developer-guide.md):
+  registering an app, the authorization flow, scopes, token refresh, PATs,
+  rate limits and errors.
 - Add Bruno requests for the new endpoints and an example bearer-token call.
 
 ## Configuration
 
-| Variable                  | Purpose                                                          |
-| ------------------------- | ---------------------------------------------------------------- |
-| `API_RESOURCE_URL`        | Public API base URL; audience of API tokens; enables the feature |
-| `WEBAPP_URL`              | Sign-in and consent pages (already used by MCP)                  |
-| `OAUTH_MAX_APPS_PER_USER` | Optional, default 10                                             |
+| Variable           | Purpose                                                          |
+| ------------------ | ---------------------------------------------------------------- |
+| `API_RESOURCE_URL` | Public API base URL; audience of API tokens; enables the feature |
+| `WEBAPP_URL`       | Sign-in and consent pages (already used by MCP)                  |
+
+The cap of 10 apps per user is a constant (`MAX_DEVELOPER_APPS_PER_USER`), not
+a variable.
 
 ## Implementation phases
 
@@ -394,10 +427,12 @@ Mobile can show Connected apps later. Developer settings stay web-only.
    writes, a contract test that pins the list of token routes, and token rate
    limits. The e2e suite is not run in CI, so endpoints were checked with a
    personal token against a local API instead.
-4. **Developer apps and connected apps.** The Nest endpoints, consent page
-   changes, settings UI, developer guide.
+4. **Developer apps and connected apps.** The Nest endpoints with the
+   server-call marker, consent page changes, settings UI, developer guide.
+   Checked end to end against a local API: registering, the consent flow,
+   token calls, rotating the secret, disconnecting and deleting.
 5. **Later.** Idempotency keys, app webhooks, CORS for SPAs, app verification,
-   per-app usage view.
+   "last used" for connected apps, per-app usage view.
 
 Each phase follows the data-flow contract: API, `guallet-api-client`,
 `guallet-api-react`, then the webapp.
