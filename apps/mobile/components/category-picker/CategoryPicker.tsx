@@ -172,7 +172,7 @@ export function CategoryPicker(props: Readonly<CategoryPickerProps>) {
         {selectedCategory && (
           <CategoryIcon
             name={selectedCategory.icon}
-            color={selectedCategory.colour ?? colors.text.primary}
+            color={selectedCategory.colour}
             size={spacing.lg}
             accessibilityElementsHidden
             importantForAccessibility="no"

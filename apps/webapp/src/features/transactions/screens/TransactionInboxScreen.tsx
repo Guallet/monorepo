@@ -1,3 +1,4 @@
+import { InboxReviewBanner } from '@/features/classification/components/InboxReviewBanner';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { useInfiniteTransactionInbox } from '@guallet/api-react';
@@ -43,6 +44,9 @@ export function TransactionInboxScreen() {
         ) : null
       }
     >
+      {totalCount > 0 && (
+        <InboxReviewBanner totalCount={totalCount} mb={spacing.md} />
+      )}
       {!isLoading && transactions.length === 0 ? (
         <EmptyState
           illustration={
@@ -67,9 +71,6 @@ export function TransactionInboxScreen() {
             <InboxTransactionCard
               key={transaction.id}
               transaction={transaction}
-              onSaveChanges={() => {
-                console.log('Save changes for transaction:', transaction);
-              }}
             />
           ))}
 

@@ -5,12 +5,16 @@ import { CategoryDto } from '@guallet/api-client';
 import { useAccounts, useCategory } from '@guallet/api-react';
 import { Currency } from '@guallet/money';
 import {
-  NumberInput,
+  Group,
   SegmentedControl,
-  Stack,
+  SimpleGrid,
+  Text,
   Textarea,
   TextInput,
 } from '@mantine/core';
+import { AmountInput } from '@/components/Forms/AmountInput';
+import { FormCard } from '@/components/Forms/FormCard';
+import { FormSection } from '@/components/Forms/FormSection';
 import { DateInput } from '@mantine/dates';
 import { UseFormReturnType } from '@mantine/form';
 import { useEffect, useRef } from 'react';
@@ -30,14 +34,10 @@ export type TransactionFormData = {
 
 interface TransactionFormFieldsProps {
   form: UseFormReturnType<TransactionFormData>;
-  translationKeyPrefix:
-    | 'screens.transactions.create'
-    | 'screens.transactions.edit';
 }
 
 export function TransactionFormFields({
   form,
-  translationKeyPrefix,
 }: Readonly<TransactionFormFieldsProps>) {
   const { t } = useTranslation();
   const { accounts } = useAccounts();
@@ -69,103 +69,119 @@ export function TransactionFormFields({
   }, [accounts, form, form.values.accountId, form.values.currency]);
 
   return (
-    <Stack>
-      <SegmentedControl
-        value={form.values.type}
-        onChange={(value) =>
-          form.setFieldValue('type', value as 'expense' | 'income')
-        }
-        data={[
-          {
-            value: 'expense',
-            label: t(`${translationKeyPrefix}.form.type.expense`, 'Expense'),
-          },
-          {
-            value: 'income',
-            label: t(`${translationKeyPrefix}.form.type.income`, 'Income'),
-          },
-        ]}
-        fullWidth
-        withItemsBorders
-      />
-      <TextInput
-        required
-        label={t(
-          `${translationKeyPrefix}.form.description.label`,
-          'Description',
-        )}
-        placeholder={t(
-          `${translationKeyPrefix}.form.description.placeholder`,
-          'Enter transaction description',
-        )}
-        {...form.getInputProps('description')}
-      />
-      <Textarea
-        resize="vertical"
-        label={t(`${translationKeyPrefix}.form.notes.label`, 'Notes')}
-        placeholder={t(
-          `${translationKeyPrefix}.form.notes.placeholder`,
-          'Enter transaction notes',
-        )}
-        {...form.getInputProps('notes')}
-      />
-      <AccountInput
-        required
-        label={t(`${translationKeyPrefix}.form.account.label`, 'Account')}
-        placeholder={t(
-          `${translationKeyPrefix}.form.account.placeholder`,
-          'Select an account',
-        )}
-        {...form.getInputProps('accountId')}
-      />
-      <CurrencyPicker
-        name="currency"
-        required
-        value={form.values.currency}
-        label={t(`${translationKeyPrefix}.form.currency.label`, 'Currency')}
-        description={t(
-          `${translationKeyPrefix}.form.currency.description`,
-          'The currency of the transaction',
-        )}
-        onValueChanged={(newValue) => {
-          form.setFieldValue('currency', newValue);
-        }}
-      />
-      <NumberInput
-        required
-        label={t(`${translationKeyPrefix}.form.amount.label`, 'Amount')}
-        placeholder={t(
-          `${translationKeyPrefix}.form.amount.placeholder`,
-          'Enter transaction amount',
-        )}
-        fixedDecimalScale
-        leftSection={selectedCurrency.symbol}
-        decimalScale={selectedCurrency.decimalPlaces}
-        {...form.getInputProps('amount')}
-      />
-
-      <DateInput
-        required
-        label={t(`${translationKeyPrefix}.form.date.label`, 'Date')}
-        placeholder={t(
-          `${translationKeyPrefix}.form.date.placeholder`,
-          'Select transaction date',
-        )}
-        maxDate={new Date()}
-        {...form.getInputProps('date')}
-      />
-      <CategoryPicker
-        mode="single"
-        label={t(`${translationKeyPrefix}.form.category.label`, 'Category')}
-        placeholder={t(
-          `${translationKeyPrefix}.form.category.placeholder`,
-          'Select a category',
-        )}
-        selectedCategory={selectedCategory ?? null}
-        onSelectionChanged={(selectedCategoryValue: CategoryDto) => {
-          form.setFieldValue('categoryId', selectedCategoryValue.id || null);
-        }}
-      />
-    </Stack>
+    <FormCard>
+      <FormSection>
+        <SegmentedControl
+          value={form.values.type}
+          onChange={(value) =>
+            form.setFieldValue('type', value as 'expense' | 'income')
+          }
+          data={[
+            {
+              value: 'expense',
+              label: t('screens.transactions.form.type.moneyOut', 'Money out'),
+            },
+            {
+              value: 'income',
+              label: t('screens.transactions.form.type.moneyIn', 'Money in'),
+            },
+          ]}
+          style={{ alignSelf: 'flex-start' }}
+        />
+        <Group align="flex-end" gap="lg" wrap="wrap">
+          <AmountInput
+            required
+            label={t('screens.transactions.form.amount.label', 'Amount')}
+            currency={selectedCurrency}
+            tone={form.values.type === 'income' ? 'positive' : 'negative'}
+            min={0}
+            style={{ flex: '1 1 220px' }}
+            {...form.getInputProps('amount')}
+          />
+          <CurrencyPicker
+            name="currency"
+            required
+            value={form.values.currency}
+            label={t('screens.transactions.form.currency.label', 'Currency')}
+            description={null}
+            onValueChanged={(newValue) => {
+              form.setFieldValue('currency', newValue);
+            }}
+            style={{ flex: '0 1 220px' }}
+          />
+        </Group>
+      </FormSection>
+      <FormSection>
+        <TextInput
+          required
+          label={t(
+            'screens.transactions.form.description.label',
+            'Description',
+          )}
+          placeholder={t(
+            'screens.transactions.form.description.placeholder',
+            'For example, Tesco Express',
+          )}
+          {...form.getInputProps('description')}
+        />
+        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+          <AccountInput
+            required
+            label={t('screens.transactions.form.account.label', 'Account')}
+            placeholder={t(
+              'screens.transactions.form.account.placeholder',
+              'Select an account',
+            )}
+            description={t(
+              'screens.transactions.form.account.description',
+              'The currency follows the account.',
+            )}
+            inputWrapperOrder={['label', 'input', 'description', 'error']}
+            {...form.getInputProps('accountId')}
+          />
+          <DateInput
+            required
+            label={t('screens.transactions.form.date.label', 'Date')}
+            placeholder={t(
+              'screens.transactions.form.date.placeholder',
+              'Select transaction date',
+            )}
+            maxDate={new Date()}
+            {...form.getInputProps('date')}
+          />
+        </SimpleGrid>
+        <CategoryPicker
+          mode="single"
+          label={t('screens.transactions.form.category.label', 'Category')}
+          placeholder={t(
+            'screens.transactions.form.category.placeholder',
+            'Select a category',
+          )}
+          selectedCategory={selectedCategory ?? null}
+          onSelectionChanged={(selectedCategoryValue: CategoryDto) => {
+            form.setFieldValue('categoryId', selectedCategoryValue.id || null);
+          }}
+        />
+      </FormSection>
+      <FormSection>
+        <Textarea
+          label={
+            <>
+              {t('screens.transactions.form.notes.label', 'Notes')}{' '}
+              <Text span size="sm" c="dimmed" fw={400}>
+                {t('screens.transactions.form.notes.optional', '(optional)')}
+              </Text>
+            </>
+          }
+          autosize
+          minRows={3}
+          placeholder={t(
+            'screens.transactions.form.notes.placeholder',
+            'Anything you want to remember about this payment',
+          )}
+          {...form.getInputProps('notes')}
+        />
+      </FormSection>
+    </FormCard>
   );
 }

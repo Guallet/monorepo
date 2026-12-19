@@ -22,6 +22,8 @@ import { Route as LoginCallbackRouteImport } from './routes/login/callback'
 import { Route as LoginForgotPasswordRouteImport } from './routes/login/forgot-password'
 import { Route as LoginResetPasswordSentRouteImport } from './routes/login/reset-password-sent'
 import { Route as LoginValidateotpRouteImport } from './routes/login/validateotp'
+import { Route as OauthAuthorizeRouteImport } from './routes/oauth/authorize'
+import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as AppAccountsIndexRouteImport } from './routes/_app/accounts/index'
 import { Route as AppAccountsIdRouteImport } from './routes/_app/accounts/$id'
 import { Route as AppAccountsNewRouteImport } from './routes/_app/accounts/new'
@@ -44,6 +46,7 @@ import { Route as AppSavingGoalsIdRouteImport } from './routes/_app/saving-goals
 import { Route as AppSavingGoalsNewRouteImport } from './routes/_app/saving-goals/new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAiRouteImport } from './routes/_app/settings/ai'
+import { Route as AppSettingsClassificationRouteImport } from './routes/_app/settings/classification'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
 import { Route as AppSettingsExportRouteImport } from './routes/_app/settings/export'
 import { Route as AppSubscriptionsIndexRouteImport } from './routes/_app/subscriptions/index'
@@ -148,6 +151,16 @@ const LoginResetPasswordSentRoute = LoginResetPasswordSentRouteImport.update({
 const LoginValidateotpRoute = LoginValidateotpRouteImport.update({
   id: '/login/validateotp',
   path: '/login/validateotp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAccountsIndexRoute = AppAccountsIndexRouteImport.update({
@@ -261,6 +274,12 @@ const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
   path: '/settings/ai',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsClassificationRoute =
+  AppSettingsClassificationRouteImport.update({
+    id: '/settings/classification',
+    path: '/settings/classification',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
   id: '/settings/connections',
   path: '/settings/connections',
@@ -458,6 +477,8 @@ export interface FileRoutesByFullPath {
   '/login/forgot-password': typeof LoginForgotPasswordRoute
   '/login/reset-password-sent': typeof LoginResetPasswordSentRoute
   '/login/validateotp': typeof LoginValidateotpRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/login/': typeof LoginIndexRoute
   '/accounts/$id': typeof AppAccountsIdRoute
   '/accounts/new': typeof AppAccountsNewRoute
@@ -471,6 +492,7 @@ export interface FileRoutesByFullPath {
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
+  '/settings/classification': typeof AppSettingsClassificationRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/export': typeof AppSettingsExportRoute
   '/subscriptions/$id': typeof AppSubscriptionsIdRoute
@@ -528,6 +550,8 @@ export interface FileRoutesByTo {
   '/login/forgot-password': typeof LoginForgotPasswordRoute
   '/login/reset-password-sent': typeof LoginResetPasswordSentRoute
   '/login/validateotp': typeof LoginValidateotpRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/login': typeof LoginIndexRoute
   '/accounts/$id': typeof AppAccountsIdRoute
   '/accounts/new': typeof AppAccountsNewRoute
@@ -541,6 +565,7 @@ export interface FileRoutesByTo {
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
+  '/settings/classification': typeof AppSettingsClassificationRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/export': typeof AppSettingsExportRoute
   '/subscriptions/$id': typeof AppSubscriptionsIdRoute
@@ -600,6 +625,8 @@ export interface FileRoutesById {
   '/login/forgot-password': typeof LoginForgotPasswordRoute
   '/login/reset-password-sent': typeof LoginResetPasswordSentRoute
   '/login/validateotp': typeof LoginValidateotpRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/login/': typeof LoginIndexRoute
   '/_app/accounts/$id': typeof AppAccountsIdRoute
   '/_app/accounts/new': typeof AppAccountsNewRoute
@@ -613,6 +640,7 @@ export interface FileRoutesById {
   '/_app/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/_app/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/_app/settings/ai': typeof AppSettingsAiRoute
+  '/_app/settings/classification': typeof AppSettingsClassificationRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
   '/_app/settings/export': typeof AppSettingsExportRoute
   '/_app/subscriptions/$id': typeof AppSubscriptionsIdRoute
@@ -672,6 +700,8 @@ export interface FileRouteTypes {
     | '/login/forgot-password'
     | '/login/reset-password-sent'
     | '/login/validateotp'
+    | '/oauth/authorize'
+    | '/oauth/consent'
     | '/login/'
     | '/accounts/$id'
     | '/accounts/new'
@@ -685,6 +715,7 @@ export interface FileRouteTypes {
     | '/saving-goals/$id'
     | '/saving-goals/new'
     | '/settings/ai'
+    | '/settings/classification'
     | '/settings/connections'
     | '/settings/export'
     | '/subscriptions/$id'
@@ -742,6 +773,8 @@ export interface FileRouteTypes {
     | '/login/forgot-password'
     | '/login/reset-password-sent'
     | '/login/validateotp'
+    | '/oauth/authorize'
+    | '/oauth/consent'
     | '/login'
     | '/accounts/$id'
     | '/accounts/new'
@@ -755,6 +788,7 @@ export interface FileRouteTypes {
     | '/saving-goals/$id'
     | '/saving-goals/new'
     | '/settings/ai'
+    | '/settings/classification'
     | '/settings/connections'
     | '/settings/export'
     | '/subscriptions/$id'
@@ -813,6 +847,8 @@ export interface FileRouteTypes {
     | '/login/forgot-password'
     | '/login/reset-password-sent'
     | '/login/validateotp'
+    | '/oauth/authorize'
+    | '/oauth/consent'
     | '/login/'
     | '/_app/accounts/$id'
     | '/_app/accounts/new'
@@ -826,6 +862,7 @@ export interface FileRouteTypes {
     | '/_app/saving-goals/$id'
     | '/_app/saving-goals/new'
     | '/_app/settings/ai'
+    | '/_app/settings/classification'
     | '/_app/settings/connections'
     | '/_app/settings/export'
     | '/_app/subscriptions/$id'
@@ -884,6 +921,8 @@ export interface RootRouteChildren {
   LoginForgotPasswordRoute: typeof LoginForgotPasswordRoute
   LoginResetPasswordSentRoute: typeof LoginResetPasswordSentRoute
   LoginValidateotpRoute: typeof LoginValidateotpRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   LoginIndexRoute: typeof LoginIndexRoute
 }
 
@@ -978,6 +1017,20 @@ declare module '@tanstack/react-router' {
       path: '/login/validateotp'
       fullPath: '/login/validateotp'
       preLoaderRoute: typeof LoginValidateotpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/accounts/': {
@@ -1132,6 +1185,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/ai'
       fullPath: '/settings/ai'
       preLoaderRoute: typeof AppSettingsAiRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/classification': {
+      id: '/_app/settings/classification'
+      path: '/settings/classification'
+      fullPath: '/settings/classification'
+      preLoaderRoute: typeof AppSettingsClassificationRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/connections': {
@@ -1389,6 +1449,7 @@ interface AppRouteChildren {
   AppSavingGoalsIdRoute: typeof AppSavingGoalsIdRoute
   AppSavingGoalsNewRoute: typeof AppSavingGoalsNewRoute
   AppSettingsAiRoute: typeof AppSettingsAiRoute
+  AppSettingsClassificationRoute: typeof AppSettingsClassificationRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
   AppSettingsExportRoute: typeof AppSettingsExportRoute
   AppSubscriptionsIdRoute: typeof AppSubscriptionsIdRoute
@@ -1449,6 +1510,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSavingGoalsIdRoute: AppSavingGoalsIdRoute,
   AppSavingGoalsNewRoute: AppSavingGoalsNewRoute,
   AppSettingsAiRoute: AppSettingsAiRoute,
+  AppSettingsClassificationRoute: AppSettingsClassificationRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
   AppSettingsExportRoute: AppSettingsExportRoute,
   AppSubscriptionsIdRoute: AppSubscriptionsIdRoute,
@@ -1509,6 +1571,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginForgotPasswordRoute: LoginForgotPasswordRoute,
   LoginResetPasswordSentRoute: LoginResetPasswordSentRoute,
   LoginValidateotpRoute: LoginValidateotpRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
+  OauthConsentRoute: OauthConsentRoute,
   LoginIndexRoute: LoginIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -4,10 +4,9 @@ import {
   useNotificationMutations,
 } from '@guallet/api-react';
 import {
+  ActionIcon,
   Popover,
-  UnstyledButton,
   Indicator,
-  Center,
   Stack,
   Group,
   Divider,
@@ -121,7 +120,7 @@ export function NotificationIcon() {
 
   return (
     <Popover
-      width={320}
+      width={340}
       position="bottom-end"
       withArrow
       shadow="md"
@@ -129,18 +128,23 @@ export function NotificationIcon() {
       onChange={setOpened}
     >
       <Popover.Target>
-        <UnstyledButton onClick={() => setOpened((o) => !o)}>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size={40}
+          aria-label={t('screens.notifications.screen.title', 'Notifications')}
+          onClick={() => setOpened((o) => !o)}
+        >
           <Indicator
             withBorder
             processing={hasUnread}
             color="red"
+            size={8}
             disabled={!hasUnread}
           >
-            <Center>
-              <IconBell />
-            </Center>
+            <IconBell size={20} stroke={1.5} />
           </Indicator>
-        </UnstyledButton>
+        </ActionIcon>
       </Popover.Target>
       <Popover.Dropdown>
         <Stack gap="xs">

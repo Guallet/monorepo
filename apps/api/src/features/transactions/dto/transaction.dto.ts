@@ -19,11 +19,10 @@ export class TransactionDto {
   date: Date;
   @ApiProperty({
     type: String,
-    required: false,
     format: 'uuid',
     nullable: true,
   })
-  categoryId?: string | null;
+  categoryId: string | null;
 
   static fromDomain(domain: Transaction): TransactionDto {
     return {
@@ -39,6 +38,18 @@ export class TransactionDto {
   }
 }
 
+/** Income and spending in one currency, across every matching transaction. */
+export class TransactionTotalsDto {
+  @ApiProperty({ example: 'GBP' })
+  currency: string;
+  @ApiProperty({ description: 'Sum of the positive amounts' })
+  income: number;
+  @ApiProperty({
+    description: 'Sum of the negative amounts, as a positive number',
+  })
+  spending: number;
+}
+
 export class TransactionsResultMetadataDto {
   @ApiProperty()
   total: number;
@@ -48,6 +59,13 @@ export class TransactionsResultMetadataDto {
   pageSize: number;
   @ApiProperty()
   hasMore: boolean;
+  @ApiProperty({
+    type: () => [TransactionTotalsDto],
+    required: false,
+    description:
+      'Totals per currency across every transaction that matches the filters, not only this page. Present only when includeTotals=true',
+  })
+  totals?: TransactionTotalsDto[];
   @ApiProperty({
     type: Object,
     additionalProperties: true,
@@ -65,11 +83,13 @@ export class TransactionsResultDto {
   static fromDomain({
     transactions,
     total,
+    totals,
     hasMore,
     query,
   }: {
     transactions: Transaction[];
     total: number;
+    totals?: TransactionTotalsDto[];
     hasMore: boolean;
     query: TransactionsQueryFilter;
   }): TransactionsResultDto {
@@ -86,6 +106,7 @@ export class TransactionsResultDto {
         page: page,
         pageSize: pageSize,
         hasMore: hasMore,
+        ...(totals && { totals: totals }),
         query: query,
       },
       transactions: transactions.map((x) => TransactionDto.fromDomain(x)),

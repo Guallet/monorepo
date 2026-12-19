@@ -71,6 +71,7 @@ describe('GoalCard progress rendering', () => {
       isCompleted: false,
       isOverdue: false,
       daysRemaining: null,
+      priority: null,
     } satisfies SavingGoalDto;
     const html = renderToStaticMarkup(
       <GoalCard

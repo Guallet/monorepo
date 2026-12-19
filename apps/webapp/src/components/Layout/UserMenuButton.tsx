@@ -1,5 +1,10 @@
 import { Avatar, Group, Menu, Text, UnstyledButton } from '@mantine/core';
-import { IconChevronDown, IconLogout, IconSettings } from '@tabler/icons-react';
+import {
+  IconChevronDown,
+  IconLogout,
+  IconSelector,
+  IconSettings,
+} from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useUser } from '@guallet/api-react';
@@ -12,9 +17,16 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export function UserMenuButton() {
+interface UserMenuButtonProps {
+  /** `compact` is an avatar pill for the top bar; `sidebar` is a full-width card. */
+  variant?: 'compact' | 'sidebar';
+}
+
+export function UserMenuButton({
+  variant = 'compact',
+}: Readonly<UserMenuButtonProps>) {
   const { t } = useTranslation();
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, borderRadius } = useTheme();
   const navigate = useNavigate();
   const { user } = useUser();
 
@@ -22,11 +34,10 @@ export function UserMenuButton() {
   const email = user?.email ?? '';
   const avatarSrc = user?.profile_src ?? undefined;
   const initials = name ? getInitials(name) : undefined;
-  const firstName = name.trim().split(/\s+/)[0] ?? name;
 
   return (
     <Menu
-      position="bottom-end"
+      position={variant === 'sidebar' ? 'top-start' : 'bottom-end'}
       offset={spacing.sm}
       withArrow={false}
       shadow="md"
@@ -36,38 +47,52 @@ export function UserMenuButton() {
       width={224}
     >
       <Menu.Target>
-        <UnstyledButton
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: spacing.sm,
-            padding: `${spacing.xs}px ${spacing.sm}px ${spacing.xs}px ${spacing.xs}px`,
-            borderRadius: 999,
-            border: '1px solid transparent',
-            transition: 'background 150ms, border-color 150ms',
-          }}
-          styles={{
-            root: {
-              '&:hover, &[data-expanded]': {
-                background: colors.surface.background.secondary,
-                borderColor: colors.neutral.paleGrey,
-              },
-            },
-          }}
-        >
-          <Avatar src={avatarSrc} radius="xl" size={32}>
-            {initials}
-          </Avatar>
-          <Text
-            size="sm"
-            fw={600}
-            visibleFrom="sm"
-            style={{ whiteSpace: 'nowrap' }}
+        {variant === 'sidebar' ? (
+          <UnstyledButton
+            aria-label={t('layout.userMenu.open', 'Open account menu')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: spacing.sm,
+              width: '100%',
+              padding: spacing.sm,
+              borderRadius: borderRadius.md,
+            }}
+            className="gu-hover-surface"
           >
-            {firstName}
-          </Text>
-          <IconChevronDown size={12} color={colors.neutral.midGrey} />
-        </UnstyledButton>
+            <Avatar src={avatarSrc} radius="xl" size={36} color="primary">
+              {initials}
+            </Avatar>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <Text size="sm" fw={600} truncate>
+                {name}
+              </Text>
+              {email && (
+                <Text size="xs" c="dimmed" truncate>
+                  {email}
+                </Text>
+              )}
+            </div>
+            <IconSelector size={16} color={colors.neutral.midGrey} />
+          </UnstyledButton>
+        ) : (
+          <UnstyledButton
+            aria-label={t('layout.userMenu.open', 'Open account menu')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: spacing.xs,
+              padding: spacing.xs,
+              borderRadius: 999,
+            }}
+            className="gu-hover-surface"
+          >
+            <Avatar src={avatarSrc} radius="xl" size={32} color="primary">
+              {initials}
+            </Avatar>
+            <IconChevronDown size={12} color={colors.neutral.midGrey} />
+          </UnstyledButton>
+        )}
       </Menu.Target>
 
       <Menu.Dropdown>

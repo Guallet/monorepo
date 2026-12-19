@@ -21,20 +21,20 @@ export class Category extends BaseDbEntity {
   @Column()
   name: string;
 
-  @Column({ nullable: true })
-  icon?: string;
+  @Column()
+  icon: string;
 
-  @Column({ nullable: true })
-  colour?: string;
+  @Column()
+  colour: string;
 
-  @Column({ nullable: true })
-  parentId?: string;
+  @Column({ type: 'varchar', nullable: true })
+  parentId?: string | null;
 
   // Relations
   @ManyToOne(() => Category, (category) => category.children, {
     onDelete: 'CASCADE',
   })
-  parent: Category;
+  parent: Category | null;
 
   @OneToMany(() => Category, (category) => category.parent, {
     onDelete: 'SET NULL',

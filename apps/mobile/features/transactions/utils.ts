@@ -1,11 +1,9 @@
 import type { MoneyFormatOptions } from '@guallet/money';
 import { formatMoney } from '@/utils/formatMoney';
-import { TransactionDto } from '@guallet/api-client';
 import type { DateFormat } from '@guallet/api-client';
+import type { Transaction } from '@guallet/api-react';
 import { DateRangePreset } from './models';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
-
-export type MobileTransaction = TransactionDto & { date: Date };
 
 export function startOfDay(date: Date): Date {
   const result = new Date(date);
@@ -69,10 +67,10 @@ export function formatCurrency(
 }
 
 export function groupTransactionsByDate(
-  transactions: MobileTransaction[],
+  transactions: Transaction[],
   dateFormat: DateFormat,
-): Array<{ title: string; data: MobileTransaction[] }> {
-  const grouped = new Map<string, MobileTransaction[]>();
+): Array<{ title: string; data: Transaction[] }> {
+  const grouped = new Map<string, Transaction[]>();
 
   for (const transaction of transactions) {
     const key = [

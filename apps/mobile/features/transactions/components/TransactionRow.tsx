@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@guallet/luna-mobile';
-import { MobileTransaction, formatCurrency } from '../utils';
+import type { Transaction } from '@guallet/api-react';
+import { formatCurrency } from '../utils';
 
 interface TransactionRowProps {
-  transaction: MobileTransaction;
+  transaction: Transaction;
   accountName?: string;
   categoryName?: string;
   onPress: () => void;

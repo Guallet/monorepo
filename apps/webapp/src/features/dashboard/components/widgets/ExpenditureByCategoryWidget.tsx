@@ -1,16 +1,19 @@
+import dayjs from 'dayjs';
+import { useTranslation } from 'react-i18next';
 import { Money } from '@guallet/money';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { WidgetCard } from './WidgetCard';
 import { useTransactionsWithFilter, useCategories } from '@guallet/api-react';
 import {
-  Loader,
-  Stack,
-  Text,
-  Group,
   Box,
   Center,
+  Group,
+  Loader,
   Progress,
+  Stack,
+  Text,
 } from '@mantine/core';
+import { WidgetEmpty } from './WidgetEmpty';
 import { IconCategory } from '@tabler/icons-react';
 import { useTheme } from '@guallet/ui-react';
 
@@ -23,12 +26,13 @@ export function ExpenditureByCategoryWidget({
   startDate,
   endDate,
 }: Readonly<ExpenditureByCategoryWidgetProps>) {
+  const { t } = useTranslation();
   const { transactions, isLoading: transactionsLoading } =
     useTransactionsWithFilter({
       page: 1,
       pageSize: 1000,
-      startDate: startDate ? new Date(startDate) : null,
-      endDate: endDate ? new Date(endDate) : null,
+      startDate: startDate ? dayjs(startDate).toDate() : null,
+      endDate: endDate ? dayjs(endDate).toDate() : null,
     });
 
   const { categories, isLoading: categoriesLoading } = useCategories();
@@ -38,11 +42,11 @@ export function ExpenditureByCategoryWidget({
   const isLoading = transactionsLoading || categoriesLoading;
 
   const categorySpending = transactions
-    .filter((t) => t.amount < 0 && t.categoryId)
+    .filter((tx) => tx.amount < 0 && tx.categoryId)
     .reduce(
-      (acc, t) => {
-        const categoryId = t.categoryId!;
-        acc[categoryId] = (acc[categoryId] || 0) + Math.abs(t.amount);
+      (acc, tx) => {
+        const categoryId = tx.categoryId!;
+        acc[categoryId] = (acc[categoryId] || 0) + Math.abs(tx.amount);
         return acc;
       },
       {} as Record<string, number>,
@@ -55,13 +59,18 @@ export function ExpenditureByCategoryWidget({
       const category = categories.find((c) => c.id === categoryId);
       return {
         id: categoryId,
-        name: category?.name || 'Unknown',
+        name:
+          category?.name ||
+          t('components.transactionRow.uncategorised', 'Uncategorised'),
         amount,
         color: category?.colour || colors.accent.primary,
       };
     });
 
-  const totalSpending = topCategories.reduce((sum, cat) => sum + cat.amount, 0);
+  const totalSpending = Object.values(categorySpending).reduce(
+    (sum, amount) => sum + amount,
+    0,
+  );
 
   const categoryColors = [
     colors.accent.primary,
@@ -73,8 +82,10 @@ export function ExpenditureByCategoryWidget({
 
   return (
     <WidgetCard
-      title="Expenditure by Category"
-      icon={<IconCategory size={20} />}
+      title={t(
+        'screens.dashboard.widgets.expenditureByCategory.title',
+        'Spending by category',
+      )}
     >
       {isLoading ? (
         <Center h={200}>
@@ -82,80 +93,79 @@ export function ExpenditureByCategoryWidget({
         </Center>
       ) : topCategories.length > 0 ? (
         <Stack gap="md">
-          {topCategories.map((category, index) => {
-            const percentage =
-              totalSpending > 0 ? (category.amount / totalSpending) * 100 : 0;
-            const color = categoryColors[index % categoryColors.length];
-
-            return (
-              <Box key={category.id}>
-                <Group justify="space-between" mb="xs">
-                  <Group gap="xs">
+          <Progress.Root
+            size={10}
+            radius="xl"
+            aria-label={t(
+              'screens.dashboard.widgets.expenditureByCategory.share',
+              'Share of spending',
+            )}
+          >
+            {topCategories.map((category, index) => (
+              <Progress.Section
+                key={category.id}
+                value={
+                  totalSpending > 0
+                    ? (category.amount / totalSpending) * 100
+                    : 0
+                }
+                color={categoryColors[index % categoryColors.length]}
+              />
+            ))}
+          </Progress.Root>
+          <Stack gap="sm">
+            {topCategories.map((category, index) => {
+              const percentage =
+                totalSpending > 0 ? category.amount / totalSpending : 0;
+              return (
+                <Group key={category.id} justify="space-between" wrap="nowrap">
+                  <Group gap="xs" wrap="nowrap" miw={0}>
                     <Box
+                      w={10}
+                      h={10}
                       style={{
-                        width: 12,
-                        height: 12,
+                        flexShrink: 0,
                         borderRadius: '50%',
-                        backgroundColor: color,
+                        backgroundColor:
+                          categoryColors[index % categoryColors.length],
                       }}
                     />
-                    <Text fw={600} size="sm">
+                    <Text fw={600} size="sm" truncate>
                       {category.name}
                     </Text>
                   </Group>
-                  <Text size="sm" fw={500} c="dimmed">
-                    {Money.fromCurrencyCode({
-                      amount: category.amount,
-                      currencyCode: currency,
-                    }).format()}
-                  </Text>
+                  <Group gap="sm" wrap="nowrap">
+                    <Text size="xs" c="dimmed" className="gu-money">
+                      {new Intl.NumberFormat(undefined, {
+                        style: 'percent',
+                        maximumFractionDigits: 0,
+                      }).format(percentage)}
+                    </Text>
+                    <Text
+                      size="sm"
+                      fw={600}
+                      className="gu-money"
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      {Money.fromCurrencyCode({
+                        amount: category.amount,
+                        currencyCode: currency,
+                      }).format()}
+                    </Text>
+                  </Group>
                 </Group>
-                <Progress
-                  value={percentage}
-                  color={color}
-                  size="md"
-                  radius="xl"
-                />
-                <Text size="xs" c="dimmed" mt="xs">
-                  {percentage.toFixed(1)}% of top 5 spending
-                </Text>
-              </Box>
-            );
-          })}
-          <Box
-            p="sm"
-            mt="xs"
-            style={{
-              borderRadius: '8px',
-              backgroundColor: colors.surface.background.secondary,
-              border: `1px solid ${colors.neutral.paleGrey}`,
-            }}
-          >
-            <Group justify="space-between">
-              <Text size="sm" fw={600}>
-                Total (Top 5)
-              </Text>
-              <Text size="lg" fw={700} style={{ color: colors.status.error }}>
-                {Money.fromCurrencyCode({
-                  amount: totalSpending,
-                  currencyCode: currency,
-                }).format()}
-              </Text>
-            </Group>
-          </Box>
+              );
+            })}
+          </Stack>
         </Stack>
       ) : (
-        <Center h={200}>
-          <Stack gap="xs" align="center">
-            <IconCategory
-              size={48}
-              style={{ color: colors.neutral.paleGrey }}
-            />
-            <Text size="sm" c="dimmed" ta="center">
-              No categorized transactions found.
-            </Text>
-          </Stack>
-        </Center>
+        <WidgetEmpty
+          icon={<IconCategory size={40} stroke={1.5} />}
+          message={t(
+            'screens.dashboard.widgets.expenditureByCategory.empty',
+            'No categorised spending in this period.',
+          )}
+        />
       )}
     </WidgetCard>
   );

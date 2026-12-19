@@ -1,0 +1,37 @@
+{
+  "name": "mcp",
+  "version": "0.1.0",
+  "description": "Guallet MCP server: read-only access to a user's finances for AI clients",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.20 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node --env-file-if-exists=.env --watch src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint . --type-aware --tsconfig ./tsconfig.json",
+    "format": "oxfmt \"src/**/*.ts\"",
+    "format:check": "oxfmt --check \"src/**/*.ts\"",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@better-auth/mcp": "1.7.29",
+    "@hono/node-server": "2.1.13",
+    "@modelcontextprotocol/server": "2.6.0",
+    "better-auth": "1.7.29",
+    "hono": "5.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "26.6.11",
+    "jose": "6.2.3",
+    "typescript": "workspace:*",
+    "vitest": "workspace:*"
+  }
+}

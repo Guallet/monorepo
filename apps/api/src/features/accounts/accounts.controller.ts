@@ -69,6 +69,7 @@ export class AccountsController {
   @ApiOperation({ summary: 'create' })
   @ApiCreatedResponse({ type: () => AccountDto })
   @ApiBody({ type: () => CreateAccountRequest })
+  @ApiNotFoundResponse({ description: 'Institution not found.' })
   @Post()
   async create(
     @Body() createAccountDto: CreateAccountRequest,
@@ -276,6 +277,7 @@ export class AccountsController {
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateAccountRequest })
+  @ApiNotFoundResponse({ description: 'Account or institution not found.' })
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,

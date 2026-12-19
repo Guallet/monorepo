@@ -2,17 +2,19 @@ import { AccountAvatar } from '@/features/accounts/components/AccountAvatar';
 import { CategoryAvatar } from '@/components/Categories/CategoryAvatar';
 import { CategoryPickerModal } from '@/features/categories/components/CategoryPicker/CategoryPickerModal';
 import { useLocale } from '@/i18n/useLocale';
-import { CategoryDto, InboxTransactionDto } from '@guallet/api-client';
+import { CategoryDto } from '@guallet/api-client';
 import {
+  InboxTransaction,
   useAccount,
   useCategory,
+  useClassificationMutations,
+  useDecisionConnection,
   useTransactionMutations,
 } from '@guallet/api-react';
 import { Money } from '@guallet/money';
 import { ResponsiveModal, useTheme } from '@guallet/ui-react';
 import {
   ActionIcon,
-  Badge,
   Button,
   Card,
   Group,
@@ -23,18 +25,17 @@ import {
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import { IconCheck, IconEdit } from '@tabler/icons-react';
+import { IconCheck, IconEdit, IconX } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { InboxTransactionEditModal } from './InboxTransactionEditModal';
+import { SuggestionSourceBadge } from '@/features/classification/components/SuggestionSourceBadge';
 
 interface InboxTransactionCardProps {
-  transaction: InboxTransactionDto;
-  onSaveChanges?: () => void;
+  transaction: InboxTransaction;
 }
 
 export function InboxTransactionCard({
   transaction,
-  onSaveChanges,
 }: Readonly<InboxTransactionCardProps>) {
   const { colors, spacing } = useTheme();
   const { locale } = useLocale();
@@ -49,12 +50,17 @@ export function InboxTransactionCard({
 
   const { account } = useAccount(transaction.accountId);
   const { updateTransactionCategoryMutation } = useTransactionMutations();
+  const { dismiss } = useClassificationMutations();
+  const { connection } = useDecisionConnection();
 
-  const isAutoSuggested =
-    transaction.processedCategoryId != null &&
-    transaction.processedCategoryId !== transaction.categoryId;
+  // Inbox transactions are uncategorised, so any category shown is a
+  // suggestion: from a matching rule first, otherwise from the user's service.
+  const serviceSuggestion = transaction.processedCategoryId
+    ? undefined
+    : transaction.suggestion;
   const displayCategoryId =
-    transaction.processedCategoryId ?? transaction.categoryId;
+    transaction.processedCategoryId ?? serviceSuggestion?.categoryId ?? null;
+  const isAutoSuggested = displayCategoryId != null;
 
   const { category } = useCategory(displayCategoryId);
 
@@ -74,18 +80,18 @@ export function InboxTransactionCard({
     year: 'numeric',
   }).format(new Date(transaction.date));
 
-  function handleCategorySelected(selected: CategoryDto) {
+  function assignCategory(
+    categoryId: string,
+    successMessage: string = t(
+      'screens.transactions.inbox.card.categoryUpdated',
+      'Category updated',
+    ),
+  ) {
     updateTransactionCategoryMutation.mutate(
-      { id: transaction.id, categoryId: selected.id },
+      { id: transaction.id, categoryId },
       {
         onSuccess: () => {
-          notifications.show({
-            message: t(
-              'screens.transactions.inbox.card.categoryUpdated',
-              'Category updated',
-            ),
-            color: 'green',
-          });
+          notifications.show({ message: successMessage, color: 'green' });
         },
         onError: () => {
           notifications.show({
@@ -101,6 +107,37 @@ export function InboxTransactionCard({
           });
         },
       },
+    );
+  }
+
+  function handleDismiss() {
+    if (!serviceSuggestion || dismiss.isPending) return;
+    dismiss.mutate(serviceSuggestion.id, {
+      onError: () => {
+        notifications.show({
+          message: t(
+            'classification.dismissError',
+            'Could not dismiss the suggestion. Try again.',
+          ),
+          color: 'red',
+        });
+      },
+    });
+  }
+
+  function handleCategorySelected(selected: CategoryDto) {
+    assignCategory(selected.id);
+  }
+
+  // Confirming accepts the rule-suggested category, which removes the
+  // transaction from the inbox. Without a suggestion there is nothing to save.
+  const canConfirm = displayCategoryId != null;
+
+  function handleConfirm() {
+    if (!canConfirm || updateTransactionCategoryMutation.isPending) return;
+    assignCategory(
+      displayCategoryId,
+      t('screens.transactions.inbox.card.confirmed', 'Transaction confirmed'),
     );
   }
 
@@ -138,30 +175,62 @@ export function InboxTransactionCard({
           </Group>
 
           {/* Row 3: Category (tappable → category picker) + actions */}
-          <Group justify="space-between" wrap="nowrap">
-            <UnstyledButton
-              onClick={openCategoryPicker}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                minWidth: 0,
-              }}
-            >
-              <CategoryAvatar categoryId={displayCategoryId} size="sm" />
-              <Text size="sm" c={displayCategoryId ? undefined : 'dimmed'}>
-                {category?.name ??
-                  t(
-                    'screens.transactions.inbox.card.uncategorised',
-                    'Uncategorised',
-                  )}
-              </Text>
+          <Group justify="space-between" gap="sm">
+            <Group gap="sm" wrap="wrap" style={{ flex: 1, minWidth: 0 }}>
+              <UnstyledButton
+                onClick={openCategoryPicker}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  minWidth: 0,
+                }}
+              >
+                <CategoryAvatar categoryId={displayCategoryId} size="sm" />
+                <Text
+                  size="sm"
+                  truncate
+                  c={displayCategoryId ? undefined : 'dimmed'}
+                >
+                  {category?.name ??
+                    t(
+                      'screens.transactions.inbox.card.uncategorised',
+                      'Uncategorised',
+                    )}
+                </Text>
+              </UnstyledButton>
               {isAutoSuggested && (
-                <Badge size="xs" variant="light">
-                  {t('screens.transactions.inbox.card.autoBadge', 'Suggested')}
-                </Badge>
+                <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+                  <SuggestionSourceBadge
+                    source={serviceSuggestion ? 'service' : 'rule'}
+                    serviceName={connection?.displayName}
+                    confidence={serviceSuggestion?.confidence}
+                  />
+                  {serviceSuggestion && (
+                    <Tooltip
+                      label={t(
+                        'classification.dismissTooltip',
+                        'Dismiss suggestion',
+                      )}
+                    >
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        size="sm"
+                        loading={dismiss.isPending}
+                        aria-label={t(
+                          'classification.dismissTooltip',
+                          'Dismiss suggestion',
+                        )}
+                        onClick={handleDismiss}
+                      >
+                        <IconX size={14} strokeWidth={1.5} />
+                      </ActionIcon>
+                    </Tooltip>
+                  )}
+                </Group>
               )}
-            </UnstyledButton>
+            </Group>
 
             <Group gap="xs" style={{ flexShrink: 0 }}>
               <Tooltip
@@ -171,13 +240,28 @@ export function InboxTransactionCard({
                   <IconEdit size={18} strokeWidth={1.5} />
                 </ActionIcon>
               </Tooltip>
-              <Button
-                size="sm"
-                leftSection={<IconCheck size={14} strokeWidth={2} />}
-                onClick={() => onSaveChanges?.()}
+              <Tooltip
+                disabled={canConfirm}
+                label={t(
+                  'screens.transactions.inbox.card.confirmDisabledTooltip',
+                  'Choose a category to confirm this transaction',
+                )}
               >
-                {t('screens.transactions.inbox.card.confirmButton', 'Confirm')}
-              </Button>
+                {/* data-disabled keeps hover events so the tooltip can explain why */}
+                <Button
+                  size="sm"
+                  data-disabled={!canConfirm || undefined}
+                  aria-disabled={!canConfirm}
+                  loading={updateTransactionCategoryMutation.isPending}
+                  leftSection={<IconCheck size={14} strokeWidth={2} />}
+                  onClick={handleConfirm}
+                >
+                  {t(
+                    'screens.transactions.inbox.card.confirmButton',
+                    'Confirm',
+                  )}
+                </Button>
+              </Tooltip>
             </Group>
           </Group>
         </Stack>

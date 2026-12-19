@@ -1,3 +1,4 @@
+import { ClassificationApi } from './classification';
 import { OpenbankingApi } from './openbanking';
 import { AccountsApi } from './accounts';
 import { BudgetsApi } from './budgets';
@@ -30,6 +31,7 @@ export interface GualletClient {
   rules: RulesApi;
   ai: AiApi;
   openbanking: OpenbankingApi;
+  classification: ClassificationApi;
 }
 
 export interface CookieHelper {
@@ -81,6 +83,7 @@ export class GualletClientImpl implements GualletClient {
   rules: RulesApi;
   ai: AiApi;
   openbanking: OpenbankingApi;
+  classification: ClassificationApi;
 
   constructor({
     baseUrl,
@@ -107,6 +110,7 @@ export class GualletClientImpl implements GualletClient {
     this.rules = new RulesApi(this);
     this.ai = new AiApi(this);
     this.openbanking = new OpenbankingApi(this);
+    this.classification = new ClassificationApi(this);
   }
 
   async get<TDto>({
