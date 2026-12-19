@@ -50,6 +50,78 @@ describe('ReportsService', () => {
     expect(service).toBeDefined();
   });
 
+  describe('getMonthlyReport', () => {
+    it('scopes account filters by user and uses an exclusive UTC next-month boundary', async () => {
+      mockCategoriesRepository.find.mockResolvedValue([
+        { id: 'parent', name: 'Parent', parentId: null },
+        { id: 'child', name: 'Child', parentId: 'parent' },
+      ]);
+      mockTransactionsRepository.find.mockResolvedValue([]);
+      const result = await service.getMonthlyReport({
+        userId: 'owner',
+        query: {
+          year: 2026,
+          month: 12,
+          accounts: ['account'],
+          categories: ['parent'],
+        },
+      });
+      expect(result.currencies).toEqual([]);
+      expect(mockCategoriesRepository.find).toHaveBeenCalledWith({
+        where: { user_id: 'owner' },
+      });
+      const options = mockTransactionsRepository.find.mock.calls[0][0];
+      expect(options.where.account.user_id).toBe('owner');
+      expect(options.where.account.id.value).toEqual(['account']);
+      expect(options.where.categoryId.value).toEqual(['parent', 'child']);
+      expect(options.where.date.getSql('date')).toBe(
+        'date >= :start AND date < :end',
+      );
+      expect(options.where.date.objectLiteralParameters).toEqual({
+        start: new Date('2026-12-01T00:00:00.000Z'),
+        end: new Date('2027-01-01T00:00:00.000Z'),
+      });
+    });
+
+    it('returns no data when selected categories belong to another user', async () => {
+      mockCategoriesRepository.find.mockResolvedValue([]);
+      expect(
+        await service.getMonthlyReport({
+          userId: 'owner',
+          query: {
+            year: 2026,
+            month: 2,
+            categories: ['foreign-category'],
+          },
+        }),
+      ).toEqual({
+        year: 2026,
+        month: 2,
+        currencies: [],
+        excludedTransactionCount: 0,
+        excludedCurrencies: [],
+      });
+      expect(mockTransactionsRepository.find).not.toHaveBeenCalled();
+    });
+
+    it('reports transactions left out for unsupported currencies', async () => {
+      mockCategoriesRepository.find.mockResolvedValue([]);
+      mockTransactionsRepository.find.mockResolvedValue([
+        { currency: 'GBP', categoryId: null, amount: '-5' },
+        { currency: 'ZZZ', categoryId: null, amount: '-1' },
+        { currency: 'ZZZ', categoryId: null, amount: '2' },
+        { currency: 'XQQ', categoryId: null, amount: '3' },
+      ]);
+      const result = await service.getMonthlyReport({
+        userId: 'owner',
+        query: { year: 2026, month: 3 },
+      });
+      expect(result.currencies.map((group) => group.currency)).toEqual(['GBP']);
+      expect(result.excludedTransactionCount).toBe(3);
+      expect(result.excludedCurrencies).toEqual(['XQQ', 'ZZZ']);
+    });
+  });
+
   it('reads scoped transactions and totals decimal inflows and outflows separately', async () => {
     const startDate = '2026-11-01';
     const endDate = '2026-11-30';

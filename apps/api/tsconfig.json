@@ -9,6 +9,8 @@
     "experimentalDecorators": true,
     "allowSyntheticDefaultImports": true,
     "target": "ES2021",
+    // Node 24 provides ES2023 Intl APIs used by @guallet/money.
+    "lib": ["ES2023"],
     "sourceMap": true,
     "outDir": "./dist",
     "paths": {
