@@ -1,0 +1,53 @@
+import type { PersonalTokenScope } from '@guallet/api-client';
+
+/** Access a token has to one resource. */
+export type ResourceAccess = 'none' | 'read' | 'write';
+
+/** Resources a token can be granted, in the order the form shows them. */
+export const PERSONAL_TOKEN_RESOURCES = [
+  'accounts',
+  'institutions',
+  'transactions',
+  'categories',
+  'budgets',
+  'reports',
+] as const;
+
+export type PersonalTokenResource = (typeof PERSONAL_TOKEN_RESOURCES)[number];
+
+/** Resources that only have a read scope. */
+export const READ_ONLY_RESOURCES: readonly PersonalTokenResource[] = [
+  'reports',
+];
+
+export type ResourceAccessMap = Record<PersonalTokenResource, ResourceAccess>;
+
+export const NO_RESOURCE_ACCESS: ResourceAccessMap = {
+  accounts: 'none',
+  institutions: 'none',
+  transactions: 'none',
+  categories: 'none',
+  budgets: 'none',
+  reports: 'none',
+};
+
+/**
+ * Turns the form's choices into scopes. Read and write is granted as both
+ * scopes, so a token that may change data can also read it.
+ */
+export function toPersonalTokenScopes(
+  access: ResourceAccessMap,
+  extras: { profile: boolean; email: boolean },
+): PersonalTokenScope[] {
+  const scopes: PersonalTokenScope[] = [];
+  for (const resource of PERSONAL_TOKEN_RESOURCES) {
+    if (access[resource] === 'none') continue;
+    scopes.push(`${resource}:read` as PersonalTokenScope);
+    if (access[resource] === 'write') {
+      scopes.push(`${resource}:write` as PersonalTokenScope);
+    }
+  }
+  if (extras.profile) scopes.push('profile');
+  if (extras.email) scopes.push('email');
+  return scopes;
+}

@@ -9,7 +9,10 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import express from 'express';
 import { ObserveInstrument } from './observe';
 import { API_SCOPE_DESCRIPTIONS } from './auth/api-scopes';
-import { OAUTH2_SECURITY_SCHEME } from './auth/api-scopes.decorator';
+import {
+  OAUTH2_SECURITY_SCHEME,
+  PERSONAL_TOKEN_SECURITY_SCHEME,
+} from './auth/api-scopes.decorator';
 import { trimTrailingSlashes } from './configuration';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -95,6 +98,15 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
           },
         },
         OAUTH2_SECURITY_SCHEME,
+      )
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          description:
+            'Personal access token (gua_pat_...) created in Settings. It needs the same scopes the endpoint lists for oauth2.',
+        },
+        PERSONAL_TOKEN_SECURITY_SCHEME,
       )
       .build();
     const document = SwaggerModule.createDocument(app, openApiConfig);

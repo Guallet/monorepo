@@ -32,6 +32,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { OAuthDiscoveryController } from './auth/oauth-discovery.controller';
 import { ApiAuthModule } from './auth/api-auth.module';
+import { PersonalTokensModule } from './features/personal-tokens/personal-tokens.module';
 import { ObserveModule } from './observe';
 import { OpenbankingModule } from './features/openbanking/openbanking.module';
 import { DataSource } from 'typeorm';
@@ -168,6 +169,7 @@ import { DataSource } from 'typeorm';
     ApiAuthModule,
     // APP MODULES
     UsersModule,
+    PersonalTokensModule,
     InstitutionsModule,
     AccountsModule,
     CategoriesModule,

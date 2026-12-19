@@ -1,0 +1,16 @@
+meta {
+  name: Revoke personal token
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/personal-tokens/{{personalTokenId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Deletes the token straight away and returns 204. Returns 404 for a token
+  that does not exist or is not yours.
+}

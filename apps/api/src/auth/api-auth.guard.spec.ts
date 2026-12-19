@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ExecutionContext,
   ForbiddenException,
+  HttpException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -15,10 +16,15 @@ import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
 import { ApiAuthGuard, AuthenticatedRequest } from './api-auth.guard';
 import { ApiScopes } from './api-scopes.decorator';
+import type {
+  PersonalTokenVerification,
+  PersonalTokenVerifier,
+} from './personal-token.verifier';
 import { UserPrincipal } from './user-principal';
 
 const API_RESOURCE = 'https://api.example.com';
 const TOKEN = 'valid-token';
+const PAT = 'gua_pat_valid';
 
 class TestController {
   sessionOnly() {}
@@ -52,6 +58,8 @@ describe('ApiAuthGuard', () => {
     verify: ReturnType<typeof vi.fn>;
     findConsent: ReturnType<typeof vi.fn>;
   };
+  let patResult: PersonalTokenVerification;
+  let patVerifier: { verify: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     session = null;
@@ -66,6 +74,18 @@ describe('ApiAuthGuard', () => {
       ),
       findConsent: vi.fn(async () => consent),
     };
+    patResult = {
+      status: 'valid',
+      keyId: 'key-1',
+      userId: 'user-1',
+      email: 'user@example.com',
+      scopes: ['transactions:read'],
+    };
+    patVerifier = {
+      verify: vi.fn(async (token: string) =>
+        token === PAT ? patResult : { status: 'invalid' },
+      ),
+    };
   });
 
   const createGuard = (apiResourceUrl: string | null = API_RESOURCE) =>
@@ -73,6 +93,7 @@ describe('ApiAuthGuard', () => {
       new Reflector(),
       { instance: { api: { getSession } } } as unknown as AuthService,
       verifier as unknown as AccessTokenVerifier,
+      patVerifier as unknown as PersonalTokenVerifier,
       {
         get: () => ({ oauth: { webappUrl: 'x', apiResourceUrl } }),
       } as unknown as ConfigService<AppConfig>,
@@ -302,6 +323,90 @@ describe('ApiAuthGuard', () => {
         BadRequestException,
       );
       expect(verifier.verify).not.toHaveBeenCalled();
+    });
+  });
+  describe('personal access tokens', () => {
+    it('authenticates a token with the required scope', async () => {
+      const { request, context } = createContext(
+        'readTransactions',
+        bearer(PAT),
+      );
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+      expect(patVerifier.verify).toHaveBeenCalledWith(PAT);
+      expect(verifier.verify).not.toHaveBeenCalled();
+      expect(request.principal).toMatchObject({
+        id: 'user-1',
+        email: 'user@example.com',
+        auth: { type: 'pat', keyId: 'key-1', scopes: ['transactions:read'] },
+      });
+    });
+
+    it('works without the OAuth provider', async () => {
+      const { context } = createContext('readTransactions', bearer(PAT));
+
+      await expect(createGuard(null).canActivate(context)).resolves.toBe(true);
+    });
+
+    it('refuses tokens on endpoints that did not opt in', async () => {
+      const { context } = createContext('sessionOnly', bearer(PAT));
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('requires every scope listed on the handler', async () => {
+      const { responseHeaders, context } = createContext(
+        'writeTransactions',
+        bearer(PAT),
+      );
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(responseHeaders['WWW-Authenticate']).toContain(
+        'insufficient_scope',
+      );
+    });
+
+    it('rejects an invalid, expired or revoked token', async () => {
+      const { responseHeaders, context } = createContext(
+        'readTransactions',
+        bearer('gua_pat_unknown'),
+      );
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(responseHeaders['WWW-Authenticate']).toBe(
+        'Bearer error="invalid_token"',
+      );
+    });
+
+    it('answers 429 with Retry-After when the token is rate limited', async () => {
+      patResult = { status: 'rate_limited', retryAfterSeconds: 12 };
+      const { responseHeaders, context } = createContext(
+        'readTransactions',
+        bearer(PAT),
+      );
+
+      const error: unknown = await createGuard()
+        .canActivate(context)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(429);
+      expect(responseHeaders['Retry-After']).toBe('12');
+    });
+
+    it('rejects a session cookie and a token together', async () => {
+      session = { user: { id: 'user-1', email: 'user@example.com' } };
+      const { context } = createContext('readTransactions', bearer(PAT));
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(patVerifier.verify).not.toHaveBeenCalled();
     });
   });
 });

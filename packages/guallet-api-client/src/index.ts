@@ -17,3 +17,4 @@ export { ApiError, createClient } from './GualletClient';
 export type { CookieHelper, GualletClient } from './GualletClient';
 export * from './openbanking';
 export * from './classification';
+export * from './personalTokens';
