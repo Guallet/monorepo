@@ -45,6 +45,7 @@ export function IconPicker({
         <Input
           name={name}
           component="button"
+          type="button"
           pointer
           onClick={open}
           rightSection={

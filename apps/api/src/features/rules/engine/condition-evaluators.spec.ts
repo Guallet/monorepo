@@ -445,6 +445,30 @@ describe('Condition Evaluators', () => {
   });
 
   describe('evaluateDateTimeCondition', () => {
+    it('should compare UTC calendar days regardless of the server time zone', () => {
+      const originalTz = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      try {
+        const fieldValue = new Date('2024-01-15T15:00:00Z');
+        expect(
+          evaluateDateTimeCondition(
+            fieldValue,
+            DateTimeOperator.EQUALS,
+            '2024-01-15',
+          ),
+        ).toBe(true);
+        expect(
+          evaluateDateTimeCondition(
+            new Date('2024-01-15T00:00:00Z'),
+            DateTimeOperator.BEFORE,
+            '2024-01-16',
+          ),
+        ).toBe(true);
+      } finally {
+        process.env.TZ = originalTz;
+      }
+    });
+
     const date = new Date('2024-06-15');
 
     describe('equals operator', () => {

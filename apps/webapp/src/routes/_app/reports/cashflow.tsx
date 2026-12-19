@@ -1,6 +1,8 @@
 import { Money } from '@guallet/money';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
-import { Stack, Table, Text, useMantineTheme } from '@mantine/core';
+import { Card, Table, Text, useMantineTheme } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
+import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { YearPickerInput } from '@mantine/dates';
 import { createFileRoute } from '@tanstack/react-router';
 import { ReportFilters } from '@/features/reports/components/ReportFilters';
@@ -32,6 +34,7 @@ export const Route = createFileRoute('/_app/reports/cashflow')({
 });
 
 export function CashFlowPage() {
+  const { t } = useTranslation();
   const {
     year,
     accounts: accountIds = [],
@@ -57,13 +60,26 @@ export function CashFlowPage() {
     endDate: dateRange?.endDate,
   });
 
-  if (categoriesLoading) {
-    return <Text>Loading...</Text>;
-  }
-
   return (
-    <Stack>
-      <Text>Cash flow</Text>
+    <BaseScreen
+      isLoading={categoriesLoading}
+      eyebrow={t('screens.reports.eyebrow', 'Reports')}
+      title={t('screens.reports.cashflow.title', 'Cash flow')}
+      actions={
+        <YearPickerInput
+          aria-label={t('screens.reports.cashflow.year', 'Year')}
+          w={120}
+          value={getYearPickerValue(year)}
+          onChange={(value) => {
+            if (value) {
+              void navigate({
+                search: (previous) => updateCashflowYearSearch(previous, value),
+              });
+            }
+          }}
+        />
+      }
+    >
       <ReportFilters
         accounts={accounts}
         categories={categories}
@@ -85,24 +101,12 @@ export function CashFlowPage() {
           })
         }
       />
-      <YearPickerInput
-        label="Pick year"
-        placeholder="Pick a year to run the report"
-        value={getYearPickerValue(year)}
-        onChange={(value) => {
-          if (value) {
-            void navigate({
-              search: (previous) => updateCashflowYearSearch(previous, value),
-            });
-          }
-        }}
-      />
       {reportLoading ? (
-        <Text>Loading...</Text>
+        <Text c="dimmed">{t('common.loading', 'Loading…')}</Text>
       ) : (
         cashflowData && <CashFlowTable reportData={cashflowData} />
       )}
-    </Stack>
+    </BaseScreen>
   );
 }
 
@@ -205,12 +209,14 @@ function CashFlowTable({ reportData }: CashFlowTableProps) {
   );
 
   return (
-    <Table.ScrollContainer minWidth={500}>
-      <Table highlightOnHover withTableBorder withColumnBorders>
-        <CashFlowHeadRow />
-        <Table.Tbody>{[...rows, totalRow]}</Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+    <Card padding={0} miw={0}>
+      <Table.ScrollContainer minWidth={960} type="native">
+        <Table highlightOnHover className="gu-money" fz="sm">
+          <CashFlowHeadRow />
+          <Table.Tbody>{[...rows, totalRow]}</Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Card>
   );
 }
 

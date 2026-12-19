@@ -14,8 +14,8 @@ export type CreateCategoryRequest = {
 };
 
 export type UpdateCategoryRequest = {
-  name: string;
-  icon: string;
-  colour: string;
+  name?: string;
+  icon?: string;
+  colour?: string;
   parentId?: string | null;
 };

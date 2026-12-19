@@ -1,19 +1,18 @@
 import { CurrencyPicker } from '@/components/CurrencyPicker/CurrencyPicker';
-import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { AmountInput } from '@/components/Forms/AmountInput';
+import { FormCard } from '@/components/Forms/FormCard';
+import { FormScreen } from '@/components/Forms/FormScreen';
+import { FormSection } from '@/components/Forms/FormSection';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { AccountTypeDto, UpdateAccountRequest } from '@guallet/api-client';
 import { useAccount, useAccountMutations } from '@guallet/api-react';
 import { Currency } from '@guallet/money';
-import { useTheme } from '@guallet/ui-react';
 import {
-  Box,
-  Button,
-  Card,
   Checkbox,
   Group,
-  NumberInput,
+  Input,
   Select,
-  Stack,
+  SimpleGrid,
   Text,
   TextInput,
 } from '@mantine/core';
@@ -45,7 +44,6 @@ export function EditAccountScreen({
   accountId,
 }: Readonly<EditAccountScreenProps>) {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
   const { account, isLoading } = useAccount(accountId);
   const defaultCurrency = useDefaultCurrency();
   const navigate = useNavigate();
@@ -127,148 +125,123 @@ export function EditAccountScreen({
     }
   }
 
-  return (
-    <BaseScreen
-      isLoading={isLoading}
-      title={t('feature.accounts.edit.title', 'Edit account')}
-    >
-      <Box maw={560} mx="auto">
-        <form onSubmit={form.onSubmit(onFormSubmit)}>
-          <Stack gap={spacing.md}>
-            <Card
-              withBorder
-              shadow="sm"
-              radius="lg"
-              p={{ base: 'md', sm: 'lg' }}
-            >
-              <Stack gap={spacing.md}>
-                <TextInput
-                  key={form.key('name')}
-                  required
-                  label={t(
-                    'feature.accounts.edit.fields.name.label',
-                    'Account name',
-                  )}
-                  placeholder={t(
-                    'feature.accounts.edit.fields.name.placeholder',
-                    'Enter account name',
-                  )}
-                  error={form.errors.name}
-                  {...form.getInputProps('name')}
-                />
-                <Select
-                  key={form.key('account_type')}
-                  required
-                  searchable
-                  label={t(
-                    'feature.accounts.edit.fields.type.label',
-                    'Account type',
-                  )}
-                  data={accountTypes}
-                  {...form.getInputProps('account_type')}
-                  onChange={(value) => {
-                    if (!value) return;
-                    form.setFieldValue('account_type', value as AccountTypeDto);
-                  }}
-                />
-                <Stack gap={spacing.xs}>
-                  <Text size="sm" fw={600}>
-                    {t(
-                      'feature.accounts.edit.fields.institution.label',
-                      'Institution',
-                    )}{' '}
-                    <Text component="span" size="sm" c="dimmed" fw={400}>
-                      {t('common.optional', '(optional)')}
-                    </Text>
-                  </Text>
-                  <InstitutionPicker
-                    value={values.institution_id}
-                    onChange={(id) => form.setFieldValue('institution_id', id)}
-                  />
-                </Stack>
-                <CurrencyPicker
-                  name="currency"
-                  required
-                  value={values.currency}
-                  onValueChanged={(newValue) => {
-                    form.setFieldValue('currency', newValue ?? defaultCurrency);
-                  }}
-                />
-                <NumberInput
-                  key={form.key('balance')}
-                  required
-                  label={t(
-                    'feature.accounts.edit.fields.balance.label',
-                    'Balance',
-                  )}
-                  description={t(
-                    'feature.accounts.edit.fields.balance.description',
-                    'Current balance of the account',
-                  )}
-                  leftSection={currency.symbol}
-                  decimalScale={currency.decimalPlaces}
-                  {...form.getInputProps('balance', {
-                    parser: (value: string) =>
-                      value ? Number.parseFloat(value) : 0,
-                    formatter: (value: unknown) => value?.toString() ?? '',
-                  })}
-                />
-                <Checkbox
-                  label={t(
-                    'feature.accounts.edit.fields.balanceTransaction.label',
-                    'Create a transaction to sync the balance',
-                  )}
-                  description={t(
-                    'feature.accounts.edit.fields.balanceTransaction.description',
-                    'Records a transaction to match the new balance, keeping history accurate.',
-                  )}
-                  checked={values.balanceTransactionCheck}
-                  onChange={(e) =>
-                    form.setFieldValue(
-                      'balanceTransactionCheck',
-                      e.currentTarget.checked,
-                    )
-                  }
-                />
-              </Stack>
-            </Card>
+  const goBack = () =>
+    navigate({ to: '/accounts/$id', params: { id: accountId } });
 
-            <Stack gap="xs" hiddenFrom="sm">
-              <Button
-                type="submit"
-                fullWidth
-                size="md"
-                loading={updateAccountMutation.isPending}
-              >
-                {t('feature.accounts.edit.submitButton', 'Save changes')}
-              </Button>
-              <Button
-                variant="outline"
-                fullWidth
-                size="md"
-                onClick={() =>
-                  navigate({ to: '/accounts/$id', params: { id: accountId } })
-                }
-              >
-                {t('feature.accounts.edit.cancelButton', 'Cancel')}
-              </Button>
-            </Stack>
-            <Group justify="flex-end" gap="xs" visibleFrom="sm">
-              <Button
-                variant="outline"
-                onClick={() =>
-                  navigate({ to: '/accounts/$id', params: { id: accountId } })
-                }
-              >
-                {t('feature.accounts.edit.cancelButton', 'Cancel')}
-              </Button>
-              <Button type="submit" loading={updateAccountMutation.isPending}>
-                {t('feature.accounts.edit.submitButton', 'Save changes')}
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Box>
-    </BaseScreen>
+  return (
+    <FormScreen
+      eyebrow={t('feature.accounts.eyebrow', 'Accounts')}
+      title={t('feature.accounts.edit.title', 'Edit account')}
+      onSubmit={form.onSubmit(onFormSubmit)}
+      onClose={goBack}
+      submitLabel={t('feature.accounts.edit.submitButton', 'Save changes')}
+      isSubmitting={updateAccountMutation.isPending}
+      isLoading={isLoading}
+    >
+      <FormCard>
+        <FormSection>
+          <TextInput
+            key={form.key('name')}
+            required
+            label={t('feature.accounts.edit.fields.name.label', 'Account name')}
+            placeholder={t(
+              'feature.accounts.edit.fields.name.placeholder',
+              'For example, joint current account',
+            )}
+            {...form.getInputProps('name')}
+          />
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+            <Select
+              key={form.key('account_type')}
+              required
+              searchable
+              allowDeselect={false}
+              label={t(
+                'feature.accounts.edit.fields.type.label',
+                'Account type',
+              )}
+              data={accountTypes}
+              {...form.getInputProps('account_type')}
+              onChange={(value) => {
+                if (!value) return;
+                form.setFieldValue('account_type', value as AccountTypeDto);
+              }}
+            />
+            <Input.Wrapper
+              label={
+                <>
+                  {t(
+                    'feature.accounts.edit.fields.institution.label',
+                    'Institution',
+                  )}{' '}
+                  <Text component="span" size="sm" c="dimmed" fw={400}>
+                    {t('feature.accounts.edit.fields.optional', '(optional)')}
+                  </Text>
+                </>
+              }
+            >
+              <InstitutionPicker
+                value={values.institution_id}
+                onChange={(id) => form.setFieldValue('institution_id', id)}
+              />
+            </Input.Wrapper>
+          </SimpleGrid>
+        </FormSection>
+        <FormSection
+          title={t('feature.accounts.edit.sections.balance.title', 'Balance')}
+          description={t(
+            'feature.accounts.edit.fields.balance.description',
+            'What the account holds today.',
+          )}
+        >
+          <Group align="flex-end" gap="lg" wrap="wrap">
+            <AmountInput
+              key={form.key('balance')}
+              required
+              aria-label={t(
+                'feature.accounts.edit.fields.balance.label',
+                'Balance',
+              )}
+              currency={currency}
+              tone={values.balance < 0 ? 'negative' : 'default'}
+              allowNegative
+              style={{ flex: '1 1 220px' }}
+              {...form.getInputProps('balance')}
+            />
+            <CurrencyPicker
+              name="currency"
+              required
+              label={t(
+                'feature.accounts.edit.fields.currency.label',
+                'Currency',
+              )}
+              description={null}
+              value={values.currency}
+              onValueChanged={(newValue) => {
+                form.setFieldValue('currency', newValue ?? defaultCurrency);
+              }}
+              style={{ flex: '0 1 220px' }}
+            />
+          </Group>
+          <Checkbox
+            label={t(
+              'feature.accounts.edit.fields.balanceTransaction.label',
+              'Create a transaction to sync the balance',
+            )}
+            description={t(
+              'feature.accounts.edit.fields.balanceTransaction.description',
+              'Records a transaction to match the new balance, keeping history accurate.',
+            )}
+            checked={values.balanceTransactionCheck}
+            onChange={(e) =>
+              form.setFieldValue(
+                'balanceTransactionCheck',
+                e.currentTarget.checked,
+              )
+            }
+          />
+        </FormSection>
+      </FormCard>
+    </FormScreen>
   );
 }

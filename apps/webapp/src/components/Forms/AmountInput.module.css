@@ -1,0 +1,31 @@
+/* Doubled classes: Mantine's input styles can load after this file. */
+.wrapper.wrapper {
+  border-bottom: 2px solid var(--mantine-color-primary-6);
+}
+
+.input.input {
+  height: auto;
+  min-height: 0;
+  padding-block: 2px 6px;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  border: 0;
+}
+
+.section.section {
+  align-items: flex-end;
+  padding-bottom: 12px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .input.input {
+    font-size: 40px;
+  }
+}

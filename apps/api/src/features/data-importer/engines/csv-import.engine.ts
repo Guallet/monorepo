@@ -327,8 +327,13 @@ export class CsvImportEngine implements ImportEngine {
           });
           return [key, category.id];
         } catch (error) {
+          // Fail before any row is saved, as for accounts: silently dropping
+          // the mapping would import the rows as uncategorised.
           this.logger.error(`Error creating category ${mapping.name}`, error);
-          return null;
+          const reason = error instanceof Error ? error.message : String(error);
+          throw new Error(
+            `Category mapping for "${key}" could not be created: ${reason}`,
+          );
         }
       },
     );

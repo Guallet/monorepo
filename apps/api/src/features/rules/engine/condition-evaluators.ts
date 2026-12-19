@@ -155,12 +155,22 @@ function parseDate(dateStr: string): Date | null {
 }
 
 /**
- * Compare dates at day precision (ignoring time)
+ * Compare dates at UTC calendar-day precision (ignoring time). Bank dates are
+ * calendar days stored at midnight UTC, so the server's time zone must not
+ * shift them onto a different day.
  */
 function compareDatesAtDayPrecision(date1: Date, date2: Date): number {
-  const d1 = new Date(date1.getFullYear(), date1.getMonth(), date1.getDate());
-  const d2 = new Date(date2.getFullYear(), date2.getMonth(), date2.getDate());
-  return d1.getTime() - d2.getTime();
+  const d1 = Date.UTC(
+    date1.getUTCFullYear(),
+    date1.getUTCMonth(),
+    date1.getUTCDate(),
+  );
+  const d2 = Date.UTC(
+    date2.getUTCFullYear(),
+    date2.getUTCMonth(),
+    date2.getUTCDate(),
+  );
+  return d1 - d2;
 }
 
 /**

@@ -1,21 +1,21 @@
-import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { FormHintCard } from '@/components/Forms/FormHintCard';
+import { FormScreen } from '@/components/Forms/FormScreen';
 import { RuleForm, RuleFormData } from '@/features/rules/components/RuleForm';
 import { useFieldDefinitions, useRuleMutations } from '@guallet/api-react';
-import { useTheme } from '@guallet/ui-react';
-import { Box, Card, Group, Stack, Text, ThemeIcon } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconInfoCircle } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+const RULE_FORM_ID = 'new-rule-form';
+
 export function NewRuleScreen() {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
   const navigate = useNavigate();
 
   const { fieldDefinitions } = useFieldDefinitions();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isValid, setIsValid] = useState(false);
   const { createRuleMutation } = useRuleMutations();
 
   const handleSubmit = async (data: RuleFormData) => {
@@ -61,44 +61,38 @@ export function NewRuleScreen() {
   };
 
   return (
-    <BaseScreen
-      isLoading={isSubmitting}
-      title={t('screens.rules.create.title', 'Create rule')}
-    >
-      <Stack gap={spacing.md}>
-        <Card withBorder shadow="sm" radius="lg" p={spacing.lg}>
-          <Group gap={spacing.md} align="flex-start" wrap="nowrap">
-            <ThemeIcon size={40} radius="md" variant="light" color="blue">
-              <IconInfoCircle size={22} strokeWidth={1.5} />
-            </ThemeIcon>
-            <Box>
-              <Text fw={600}>
-                {t(
-                  'screens.rules.create.intro.title',
-                  'Automate categorisation',
-                )}
-              </Text>
-              <Text size="sm" c="dimmed" mt={spacing.xs}>
-                {t(
-                  'screens.rules.create.intro.description',
-                  'Define the transaction details to match, then choose the category Guallet should assign.',
-                )}
-              </Text>
-            </Box>
-          </Group>
-        </Card>
-
-        <RuleForm
-          fieldDefinitions={fieldDefinitions}
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
-          isSubmitting={isSubmitting}
-          submitLabel={t(
-            'screens.rules.create.submitButton.label',
-            'Create rule',
+    <FormScreen
+      eyebrow={t('screens.rules.eyebrow', 'Rules')}
+      title={t('screens.rules.create.title', 'New rule')}
+      description={t(
+        'screens.rules.create.intro.description',
+        'Define the transaction details to match, then choose the category Guallet should assign.',
+      )}
+      formId={RULE_FORM_ID}
+      onClose={handleCancel}
+      submitLabel={t('screens.rules.create.submitButton.label', 'Create rule')}
+      isSubmitting={isSubmitting}
+      isSubmitDisabled={!isValid}
+      aside={
+        <FormHintCard
+          title={t(
+            'screens.rules.form.footerHint',
+            'Rules apply to new matching transactions.',
           )}
-        />
-      </Stack>
-    </BaseScreen>
+        >
+          {t(
+            'screens.rules.form.hint.description',
+            'Existing transactions keep their category. Rules run before category suggestions.',
+          )}
+        </FormHintCard>
+      }
+    >
+      <RuleForm
+        id={RULE_FORM_ID}
+        fieldDefinitions={fieldDefinitions}
+        onSubmit={handleSubmit}
+        onValidityChange={setIsValid}
+      />
+    </FormScreen>
   );
 }

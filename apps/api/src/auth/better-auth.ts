@@ -1,9 +1,13 @@
 import { betterAuth } from 'better-auth';
 import { Pool } from 'pg';
-import { AuthConfig, DatabaseConfig } from 'src/configuration';
-import { emailOTP, magicLink } from 'better-auth/plugins';
+import { AuthConfig, DatabaseConfig, McpConfig } from 'src/configuration';
+import { emailOTP, jwt, magicLink } from 'better-auth/plugins';
 import { expo } from '@better-auth/expo';
+import { cimd } from '@better-auth/cimd';
+import { fetchClientMetadataResource } from '@better-auth/cimd/node';
+import { mcp } from '@better-auth/mcp';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { MCP_OAUTH_SCOPES, MCP_READ_SCOPE } from './mcp-oauth';
 
 export const createAuth = ({
   databaseConfig,
@@ -30,6 +34,9 @@ export const createAuth = ({
     trustedOrigins: [...new Set([...authConfig.allowedOrigins, 'guallet://'])],
     basePath: '/auth',
     baseURL: authConfig.baseUrl,
+    // The JWT plugin is only used to sign MCP access tokens. Its session JWT
+    // endpoint shares the signing key, so it stays disabled.
+    disabledPaths: authConfig.mcp ? ['/token'] : [],
     // DATABASE CONFIG
     database: database,
     user: {
@@ -133,6 +140,42 @@ export const createAuth = ({
           });
         },
       }),
+      ...(authConfig.mcp ? createMcpPlugins(authConfig.mcp) : []),
     ],
   });
 };
+
+/**
+ * OAuth 2.1 authorization server for the separate MCP app. Tokens are
+ * audience-bound to the MCP resource and verified there against `/auth/jwks`.
+ * Login and consent happen in the webapp.
+ */
+const createMcpPlugins = (mcpConfig: McpConfig) => [
+  jwt({ disableSettingJwtHeader: true }),
+  mcp({
+    resource: mcpConfig.resourceUrl,
+    loginPage: `${mcpConfig.webappUrl}/oauth/authorize`,
+    consentPage: `${mcpConfig.webappUrl}/oauth/consent`,
+    scopes: [...MCP_OAUTH_SCOPES],
+    // MCP clients that still need DCR (no CIMD support) may register
+    // anonymously, but only ever receive the read-only scope set.
+    allowDynamicClientRegistration: true,
+    allowUnauthenticatedClientRegistration: true,
+    clientRegistrationDefaultApplicationType: 'infer',
+    clientRegistrationDefaultScopes: [
+      'openid',
+      'profile',
+      'offline_access',
+      MCP_READ_SCOPE,
+    ],
+    // Strict refresh-token rotation: a replayed token revokes the family.
+    refreshTokenReuseInterval: 0,
+    // Users never manage OAuth clients directly; they only see client
+    // details on the consent page.
+    clientPrivileges: ({ action }) => action === 'read',
+  }),
+  cimd({
+    fetchClientMetadataResource,
+    metadataProfile: 'mcp-2026-07-28',
+  }),
+];

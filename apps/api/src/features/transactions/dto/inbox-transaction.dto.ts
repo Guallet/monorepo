@@ -1,7 +1,10 @@
+import { SuggestionDto } from '../../classification/dto/classification.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { InboxTransaction } from '../entities/inbox-transaction.model';
 
 export class InboxTransactionDto {
+  @ApiProperty({ required: false, type: () => SuggestionDto })
+  suggestion?: SuggestionDto;
   @ApiProperty()
   id: string;
   @ApiProperty()
@@ -16,13 +19,23 @@ export class InboxTransactionDto {
   currency: string;
   @ApiProperty({ type: String, format: 'date-time' })
   date: Date;
-  @ApiProperty({ required: false })
-  processedCategoryId?: string; // TODO: Processed category id based by rules
-  @ApiProperty({ required: false })
-  ruleId?: string; // TODO: Rule that processed this transaction
+  @ApiProperty({
+    required: false,
+    format: 'uuid',
+    description:
+      'Category suggested by the first matching active categorisation rule',
+  })
+  processedCategoryId?: string;
+  @ApiProperty({
+    required: false,
+    format: 'uuid',
+    description: 'Rule that produced processedCategoryId',
+  })
+  ruleId?: string;
 
   static fromDomain(domain: InboxTransaction): InboxTransactionDto {
     return {
+      suggestion: domain.suggestion,
       id: domain.id,
       accountId: domain.accountId,
       amount: domain.amount,

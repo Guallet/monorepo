@@ -28,6 +28,12 @@ docker-compose up -d
 # - pgAdmin: http://localhost:5050
 ```
 
+Optional MCP server for AI clients: set `MCP_RESOURCE_URL`,
+`MCP_INTERNAL_API_KEY` and `WEBAPP_URL` in `api.env`, run
+`cp mcp.env.sample mcp.env` with the same values, then
+`docker compose --profile mcp up -d`. It listens on port 5100; see
+[DOCKER.md](./DOCKER.md#optional-mcp-server).
+
 Configure banking provider credentials in the signed-in user's settings.
 
 ## Default Credentials
