@@ -45,6 +45,8 @@ jobs:
     outputs:
       build_id: ${{ steps.build.outputs.build_id }}
       version: ${{ steps.version.outputs.version }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -64,11 +66,8 @@ jobs:
           node-version: 24.20.x
           cache: pnpm
 
-      - name: Set up EAS
-        uses: expo/expo-github-action@v9
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install EAS CLI
+        run: npm install --global eas-cli@28.5.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -94,22 +93,17 @@ jobs:
           echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
           rm -f build.json
 
-  approve:
-    name: Approve production release
+  # Pauses for the protected production environment's reviewers. Keep the
+  # Google Play key as a secret of that environment so only approved runs
+  # can read it.
+  submit:
+    name: Submit to Google Play production
     needs: build
     runs-on: ubuntu-latest
     environment:
       name: production
-    steps:
-      - name: Confirm release approval
-        run: echo "Approved EAS build ${{ needs.build.outputs.build_id }} for Google Play production"
-
-  submit:
-    name: Submit to Google Play production
-    needs:
-      - build
-      - approve
-    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -127,11 +121,8 @@ jobs:
           node-version: 24.20.x
           cache: pnpm
 
-      - name: Set up EAS
-        uses: expo/expo-github-action@v9
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install EAS CLI
+        run: npm install --global eas-cli@28.5.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -139,13 +130,15 @@ jobs:
       - name: Submit approved build
         working-directory: apps/mobile
         env:
+          BUILD_ID: ${{ needs.build.outputs.build_id }}
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
           test -n "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"
-          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > google-play-service-account.json
           trap 'rm -f google-play-service-account.json' EXIT
-          eas submit --platform android --profile production --id "${{ needs.build.outputs.build_id }}" --non-interactive
+          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > google-play-service-account.json
+          echo "Submitting EAS build $BUILD_ID to Google Play production"
+          eas submit --platform android --profile production --id "$BUILD_ID" --non-interactive
 
   # Records the release only after a successful submission. Holds write access
   # to create the tag, but never checks out or runs repository code.

@@ -19,6 +19,8 @@ jobs:
     name: Build development Android app
     needs: validate
     runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,15 +38,14 @@ jobs:
           node-version: 24.20.x
           cache: pnpm
 
-      - name: Set up EAS
-        uses: expo/expo-github-action@v9
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install EAS CLI
+        run: npm install --global eas-cli@28.5.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # A release build (no dev client) on the development channel, so the
+      # installed app downloads each OTA update published from develop.
       - name: Build development Android app
         working-directory: apps/mobile
-        run: eas build --platform android --profile development --non-interactive --wait
+        run: eas build --platform android --profile development-release --non-interactive --wait

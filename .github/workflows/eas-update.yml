@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       APP_VARIANT: development
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - name: Check out repository
@@ -60,11 +61,8 @@ jobs:
           node-version: 24.20.x
           cache: pnpm
 
-      - name: Set up EAS
-        uses: expo/expo-github-action@v9
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install EAS CLI
+        run: npm install --global eas-cli@28.5.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
