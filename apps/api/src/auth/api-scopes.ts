@@ -38,6 +38,13 @@ export const OIDC_SCOPES = [
 /** Scopes an endpoint can require with `@ApiScopes(...)`. */
 export type ApiScope = ApiResourceScope | 'profile' | 'email';
 
+/** Every scope an endpoint can require, which a personal token can hold. */
+export const API_SCOPES: readonly ApiScope[] = [
+  ...API_RESOURCE_SCOPES,
+  'profile',
+  'email',
+];
+
 /** Every scope an access token for the API resource may carry. */
 export const API_TOKEN_SCOPES: readonly string[] = [
   ...OIDC_SCOPES,

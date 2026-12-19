@@ -3,7 +3,9 @@ export type AuthContext =
   /** A Better Auth session cookie: the webapp or the mobile app. */
   | { type: 'session' }
   /** An OAuth access token issued to an external app for this API. */
-  | { type: 'oauth'; clientId: string; scopes: string[] };
+  | { type: 'oauth'; clientId: string; scopes: string[] }
+  /** A personal access token the user created for their own scripts. */
+  | { type: 'pat'; keyId: string; scopes: string[] };
 
 export class UserPrincipal {
   id: string;

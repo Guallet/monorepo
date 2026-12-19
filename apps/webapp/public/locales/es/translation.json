@@ -638,6 +638,90 @@
     },
     "settings": {
       "title": "Settings",
+      "personalTokens": {
+        "created": {
+          "title": "Copia tu token",
+          "warning": "Esta es la única vez que se muestra el token. Guárdalo en un lugar seguro, como un gestor de contraseñas. Cualquiera que lo tenga puede usar tus datos dentro de sus permisos.",
+          "usage": "Envíalo en la cabecera Authorization: Bearer <token>.",
+          "copied": "Copiado",
+          "copy": "Copiar token",
+          "done": "Hecho"
+        },
+        "row": {
+          "expired": "Caducado",
+          "scopes_one": "{{count}} permiso",
+          "scopes_many": "{{count}} permisos",
+          "scopes_other": "{{count}} permisos",
+          "expiredOn": "Caducó el {{date}}",
+          "expiresOn": "Caduca el {{date}}",
+          "lastUsed": "Último uso: {{date}}",
+          "neverUsed": "Sin usar",
+          "revoke": "Revocar token"
+        },
+        "form": {
+          "access": {
+            "none": "Sin acceso",
+            "read": "Lectura",
+            "write": "Lectura y escritura"
+          },
+          "resources": {
+            "accounts": "Cuentas",
+            "institutions": "Instituciones",
+            "transactions": "Transacciones",
+            "categories": "Categorías",
+            "budgets": "Presupuestos",
+            "reports": "Informes"
+          },
+          "name": {
+            "required": "El nombre es obligatorio",
+            "tooLong": "Usa como máximo {{max}} caracteres",
+            "label": "Nombre",
+            "placeholder": "Script de exportación mensual"
+          },
+          "scopes": {
+            "required": "Elige al menos un permiso",
+            "title": "Acceso",
+            "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
+            "profile": "Tu nombre y perfil",
+            "email": "Tu dirección de correo electrónico"
+          },
+          "rejected": "No se ha podido crear el token. Puede que ya tengas el máximo de 20 tokens.",
+          "error": "No se ha podido crear el token. Inténtalo de nuevo.",
+          "expiry": {
+            "label": "Caduca tras",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días"
+          }
+        },
+        "error": {
+          "title": "Error"
+        },
+        "title": "Tokens de API",
+        "new": {
+          "title": "Nuevo token de API",
+          "description": "Da al token solo el acceso que necesita tu script.",
+          "submitButton": "Crear token"
+        },
+        "revoke": {
+          "success": "Token revocado.",
+          "error": "No se ha podido revocar el token. Inténtalo de nuevo.",
+          "title": "Revocar token",
+          "message": "Los scripts que usan \"{{name}}\" dejarán de funcionar de inmediato.",
+          "confirm": "Revocar"
+        },
+        "description": "Los tokens de acceso personal permiten que tus propios scripts y herramientas llamen a la API de Guallet en tu nombre. Cada token solo llega a los datos que permiten sus permisos.",
+        "addButton": "Crear token",
+        "empty": {
+          "title": "No hay tokens de API",
+          "description": "Crea un token para usar la API de Guallet desde tus propios scripts."
+        },
+        "limits": "Puedes tener hasta 20 tokens. Cada token puede hacer hasta 120 peticiones por minuto.",
+        "summary": "Permite que tus propios scripts y herramientas usen la API de Guallet.",
+        "manageRow": {
+          "label": "Gestionar tokens de API"
+        }
+      },
       "closeAccountModal": {
         "title": "Close account",
         "subtitle": "This action is permanent and cannot be undone",
@@ -2692,22 +2776,22 @@
       "goToDashboard": "Ir a Guallet",
       "stepFailed": "Algo ha salido mal. Inténtalo de nuevo o vuelve a empezar desde la aplicación que estás conectando."
     },
+    "authorize": {
+      "expired": "Esta solicitud de conexión no existe o ha caducado. Vuelve a empezar desde la aplicación que quieres conectar.",
+      "signOutFailed": "No hemos podido cerrar tu sesión. Inténtalo de nuevo.",
+      "title": "Conectar una aplicación a Guallet",
+      "signedInAs": "Has iniciado sesión como {{email}}.",
+      "signInAgainNotice": "Esta aplicación te pide que vuelvas a iniciar sesión antes de conectarla.",
+      "signInAgain": "Volver a iniciar sesión",
+      "continue": "Continuar",
+      "switchAccount": "Usar otra cuenta"
+    },
     "scopes": {
       "openid": "Confirmar quién eres",
       "profile": "Ver tu nombre y foto de perfil",
       "email": "Ver tu dirección de correo electrónico",
       "offlineAccess": "Seguir conectada hasta que la desconectes",
       "gualletRead": "Leer tus cuentas, movimientos, categorías, presupuestos, objetivos de ahorro y pagos recurrentes. No puede cambiar nada."
-    },
-    "authorize": {
-      "expired": "Esta solicitud de conexión no existe o ha caducado. Vuelve a empezar desde la aplicación que quieres conectar.",
-      "title": "Conectar una aplicación a Guallet",
-      "signedInAs": "Has iniciado sesión como {{email}}.",
-      "continue": "Continuar",
-      "switchAccount": "Usar otra cuenta",
-      "signOutFailed": "No hemos podido cerrar tu sesión. Inténtalo de nuevo.",
-      "signInAgainNotice": "Esta aplicación te pide que vuelvas a iniciar sesión antes de conectarla.",
-      "signInAgain": "Volver a iniciar sesión"
     },
     "consent": {
       "title": "¿Permitir el acceso a tus datos de Guallet?",

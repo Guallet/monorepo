@@ -1,0 +1,33 @@
+meta {
+  name: Create personal token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/personal-tokens
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Monthly export script",
+    "scopes": ["accounts:read", "transactions:read"],
+    "expiresInDays": 30
+  }
+}
+
+vars:post-response {
+  personalTokenId: res.body.id
+  personalToken: res.body.token
+}
+
+docs {
+  name (1 to 64 characters), scopes and expiresInDays (7, 30, 90 or 365)
+  are required. Returns 201 with the token in token: this is the only
+  response that includes it. Returns 400 once you have 20 tokens that have
+  not expired. Send the token as Authorization: Bearer <token>; it works
+  only on endpoints marked with an oauth2 security requirement in the
+  OpenAPI document, and only with the scopes they list.
+}

@@ -7,6 +7,7 @@ import {
 } from 'src/configuration';
 import { emailOTP, jwt, magicLink } from 'better-auth/plugins';
 import { expo } from '@better-auth/expo';
+import { apiKey } from '@better-auth/api-key';
 import { cimd } from '@better-auth/cimd';
 import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { mcp } from '@better-auth/mcp';
@@ -19,6 +20,15 @@ import type {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MCP_OAUTH_SCOPES, MCP_READ_SCOPE } from './mcp-oauth';
 import { API_ACCESS_TOKEN_TTL_SECONDS, API_TOKEN_SCOPES } from './api-scopes';
+import {
+  API_KEY_PLUGIN_PATHS,
+  PERSONAL_TOKEN_EXPIRY_DAYS,
+  PERSONAL_TOKEN_LENGTH,
+  PERSONAL_TOKEN_MAX_NAME_LENGTH,
+  PERSONAL_TOKEN_PREFIX,
+  PERSONAL_TOKEN_RATE_LIMIT,
+  PERSONAL_TOKEN_VISIBLE_START,
+} from './personal-access-tokens';
 
 export const createAuth = ({
   databaseConfig,
@@ -45,9 +55,14 @@ export const createAuth = ({
     trustedOrigins: [...new Set([...authConfig.allowedOrigins, 'guallet://'])],
     basePath: '/auth',
     baseURL: authConfig.baseUrl,
-    // The JWT plugin is only used to sign OAuth access tokens. Its session JWT
-    // endpoint shares the signing key, so it stays disabled.
-    disabledPaths: authConfig.oauth ? ['/token'] : [],
+    disabledPaths: [
+      // The JWT plugin is only used to sign OAuth access tokens. Its session
+      // JWT endpoint shares the signing key, so it stays disabled.
+      ...(authConfig.oauth ? ['/token'] : []),
+      // Personal access tokens are managed through the API's own
+      // `/personal-tokens` endpoints, never the plugin's.
+      ...API_KEY_PLUGIN_PATHS,
+    ],
     // DATABASE CONFIG
     database: database,
     user: {
@@ -151,6 +166,7 @@ export const createAuth = ({
           });
         },
       }),
+      createPersonalTokenPlugin(),
       ...(authConfig.oauth ? createOAuthProviderPlugins(authConfig.oauth) : []),
     ],
   });
@@ -241,3 +257,32 @@ const createOAuthProviderPlugins = (config: OAuthProviderConfig) => {
     }),
   ];
 };
+
+/**
+ * Personal access tokens, stored hashed in `apikey`. The plugin creates and
+ * verifies them; `PersonalTokensService` manages them and `ApiAuthGuard`
+ * checks their scopes. It never turns a key into a session: that would pass
+ * every session-only endpoint with full access.
+ */
+const createPersonalTokenPlugin = () =>
+  apiKey({
+    defaultPrefix: PERSONAL_TOKEN_PREFIX,
+    defaultKeyLength: PERSONAL_TOKEN_LENGTH,
+    requireName: true,
+    maximumNameLength: PERSONAL_TOKEN_MAX_NAME_LENGTH,
+    startingCharactersConfig: {
+      shouldStore: true,
+      charactersLength: PERSONAL_TOKEN_VISIBLE_START,
+    },
+    keyExpiration: {
+      minExpiresIn: Math.min(...PERSONAL_TOKEN_EXPIRY_DAYS),
+      maxExpiresIn: Math.max(...PERSONAL_TOKEN_EXPIRY_DAYS),
+    },
+    rateLimit: {
+      enabled: true,
+      timeWindow: PERSONAL_TOKEN_RATE_LIMIT.timeWindowMs,
+      maxRequests: PERSONAL_TOKEN_RATE_LIMIT.maxRequests,
+    },
+    enableMetadata: false,
+    enableSessionForAPIKeys: false,
+  });

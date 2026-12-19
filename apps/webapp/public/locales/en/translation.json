@@ -633,6 +633,88 @@
     },
     "settings": {
       "title": "Settings",
+      "personalTokens": {
+        "created": {
+          "title": "Copy your token",
+          "warning": "This is the only time the token is shown. Store it somewhere safe, such as a password manager. Anyone with it can use your data within its scopes.",
+          "usage": "Send it in the Authorization header: Bearer <token>.",
+          "copied": "Copied",
+          "copy": "Copy token",
+          "done": "Done"
+        },
+        "row": {
+          "expired": "Expired",
+          "scopes_one": "{{count}} scope",
+          "scopes_other": "{{count}} scopes",
+          "expiredOn": "Expired {{date}}",
+          "expiresOn": "Expires {{date}}",
+          "lastUsed": "Last used {{date}}",
+          "neverUsed": "Never used",
+          "revoke": "Revoke token"
+        },
+        "form": {
+          "access": {
+            "none": "No access",
+            "read": "Read",
+            "write": "Read and write"
+          },
+          "resources": {
+            "accounts": "Accounts",
+            "institutions": "Institutions",
+            "transactions": "Transactions",
+            "categories": "Categories",
+            "budgets": "Budgets",
+            "reports": "Reports"
+          },
+          "name": {
+            "required": "Name is required",
+            "tooLong": "Use at most {{max}} characters",
+            "label": "Name",
+            "placeholder": "Monthly export script"
+          },
+          "scopes": {
+            "required": "Choose at least one scope",
+            "title": "Access",
+            "description": "Read and write lets the token change data as well as read it.",
+            "profile": "Your name and profile",
+            "email": "Your email address"
+          },
+          "rejected": "The token could not be created. You may already have the maximum of 20 tokens.",
+          "error": "The token could not be created. Please try again.",
+          "expiry": {
+            "label": "Expires after",
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days"
+          }
+        },
+        "error": {
+          "title": "Error"
+        },
+        "title": "API tokens",
+        "new": {
+          "title": "New API token",
+          "description": "Give the token only the access your script needs.",
+          "submitButton": "Create token"
+        },
+        "revoke": {
+          "success": "Token revoked.",
+          "error": "The token could not be revoked. Please try again.",
+          "title": "Revoke token",
+          "message": "Scripts that use \"{{name}}\" will stop working straight away.",
+          "confirm": "Revoke"
+        },
+        "description": "Personal access tokens let your own scripts and tools call the Guallet API as you. Each token only reaches the data its scopes allow.",
+        "addButton": "Create token",
+        "empty": {
+          "title": "No API tokens",
+          "description": "Create a token to use the Guallet API from your own scripts."
+        },
+        "limits": "You can have up to 20 tokens. Each token can make up to 120 requests a minute.",
+        "summary": "Let your own scripts and tools use the Guallet API.",
+        "manageRow": {
+          "label": "Manage API tokens"
+        }
+      },
       "closeAccountModal": {
         "title": "Close account",
         "subtitle": "This action is permanent and cannot be undone",
@@ -2662,22 +2744,22 @@
       "goToDashboard": "Go to Guallet",
       "stepFailed": "Something went wrong. Try again, or start again from the app you are connecting."
     },
+    "authorize": {
+      "expired": "This connection request is missing or has expired. Start again from the app you are connecting.",
+      "signOutFailed": "We could not sign you out. Try again.",
+      "title": "Connect an app to Guallet",
+      "signedInAs": "You are signed in as {{email}}.",
+      "signInAgainNotice": "This app asks you to sign in again before connecting.",
+      "signInAgain": "Sign in again",
+      "continue": "Continue",
+      "switchAccount": "Use a different account"
+    },
     "scopes": {
       "openid": "Confirm who you are",
       "profile": "See your name and profile picture",
       "email": "See your email address",
       "offlineAccess": "Stay connected until you disconnect it",
       "gualletRead": "Read your accounts, transactions, categories, budgets, saving goals and regular payments. It cannot change anything."
-    },
-    "authorize": {
-      "expired": "This connection request is missing or has expired. Start again from the app you are connecting.",
-      "title": "Connect an app to Guallet",
-      "signedInAs": "You are signed in as {{email}}.",
-      "continue": "Continue",
-      "switchAccount": "Use a different account",
-      "signOutFailed": "We could not sign you out. Try again.",
-      "signInAgainNotice": "This app asks you to sign in again before connecting.",
-      "signInAgain": "Sign in again"
     },
     "consent": {
       "title": "Allow access to your Guallet data?",

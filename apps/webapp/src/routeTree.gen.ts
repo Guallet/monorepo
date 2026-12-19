@@ -46,6 +46,7 @@ import { Route as AppSavingGoalsIdRouteImport } from './routes/_app/saving-goals
 import { Route as AppSavingGoalsNewRouteImport } from './routes/_app/saving-goals/new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAiRouteImport } from './routes/_app/settings/ai'
+import { Route as AppSettingsApiTokensRouteImport } from './routes/_app/settings/api-tokens'
 import { Route as AppSettingsClassificationRouteImport } from './routes/_app/settings/classification'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
 import { Route as AppSettingsExportRouteImport } from './routes/_app/settings/export'
@@ -71,6 +72,7 @@ import { Route as AppSavingGoalsIdEditRouteImport } from './routes/_app/saving-g
 import { Route as AppSettingsAiIdRouteImport } from './routes/_app/settings/ai_.$id'
 import { Route as AppSettingsAiNewRouteImport } from './routes/_app/settings/ai_.new'
 import { Route as AppSettingsAiProvidersRouteImport } from './routes/_app/settings/ai_.providers'
+import { Route as AppSettingsApiTokensNewRouteImport } from './routes/_app/settings/api-tokens_.new'
 import { Route as AppSubscriptionsIdEditRouteImport } from './routes/_app/subscriptions/$id_.edit'
 import { Route as AppTransactionsIdEditRouteImport } from './routes/_app/transactions/$id_.edit'
 import { Route as AppCategoriesRulesIdEditRouteImport } from './routes/_app/categories/rules/$id_.edit'
@@ -274,6 +276,11 @@ const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
   path: '/settings/ai',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsApiTokensRoute = AppSettingsApiTokensRouteImport.update({
+  id: '/settings/api-tokens',
+  path: '/settings/api-tokens',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsClassificationRoute =
   AppSettingsClassificationRouteImport.update({
     id: '/settings/classification',
@@ -430,6 +437,11 @@ const AppSettingsAiProvidersRoute = AppSettingsAiProvidersRouteImport.update({
   path: '/settings/ai/providers',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsApiTokensNewRoute = AppSettingsApiTokensNewRouteImport.update({
+  id: '/settings/api-tokens_/new',
+  path: '/settings/api-tokens/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSubscriptionsIdEditRoute = AppSubscriptionsIdEditRouteImport.update({
   id: '/subscriptions/$id_/edit',
   path: '/subscriptions/$id/edit',
@@ -492,6 +504,7 @@ export interface FileRoutesByFullPath {
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
+  '/settings/api-tokens': typeof AppSettingsApiTokensRoute
   '/settings/classification': typeof AppSettingsClassificationRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/export': typeof AppSettingsExportRoute
@@ -529,6 +542,7 @@ export interface FileRoutesByFullPath {
   '/settings/ai/$id': typeof AppSettingsAiIdRoute
   '/settings/ai/new': typeof AppSettingsAiNewRoute
   '/settings/ai/providers': typeof AppSettingsAiProvidersRoute
+  '/settings/api-tokens/new': typeof AppSettingsApiTokensNewRoute
   '/subscriptions/$id/edit': typeof AppSubscriptionsIdEditRoute
   '/transactions/$id/edit': typeof AppTransactionsIdEditRoute
   '/categories/rules/': typeof AppCategoriesRulesIndexRoute
@@ -565,6 +579,7 @@ export interface FileRoutesByTo {
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/settings/ai': typeof AppSettingsAiRoute
+  '/settings/api-tokens': typeof AppSettingsApiTokensRoute
   '/settings/classification': typeof AppSettingsClassificationRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
   '/settings/export': typeof AppSettingsExportRoute
@@ -602,6 +617,7 @@ export interface FileRoutesByTo {
   '/settings/ai/$id': typeof AppSettingsAiIdRoute
   '/settings/ai/new': typeof AppSettingsAiNewRoute
   '/settings/ai/providers': typeof AppSettingsAiProvidersRoute
+  '/settings/api-tokens/new': typeof AppSettingsApiTokensNewRoute
   '/subscriptions/$id/edit': typeof AppSubscriptionsIdEditRoute
   '/transactions/$id/edit': typeof AppTransactionsIdEditRoute
   '/categories/rules': typeof AppCategoriesRulesIndexRoute
@@ -640,6 +656,7 @@ export interface FileRoutesById {
   '/_app/saving-goals/$id': typeof AppSavingGoalsIdRoute
   '/_app/saving-goals/new': typeof AppSavingGoalsNewRoute
   '/_app/settings/ai': typeof AppSettingsAiRoute
+  '/_app/settings/api-tokens': typeof AppSettingsApiTokensRoute
   '/_app/settings/classification': typeof AppSettingsClassificationRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
   '/_app/settings/export': typeof AppSettingsExportRoute
@@ -677,6 +694,7 @@ export interface FileRoutesById {
   '/_app/settings/ai_/$id': typeof AppSettingsAiIdRoute
   '/_app/settings/ai_/new': typeof AppSettingsAiNewRoute
   '/_app/settings/ai_/providers': typeof AppSettingsAiProvidersRoute
+  '/_app/settings/api-tokens_/new': typeof AppSettingsApiTokensNewRoute
   '/_app/subscriptions/$id_/edit': typeof AppSubscriptionsIdEditRoute
   '/_app/transactions/$id_/edit': typeof AppTransactionsIdEditRoute
   '/_app/categories/rules/': typeof AppCategoriesRulesIndexRoute
@@ -715,6 +733,7 @@ export interface FileRouteTypes {
     | '/saving-goals/$id'
     | '/saving-goals/new'
     | '/settings/ai'
+    | '/settings/api-tokens'
     | '/settings/classification'
     | '/settings/connections'
     | '/settings/export'
@@ -752,6 +771,7 @@ export interface FileRouteTypes {
     | '/settings/ai/$id'
     | '/settings/ai/new'
     | '/settings/ai/providers'
+    | '/settings/api-tokens/new'
     | '/subscriptions/$id/edit'
     | '/transactions/$id/edit'
     | '/categories/rules/'
@@ -788,6 +808,7 @@ export interface FileRouteTypes {
     | '/saving-goals/$id'
     | '/saving-goals/new'
     | '/settings/ai'
+    | '/settings/api-tokens'
     | '/settings/classification'
     | '/settings/connections'
     | '/settings/export'
@@ -825,6 +846,7 @@ export interface FileRouteTypes {
     | '/settings/ai/$id'
     | '/settings/ai/new'
     | '/settings/ai/providers'
+    | '/settings/api-tokens/new'
     | '/subscriptions/$id/edit'
     | '/transactions/$id/edit'
     | '/categories/rules'
@@ -862,6 +884,7 @@ export interface FileRouteTypes {
     | '/_app/saving-goals/$id'
     | '/_app/saving-goals/new'
     | '/_app/settings/ai'
+    | '/_app/settings/api-tokens'
     | '/_app/settings/classification'
     | '/_app/settings/connections'
     | '/_app/settings/export'
@@ -899,6 +922,7 @@ export interface FileRouteTypes {
     | '/_app/settings/ai_/$id'
     | '/_app/settings/ai_/new'
     | '/_app/settings/ai_/providers'
+    | '/_app/settings/api-tokens_/new'
     | '/_app/subscriptions/$id_/edit'
     | '/_app/transactions/$id_/edit'
     | '/_app/categories/rules/'
@@ -1187,6 +1211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAiRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/api-tokens': {
+      id: '/_app/settings/api-tokens'
+      path: '/settings/api-tokens'
+      fullPath: '/settings/api-tokens'
+      preLoaderRoute: typeof AppSettingsApiTokensRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/classification': {
       id: '/_app/settings/classification'
       path: '/settings/classification'
@@ -1390,6 +1421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAiProvidersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/api-tokens_/new': {
+      id: '/_app/settings/api-tokens_/new'
+      path: '/settings/api-tokens/new'
+      fullPath: '/settings/api-tokens/new'
+      preLoaderRoute: typeof AppSettingsApiTokensNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/subscriptions/$id_/edit': {
       id: '/_app/subscriptions/$id_/edit'
       path: '/subscriptions/$id/edit'
@@ -1449,6 +1487,7 @@ interface AppRouteChildren {
   AppSavingGoalsIdRoute: typeof AppSavingGoalsIdRoute
   AppSavingGoalsNewRoute: typeof AppSavingGoalsNewRoute
   AppSettingsAiRoute: typeof AppSettingsAiRoute
+  AppSettingsApiTokensRoute: typeof AppSettingsApiTokensRoute
   AppSettingsClassificationRoute: typeof AppSettingsClassificationRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
   AppSettingsExportRoute: typeof AppSettingsExportRoute
@@ -1486,6 +1525,7 @@ interface AppRouteChildren {
   AppSettingsAiIdRoute: typeof AppSettingsAiIdRoute
   AppSettingsAiNewRoute: typeof AppSettingsAiNewRoute
   AppSettingsAiProvidersRoute: typeof AppSettingsAiProvidersRoute
+  AppSettingsApiTokensNewRoute: typeof AppSettingsApiTokensNewRoute
   AppSubscriptionsIdEditRoute: typeof AppSubscriptionsIdEditRoute
   AppTransactionsIdEditRoute: typeof AppTransactionsIdEditRoute
   AppCategoriesRulesIndexRoute: typeof AppCategoriesRulesIndexRoute
@@ -1510,6 +1550,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSavingGoalsIdRoute: AppSavingGoalsIdRoute,
   AppSavingGoalsNewRoute: AppSavingGoalsNewRoute,
   AppSettingsAiRoute: AppSettingsAiRoute,
+  AppSettingsApiTokensRoute: AppSettingsApiTokensRoute,
   AppSettingsClassificationRoute: AppSettingsClassificationRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
   AppSettingsExportRoute: AppSettingsExportRoute,
@@ -1547,6 +1588,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAiIdRoute: AppSettingsAiIdRoute,
   AppSettingsAiNewRoute: AppSettingsAiNewRoute,
   AppSettingsAiProvidersRoute: AppSettingsAiProvidersRoute,
+  AppSettingsApiTokensNewRoute: AppSettingsApiTokensNewRoute,
   AppSubscriptionsIdEditRoute: AppSubscriptionsIdEditRoute,
   AppTransactionsIdEditRoute: AppTransactionsIdEditRoute,
   AppCategoriesRulesIndexRoute: AppCategoriesRulesIndexRoute,

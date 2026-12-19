@@ -22,6 +22,7 @@ import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { TextRow, useTheme } from '@guallet/ui-react';
 import {
   IconAlertTriangle,
+  IconApi,
   IconBuildingBank,
   IconCategory,
   IconDatabaseExport,
@@ -176,6 +177,24 @@ export function SettingsScreen() {
               onClick={() => {
                 navigate({ to: '/settings/ai/providers' });
               }}
+            />
+          </SettingsSection>
+
+          <SettingsSection
+            title={t('screens.settings.personalTokens.title', 'API tokens')}
+            description={t(
+              'screens.settings.personalTokens.summary',
+              'Let your own scripts and tools use the Guallet API.',
+            )}
+            icon={<IconApi size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'screens.settings.personalTokens.manageRow.label',
+                'Manage API tokens',
+              )}
+              leftSection={<IconKey size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/api-tokens' })}
             />
           </SettingsSection>
 

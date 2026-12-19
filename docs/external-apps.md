@@ -1,8 +1,9 @@
 # External apps (design)
 
-Status: **phase 1 implemented** (authorization server resources, shared token
-verifier, `ApiAuthGuard`, `@ApiScopes`). No endpoint accepts access tokens yet,
-and no client can obtain API tokens until Developer apps link clients to the
+Status: **phases 1 and 2 implemented** (authorization server resources, shared
+token verifier, `ApiAuthGuard`, `@ApiScopes`, personal access tokens). No
+endpoint accepts tokens until phase 3 marks them with `@ApiScopes`, and no
+OAuth client can obtain API tokens until Developer apps link clients to the
 API resource (phase 4). This document describes how users will connect
 external apps and scripts to the Guallet API. Update it as the implementation
 lands, and turn the open questions into decisions.
@@ -152,20 +153,34 @@ Some can be opened later with their own scope, but only after their own review.
 
 ## Personal access tokens
 
-Use Better Auth's `@better-auth/api-key` plugin, configured as follows:
+Implemented with Better Auth's `@better-auth/api-key` plugin
+(`apps/api/src/auth/personal-access-tokens.ts` holds the settings):
 
-- Keys are user-owned, hashed at rest, and shown once, with a `gua_pat_` prefix
-  so secret scanners can detect them.
+- Keys are user-owned (`apikey."referenceId"` references `users`, cascading on
+  delete), hashed at rest, and shown once, with a `gua_pat_` prefix so secret
+  scanners can detect them. Lists show the first characters (`start`) only.
 - A key's `permissions` hold the same scopes as OAuth, stored as
-  `{ guallet: ['transactions:read', …] }`.
-- The user must choose an expiry (30, 90 or 365 days, or none with a warning).
+  `{ guallet: ['transactions:read', …] }`. A personal token can hold any
+  resource scope plus `profile` and `email`.
+- The user must choose an expiry: 7, 30, 90 or 365 days. Tokens without an
+  expiry are not allowed.
+- A user can have at most 20 tokens that have not expired.
 - **`enableSessionForAPIKeys` stays off.** A mocked session would pass the
   session guard with full access and skip scope checks. Keys are verified only
-  in `ApiAuthGuard`, with `auth.api.verifyApiKey`.
-- The plugin's per-key rate limit is enabled.
+  in `ApiAuthGuard`, with `auth.api.verifyApiKey`. A bearer token that starts
+  with `gua_pat_` is checked as a personal token, anything else as an OAuth
+  access token.
+- The plugin's per-key rate limit is on: 120 requests a minute. Over it, the
+  API answers `429` with `Retry-After`.
+- The plugin's HTTP endpoints (`/auth/api-key/*`) are disabled. The webapp
+  uses the Nest `/personal-tokens` endpoints, which take a session only, so a
+  token can never create or list tokens.
+- Verifying a key records `lastRequest`, shown as "last used". That is one
+  write per request, which the rate limit needs anyway.
 
 PATs are for the user's own scripts. They act as the user, with the chosen
-scopes, and need no consent screen.
+scopes, and need no consent screen. They work even when `API_RESOURCE_URL` is
+not set, because they do not use the OAuth provider.
 
 ## Resource server: `ApiAuthGuard`
 
@@ -212,7 +227,6 @@ from there instead of from `request.session.user`:
 type AuthContext =
   | { type: 'session' }
   | { type: 'oauth'; clientId: string; scopes: string[] }
-  // Phase 2:
   | { type: 'pat'; keyId: string; scopes: string[] };
 
 class UserPrincipal {
@@ -302,15 +316,18 @@ every requested scope in plain words. No remote logo is loaded (see
 This also covers MCP connections, which today can only be revoked in the
 database.
 
-"Last used" needs a write on authenticated requests. Update it at most once
-every few minutes per consent or key, so a busy script does not write on every
-call.
+"Last used" needs a write on authenticated requests. For consents, update it
+at most once every few minutes, so a busy app does not write on every call.
+Personal tokens already write on every request for their rate limit (see
+above).
 
 ## Webapp
 
 - **Settings → Connected apps:** list and revoke.
-- **Settings → Developer:** personal tokens (create with name, scopes and
-  expiry; copy once) and OAuth apps (create, edit, rotate secret, delete;
+- **Settings → API tokens** (`/settings/api-tokens`, implemented): personal
+  tokens; create with name, access per resource and expiry, copy once, list
+  and revoke.
+- **Settings → Developer:** OAuth apps (create, edit, rotate secret, delete;
   client id and secret shown once).
 - **Consent page:** per-scope descriptions, grouped read/write, the
   "unverified app" notice and the creator's name.
@@ -321,10 +338,11 @@ Mobile can show Connected apps later. Developer settings stay web-only.
 
 ## OpenAPI and docs
 
-- Add `oauth2` (authorization code, with the scopes) and `bearer` (PAT)
-  security schemes to the document served at `/docs`.
-- `@ApiScopes` also applies `@ApiSecurity` with the same scopes, so the
-  contract shows which endpoints accept tokens.
+- The document served at `/docs` has an `oauth2` scheme (authorization code,
+  with the scopes) and a `personal-token` bearer scheme.
+- `@ApiScopes` also applies `@ApiSecurity` for both schemes, so the contract
+  shows which endpoints accept tokens. OpenAPI 3.0 allows scopes only on
+  OAuth schemes, so a personal token needs the scopes listed under `oauth2`.
 - Write a developer guide in Markdown: registering an app, the authorization
   flow, scopes, token refresh, PATs, rate limits and errors.
 - Add Bruno requests for the new endpoints and an example bearer-token call.
@@ -362,6 +380,5 @@ Each phase follows the data-flow contract: API, `guallet-api-client`,
 - Should a user see who else has authorised their app (install count), and can
   the owner revoke all users' tokens at once (for example, after a leak)?
 - Lifetime of refresh tokens for apps that are not used for a long time.
-- Should PATs without an expiry be allowed at all?
 - CORS for browser-only apps.
 - Should apps be able to read notifications or receive webhooks?
