@@ -1,0 +1,204 @@
+import {
+  BadRequestException,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import { AuthService } from '@thallesp/nestjs-better-auth';
+import { fromNodeHeaders } from 'better-auth/node';
+import type { Request, Response } from 'express';
+import { AppConfig } from 'src/configuration';
+import { AccessTokenVerifier } from './access-token.verifier';
+import type { ApiScope } from './api-scopes';
+import { API_SCOPES_KEY } from './api-scopes.decorator';
+import { UserPrincipal } from './user-principal';
+
+/** Metadata keys of `@AllowAnonymous()` and `@OptionalAuth()`. */
+const PUBLIC_KEY = 'PUBLIC';
+const OPTIONAL_KEY = 'OPTIONAL';
+
+interface SessionUser {
+  id: string;
+  email: string;
+}
+
+interface SessionResult {
+  user: SessionUser;
+}
+
+export type AuthenticatedRequest = Request & {
+  /** Better Auth session; `null` for token requests and anonymous calls. */
+  session?: SessionResult | null;
+  user?: SessionUser | null;
+  /** Set for every authenticated request, whatever the credential. */
+  principal?: UserPrincipal;
+};
+
+/**
+ * The API's global authentication guard. It replaces the session guard of
+ * `@thallesp/nestjs-better-auth` and accepts two credentials:
+ *
+ * - **Session cookie** (webapp, mobile): same behaviour as before, including
+ *   `@AllowAnonymous()` and `@OptionalAuth()`.
+ * - **OAuth access token** (`Authorization: Bearer`) issued to an external
+ *   app for this API (`API_RESOURCE_URL`). Endpoints are closed to tokens by
+ *   default: the handler must be marked `@ApiScopes(...)` and the token, and
+ *   the user's consent for its client, must grant every listed scope.
+ *
+ * A request may carry one credential, not both. `@AllowAnonymous()` routes
+ * ignore bearer tokens, so routes with their own scheme (such as the MCP
+ * internal endpoints) are unaffected.
+ */
+@Injectable()
+export class ApiAuthGuard implements CanActivate {
+  private readonly apiResourceUrl?: string;
+
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly authService: AuthService,
+    private readonly tokenVerifier: AccessTokenVerifier,
+    configService: ConfigService<AppConfig>,
+  ) {
+    this.apiResourceUrl = configService.get('auth', {
+      infer: true,
+    })?.oauth?.apiResourceUrl;
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType() !== 'http') {
+      // Only HTTP is served; refuse anything else rather than guess.
+      throw new UnauthorizedException();
+    }
+
+    const http = context.switchToHttp();
+    const request = http.getRequest<AuthenticatedRequest>();
+    const targets = [context.getHandler(), context.getClass()];
+
+    const session = await this.getSession(request);
+    request.session = session;
+    request.user = session?.user ?? null;
+    if (session) {
+      request.principal = new UserPrincipal(
+        session.user.id,
+        session.user.email,
+      );
+    }
+
+    if (this.reflector.getAllAndOverride<boolean>(PUBLIC_KEY, targets)) {
+      return true;
+    }
+
+    const token = readBearerToken(request);
+    if (token === undefined) {
+      if (session) {
+        return true;
+      }
+      if (this.reflector.getAllAndOverride<boolean>(OPTIONAL_KEY, targets)) {
+        return true;
+      }
+      throw new UnauthorizedException();
+    }
+
+    if (session) {
+      throw new BadRequestException(
+        'Send either a session cookie or a bearer token, not both',
+      );
+    }
+
+    request.principal = await this.authenticateToken(
+      token,
+      this.reflector.get<ApiScope[] | undefined>(
+        API_SCOPES_KEY,
+        context.getHandler(),
+      ),
+      http.getResponse<Response>(),
+    );
+    return true;
+  }
+
+  private async authenticateToken(
+    token: string,
+    requiredScopes: ApiScope[] | undefined,
+    response: Response,
+  ): Promise<UserPrincipal> {
+    const verified =
+      token && this.apiResourceUrl
+        ? await this.tokenVerifier.verify(token, this.apiResourceUrl)
+        : null;
+    if (!verified) {
+      throw invalidToken(response);
+    }
+
+    if (!requiredScopes?.length) {
+      throw new ForbiddenException(
+        'This endpoint does not accept access tokens',
+      );
+    }
+
+    const missing = requiredScopes.filter(
+      (scope) => !verified.scopes.includes(scope),
+    );
+    if (missing.length > 0) {
+      response.setHeader(
+        'WWW-Authenticate',
+        `Bearer error="insufficient_scope", scope="${requiredScopes.join(' ')}"`,
+      );
+      throw new ForbiddenException(
+        `The access token lacks the scopes: ${missing.join(', ')}`,
+      );
+    }
+
+    const consent = await this.tokenVerifier.findConsent(
+      verified.userId,
+      verified.clientId,
+      requiredScopes,
+    );
+    if (!consent) {
+      // The user revoked the app, or the app was disabled.
+      throw invalidToken(response);
+    }
+
+    return new UserPrincipal(verified.userId, consent.email, [], {
+      type: 'oauth',
+      clientId: verified.clientId,
+      scopes: verified.scopes,
+    });
+  }
+
+  private async getSession(
+    request: AuthenticatedRequest,
+  ): Promise<SessionResult | null> {
+    const session: unknown = await this.authService.instance.api.getSession({
+      headers: fromNodeHeaders(request.headers),
+    });
+    return (session as SessionResult | null) ?? null;
+  }
+}
+
+/**
+ * The bearer token of the `Authorization` header: `undefined` when the request
+ * has no bearer credential, `''` when the header is a malformed bearer value.
+ * Other schemes (for example `Basic`) are not credentials this API accepts and
+ * are ignored, as before.
+ */
+const readBearerToken = (request: Request): string | undefined => {
+  const header = request.headers.authorization;
+  if (!header) {
+    return undefined;
+  }
+
+  const [scheme, ...rest] = header.trim().split(/\s+/);
+  if (scheme.toLowerCase() !== 'bearer') {
+    return undefined;
+  }
+  return rest.length === 1 ? rest[0] : '';
+};
+
+const invalidToken = (response: Response) => {
+  response.setHeader('WWW-Authenticate', 'Bearer error="invalid_token"');
+  return new UnauthorizedException('Invalid or expired access token');
+};

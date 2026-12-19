@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { UserPrincipal } from 'src/auth/user-principal';
 import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
 import { OpenbankingService } from '../openbanking/openbanking.service';
@@ -29,7 +30,8 @@ describe('account chart HTTP query validation', () => {
       logger: false,
     });
     app.use((req, _res, next) => {
-      req.session = { user: { id: 'owner', email: 'owner@example.test' } };
+      // Stands in for ApiAuthGuard, which sets the authenticated principal.
+      req.principal = new UserPrincipal('owner', 'owner@example.test');
       next();
     });
     await app.init();

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ApiAuthModule } from 'src/auth/api-auth.module';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { BudgetsModule } from 'src/features/budgets/budgets.module';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
@@ -9,13 +10,13 @@ import { SavingGoal } from 'src/features/saving-goals/entities/saving-goal.entit
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
 import { User } from 'src/features/users/entities/user.entity';
 import { McpDataController } from './mcp-data.controller';
-import { McpAccessTokenVerifier } from './mcp-access-token.verifier';
 import { McpDataService } from './mcp-data.service';
 import { McpInternalGuard } from './mcp-internal.guard';
 
 /** Internal, read-only data endpoints consumed by the separate MCP app. */
 @Module({
   imports: [
+    ApiAuthModule,
     BudgetsModule,
     TypeOrmModule.forFeature([
       User,
@@ -28,6 +29,6 @@ import { McpInternalGuard } from './mcp-internal.guard';
     ]),
   ],
   controllers: [McpDataController],
-  providers: [McpDataService, McpInternalGuard, McpAccessTokenVerifier],
+  providers: [McpDataService, McpInternalGuard],
 })
 export class McpModule {}

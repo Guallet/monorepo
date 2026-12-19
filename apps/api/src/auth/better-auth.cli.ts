@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { createAuth } from './better-auth';
-import { buildMcpConfig } from 'src/configuration';
+import { buildOAuthProviderConfig } from 'src/configuration';
 
 // The Better Auth CLI loads this module directly, outside Nest's ConfigModule.
 // Keep its environment-backed instance separate from the API runtime module.
@@ -23,8 +23,9 @@ export const auth = createAuth({
         clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
       },
     },
-    mcp: buildMcpConfig({
+    oauth: buildOAuthProviderConfig({
       MCP_RESOURCE_URL: process.env.MCP_RESOURCE_URL || undefined,
+      API_RESOURCE_URL: process.env.API_RESOURCE_URL || undefined,
       WEBAPP_URL: process.env.WEBAPP_URL || undefined,
     }),
   },

@@ -57,8 +57,9 @@ export const environmentSchema = z
     NESTJS_OBSERVE_APP_KEY: z.string().optional(),
     NESTJS_OBSERVE_APP_SECRET: z.string().optional(),
     NESTJS_OBSERVE_SERVICE_ID: z.string().optional(),
-    // MCP SERVER (optional). Setting MCP_RESOURCE_URL turns the API into the
-    // OAuth authorization server for the separate MCP app.
+    // OAUTH PROVIDER (optional). Setting MCP_RESOURCE_URL or API_RESOURCE_URL
+    // turns the API into an OAuth authorization server. MCP_RESOURCE_URL is the
+    // separate MCP app; API_RESOURCE_URL lets external apps call this API.
     MCP_RESOURCE_URL: z.preprocess(
       (value) => (value === '' ? undefined : value),
       z.url().optional(),
@@ -67,6 +68,10 @@ export const environmentSchema = z
       (value) => (value === '' ? undefined : value),
       z.string().min(32).optional(),
     ),
+    API_RESOURCE_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.url().optional(),
+    ),
     WEBAPP_URL: z.preprocess(
       (value) => (value === '' ? undefined : value),
       z.url().optional(),
@@ -74,16 +79,25 @@ export const environmentSchema = z
   })
   .loose()
   .superRefine((environment, context) => {
-    if (!environment.MCP_RESOURCE_URL) {
-      return;
+    const required: [keyof typeof environment, string][] = [];
+    if (environment.MCP_RESOURCE_URL) {
+      required.push(
+        ['MCP_INTERNAL_API_KEY', 'MCP_RESOURCE_URL'],
+        ['WEBAPP_URL', 'MCP_RESOURCE_URL'],
+      );
+    }
+    if (environment.API_RESOURCE_URL) {
+      required.push(['WEBAPP_URL', 'API_RESOURCE_URL']);
     }
 
-    for (const key of ['MCP_INTERNAL_API_KEY', 'WEBAPP_URL'] as const) {
-      if (!environment[key]) {
+    const reported = new Set<string>();
+    for (const [key, reason] of required) {
+      if (!environment[key] && !reported.has(key)) {
+        reported.add(key);
         context.addIssue({
           code: 'custom',
           path: [key],
-          message: `${key} is required when MCP_RESOURCE_URL is set`,
+          message: `${key} is required when ${reason} is set`,
         });
       }
     }
@@ -120,15 +134,21 @@ export interface AuthConfig {
   socialProviders?: {
     google?: SocialProviderConfig;
   };
-  /** Present only when the MCP authorization server is enabled. */
-  mcp?: McpConfig;
+  /** Present only when the OAuth authorization server is enabled. */
+  oauth?: OAuthProviderConfig;
 }
 
-export interface McpConfig {
-  /** Canonical MCP resource URL; tokens are audience-bound to it. */
-  resourceUrl: string;
+/**
+ * The OAuth authorization server is enabled when at least one protected
+ * resource is configured. Access tokens are audience-bound to one of them.
+ */
+export interface OAuthProviderConfig {
   /** Webapp origin that hosts the OAuth login and consent pages. */
   webappUrl: string;
+  /** Canonical URL of the separate MCP app's endpoint. */
+  mcpResourceUrl?: string;
+  /** Canonical URL of this API, for external apps that call it directly. */
+  apiResourceUrl?: string;
 }
 
 export interface RedisConfig {
@@ -191,16 +211,21 @@ export const trimTrailingSlashes = (value: string): string => {
   return value.slice(0, end);
 };
 
-export const buildMcpConfig = (
-  environment: Pick<EnvironmentConfig, 'MCP_RESOURCE_URL' | 'WEBAPP_URL'>,
-): McpConfig | undefined => {
-  if (!environment.MCP_RESOURCE_URL || !environment.WEBAPP_URL) {
+export const buildOAuthProviderConfig = (
+  environment: Pick<
+    EnvironmentConfig,
+    'MCP_RESOURCE_URL' | 'API_RESOURCE_URL' | 'WEBAPP_URL'
+  >,
+): OAuthProviderConfig | undefined => {
+  const { MCP_RESOURCE_URL, API_RESOURCE_URL, WEBAPP_URL } = environment;
+  if ((!MCP_RESOURCE_URL && !API_RESOURCE_URL) || !WEBAPP_URL) {
     return undefined;
   }
 
   return {
-    resourceUrl: environment.MCP_RESOURCE_URL,
-    webappUrl: trimTrailingSlashes(environment.WEBAPP_URL),
+    webappUrl: trimTrailingSlashes(WEBAPP_URL),
+    mcpResourceUrl: MCP_RESOURCE_URL,
+    apiResourceUrl: API_RESOURCE_URL,
   };
 };
 
@@ -230,7 +255,7 @@ const configuration = (): AppConfig => {
           clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
         },
       },
-      mcp: buildMcpConfig(environment),
+      oauth: buildOAuthProviderConfig(environment),
     },
     mcp: {
       internalApiKey: environment.MCP_RESOURCE_URL

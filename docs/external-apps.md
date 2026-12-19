@@ -1,0 +1,367 @@
+# External apps (design)
+
+Status: **phase 1 implemented** (authorization server resources, shared token
+verifier, `ApiAuthGuard`, `@ApiScopes`). No endpoint accepts access tokens yet,
+and no client can obtain API tokens until Developer apps link clients to the
+API resource (phase 4). This document describes how users will connect
+external apps and scripts to the Guallet API. Update it as the implementation
+lands, and turn the open questions into decisions.
+
+## Goals
+
+- Third-party apps can act on a user's behalf after the user approves them
+  (OAuth 2.1 authorization code + PKCE).
+- Users can call the API from their own scripts with a **personal access
+  token** (PAT).
+- Both can **read and write** data, limited by scopes the user approved.
+- Any user can register their own OAuth apps (**self-service**).
+- Apps call the **existing REST endpoints**. There is no separate public API.
+  Each endpoint opts in explicitly.
+- Users can see and revoke every app and token, including MCP connections.
+
+Out of scope for the first version: an app directory, app verification,
+webhooks for apps, organisation-owned apps, and browser-only (SPA) apps that
+call the API directly from another origin (see [CORS](#cors)).
+
+## What already exists
+
+The MCP server ([mcp-server.md](mcp-server.md)) already made the API an OAuth
+2.1 authorization server. It includes Better Auth `oauth-provider` (through
+`@better-auth/mcp`), `jwt`, `cimd`, the webapp's `/oauth/authorize` and
+`/oauth/consent` pages, EdDSA `at+jwt` access tokens, strict refresh-token
+rotation, and a consent check on every request (`McpAccessTokenVerifier`). The
+`1797500000000-AddMcpOAuthProvider` migration already created the tables this
+design needs: `oauthClient.userId` for ownership, and `oauthResource` and
+`oauthClientResource` for per-client audiences.
+
+Three things limit it to MCP today:
+
+1. Tokens are only issued for one resource (`MCP_RESOURCE_URL`).
+2. There is one scope (`guallet:read`).
+3. The main API only accepts cookie sessions. `@RequestUser()` reads
+   `request.session.user`, and the global `nestjs-better-auth` guard rejects
+   requests without a session.
+
+## Overview
+
+```mermaid
+flowchart LR
+  subgraph Callers
+    TP[Third-party app]
+    SC[User script]
+    MC[MCP client]
+    WA[Webapp / mobile]
+  end
+  subgraph API
+    AS[Better Auth<br/>authorization server]
+    G[ApiAuthGuard<br/>session · OAuth · PAT]
+    C[Existing controllers<br/>@ApiScopes]
+  end
+  TP -- "OAuth code + PKCE" --> AS
+  TP -- "Bearer at+jwt (aud = API)" --> G
+  SC -- "Bearer gua_pat_…" --> G
+  WA -- "session cookie" --> G
+  MC --> MCP[MCP app] --> I["/internal/mcp/*"]
+  G --> C
+```
+
+## Authorization server changes
+
+### Resources
+
+Configure two resources on the OAuth provider:
+
+| Resource identifier | Who can get tokens for it                           | Allowed scopes                    |
+| ------------------- | --------------------------------------------------- | --------------------------------- |
+| `MCP_RESOURCE_URL`  | CIMD and anonymous DCR clients (unchanged)          | `guallet:read`, OIDC scopes       |
+| `API_RESOURCE_URL`  | Clients registered by a user through Developer apps | The API scopes below, OIDC scopes |
+
+Set `enforcePerClientResources: true`, and link each self-service client to
+`API_RESOURCE_URL` through `oauthClientResource` when it is created. An
+anonymously registered client can then never obtain an API token. The token
+endpoint answers `invalid_target`.
+
+The provider is enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`. The MCP
+pieces (the `mcp` and `cimd` plugins, anonymous registration) are only
+registered with `MCP_RESOURCE_URL`; with the API resource alone, the plain
+`oauthProvider` plugin is used and dynamic registration is off.
+
+Implementation notes (`apps/api/src/auth/better-auth.ts`):
+
+- `@better-auth/mcp` passes extra `resources` through to `oauthProvider`, so
+  both resources are configured as objects with their own `allowedScopes`.
+  The provider narrows a token's scopes to that allowlist.
+- `resourceSeedMode: 'merge'` makes the configuration the source of truth for
+  these rows, so changed allowlists or lifetimes reach existing databases.
+- Anonymous and CIMD registrations can only request
+  `clientRegistrationDefaultScopes` (the MCP set), so adding API scopes to the
+  provider does not widen what they can register for.
+
+### Tokens
+
+- Access tokens: `at+jwt`, EdDSA, `aud = API_RESOURCE_URL`, **15 minutes**.
+- Refresh tokens: only with `offline_access`. Strict rotation (already on),
+  30-day idle lifetime.
+- PKCE is required for every client, public or confidential.
+- Redirect URIs must match exactly. Production clients need `https`; loopback
+  `http://127.0.0.1:<port>` and custom schemes are allowed for native apps.
+
+## Scopes
+
+Scopes are `resource:read` / `resource:write`. A `write` scope does **not**
+imply `read`; the consent screen asks for both when an app needs both.
+
+| Scope                | Endpoints                                                                 |
+| -------------------- | ------------------------------------------------------------------------- |
+| `profile`, `email`   | `GET /users` (own profile only), `GET /users/settings`                    |
+| `accounts:read`      | `GET /accounts`, `/accounts/:id`, `/accounts/:id/transactions`, `/charts` |
+| `accounts:write`     | `POST /accounts`, `PATCH /accounts/:id`, `DELETE /accounts/:id`           |
+| `institutions:read`  | `GET /institutions`, `/institutions/:id`                                  |
+| `institutions:write` | `POST`, `PATCH`, `DELETE /institutions…`                                  |
+| `transactions:read`  | `GET /transactions`, `/transactions/inbox`, `/transactions/:id`           |
+| `transactions:write` | `POST`, `PATCH`, `DELETE /transactions…`                                  |
+| `categories:read`    | `GET /categories…`, `GET /rules…`                                         |
+| `categories:write`   | Category and rule writes (except `POST /categories/seed`)                 |
+| `budgets:read`       | `GET /budgets…`, `/saving-goals…`, `/regular-payments…`                   |
+| `budgets:write`      | Writes on budgets, saving goals and regular payments                      |
+| `reports:read`       | `GET /reports/cashflow`, `/reports/money-flow`                            |
+| `offline_access`     | Refresh tokens (OAuth only)                                               |
+
+The exact mapping is applied per handler with `@ApiScopes(...)` and reviewed
+endpoint by endpoint. The table is the intended shape, not a list to apply
+blindly.
+
+### Never reachable with a token
+
+These endpoints stay **session-only** whatever scopes a token holds. A
+connected app or a leaked token can then neither widen its own access nor take
+over the account:
+
+- OAuth client, consent and PAT management (Developer apps, Connected apps,
+  Personal tokens);
+- Better Auth's own `/auth/*` endpoints (password, email, sessions, sign-in
+  methods);
+- `DELETE /users`, `POST /users` and changing the account email;
+- AI provider connections and agents (they hold encrypted third-party keys),
+  and AI chat;
+- open banking connections and credentials, and decision-service connections;
+- `POST /data/export` (a full data dump) and `POST /data/import`;
+- notifications.
+
+Some can be opened later with their own scope, but only after their own review.
+
+## Personal access tokens
+
+Use Better Auth's `@better-auth/api-key` plugin, configured as follows:
+
+- Keys are user-owned, hashed at rest, and shown once, with a `gua_pat_` prefix
+  so secret scanners can detect them.
+- A key's `permissions` hold the same scopes as OAuth, stored as
+  `{ guallet: ['transactions:read', …] }`.
+- The user must choose an expiry (30, 90 or 365 days, or none with a warning).
+- **`enableSessionForAPIKeys` stays off.** A mocked session would pass the
+  session guard with full access and skip scope checks. Keys are verified only
+  in `ApiAuthGuard`, with `auth.api.verifyApiKey`.
+- The plugin's per-key rate limit is enabled.
+
+PATs are for the user's own scripts. They act as the user, with the chosen
+scopes, and need no consent screen.
+
+## Resource server: `ApiAuthGuard`
+
+A new global guard replaces the direct use of the `nestjs-better-auth` session
+guard. For each request:
+
+```
+1. Handler is @AllowAnonymous / @OptionalAuth          → existing behaviour
+2. Session cookie present and valid                    → principal (session)
+3. Authorization: Bearer gua_pat_…                     → verify API key
+4. Authorization: Bearer <jwt>                         → verify OAuth token
+5. Otherwise                                           → 401
+```
+
+For token callers (3 and 4):
+
+- The handler must carry `@ApiScopes(...)`. If it does not, answer `403`
+  **(default-deny)**.
+- Every listed scope must be granted. Otherwise answer `403` with
+  `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"`.
+- OAuth tokens are verified by the shared `AccessTokenVerifier`
+  (`apps/api/src/auth/`), which `McpInternalGuard` also uses: issuer, JWKS,
+  `typ: at+jwt`, `aud = API_RESOURCE_URL`, `azp` and `sub`, expiry. The
+  `oauthConsent` row for user + client must still grant the handler's scopes,
+  and the client must not be disabled, so a revocation takes effect on the next
+  call. An invalid token or a revoked consent answers `401` with
+  `WWW-Authenticate: Bearer error="invalid_token"`. The token is checked before
+  default-deny, so an invalid token never learns whether an endpoint takes
+  tokens.
+- `@ApiScopes` is read from the handler only. A controller-level decorator
+  opens nothing.
+- `@AllowAnonymous()` routes ignore bearer tokens. Routes with their own
+  scheme, such as `/internal/mcp/*`, are unaffected.
+- A cookie and a bearer header in the same request: reject it with `400`
+  rather than guess which one applies.
+- The Better Auth Nest module's global guard is disabled
+  (`disableGlobalAuthGuard`, passed to `forRootAsync` itself); `ApiAuthModule`
+  registers `ApiAuthGuard` as the only global guard.
+
+The guard attaches the principal to the request, and `@RequestUser()` reads it
+from there instead of from `request.session.user`:
+
+```ts
+type AuthContext =
+  | { type: 'session' }
+  | { type: 'oauth'; clientId: string; scopes: string[] }
+  // Phase 2:
+  | { type: 'pat'; keyId: string; scopes: string[] };
+
+class UserPrincipal {
+  id: string;
+  email: string;
+  roles: UserRole[];
+  auth: AuthContext;
+}
+```
+
+Services keep scoping every query by `user.id`, so no service changes are
+needed to make an endpoint reachable. Services that must know who wrote a row
+(for example, an audit trail) can read `user.auth`.
+
+### Writes
+
+Token writes go through the same services as the webapp, so database
+triggers, the classification outbox, rules, webhooks and notifications behave
+the same. Before opening `transactions:write`, check
+[transaction-classification.md](transaction-classification.md): ingestion and
+deletion paths have ordering rules.
+
+Write endpoints opened to tokens should accept an `Idempotency-Key` header,
+because scripts retry. This can come in a later phase. Document which
+endpoints support it.
+
+### Rate limiting
+
+Throttle token callers per `clientId` (OAuth) or `keyId` (PAT), separately from
+the user's interactive use, with the existing `@nestjs/throttler` setup and a
+custom tracker. Reads and writes get separate limits.
+
+### CORS
+
+The API's CORS allowlist is for the webapp's origins, with credentials. The
+first version supports **server-side and native apps**, which do not need
+CORS. Browser-only apps on other origins would need a credential-less CORS
+policy for bearer requests. That is left as an open question.
+
+## Self-service OAuth apps (Developer apps)
+
+Expose Nest endpoints that call Better Auth's server API
+(`auth.api.createOAuthClient` and the others), rather than letting the browser
+call `/auth/oauth2/create-client` directly. The Nest layer:
+
+- accepts only safe fields: name, homepage, redirect URIs, client type
+  (`public` or `confidential`), privacy policy and terms URLs;
+- never lets users set `skip_consent`, `scopes` beyond the API scopes,
+  `metadata`, `client_secret_expires_at` or other restricted fields;
+- links the client to `API_RESOURCE_URL`;
+- caps apps per user (for example 10);
+- keeps the [data-flow contract](../AGENTS.md#data-flow-contract): typed DTOs,
+  OpenAPI, then api-client, api-react and webapp.
+
+`clientPrivileges` keeps answering `false` for direct browser calls to create,
+update and delete. Server-side calls from the Nest layer must still be allowed.
+
+> **Verify first:** how `clientPrivileges` treats `auth.api.*` calls made with
+> the user's headers. If it cannot tell them apart from browser calls, the
+> Nest layer has to write the client through the plugin's adapter, or use a
+> trusted-server flag.
+
+| Endpoint                                | Purpose                                        |
+| --------------------------------------- | ---------------------------------------------- |
+| `GET /developer/apps`                   | The user's own clients                         |
+| `POST /developer/apps`                  | Create; the response holds the secret **once** |
+| `GET /developer/apps/:clientId`         | Details                                        |
+| `PATCH /developer/apps/:clientId`       | Name, URLs, redirect URIs                      |
+| `POST /developer/apps/:clientId/secret` | Rotate secret (old one stops working at once)  |
+| `DELETE /developer/apps/:clientId`      | Delete; cascades to tokens and consents        |
+
+Self-service apps are **unverified**. The consent page says so. It shows the
+app's name, the redirect host, the owner's display name ("created by …"), and
+every requested scope in plain words. No remote logo is loaded (see
+[mcp-server.md](mcp-server.md#known-limitations)).
+
+## Connected apps and personal tokens (user settings)
+
+| Endpoint                            | Purpose                                                            |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `GET /connected-apps`               | Consents: app, scopes, resource, redirect host, granted, last used |
+| `DELETE /connected-apps/:consentId` | Revoke: delete the consent and revoke its refresh tokens           |
+| `GET /personal-tokens`              | Name, prefix, scopes, created, expires, last used                  |
+| `POST /personal-tokens`             | Create; the response holds the token **once**                      |
+| `DELETE /personal-tokens/:id`       | Revoke                                                             |
+
+This also covers MCP connections, which today can only be revoked in the
+database.
+
+"Last used" needs a write on authenticated requests. Update it at most once
+every few minutes per consent or key, so a busy script does not write on every
+call.
+
+## Webapp
+
+- **Settings → Connected apps:** list and revoke.
+- **Settings → Developer:** personal tokens (create with name, scopes and
+  expiry; copy once) and OAuth apps (create, edit, rotate secret, delete;
+  client id and secret shown once).
+- **Consent page:** per-scope descriptions, grouped read/write, the
+  "unverified app" notice and the creator's name.
+- Translation keys for every scope description, kept in one place so the
+  consent page and settings use the same wording.
+
+Mobile can show Connected apps later. Developer settings stay web-only.
+
+## OpenAPI and docs
+
+- Add `oauth2` (authorization code, with the scopes) and `bearer` (PAT)
+  security schemes to the document served at `/docs`.
+- `@ApiScopes` also applies `@ApiSecurity` with the same scopes, so the
+  contract shows which endpoints accept tokens.
+- Write a developer guide in Markdown: registering an app, the authorization
+  flow, scopes, token refresh, PATs, rate limits and errors.
+- Add Bruno requests for the new endpoints and an example bearer-token call.
+
+## Configuration
+
+| Variable                  | Purpose                                                          |
+| ------------------------- | ---------------------------------------------------------------- |
+| `API_RESOURCE_URL`        | Public API base URL; audience of API tokens; enables the feature |
+| `WEBAPP_URL`              | Sign-in and consent pages (already used by MCP)                  |
+| `OAUTH_MAX_APPS_PER_USER` | Optional, default 10                                             |
+
+## Implementation phases
+
+1. **Auth core.** Multi-resource provider config, shared `AccessTokenVerifier`,
+   `ApiAuthGuard`, `@ApiScopes`, `UserPrincipal.auth`, and tests for the guard
+   (default-deny, insufficient scope, revoked consent, wrong audience, MCP
+   token rejected by the API, mixed cookie + bearer).
+2. **Personal tokens.** `@better-auth/api-key`, the `/personal-tokens`
+   endpoints, the migration, the settings UI. This is the quickest way to
+   exercise the guard end to end.
+3. **Scope rollout.** Add `@ApiScopes` controller by controller, reads first
+   and then writes, each with an e2e test using a token. Rate limiting.
+4. **Developer apps and connected apps.** The Nest endpoints, consent page
+   changes, settings UI, developer guide.
+5. **Later.** Idempotency keys, app webhooks, CORS for SPAs, app verification,
+   per-app usage view.
+
+Each phase follows the data-flow contract: API, `guallet-api-client`,
+`guallet-api-react`, then the webapp.
+
+## Open questions
+
+- Should a `write` scope imply `read` to keep consent screens shorter?
+- Should a user see who else has authorised their app (install count), and can
+  the owner revoke all users' tokens at once (for example, after a leak)?
+- Lifetime of refresh tokens for apps that are not used for a long time.
+- Should PATs without an expiry be allowed at all?
+- CORS for browser-only apps.
+- Should apps be able to read notifications or receive webhooks?
