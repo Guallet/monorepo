@@ -110,7 +110,20 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
       )
       .build();
     const document = SwaggerModule.createDocument(app, openApiConfig);
-    SwaggerModule.setup(docsPath, app, document);
+    const apiResourceUrl = process.env.API_RESOURCE_URL;
+    SwaggerModule.setup(docsPath, app, document, {
+      swaggerOptions: {
+        // The authorization server requires PKCE, and tokens for this API
+        // need its resource. The code exchange reuses the resource that the
+        // authorize request named.
+        initOAuth: {
+          usePkceWithAuthorizationCodeGrant: true,
+          ...(apiResourceUrl
+            ? { additionalQueryStringParams: { resource: apiResourceUrl } }
+            : {}),
+        },
+      },
+    });
   } catch (error) {
     console.error('Error setting up Swagger:', error);
   }
