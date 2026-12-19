@@ -94,8 +94,31 @@ describe('ReportsService', () => {
             categories: ['foreign-category'],
           },
         }),
-      ).toEqual({ year: 2026, month: 2, currencies: [] });
+      ).toEqual({
+        year: 2026,
+        month: 2,
+        currencies: [],
+        excludedTransactionCount: 0,
+        excludedCurrencies: [],
+      });
       expect(mockTransactionsRepository.find).not.toHaveBeenCalled();
+    });
+
+    it('reports transactions left out for unsupported currencies', async () => {
+      mockCategoriesRepository.find.mockResolvedValue([]);
+      mockTransactionsRepository.find.mockResolvedValue([
+        { currency: 'GBP', categoryId: null, amount: '-5' },
+        { currency: 'ZZZ', categoryId: null, amount: '-1' },
+        { currency: 'ZZZ', categoryId: null, amount: '2' },
+        { currency: 'XQQ', categoryId: null, amount: '3' },
+      ]);
+      const result = await service.getMonthlyReport({
+        userId: 'owner',
+        query: { year: 2026, month: 3 },
+      });
+      expect(result.currencies.map((group) => group.currency)).toEqual(['GBP']);
+      expect(result.excludedTransactionCount).toBe(3);
+      expect(result.excludedCurrencies).toEqual(['XQQ', 'ZZZ']);
     });
   });
 

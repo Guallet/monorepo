@@ -53,6 +53,10 @@ export type MonthlyReportDto = {
   year: number;
   month: number;
   currencies: MonthlyReportCurrencyDto[];
+  /** Matching transactions left out because their currency is unsupported. */
+  excludedTransactionCount: number;
+  /** Unsupported currency codes of the excluded transactions. */
+  excludedCurrencies: string[];
 };
 
 export type MoneyFlowFilters = {

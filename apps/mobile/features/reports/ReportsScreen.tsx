@@ -89,6 +89,11 @@ export default function ReportsScreen() {
     }, [refetch]),
   );
   const reports = query.report?.currencies ?? [];
+  const excludedCount = query.report?.excludedTransactionCount ?? 0;
+  const excludedNotice = excludedTransactionsNotice(
+    excludedCount,
+    query.report?.excludedCurrencies ?? [],
+  );
   const currencyReport =
     reports.find(
       (report) => report.currency === (selectedCurrency ?? defaultCurrency),
@@ -146,12 +151,16 @@ export default function ReportsScreen() {
       </ReportCard>
     );
   } else if (!currencyReport) {
+    let emptyHeading = 'No transactions in this period';
+    let emptyHint = 'Choose a different month or reset the filters.';
+    if (excludedCount > 0) {
+      emptyHeading = 'No transactions can be shown';
+      emptyHint = excludedNotice;
+    }
     content = (
       <ReportCard>
-        <ReportText heading>No transactions in this period</ReportText>
-        <ReportText secondary>
-          Choose a different month or reset the filters.
-        </ReportText>
+        <ReportText heading>{emptyHeading}</ReportText>
+        <ReportText secondary>{emptyHint}</ReportText>
         <Button variant="outline" onClick={() => setPeriodOpen(true)}>
           Change period
         </Button>
@@ -404,6 +413,9 @@ export default function ReportsScreen() {
           })}
         </View>
         {content}
+        {excludedCount > 0 && currencyReport && (
+          <ReportText secondary>{excludedNotice}</ReportText>
+        )}
         <ReportText secondary>
           Positive amounts are income; negative amounts are spending. Transfers
           and refunds are included. Currencies are shown separately. Reports use
@@ -513,6 +525,14 @@ function categorySummary(
     totalAmount,
     rows: reportCategories(report, income ? 'income' : 'spending'),
   };
+}
+
+function excludedTransactionsNotice(count: number, currencies: string[]) {
+  if (count === 0) return '';
+  const transactions = countLabel(count, 'transaction', 'transactions');
+  let codes = '';
+  if (currencies.length) codes = ` (${currencies.join(', ')})`;
+  return `${transactions} in unsupported currencies${codes} aren’t included.`;
 }
 
 function scopeLabel(filters: ReportFilters) {

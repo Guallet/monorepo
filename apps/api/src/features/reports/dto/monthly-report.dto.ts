@@ -63,4 +63,17 @@ export class MonthlyReportDto {
 
   @ApiProperty({ type: [MonthlyReportCurrencyDto] })
   currencies: MonthlyReportCurrencyDto[];
+
+  @ApiProperty({
+    description:
+      'Matching transactions left out because their currency is not supported.',
+  })
+  excludedTransactionCount: number;
+
+  @ApiProperty({
+    type: [String],
+    description: 'Unsupported currency codes of the excluded transactions.',
+    example: [],
+  })
+  excludedCurrencies: string[];
 }

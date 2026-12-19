@@ -53,7 +53,13 @@ export class ReportsService {
     if (query.categories?.length) {
       categoryIds = selectedCategoryIds(categories, query.categories);
       if (categoryIds.length === 0)
-        return { year: query.year, month: query.month, currencies: [] };
+        return {
+          year: query.year,
+          month: query.month,
+          currencies: [],
+          excludedTransactionCount: 0,
+          excludedCurrencies: [],
+        };
     }
     const start = new Date(Date.UTC(query.year, query.month - 1, 1));
     const end = new Date(Date.UTC(query.year, query.month, 1));
@@ -72,10 +78,14 @@ export class ReportsService {
       },
     });
     const unsupportedCurrencies = new Set<string>();
+    let excludedTransactionCount = 0;
     const currencies = aggregateMonthlyReport(
       categories,
       transactions,
-      (code) => unsupportedCurrencies.add(code),
+      (code) => {
+        unsupportedCurrencies.add(code);
+        excludedTransactionCount += 1;
+      },
     );
     if (unsupportedCurrencies.size > 0) {
       this.logger.warn(
@@ -88,6 +98,10 @@ export class ReportsService {
       year: query.year,
       month: query.month,
       currencies,
+      excludedTransactionCount,
+      excludedCurrencies: [...unsupportedCurrencies].sort((a, b) =>
+        a.localeCompare(b),
+      ),
     };
   }
 

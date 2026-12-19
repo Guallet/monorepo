@@ -16,6 +16,9 @@ calendar month, so future-dated transactions later in the month are included.
   closing the sheet discards its draft. Reset restores the full report.
 - Currency selection appears when there are multiple transaction currencies.
   Totals use each transaction’s currency, with no conversion or mixed total.
+- Transactions in currencies the reports can’t handle are left out. The API
+  returns `excludedTransactionCount` and `excludedCurrencies`, and the screen
+  says how many were left out, including when none can be shown.
 - Pull to refresh reloads the report; returning to Reports also reloads it.
   Loading, request failure, no transactions, and no income/spending have distinct
   states. Failed requests keep the chosen period and filters.
