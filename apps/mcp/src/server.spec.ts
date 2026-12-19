@@ -238,39 +238,24 @@ describe('MCP app', () => {
     await client.close();
   });
 
-  it('hides unexpected API errors from the model', async () => {
+  it.each([
+    [
+      'hides unexpected API errors from the model',
+      'list_saving_goals',
+      'Guallet could not complete the request. Try again later.',
+    ],
+    [
+      'tells the model to reconnect when the API refuses the token',
+      'list_budgets',
+      'Access to Guallet was revoked or has expired. Ask the user to reconnect this app to Guallet.',
+    ],
+  ])('%s', async (_name, tool, text) => {
     const client = await connect(await signToken());
 
-    const result = await client.callTool({
-      name: 'list_saving_goals',
-      arguments: {},
-    });
+    const result = await client.callTool({ name: tool, arguments: {} });
 
     expect(result.isError).toBe(true);
-    expect(result.content).toEqual([
-      {
-        type: 'text',
-        text: 'Guallet could not complete the request. Try again later.',
-      },
-    ]);
-    await client.close();
-  });
-
-  it('tells the model to reconnect when the API refuses the token', async () => {
-    const client = await connect(await signToken());
-
-    const result = await client.callTool({
-      name: 'list_budgets',
-      arguments: {},
-    });
-
-    expect(result.isError).toBe(true);
-    expect(result.content).toEqual([
-      {
-        type: 'text',
-        text: 'Access to Guallet was revoked or has expired. Ask the user to reconnect this app to Guallet.',
-      },
-    ]);
+    expect(result.content).toEqual([{ type: 'text', text }]);
     await client.close();
   });
 
