@@ -7,6 +7,9 @@ export type AuthContext =
   /** A personal access token the user created for their own scripts. */
   | { type: 'pat'; keyId: string; scopes: string[] };
 
+/** The authentication context of a principal built from a session. */
+const SESSION_AUTH: AuthContext = Object.freeze({ type: 'session' });
+
 export class UserPrincipal {
   id: string;
   email: string;
@@ -17,7 +20,7 @@ export class UserPrincipal {
     id: string,
     email: string,
     roles: UserRole[] = [],
-    auth: AuthContext = { type: 'session' },
+    auth: AuthContext = SESSION_AUTH,
   ) {
     this.id = id;
     this.email = email;

@@ -86,8 +86,9 @@ transaction until the user accepts one. Read `docs/transaction-classification.md
 before changing transaction ingestion, category or rule writes, or deletion.
 
 The MCP server (`apps/mcp`) gives AI clients read-only access to a user's
-data. The API is its OAuth 2.1 authorization server (Better Auth `jwt`, `mcp`
-and `cimd` plugins, enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`); the webapp hosts the
+data. The API is its OAuth 2.1 authorization server: Better Auth's `jwt` and
+OAuth provider plugins, enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`,
+plus the `mcp` and `cimd` plugins, enabled by `MCP_RESOURCE_URL` only. The webapp hosts the
 `/oauth/authorize` and `/oauth/consent` pages. The MCP app verifies access
 tokens itself and reads data from the API's `/internal/mcp/*` endpoints with a
 shared key plus the user's access token in an internal header. The API verifies

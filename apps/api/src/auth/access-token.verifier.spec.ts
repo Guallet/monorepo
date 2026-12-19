@@ -162,6 +162,30 @@ describe('AccessTokenVerifier', () => {
       expect(getJwks).toHaveBeenCalledTimes(2);
     });
 
+    it('limits reloads per audience', async () => {
+      const verifier = createVerifier();
+      await verifier.verify(await sign(), API_RESOURCE);
+      // A refused API token with an unknown key uses up the API's reload.
+      await verifier.verify(await sign({}, { kid: 'k-unknown' }), API_RESOURCE);
+      expect(getJwks).toHaveBeenCalledTimes(2);
+
+      const rotated = { ...publicJwk, kid: 'k2' };
+      getJwks.mockResolvedValue({ keys: [publicJwk, rotated] });
+
+      // The API audience must wait for its interval...
+      await expect(
+        verifier.verify(await sign({}, { kid: 'k2' }), API_RESOURCE),
+      ).resolves.toBeNull();
+      // ...but MCP can still reload and accept the rotated key.
+      await expect(
+        verifier.verify(
+          await sign({}, { kid: 'k2', audience: MCP_RESOURCE }),
+          MCP_RESOURCE,
+        ),
+      ).resolves.not.toBeNull();
+      expect(getJwks).toHaveBeenCalledTimes(3);
+    });
+
     it('refuses everything when the OAuth provider is disabled', async () => {
       await expect(
         createVerifier(false).verify(await sign(), API_RESOURCE),

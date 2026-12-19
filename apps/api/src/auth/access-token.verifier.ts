@@ -44,7 +44,12 @@ export class AccessTokenVerifier {
   private readonly logger = new Logger(AccessTokenVerifier.name);
   private readonly issuer?: string;
   private keySet?: JWTVerifyGetKey;
-  private lastForcedRefreshAt = 0;
+  /**
+   * When each audience last forced a key set reload. Kept per audience, so
+   * refused API tokens cannot use up the reload an MCP request needs after a
+   * key rotation.
+   */
+  private readonly lastForcedRefreshAt = new Map<string, number>();
 
   constructor(
     private readonly authService: AuthService,
@@ -126,7 +131,7 @@ export class AccessTokenVerifier {
     try {
       const { payload } = await jwtVerify(
         token,
-        await this.getKeySet(false),
+        await this.getKeySet(audience, false),
         options,
       );
       return payload;
@@ -141,7 +146,7 @@ export class AccessTokenVerifier {
     try {
       const { payload } = await jwtVerify(
         token,
-        await this.getKeySet(true),
+        await this.getKeySet(audience, true),
         options,
       );
       return payload;
@@ -151,12 +156,15 @@ export class AccessTokenVerifier {
     }
   }
 
-  private async getKeySet(refresh: boolean): Promise<JWTVerifyGetKey> {
+  private async getKeySet(
+    audience: string,
+    refresh: boolean,
+  ): Promise<JWTVerifyGetKey> {
+    const lastRefreshAt = this.lastForcedRefreshAt.get(audience) ?? 0;
     const mayRefresh =
-      refresh &&
-      Date.now() - this.lastForcedRefreshAt > JWKS_REFRESH_INTERVAL_MS;
+      refresh && Date.now() - lastRefreshAt > JWKS_REFRESH_INTERVAL_MS;
     if (mayRefresh) {
-      this.lastForcedRefreshAt = Date.now();
+      this.lastForcedRefreshAt.set(audience, Date.now());
     }
     if (!this.keySet || mayRefresh) {
       // The jwt plugin is only registered when the OAuth provider is
