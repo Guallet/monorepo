@@ -33,7 +33,10 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.98",
+    "@better-auth/cimd": "1.7.29",
     "@better-auth/expo": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
     "@nestjs/axios": "12.0.2",
     "@nestjs/bullmq": "12.0.2",
     "@nestjs/common": "^12.6.3",

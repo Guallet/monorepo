@@ -1,0 +1,127 @@
+# MCP server
+
+Status: implemented and tested locally end to end (OAuth discovery, dynamic
+client registration, sign-in, consent, token exchange and refresh, and every
+tool against PostgreSQL). Not yet tested with a hosted MCP client such as
+Claude or ChatGPT.
+
+The MCP server lets an AI client read a user's Guallet data after the user
+signs in and approves it. It is **read-only**: no tool can change anything.
+
+## Pieces
+
+| Piece                     | Where                                             | Role                                                                |
+| ------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| MCP app                   | `apps/mcp`                                        | MCP endpoint, token verification, RFC 9728 metadata                 |
+| Authorization server      | `apps/api/src/auth/better-auth.ts`                | OAuth 2.1 provider (`jwt`, `@better-auth/mcp`, `@better-auth/cimd`) |
+| Discovery documents       | `apps/api/src/auth/oauth-discovery.controller.ts` | RFC 8414 and OpenID metadata at the root `.well-known` paths        |
+| Internal data endpoints   | `apps/api/src/features/mcp`                       | Read-only, user-scoped queries for the MCP app                      |
+| Sign-in and consent pages | `apps/webapp/src/features/oauth`                  | `/oauth/authorize` and `/oauth/consent`                             |
+
+```mermaid
+sequenceDiagram
+  participant C as MCP client
+  participant M as MCP app
+  participant A as API (Better Auth)
+  participant W as Webapp
+  C->>M: POST /mcp (no token)
+  M-->>C: 401 + resource_metadata
+  C->>M: GET /.well-known/oauth-protected-resource/mcp
+  C->>A: GET /.well-known/oauth-authorization-server/auth
+  C->>A: register (CIMD or DCR), then /auth/oauth2/authorize
+  A->>W: /oauth/authorize (sign in, confirm account)
+  W->>A: /auth/oauth2/continue
+  A->>W: /oauth/consent
+  W->>A: /auth/oauth2/consent
+  A-->>C: redirect with code
+  C->>A: /auth/oauth2/token (PKCE, resource)
+  C->>M: POST /mcp (Bearer access token)
+  M->>A: GET /internal/mcp/* (internal key + token subject)
+```
+
+## Authorization
+
+- The API is the authorization server. Its issuer is
+  `BETTER_AUTH_BASE_URL/auth`. Setting `MCP_RESOURCE_URL` turns it on; leaving
+  it empty registers none of the OAuth plugins and the internal endpoints answer
+  `503`.
+- Access tokens are JWTs (`typ: at+jwt`, EdDSA) bound to the MCP resource as
+  their audience. The MCP app verifies them against `/auth/jwks` and requires
+  the `guallet:read` scope and the `azp` and `sub` claims, so ID tokens signed
+  with the same key are rejected.
+- The session JWT endpoint (`/auth/token`) is disabled because it shares the
+  signing key.
+- Clients identify themselves with a Client ID Metadata Document (preferred) or
+  anonymous dynamic client registration for older clients. Registered clients
+  only ever get `openid`, `profile`, `offline_access` and `guallet:read`.
+  Users cannot create or edit OAuth clients themselves.
+- Refresh tokens rotate strictly: reusing an old one revokes the family.
+- Users always see the consent page with the client name **and the redirect
+  host**, because anyone can choose a client name through registration.
+
+## Data access
+
+The MCP app never forwards the user's access token. After verifying it, it
+calls `GET /internal/mcp/*` on the API with two headers:
+
+- `x-guallet-internal-key`: the shared `MCP_INTERNAL_API_KEY` (compared in
+  constant time).
+- `x-guallet-user-id`: the token's `sub`.
+
+Every query is scoped by that user id. These routes bypass the Better Auth
+session guard, are excluded from the OpenAPI document, and are not part of the
+public API contract. Keep `/internal/*` unreachable from the internet where
+possible, and treat the internal key like a database password: anyone holding
+it can read any user's data.
+
+Unlike the in-app AI assistant, which only receives aggregates, MCP tools return
+individual transactions. The consent page says so.
+
+## Tools
+
+| Tool                    | Returns                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `get_profile`           | Name, email and default currency                                                  |
+| `list_accounts`         | Accounts with type, balance, currency and institution                             |
+| `list_categories`       | Categories with their parent                                                      |
+| `search_transactions`   | Paged transactions (max 200) filtered by text, account, category, date and amount |
+| `get_spending_summary`  | Income and spending per currency by month, category or both (≤ 3 years)           |
+| `list_budgets`          | Budgets with spending in their categories for a month, in the budget currency     |
+| `list_saving_goals`     | Saving goals                                                                      |
+| `list_regular_payments` | Recurring payments                                                                |
+
+Amounts are decimal strings; negative transaction amounts are money out. In
+summaries, spending is positive. Unexpected API errors reach the model only as
+a generic message; validation errors and not-found errors are passed through.
+
+## Configuration
+
+API (`api.env.sample`):
+
+| Variable               | Purpose                                      |
+| ---------------------- | -------------------------------------------- |
+| `MCP_RESOURCE_URL`     | Public MCP endpoint URL; enables the feature |
+| `MCP_INTERNAL_API_KEY` | Shared secret, at least 32 characters        |
+| `WEBAPP_URL`           | Origin of the sign-in and consent pages      |
+
+MCP app (`mcp.env.sample`): `MCP_RESOURCE_URL` and `MCP_INTERNAL_API_KEY` must
+match the API; `GUALLET_API_URL` is how the app reaches the API, and
+`GUALLET_AUTH_ISSUER` overrides the issuer when that URL is private.
+
+The OAuth tables (`jwks`, `oauthClient`, `oauthAccessToken`,
+`oauthRefreshToken`, `oauthConsent`, `oauthResource`, `oauthClientResource`,
+`oauthClientAssertion`) are created by the
+`1797500000000-AddMcpOAuthProvider` migration whether or not the feature is
+enabled.
+
+## Known limitations
+
+- The protocol layer accepts both the 2026-07-28 stateless protocol and
+  2025-era clients (stateless fallback; `GET`/`DELETE` session operations
+  answer `405`).
+- Authorization requests with `prompt=login` are not supported: the sign-in
+  page cannot force a fresh login for an existing session.
+- Users cannot yet see or revoke connected apps in Settings. Revoking requires
+  deleting the user's rows in `oauthConsent` and `oauthRefreshToken`.
+- DPoP replay protection in the MCP app is in memory, which is only correct
+  for a single MCP app instance.

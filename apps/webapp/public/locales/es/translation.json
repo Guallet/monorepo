@@ -2682,5 +2682,35 @@
       "body": "Si tienes alguna pregunta sobre estos Términos, por favor abre un problema en nuestro repositorio de GitHub.",
       "githubLink": "Abrir un problema en GitHub"
     }
+  },
+  "oauth": {
+    "client": {
+      "redirectsTo": "Te devolverá a {{host}}"
+    },
+    "error": {
+      "title": "No se pudo conectar",
+      "goToDashboard": "Ir a Guallet"
+    },
+    "scopes": {
+      "openid": "Confirmar quién eres",
+      "profile": "Ver tu nombre y foto de perfil",
+      "email": "Ver tu dirección de correo electrónico",
+      "offlineAccess": "Seguir conectada hasta que la desconectes",
+      "gualletRead": "Leer tus cuentas, movimientos, categorías, presupuestos, objetivos de ahorro y pagos recurrentes. No puede cambiar nada."
+    },
+    "authorize": {
+      "expired": "Esta solicitud de conexión no existe o ha caducado. Vuelve a empezar desde la aplicación que quieres conectar.",
+      "title": "Conectar una aplicación a Guallet",
+      "signedInAs": "Has iniciado sesión como {{email}}.",
+      "continue": "Continuar",
+      "switchAccount": "Usar otra cuenta"
+    },
+    "consent": {
+      "title": "¿Permitir el acceso a tus datos de Guallet?",
+      "wantsTo": "{{name}} quiere:",
+      "aiNotice": "La aplicación y el modelo de IA que utiliza podrán leer estos datos, incluidos los movimientos individuales. Permite el acceso solo a aplicaciones de confianza.",
+      "deny": "Denegar",
+      "allow": "Permitir"
+    }
   }
 }

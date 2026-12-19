@@ -57,8 +57,37 @@ export const environmentSchema = z
     NESTJS_OBSERVE_APP_KEY: z.string().optional(),
     NESTJS_OBSERVE_APP_SECRET: z.string().optional(),
     NESTJS_OBSERVE_SERVICE_ID: z.string().optional(),
+    // MCP SERVER (optional). Setting MCP_RESOURCE_URL turns the API into the
+    // OAuth authorization server for the separate MCP app.
+    MCP_RESOURCE_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.url().optional(),
+    ),
+    MCP_INTERNAL_API_KEY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(32).optional(),
+    ),
+    WEBAPP_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.url().optional(),
+    ),
   })
-  .loose();
+  .loose()
+  .superRefine((environment, context) => {
+    if (!environment.MCP_RESOURCE_URL) {
+      return;
+    }
+
+    for (const key of ['MCP_INTERNAL_API_KEY', 'WEBAPP_URL'] as const) {
+      if (!environment[key]) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} is required when MCP_RESOURCE_URL is set`,
+        });
+      }
+    }
+  });
 
 export type EnvironmentConfig = z.output<typeof environmentSchema>;
 
@@ -91,6 +120,15 @@ export interface AuthConfig {
   socialProviders?: {
     google?: SocialProviderConfig;
   };
+  /** Present only when the MCP authorization server is enabled. */
+  mcp?: McpConfig;
+}
+
+export interface McpConfig {
+  /** Canonical MCP resource URL; tokens are audience-bound to it. */
+  resourceUrl: string;
+  /** Webapp origin that hosts the OAuth login and consent pages. */
+  webappUrl: string;
 }
 
 export interface RedisConfig {
@@ -130,6 +168,10 @@ export interface AppConfig {
   email: EmailConfig;
   userCredentials: UserCredentialsConfig;
   observe: NestObserveConfig;
+  mcp: {
+    /** Shared secret the MCP app sends to the internal data endpoints. */
+    internalApiKey?: string;
+  };
   decision: {
     allowHttp: boolean;
     privateTargets: string[];
@@ -139,6 +181,19 @@ export interface AppConfig {
     requestsPerMinute: number;
   };
 }
+
+export const buildMcpConfig = (
+  environment: Pick<EnvironmentConfig, 'MCP_RESOURCE_URL' | 'WEBAPP_URL'>,
+): McpConfig | undefined => {
+  if (!environment.MCP_RESOURCE_URL || !environment.WEBAPP_URL) {
+    return undefined;
+  }
+
+  return {
+    resourceUrl: environment.MCP_RESOURCE_URL,
+    webappUrl: environment.WEBAPP_URL.replace(/\/+$/, ''),
+  };
+};
 
 const configuration = (): AppConfig => {
   const environment = parseEnvironment(process.env);
@@ -166,6 +221,12 @@ const configuration = (): AppConfig => {
           clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
         },
       },
+      mcp: buildMcpConfig(environment),
+    },
+    mcp: {
+      internalApiKey: environment.MCP_RESOURCE_URL
+        ? environment.MCP_INTERNAL_API_KEY
+        : undefined,
     },
     redis: {
       host: environment.REDIS_HOST,

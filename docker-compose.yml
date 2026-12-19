@@ -116,6 +116,28 @@ services:
     depends_on:
       - api
 
+  # MCP Server (optional): docker compose --profile mcp up
+  mcp:
+    profiles: ['mcp']
+    build:
+      context: .
+      dockerfile: apps/mcp/Dockerfile
+    container_name: guallet-mcp
+    restart: unless-stopped
+    env_file:
+      - mcp.env
+    environment:
+      NODE_ENV: production
+      PORT: 5100
+      # Reach the API over the internal Docker network.
+      GUALLET_API_URL: http://api:5000
+    ports:
+      - '5100:5100'
+    networks:
+      - guallet-network
+    depends_on:
+      - api
+
 networks:
   guallet-network:
     driver: bridge
