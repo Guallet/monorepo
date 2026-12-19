@@ -10,5 +10,6 @@ import { Category } from '../categories/entities/category.entity';
   imports: [TypeOrmModule.forFeature([Budget, Transaction, Category])],
   controllers: [BudgetsController],
   providers: [BudgetsService],
+  exports: [BudgetsService],
 })
 export class BudgetsModule {}

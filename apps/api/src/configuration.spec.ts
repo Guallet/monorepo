@@ -1,4 +1,8 @@
-import { environmentSchema, parseEnvironment } from './configuration';
+import {
+  buildMcpConfig,
+  environmentSchema,
+  parseEnvironment,
+} from './configuration';
 
 const validEnvironment = {
   ENVIRONMENT: 'production',
@@ -104,5 +108,50 @@ describe('environment configuration', () => {
         }),
       ]),
     );
+  });
+});
+
+describe('MCP configuration', () => {
+  const mcpEnvironment = {
+    ...validEnvironment,
+    MCP_RESOURCE_URL: 'https://mcp.example.com/mcp',
+    MCP_INTERNAL_API_KEY: 'k'.repeat(32),
+    WEBAPP_URL: 'https://app.example.com/',
+  };
+
+  it('leaves MCP disabled when the resource URL is not set', () => {
+    const parsed = parseEnvironment({ ...validEnvironment, WEBAPP_URL: '' });
+
+    expect(buildMcpConfig(parsed)).toBeUndefined();
+  });
+
+  it('builds the MCP configuration and trims the webapp URL', () => {
+    const parsed = parseEnvironment(mcpEnvironment);
+
+    expect(buildMcpConfig(parsed)).toEqual({
+      resourceUrl: 'https://mcp.example.com/mcp',
+      webappUrl: 'https://app.example.com',
+    });
+  });
+
+  it.each(['MCP_INTERNAL_API_KEY', 'WEBAPP_URL'])(
+    'requires %s when the MCP resource URL is set',
+    (key) => {
+      const result = environmentSchema.safeParse({
+        ...mcpEnvironment,
+        [key]: '',
+      });
+
+      expect(result.success).toBe(false);
+    },
+  );
+
+  it('rejects a short internal API key', () => {
+    const result = environmentSchema.safeParse({
+      ...mcpEnvironment,
+      MCP_INTERNAL_API_KEY: 'short',
+    });
+
+    expect(result.success).toBe(false);
   });
 });

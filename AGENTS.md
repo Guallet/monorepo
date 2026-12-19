@@ -10,6 +10,7 @@ files under `.agents/skills/` contain detailed, task-specific workflows.
 | API               | NestJS 11, TypeORM, Better Auth, BullMQ              | `apps/api`                     |
 | Webapp            | Vite 7, React 19, TanStack Router + Query, Mantine 9 | `apps/webapp`                  |
 | Mobile            | Expo 54, React Native 0.81, Expo Router, Luna UI     | `apps/mobile`                  |
+| MCP server        | MCP TypeScript SDK v2, Better Auth resource server   | `apps/mcp`                     |
 | API client types  | TypeScript (no runtime, types + fetch wrappers)      | `packages/guallet-api-client`  |
 | React query hooks | TanStack Query wrappers over the API client          | `packages/guallet-api-react`   |
 | Authentication    | Better Auth configuration shared across apps         | `packages/guallet-auth`        |
@@ -47,6 +48,8 @@ pnpm --filter webapp dev          # Vite dev server; regenerates the route tree
 pnpm --filter webapp build        # i18n extraction, TypeScript, and Vite build
 pnpm --filter webapp lint         # Oxlint
 pnpm --filter webapp i18n:extract # extract translation keys
+pnpm --filter mcp dev             # MCP server with file watching
+pnpm --filter mcp test            # MCP server Vitest tests
 pnpm --filter mobile start        # Expo dev server
 pnpm --filter mobile ios          # run on the iOS simulator
 pnpm --filter mobile android      # run on the Android emulator
@@ -62,7 +65,7 @@ API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
 `saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
-`email`, `classification`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
+`email`, `classification`, `mcp`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
 is in `apps/api/src/database/`, and background jobs use BullMQ with Redis.
 
 The AI feature manages user-owned connections and agents for OpenAI, OpenRouter,
@@ -81,6 +84,17 @@ service is called from a BullMQ worker fed by a PostgreSQL outbox
 (`classification_work`, filled by database triggers). Suggestions never change a
 transaction until the user accepts one. Read `docs/transaction-classification.md`
 before changing transaction ingestion, category or rule writes, or deletion.
+
+The MCP server (`apps/mcp`) gives AI clients read-only access to a user's
+data. The API is its OAuth 2.1 authorization server (Better Auth `jwt`, `mcp`
+and `cimd` plugins, enabled by `MCP_RESOURCE_URL`); the webapp hosts the
+`/oauth/authorize` and `/oauth/consent` pages. The MCP app verifies access
+tokens itself and reads data from the API's `/internal/mcp/*` endpoints with a
+shared key plus the user's access token in an internal header. The API verifies
+that token again, checks the user's consent for the client still exists, and
+takes the user id from it, so the key alone reads nothing. Those endpoints are
+internal, excluded from OpenAPI, and every query is scoped by that user id. Read `docs/mcp-server.md` before changing auth plugins, scopes or the
+internal endpoints.
 
 ### Webapp
 
@@ -153,7 +167,14 @@ Copy the sample files before starting:
 cp database.env.sample .env
 cp api.env.sample apps/api/.env
 cp webapp.env.sample apps/webapp/.env
+cp mcp.env.sample apps/mcp/.env   # optional: MCP server
 ```
+
+The MCP server is optional. To enable it, set `MCP_RESOURCE_URL`,
+`MCP_INTERNAL_API_KEY` and `WEBAPP_URL` in the API's `.env`, and use the same
+resource URL and key in `apps/mcp/.env`. Without `MCP_RESOURCE_URL` the API
+serves no OAuth provider or `/internal/mcp/*` endpoints. See
+[apps/mcp/README.md](apps/mcp/README.md).
 
 Local development uses PostgreSQL 18 and Redis 8 via Docker. Optional
 integrations such as open banking, email, Sentry, and NestJS Observe can remain

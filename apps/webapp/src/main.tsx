@@ -4,6 +4,11 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import * as Sentry from '@sentry/react';
 import './index.css';
+import { captureSignedOAuthQuery } from './features/oauth/models/signedOAuthQuery';
+
+// Before the router can normalise the URL: the signed OAuth query must be
+// returned to the authorization server byte for byte.
+captureSignedOAuthQuery(globalThis.location);
 
 // Original implementation
 // ReactDOM.createRoot(document.getElementById("root")!).render(

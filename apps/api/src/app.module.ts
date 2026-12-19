@@ -22,6 +22,7 @@ import { EmailModule } from './features/email/email.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
 import { ClassificationModule } from './features/classification/classification.module';
 import { AiModule } from './features/ai/ai.module';
+import { McpModule } from './features/mcp/mcp.module';
 import { BullModule } from '@nestjs/bullmq';
 import { HealthModule } from './features/health/health.module';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
@@ -29,6 +30,7 @@ import { createAuth } from './auth/better-auth';
 import { EventEmitterModule, EventEmitter2 } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
+import { OAuthDiscoveryController } from './auth/oauth-discovery.controller';
 import { ObserveModule } from './observe';
 import { OpenbankingModule } from './features/openbanking/openbanking.module';
 import { DataSource } from 'typeorm';
@@ -176,9 +178,10 @@ import { DataSource } from 'typeorm';
     AiModule,
     OpenbankingModule,
     ClassificationModule,
+    McpModule,
     HealthModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, OAuthDiscoveryController],
   providers: [],
 })
 export class AppModule {

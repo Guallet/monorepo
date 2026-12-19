@@ -58,6 +58,51 @@ export class BudgetsService {
     budgetId: string;
     dateRange: { month: number; year: number };
   }): Promise<Transaction[]> {
+    const { transactions } = await this.findBudgetTransactions({
+      userId,
+      budgetId,
+      dateRange,
+    });
+    return transactions;
+  }
+
+  /**
+   * Money spent in the budget's categories during the month: outgoing
+   * transactions in the budget's own currency. Amounts in other currencies
+   * cannot be added to the budget without conversion, so they are left out.
+   */
+  async getMonthlySpending({
+    userId,
+    budgetId,
+    dateRange,
+  }: {
+    userId: string;
+    budgetId: string;
+    dateRange: { month: number; year: number };
+  }): Promise<number> {
+    const { budget, transactions } = await this.findBudgetTransactions({
+      userId,
+      budgetId,
+      dateRange,
+    });
+
+    return transactions
+      .filter((transaction) => transaction.currency === budget.currency)
+      .reduce(
+        (acc, transaction) => acc + Math.max(0, -Number(transaction.amount)),
+        0,
+      );
+  }
+
+  private async findBudgetTransactions({
+    userId,
+    budgetId,
+    dateRange,
+  }: {
+    userId: string;
+    budgetId: string;
+    dateRange: { month: number; year: number };
+  }): Promise<{ budget: Budget; transactions: Transaction[] }> {
     this.logger.debug(
       `Getting transactions for budget ${budgetId} with date range ${JSON.stringify(dateRange)}`,
     );
@@ -77,10 +122,11 @@ export class BudgetsService {
       throw new InternalServerErrorException('Budget has no categories');
     }
 
-    // Calculate the date range for the transactions. The public API uses
-    // one-based months, while JavaScript Date uses zero-based months.
-    const from = new Date(dateRange.year, dateRange.month - 1, 1);
-    const to = new Date(dateRange.year, dateRange.month, 1);
+    // The month of the transaction's own date (UTC), not when it was
+    // imported. The public API uses one-based months, while JavaScript Date
+    // uses zero-based months.
+    const from = new Date(Date.UTC(dateRange.year, dateRange.month - 1, 1));
+    const to = new Date(Date.UTC(dateRange.year, dateRange.month, 1));
 
     const transactions = await this.transactionRepository.find({
       relations: {
@@ -90,35 +136,14 @@ export class BudgetsService {
       where: {
         account: { user_id: userId },
         categoryId: In(budget.categories.map((category) => category.id)),
-        created_at: And(MoreThanOrEqual(from), LessThan(to)),
+        date: And(MoreThanOrEqual(from), LessThan(to)),
       },
     });
 
     this.logger.debug(
       `Found ${transactions.length} transactions for budget ${budgetId} in date range ${from.toISOString()} to ${to.toISOString()}`,
     );
-    return transactions;
-  }
-
-  async getMonthlySpending({
-    userId,
-    budgetId,
-    dateRange,
-  }: {
-    userId: string;
-    budgetId: string;
-    dateRange: { month: number; year: number };
-  }): Promise<number> {
-    const transactions = await this.getBudgetTransactions({
-      userId,
-      budgetId,
-      dateRange,
-    });
-
-    return transactions.reduce(
-      (acc, transaction) => acc + Math.max(0, -Number(transaction.amount)),
-      0,
-    );
+    return { budget, transactions };
   }
 
   async createBudgetForUser({
