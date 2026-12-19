@@ -15,6 +15,8 @@ import { ReportsApi } from './reports';
 import { RulesApi } from './rules';
 import { AiApi } from './ai';
 import { PersonalTokensApi } from './personalTokens';
+import { DeveloperAppsApi } from './developerApps';
+import { ConnectedAppsApi } from './connectedApps';
 
 export interface GualletClient {
   accounts: AccountsApi;
@@ -34,6 +36,8 @@ export interface GualletClient {
   openbanking: OpenbankingApi;
   classification: ClassificationApi;
   personalTokens: PersonalTokensApi;
+  developerApps: DeveloperAppsApi;
+  connectedApps: ConnectedAppsApi;
 }
 
 export interface CookieHelper {
@@ -87,6 +91,8 @@ export class GualletClientImpl implements GualletClient {
   openbanking: OpenbankingApi;
   classification: ClassificationApi;
   personalTokens: PersonalTokensApi;
+  developerApps: DeveloperAppsApi;
+  connectedApps: ConnectedAppsApi;
 
   constructor({
     baseUrl,
@@ -112,6 +118,8 @@ export class GualletClientImpl implements GualletClient {
     this.reports = new ReportsApi(this);
     this.rules = new RulesApi(this);
     this.personalTokens = new PersonalTokensApi(this);
+    this.developerApps = new DeveloperAppsApi(this);
+    this.connectedApps = new ConnectedAppsApi(this);
     this.ai = new AiApi(this);
     this.openbanking = new OpenbankingApi(this);
     this.classification = new ClassificationApi(this);

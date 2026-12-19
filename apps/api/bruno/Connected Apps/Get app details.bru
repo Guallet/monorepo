@@ -1,0 +1,17 @@
+meta {
+  name: Get app details
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/connected-apps/apps/{{connectedAppClientId}}
+  body: none
+  auth: none
+}
+
+docs {
+  What the consent page shows about an app asking for access: its name and
+  links, whether a Guallet user registered it, and that user's display name.
+  Any signed-in user may read it. Returns 404 for an unknown or disabled app.
+}

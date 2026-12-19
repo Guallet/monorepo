@@ -1,0 +1,23 @@
+meta {
+  name: Update developer app
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/developer/apps/{{developerAppClientId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Budget sync (beta)",
+    "privacyPolicyUrl": null
+  }
+}
+
+docs {
+  Send only the fields to change. redirectUris replaces the whole list.
+  null clears an optional URL. The type cannot change.
+}

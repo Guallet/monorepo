@@ -1,0 +1,128 @@
+import { ConnectedAppDto } from '@guallet/api-client';
+import {
+  Anchor,
+  Badge,
+  Button,
+  Collapse,
+  Group,
+  Stack,
+  StackProps,
+  Text,
+} from '@mantine/core';
+import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { OAuthScopeList } from '@/features/oauth/components/OAuthScopeList';
+import { useLocale } from '@/i18n/useLocale';
+
+interface ConnectedAppRowProps extends StackProps {
+  app: ConnectedAppDto;
+  isLast: boolean;
+  onRevoke: () => void;
+}
+
+export function ConnectedAppRow({
+  app,
+  isLast,
+  onRevoke,
+  ...props
+}: Readonly<ConnectedAppRowProps>) {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
+  const [showAccess, setShowAccess] = useState(false);
+  const grantedOn = new Date(app.grantedAt).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  return (
+    <Stack
+      gap="xs"
+      px="md"
+      py="sm"
+      {...props}
+      style={{
+        borderBottom: isLast ? 'none' : '1px solid var(--mantine-color-gray-2)',
+        ...props.style,
+      }}
+    >
+      <Group wrap="nowrap" align="flex-start" gap="md">
+        <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+          <Group gap="xs">
+            <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
+              {app.homepageUrl ? (
+                <Anchor
+                  inherit
+                  href={app.homepageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {app.name || app.clientId}
+                </Anchor>
+              ) : (
+                app.name || app.clientId
+              )}
+            </Text>
+            {app.resources.includes('api') && (
+              <Badge variant="light">
+                {t('screens.settings.connectedApps.row.api', 'API')}
+              </Badge>
+            )}
+            {app.resources.includes('mcp') && (
+              <Badge variant="light" color="grape">
+                {t('screens.settings.connectedApps.row.mcp', 'AI assistant')}
+              </Badge>
+            )}
+          </Group>
+          <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+            {[
+              app.createdBy &&
+                t('screens.settings.connectedApps.row.createdBy', {
+                  name: app.createdBy,
+                  defaultValue: 'Created by {{name}}',
+                }),
+              app.redirectHosts.length > 0 &&
+                t('screens.settings.connectedApps.row.returnsTo', {
+                  hosts: app.redirectHosts.join(', '),
+                  defaultValue: 'Returns to {{hosts}}',
+                }),
+              t('screens.settings.connectedApps.row.connectedOn', {
+                date: grantedOn,
+                defaultValue: 'Connected {{date}}',
+              }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </Stack>
+        <Button variant="subtle" color="red" size="xs" onClick={onRevoke}>
+          {t('screens.settings.connectedApps.row.disconnect', 'Disconnect')}
+        </Button>
+      </Group>
+      <Button
+        variant="subtle"
+        size="compact-xs"
+        style={{ alignSelf: 'flex-start' }}
+        rightSection={
+          showAccess ? (
+            <IconChevronUp size={14} strokeWidth={1.5} />
+          ) : (
+            <IconChevronDown size={14} strokeWidth={1.5} />
+          )
+        }
+        aria-expanded={showAccess}
+        onClick={() => setShowAccess((value) => !value)}
+      >
+        {t('screens.settings.connectedApps.row.access', {
+          count: app.scopes.length,
+          defaultValue_one: '{{count}} permission',
+          defaultValue_other: '{{count}} permissions',
+        })}
+      </Button>
+      <Collapse expanded={showAccess}>
+        <OAuthScopeList scopes={app.scopes} pb="xs" />
+      </Collapse>
+    </Stack>
+  );
+}

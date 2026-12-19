@@ -33,6 +33,8 @@ import { AppController } from './app.controller';
 import { OAuthDiscoveryController } from './auth/oauth-discovery.controller';
 import { ApiAuthModule } from './auth/api-auth.module';
 import { PersonalTokensModule } from './features/personal-tokens/personal-tokens.module';
+import { DeveloperAppsModule } from './features/developer-apps/developer-apps.module';
+import { ConnectedAppsModule } from './features/connected-apps/connected-apps.module';
 import { ObserveModule } from './observe';
 import { OpenbankingModule } from './features/openbanking/openbanking.module';
 import { DataSource } from 'typeorm';
@@ -170,6 +172,8 @@ import { DataSource } from 'typeorm';
     // APP MODULES
     UsersModule,
     PersonalTokensModule,
+    DeveloperAppsModule,
+    ConnectedAppsModule,
     InstitutionsModule,
     AccountsModule,
     CategoriesModule,

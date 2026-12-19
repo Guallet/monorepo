@@ -48,7 +48,9 @@ import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/ind
 import { Route as AppSettingsAiRouteImport } from './routes/_app/settings/ai'
 import { Route as AppSettingsApiTokensRouteImport } from './routes/_app/settings/api-tokens'
 import { Route as AppSettingsClassificationRouteImport } from './routes/_app/settings/classification'
+import { Route as AppSettingsConnectedAppsRouteImport } from './routes/_app/settings/connected-apps'
 import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
+import { Route as AppSettingsDeveloperAppsRouteImport } from './routes/_app/settings/developer-apps'
 import { Route as AppSettingsExportRouteImport } from './routes/_app/settings/export'
 import { Route as AppSubscriptionsIndexRouteImport } from './routes/_app/subscriptions/index'
 import { Route as AppSubscriptionsIdRouteImport } from './routes/_app/subscriptions/$id'
@@ -73,6 +75,8 @@ import { Route as AppSettingsAiIdRouteImport } from './routes/_app/settings/ai_.
 import { Route as AppSettingsAiNewRouteImport } from './routes/_app/settings/ai_.new'
 import { Route as AppSettingsAiProvidersRouteImport } from './routes/_app/settings/ai_.providers'
 import { Route as AppSettingsApiTokensNewRouteImport } from './routes/_app/settings/api-tokens_.new'
+import { Route as AppSettingsDeveloperAppsClientIdRouteImport } from './routes/_app/settings/developer-apps_.$clientId'
+import { Route as AppSettingsDeveloperAppsNewRouteImport } from './routes/_app/settings/developer-apps_.new'
 import { Route as AppSubscriptionsIdEditRouteImport } from './routes/_app/subscriptions/$id_.edit'
 import { Route as AppTransactionsIdEditRouteImport } from './routes/_app/transactions/$id_.edit'
 import { Route as AppCategoriesRulesIdEditRouteImport } from './routes/_app/categories/rules/$id_.edit'
@@ -287,11 +291,23 @@ const AppSettingsClassificationRoute =
     path: '/settings/classification',
     getParentRoute: () => AppRoute,
   } as any)
+const AppSettingsConnectedAppsRoute =
+  AppSettingsConnectedAppsRouteImport.update({
+    id: '/settings/connected-apps',
+    path: '/settings/connected-apps',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
   id: '/settings/connections',
   path: '/settings/connections',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsDeveloperAppsRoute =
+  AppSettingsDeveloperAppsRouteImport.update({
+    id: '/settings/developer-apps',
+    path: '/settings/developer-apps',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSettingsExportRoute = AppSettingsExportRouteImport.update({
   id: '/settings/export',
   path: '/settings/export',
@@ -442,6 +458,18 @@ const AppSettingsApiTokensNewRoute = AppSettingsApiTokensNewRouteImport.update({
   path: '/settings/api-tokens/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsDeveloperAppsClientIdRoute =
+  AppSettingsDeveloperAppsClientIdRouteImport.update({
+    id: '/settings/developer-apps_/$clientId',
+    path: '/settings/developer-apps/$clientId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsDeveloperAppsNewRoute =
+  AppSettingsDeveloperAppsNewRouteImport.update({
+    id: '/settings/developer-apps_/new',
+    path: '/settings/developer-apps/new',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSubscriptionsIdEditRoute = AppSubscriptionsIdEditRouteImport.update({
   id: '/subscriptions/$id_/edit',
   path: '/subscriptions/$id/edit',
@@ -506,7 +534,9 @@ export interface FileRoutesByFullPath {
   '/settings/ai': typeof AppSettingsAiRoute
   '/settings/api-tokens': typeof AppSettingsApiTokensRoute
   '/settings/classification': typeof AppSettingsClassificationRoute
+  '/settings/connected-apps': typeof AppSettingsConnectedAppsRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/developer-apps': typeof AppSettingsDeveloperAppsRoute
   '/settings/export': typeof AppSettingsExportRoute
   '/subscriptions/$id': typeof AppSubscriptionsIdRoute
   '/subscriptions/new': typeof AppSubscriptionsNewRoute
@@ -543,6 +573,8 @@ export interface FileRoutesByFullPath {
   '/settings/ai/new': typeof AppSettingsAiNewRoute
   '/settings/ai/providers': typeof AppSettingsAiProvidersRoute
   '/settings/api-tokens/new': typeof AppSettingsApiTokensNewRoute
+  '/settings/developer-apps/$clientId': typeof AppSettingsDeveloperAppsClientIdRoute
+  '/settings/developer-apps/new': typeof AppSettingsDeveloperAppsNewRoute
   '/subscriptions/$id/edit': typeof AppSubscriptionsIdEditRoute
   '/transactions/$id/edit': typeof AppTransactionsIdEditRoute
   '/categories/rules/': typeof AppCategoriesRulesIndexRoute
@@ -581,7 +613,9 @@ export interface FileRoutesByTo {
   '/settings/ai': typeof AppSettingsAiRoute
   '/settings/api-tokens': typeof AppSettingsApiTokensRoute
   '/settings/classification': typeof AppSettingsClassificationRoute
+  '/settings/connected-apps': typeof AppSettingsConnectedAppsRoute
   '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/developer-apps': typeof AppSettingsDeveloperAppsRoute
   '/settings/export': typeof AppSettingsExportRoute
   '/subscriptions/$id': typeof AppSubscriptionsIdRoute
   '/subscriptions/new': typeof AppSubscriptionsNewRoute
@@ -618,6 +652,8 @@ export interface FileRoutesByTo {
   '/settings/ai/new': typeof AppSettingsAiNewRoute
   '/settings/ai/providers': typeof AppSettingsAiProvidersRoute
   '/settings/api-tokens/new': typeof AppSettingsApiTokensNewRoute
+  '/settings/developer-apps/$clientId': typeof AppSettingsDeveloperAppsClientIdRoute
+  '/settings/developer-apps/new': typeof AppSettingsDeveloperAppsNewRoute
   '/subscriptions/$id/edit': typeof AppSubscriptionsIdEditRoute
   '/transactions/$id/edit': typeof AppTransactionsIdEditRoute
   '/categories/rules': typeof AppCategoriesRulesIndexRoute
@@ -658,7 +694,9 @@ export interface FileRoutesById {
   '/_app/settings/ai': typeof AppSettingsAiRoute
   '/_app/settings/api-tokens': typeof AppSettingsApiTokensRoute
   '/_app/settings/classification': typeof AppSettingsClassificationRoute
+  '/_app/settings/connected-apps': typeof AppSettingsConnectedAppsRoute
   '/_app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/_app/settings/developer-apps': typeof AppSettingsDeveloperAppsRoute
   '/_app/settings/export': typeof AppSettingsExportRoute
   '/_app/subscriptions/$id': typeof AppSubscriptionsIdRoute
   '/_app/subscriptions/new': typeof AppSubscriptionsNewRoute
@@ -695,6 +733,8 @@ export interface FileRoutesById {
   '/_app/settings/ai_/new': typeof AppSettingsAiNewRoute
   '/_app/settings/ai_/providers': typeof AppSettingsAiProvidersRoute
   '/_app/settings/api-tokens_/new': typeof AppSettingsApiTokensNewRoute
+  '/_app/settings/developer-apps_/$clientId': typeof AppSettingsDeveloperAppsClientIdRoute
+  '/_app/settings/developer-apps_/new': typeof AppSettingsDeveloperAppsNewRoute
   '/_app/subscriptions/$id_/edit': typeof AppSubscriptionsIdEditRoute
   '/_app/transactions/$id_/edit': typeof AppTransactionsIdEditRoute
   '/_app/categories/rules/': typeof AppCategoriesRulesIndexRoute
@@ -735,7 +775,9 @@ export interface FileRouteTypes {
     | '/settings/ai'
     | '/settings/api-tokens'
     | '/settings/classification'
+    | '/settings/connected-apps'
     | '/settings/connections'
+    | '/settings/developer-apps'
     | '/settings/export'
     | '/subscriptions/$id'
     | '/subscriptions/new'
@@ -772,6 +814,8 @@ export interface FileRouteTypes {
     | '/settings/ai/new'
     | '/settings/ai/providers'
     | '/settings/api-tokens/new'
+    | '/settings/developer-apps/$clientId'
+    | '/settings/developer-apps/new'
     | '/subscriptions/$id/edit'
     | '/transactions/$id/edit'
     | '/categories/rules/'
@@ -810,7 +854,9 @@ export interface FileRouteTypes {
     | '/settings/ai'
     | '/settings/api-tokens'
     | '/settings/classification'
+    | '/settings/connected-apps'
     | '/settings/connections'
+    | '/settings/developer-apps'
     | '/settings/export'
     | '/subscriptions/$id'
     | '/subscriptions/new'
@@ -847,6 +893,8 @@ export interface FileRouteTypes {
     | '/settings/ai/new'
     | '/settings/ai/providers'
     | '/settings/api-tokens/new'
+    | '/settings/developer-apps/$clientId'
+    | '/settings/developer-apps/new'
     | '/subscriptions/$id/edit'
     | '/transactions/$id/edit'
     | '/categories/rules'
@@ -886,7 +934,9 @@ export interface FileRouteTypes {
     | '/_app/settings/ai'
     | '/_app/settings/api-tokens'
     | '/_app/settings/classification'
+    | '/_app/settings/connected-apps'
     | '/_app/settings/connections'
+    | '/_app/settings/developer-apps'
     | '/_app/settings/export'
     | '/_app/subscriptions/$id'
     | '/_app/subscriptions/new'
@@ -923,6 +973,8 @@ export interface FileRouteTypes {
     | '/_app/settings/ai_/new'
     | '/_app/settings/ai_/providers'
     | '/_app/settings/api-tokens_/new'
+    | '/_app/settings/developer-apps_/$clientId'
+    | '/_app/settings/developer-apps_/new'
     | '/_app/subscriptions/$id_/edit'
     | '/_app/transactions/$id_/edit'
     | '/_app/categories/rules/'
@@ -1225,11 +1277,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsClassificationRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/connected-apps': {
+      id: '/_app/settings/connected-apps'
+      path: '/settings/connected-apps'
+      fullPath: '/settings/connected-apps'
+      preLoaderRoute: typeof AppSettingsConnectedAppsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/connections': {
       id: '/_app/settings/connections'
       path: '/settings/connections'
       fullPath: '/settings/connections'
       preLoaderRoute: typeof AppSettingsConnectionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/developer-apps': {
+      id: '/_app/settings/developer-apps'
+      path: '/settings/developer-apps'
+      fullPath: '/settings/developer-apps'
+      preLoaderRoute: typeof AppSettingsDeveloperAppsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/export': {
@@ -1428,6 +1494,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsApiTokensNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/developer-apps_/$clientId': {
+      id: '/_app/settings/developer-apps_/$clientId'
+      path: '/settings/developer-apps/$clientId'
+      fullPath: '/settings/developer-apps/$clientId'
+      preLoaderRoute: typeof AppSettingsDeveloperAppsClientIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/developer-apps_/new': {
+      id: '/_app/settings/developer-apps_/new'
+      path: '/settings/developer-apps/new'
+      fullPath: '/settings/developer-apps/new'
+      preLoaderRoute: typeof AppSettingsDeveloperAppsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/subscriptions/$id_/edit': {
       id: '/_app/subscriptions/$id_/edit'
       path: '/subscriptions/$id/edit'
@@ -1489,7 +1569,9 @@ interface AppRouteChildren {
   AppSettingsAiRoute: typeof AppSettingsAiRoute
   AppSettingsApiTokensRoute: typeof AppSettingsApiTokensRoute
   AppSettingsClassificationRoute: typeof AppSettingsClassificationRoute
+  AppSettingsConnectedAppsRoute: typeof AppSettingsConnectedAppsRoute
   AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
+  AppSettingsDeveloperAppsRoute: typeof AppSettingsDeveloperAppsRoute
   AppSettingsExportRoute: typeof AppSettingsExportRoute
   AppSubscriptionsIdRoute: typeof AppSubscriptionsIdRoute
   AppSubscriptionsNewRoute: typeof AppSubscriptionsNewRoute
@@ -1526,6 +1608,8 @@ interface AppRouteChildren {
   AppSettingsAiNewRoute: typeof AppSettingsAiNewRoute
   AppSettingsAiProvidersRoute: typeof AppSettingsAiProvidersRoute
   AppSettingsApiTokensNewRoute: typeof AppSettingsApiTokensNewRoute
+  AppSettingsDeveloperAppsClientIdRoute: typeof AppSettingsDeveloperAppsClientIdRoute
+  AppSettingsDeveloperAppsNewRoute: typeof AppSettingsDeveloperAppsNewRoute
   AppSubscriptionsIdEditRoute: typeof AppSubscriptionsIdEditRoute
   AppTransactionsIdEditRoute: typeof AppTransactionsIdEditRoute
   AppCategoriesRulesIndexRoute: typeof AppCategoriesRulesIndexRoute
@@ -1552,7 +1636,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAiRoute: AppSettingsAiRoute,
   AppSettingsApiTokensRoute: AppSettingsApiTokensRoute,
   AppSettingsClassificationRoute: AppSettingsClassificationRoute,
+  AppSettingsConnectedAppsRoute: AppSettingsConnectedAppsRoute,
   AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
+  AppSettingsDeveloperAppsRoute: AppSettingsDeveloperAppsRoute,
   AppSettingsExportRoute: AppSettingsExportRoute,
   AppSubscriptionsIdRoute: AppSubscriptionsIdRoute,
   AppSubscriptionsNewRoute: AppSubscriptionsNewRoute,
@@ -1589,6 +1675,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsAiNewRoute: AppSettingsAiNewRoute,
   AppSettingsAiProvidersRoute: AppSettingsAiProvidersRoute,
   AppSettingsApiTokensNewRoute: AppSettingsApiTokensNewRoute,
+  AppSettingsDeveloperAppsClientIdRoute: AppSettingsDeveloperAppsClientIdRoute,
+  AppSettingsDeveloperAppsNewRoute: AppSettingsDeveloperAppsNewRoute,
   AppSubscriptionsIdEditRoute: AppSubscriptionsIdEditRoute,
   AppTransactionsIdEditRoute: AppTransactionsIdEditRoute,
   AppCategoriesRulesIndexRoute: AppCategoriesRulesIndexRoute,

@@ -638,6 +638,130 @@
     },
     "settings": {
       "title": "Settings",
+      "connectedApps": {
+        "row": {
+          "api": "API",
+          "mcp": "Asistente de IA",
+          "createdBy": "Creada por {{name}}",
+          "returnsTo": "Vuelve a {{hosts}}",
+          "connectedOn": "Conectada el {{date}}",
+          "disconnect": "Desconectar",
+          "access_one": "{{count}} permiso",
+          "access_many": "{{count}} permisos",
+          "access_other": "{{count}} permisos"
+        },
+        "revoke": {
+          "success": "App desconectada.",
+          "error": "No se pudo desconectar la app. Inténtalo de nuevo.",
+          "title": "Desconectar app",
+          "message": "\"{{name}}\" perderá el acceso a tus datos de inmediato. Puedes volver a conectarla más tarde desde la app.",
+          "confirm": "Desconectar"
+        },
+        "error": {
+          "title": "Error"
+        },
+        "title": "Apps conectadas",
+        "description": "Apps y asistentes de IA a los que has dado acceso a tus datos de Guallet. Desconecta una para cortar su acceso de inmediato.",
+        "empty": {
+          "title": "No hay apps conectadas",
+          "description": "Aquí aparecen las apps a las que das acceso a tus datos."
+        }
+      },
+      "developerApps": {
+        "credentials": {
+          "copied": "Copiado",
+          "copy": "Copiar",
+          "title": "Credenciales de tu app",
+          "warning": "Esta es la única vez que se muestra el secreto de cliente. Guárdalo en tu servidor, nunca en una app móvil o de navegador. Si lo pierdes, crea uno nuevo.",
+          "clientId": "ID de cliente",
+          "clientSecret": "Secreto de cliente",
+          "noSecret": "Las apps públicas no tienen secreto de cliente. Usa PKCE al pedir la autorización.",
+          "done": "Hecho"
+        },
+        "form": {
+          "name": {
+            "label": "Nombre",
+            "description": "Los usuarios ven este nombre, y el tuyo como creador, al conectar la app.",
+            "placeholder": "Sincronización de presupuestos",
+            "required": "El nombre es obligatorio",
+            "tooLong": "Usa como máximo {{max}} caracteres"
+          },
+          "type": {
+            "label": "Tipo de app",
+            "confidential": "App de servidor",
+            "confidentialDescription": "Se ejecuta en un servidor que puede guardar un secreto de cliente.",
+            "public": "App pública",
+            "publicDescription": "Una app móvil, de escritorio, de línea de comandos o de navegador. No tiene secreto y usa PKCE."
+          },
+          "redirectUris": {
+            "title": "URI de redirección",
+            "publicDescription": "Una por línea, con coincidencia exacta. Usa https, http://127.0.0.1:<puerto> o el esquema propio de tu app.",
+            "confidentialDescription": "Una por línea, con coincidencia exacta. Las apps de servidor deben usar https.",
+            "required": "Añade al menos una URI de redirección",
+            "tooMany": "Usa como máximo {{max}} URI de redirección",
+            "invalid": "Cada línea debe ser una URI completa, como https://example.com/callback"
+          },
+          "links": {
+            "title": "Enlaces",
+            "description": "Opcional. Se muestran a los usuarios al conectar la app.",
+            "logoNotice": "Guallet no muestra logotipos de apps, para que no se pueda rastrear a los usuarios cuando abren la página de consentimiento."
+          },
+          "homepage": "Página principal",
+          "privacyPolicy": "Política de privacidad",
+          "terms": "Términos",
+          "url": {
+            "invalid": "Usa una dirección https:// completa"
+          },
+          "rejected": "No se pudo registrar la app. Revisa las URI de redirección: las apps de servidor necesitan https, y las públicas también pueden usar http://127.0.0.1 o un esquema propio. También puede que ya tengas {{max}} apps.",
+          "error": "No se pudo registrar la app. Inténtalo de nuevo."
+        },
+        "row": {
+          "public": "Pública",
+          "confidential": "Servidor",
+          "createdOn": "Creada el {{date}}"
+        },
+        "title": "Apps de desarrollador",
+        "description": "Registra apps OAuth que llaman a la API de Guallet en nombre de otros usuarios de Guallet, con su consentimiento.",
+        "addButton": "Registrar app",
+        "empty": {
+          "title": "No hay apps de desarrollador",
+          "description": "Registra una app para que otras personas puedan conectarla a sus datos de Guallet. Para tus propios scripts, un token de API es más sencillo."
+        },
+        "limits": "Puedes registrar hasta {{max}} apps. Guallet no revisa las apps que registras: los usuarios lo verán, junto con tu nombre, al conectarlas.",
+        "error": {
+          "title": "Error"
+        },
+        "edit": {
+          "saved": "App guardada.",
+          "rejected": "No se pudo guardar la app. Revisa las URI de redirección: las apps de servidor necesitan https, y las públicas también pueden usar http://127.0.0.1 o un esquema propio.",
+          "error": "No se pudo guardar la app. Inténtalo de nuevo.",
+          "title": "App de desarrollador",
+          "notFound": "Esta app no existe o no es tuya.",
+          "submit": "Guardar",
+          "credentialsTitle": "Credenciales",
+          "secretHint": "El secreto de cliente solo se muestra al crearlo."
+        },
+        "rotate": {
+          "error": "No se pudo crear un secreto nuevo. Inténtalo de nuevo.",
+          "button": "Nuevo secreto de cliente",
+          "title": "¿Crear un secreto de cliente nuevo?",
+          "message": "El secreto actual deja de funcionar de inmediato. Actualiza tu servidor con el nuevo. Los usuarios siguen conectados.",
+          "confirm": "Crear secreto nuevo"
+        },
+        "delete": {
+          "success": "App eliminada.",
+          "error": "No se pudo eliminar la app. Inténtalo de nuevo.",
+          "title": "Eliminar app",
+          "description": "Todas las personas que conectaron la app se desconectan de inmediato.",
+          "button": "Eliminar app",
+          "message": "¿Eliminar \"{{name}}\"? Todas las personas que la conectaron pierden el acceso de inmediato. No se puede deshacer."
+        },
+        "new": {
+          "title": "Registrar app",
+          "description": "Tu app puede pedir a los usuarios acceso a la API de Guallet. Cada usuario decide si lo permite.",
+          "submitButton": "Registrar app"
+        }
+      },
       "personalTokens": {
         "created": {
           "title": "Copia tu token",
@@ -717,7 +841,6 @@
           "description": "Crea un token para usar la API de Guallet desde tus propios scripts."
         },
         "limits": "Puedes tener hasta 20 tokens. Cada token puede hacer hasta 120 peticiones por minuto.",
-        "summary": "Permite que tus propios scripts y herramientas usen la API de Guallet.",
         "manageRow": {
           "label": "Gestionar tokens de API"
         }
@@ -936,6 +1059,16 @@
         "description": "Recibe sugerencias para las transacciones de la bandeja que no coinciden con ninguna de tus reglas.",
         "manageRow": {
           "label": "Gestionar el servicio de sugerencias"
+        }
+      },
+      "apiAccess": {
+        "title": "Apps y acceso a la API",
+        "summary": "Revisa las apps que has conectado y da acceso a la API de Guallet a tus propios scripts y apps.",
+        "connectedAppsRow": {
+          "label": "Apps conectadas"
+        },
+        "developerAppsRow": {
+          "label": "Apps de desarrollador"
         }
       },
       "institutions": {
@@ -2769,12 +2902,32 @@
   },
   "oauth": {
     "client": {
+      "createdBy": "Creada por {{name}}",
       "redirectsTo": "Te devolverá a {{host}}"
     },
     "error": {
       "title": "No se pudo conectar",
       "goToDashboard": "Ir a Guallet",
       "stepFailed": "Algo ha salido mal. Inténtalo de nuevo o vuelve a empezar desde la aplicación que estás conectando."
+    },
+    "scopes": {
+      "changeHeading": "También podrá:",
+      "openid": "Confirmar quién eres",
+      "profile": "Ver tu nombre y foto de perfil",
+      "email": "Ver tu dirección de correo electrónico",
+      "offlineAccess": "Seguir conectada hasta que la desconectes",
+      "gualletRead": "Leer tus cuentas, movimientos, categorías, presupuestos, objetivos de ahorro y pagos recurrentes. No puede cambiar nada.",
+      "accountsRead": "Leer tus cuentas y sus saldos",
+      "accountsWrite": "Crear, cambiar y eliminar tus cuentas",
+      "institutionsRead": "Leer tus entidades",
+      "institutionsWrite": "Crear, cambiar y eliminar tus entidades",
+      "transactionsRead": "Leer tus transacciones",
+      "transactionsWrite": "Crear, cambiar y eliminar tus transacciones",
+      "categoriesRead": "Leer tus categorías y reglas de categorización",
+      "categoriesWrite": "Crear, cambiar y eliminar tus categorías y reglas de categorización",
+      "budgetsRead": "Leer tus presupuestos, objetivos de ahorro y pagos recurrentes",
+      "budgetsWrite": "Crear, cambiar y eliminar tus presupuestos, objetivos de ahorro y pagos recurrentes",
+      "reportsRead": "Ver informes sobre tus finanzas"
     },
     "authorize": {
       "expired": "Esta solicitud de conexión no existe o ha caducado. Vuelve a empezar desde la aplicación que quieres conectar.",
@@ -2786,17 +2939,19 @@
       "continue": "Continuar",
       "switchAccount": "Usar otra cuenta"
     },
-    "scopes": {
-      "openid": "Confirmar quién eres",
-      "profile": "Ver tu nombre y foto de perfil",
-      "email": "Ver tu dirección de correo electrónico",
-      "offlineAccess": "Seguir conectada hasta que la desconectes",
-      "gualletRead": "Leer tus cuentas, movimientos, categorías, presupuestos, objetivos de ahorro y pagos recurrentes. No puede cambiar nada."
-    },
     "consent": {
+      "unverified": {
+        "title": "App no verificada",
+        "messageWithCreator": "{{name}} la ha creado {{creator}}, un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó.",
+        "message": "{{name}} la ha creado un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó."
+      },
+      "privacyPolicy": "Política de privacidad de la app",
+      "terms": "Términos de la app",
       "title": "¿Permitir el acceso a tus datos de Guallet?",
       "wantsTo": "{{name}} quiere:",
       "aiNotice": "La aplicación y el modelo de IA que utiliza podrán leer estos datos, incluidos los movimientos individuales. Permite el acceso solo a aplicaciones de confianza.",
+      "apiNotice": "La app podrá usar tus datos como se indica arriba hasta que la desconectes en Ajustes → Apps conectadas.",
+      "writeNotice": "Los cambios que haga se guardan en tu cuenta como si fueran tuyos.",
       "deny": "Denegar",
       "allow": "Permitir"
     }
