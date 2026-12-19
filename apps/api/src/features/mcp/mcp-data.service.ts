@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository, SelectQueryBuilder } from 'typeorm';
 import { Account } from 'src/features/accounts/entities/account.entity';
+import { BudgetsService } from 'src/features/budgets/budgets.service';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
 import { Category } from 'src/features/categories/entities/category.entity';
 import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
@@ -48,6 +49,7 @@ export class McpDataService {
     private readonly savingGoals: Repository<SavingGoal>,
     @InjectRepository(RegularPayment)
     private readonly regularPayments: Repository<RegularPayment>,
+    private readonly budgetsService: BudgetsService,
   ) {}
 
   async getProfile(userId: string): Promise<McpProfile> {
@@ -260,15 +262,16 @@ export class McpDataService {
     };
   }
 
-  /** Budgets with the spending in their categories for one month. */
+  /**
+   * Budgets with the spending in their categories for one month, computed by
+   * `BudgetsService` so the figures match the app.
+   */
   async getBudgets(
     userId: string,
     query: McpBudgetsQuery,
   ): Promise<McpBudget[]> {
     const month = query.month ?? new Date().toISOString().slice(0, 7);
-    const monthStart = new Date(`${month}-01T00:00:00Z`);
-    const nextMonthStart = new Date(monthStart);
-    nextMonthStart.setUTCMonth(nextMonthStart.getUTCMonth() + 1);
+    const [year, monthNumber] = month.split('-').map(Number);
 
     const budgets = await this.budgets.find({
       relations: { categories: true },
@@ -278,38 +281,23 @@ export class McpDataService {
 
     return Promise.all(
       budgets.map(async (budget) => {
-        const categoryIds = (budget.categories ?? []).map(({ id }) => id);
-        const spent = categoryIds.length
-          ? await this.transactions
-              .createQueryBuilder('transaction')
-              .innerJoin('transaction.account', 'account')
-              .select('COALESCE(SUM(-transaction.amount), 0)', 'spent')
-              .where('account.user_id = :userId', { userId })
-              .andWhere('transaction.amount < 0')
-              .andWhere('transaction.currency = :currency', {
-                currency: budget.currency,
-              })
-              .andWhere('transaction.categoryId IN (:...categoryIds)', {
-                categoryIds,
-              })
-              .andWhere('transaction.date >= :monthStart', { monthStart })
-              .andWhere('transaction.date < :nextMonthStart', {
-                nextMonthStart,
-              })
-              .getRawOne<{ spent: string }>()
-          : undefined;
+        const categories = budget.categories ?? [];
+        const spent = categories.length
+          ? await this.budgetsService.getMonthlySpending({
+              userId,
+              budgetId: budget.id,
+              dateRange: { year, month: monthNumber },
+            })
+          : 0;
 
         return {
           id: budget.id,
           name: budget.name,
           amount: String(budget.amount),
           currency: budget.currency,
-          categories: (budget.categories ?? []).map(({ id, name }) => ({
-            id,
-            name,
-          })),
+          categories: categories.map(({ id, name }) => ({ id, name })),
           month,
-          spent: String(spent?.spent ?? '0'),
+          spent: String(spent),
         };
       }),
     );

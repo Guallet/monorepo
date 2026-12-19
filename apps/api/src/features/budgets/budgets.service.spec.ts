@@ -238,13 +238,14 @@ describe('BudgetsService', () => {
       const mockBudget = {
         id: budgetId,
         user_id: userId,
+        currency: 'GBP',
         categories: [{ id: 'cat-1' }],
       };
 
       const mockTransactions = [
-        { id: 'tx-1', amount: -50 },
-        { id: 'tx-2', amount: -30 },
-        { id: 'tx-3', amount: -20 },
+        { id: 'tx-1', amount: -50, currency: 'GBP' },
+        { id: 'tx-2', amount: -30, currency: 'GBP' },
+        { id: 'tx-3', amount: -20, currency: 'GBP' },
       ];
 
       mockBudgetRepository.findOne.mockResolvedValue(mockBudget);
@@ -267,12 +268,13 @@ describe('BudgetsService', () => {
       mockBudgetRepository.findOne.mockResolvedValue({
         id: budgetId,
         user_id: userId,
+        currency: 'GBP',
         categories: [{ id: 'cat-1' }],
       });
       mockTransactionRepository.find.mockResolvedValue([
-        { id: 'expense', amount: -50 },
-        { id: 'income', amount: 25 },
-        { id: 'zero', amount: 0 },
+        { id: 'expense', amount: -50, currency: 'GBP' },
+        { id: 'income', amount: 25, currency: 'GBP' },
+        { id: 'zero', amount: 0, currency: 'GBP' },
       ]);
 
       const result = await service.getMonthlySpending({
@@ -282,6 +284,54 @@ describe('BudgetsService', () => {
       });
 
       expect(result).toBe(50);
+    });
+
+    it('counts only transactions in the budget currency', async () => {
+      mockBudgetRepository.findOne.mockResolvedValue({
+        id: 'budget-1',
+        user_id: 'user-123',
+        currency: 'GBP',
+        categories: [{ id: 'cat-1' }],
+      });
+      mockTransactionRepository.find.mockResolvedValue([
+        { id: 'gbp', amount: -40, currency: 'GBP' },
+        { id: 'eur', amount: -60, currency: 'EUR' },
+      ]);
+
+      const result = await service.getMonthlySpending({
+        userId: 'user-123',
+        budgetId: 'budget-1',
+        dateRange: { month: 5, year: 2024 },
+      });
+
+      expect(result).toBe(40);
+    });
+
+    it('selects transactions by their own date in the UTC month', async () => {
+      mockBudgetRepository.findOne.mockResolvedValue({
+        id: 'budget-1',
+        user_id: 'user-123',
+        currency: 'GBP',
+        categories: [{ id: 'cat-1' }],
+      });
+      mockTransactionRepository.find.mockResolvedValue([]);
+
+      await service.getMonthlySpending({
+        userId: 'user-123',
+        budgetId: 'budget-1',
+        dateRange: { month: 12, year: 2024 },
+      });
+
+      const [{ where }] = mockTransactionRepository.find.mock.calls[0] as [
+        { where: Record<string, unknown> },
+      ];
+      expect(where).not.toHaveProperty('created_at');
+      expect(where.date).toEqual(
+        And(
+          MoreThanOrEqual(new Date('2024-12-01T00:00:00Z')),
+          LessThan(new Date('2025-01-01T00:00:00Z')),
+        ),
+      );
     });
 
     it('should return 0 when no transactions found', async () => {
@@ -326,10 +376,10 @@ describe('BudgetsService', () => {
       });
 
       const findOptions = mockTransactionRepository.find.mock.calls[0][0];
-      expect(findOptions.where.created_at).toEqual(
+      expect(findOptions.where.date).toEqual(
         And(
-          MoreThanOrEqual(new Date(2024, 0, 1)),
-          LessThan(new Date(2024, 1, 1)),
+          MoreThanOrEqual(new Date('2024-01-01T00:00:00Z')),
+          LessThan(new Date('2024-02-01T00:00:00Z')),
         ),
       );
     });

@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Account } from 'src/features/accounts/entities/account.entity';
+import { BudgetsService } from 'src/features/budgets/budgets.service';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
 import { Category } from 'src/features/categories/entities/category.entity';
 import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
@@ -54,12 +55,14 @@ describe('McpDataService', () => {
     savingGoal: { find: vi.fn() },
     regularPayment: { find: vi.fn() },
   };
+  const budgetsService = { getMonthlySpending: vi.fn() };
 
   beforeEach(async () => {
     vi.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         McpDataService,
+        { provide: BudgetsService, useValue: budgetsService },
         { provide: getRepositoryToken(User), useValue: repositories.user },
         {
           provide: getRepositoryToken(Account),
@@ -251,9 +254,8 @@ describe('McpDataService', () => {
     });
   });
 
-  it('computes budget spending in the budget currency for the month', async () => {
-    const builder = createQueryBuilder({ rawOne: { spent: '75.5' } });
-    repositories.transaction.createQueryBuilder.mockReturnValue(builder);
+  it('reports budget spending from BudgetsService for the month', async () => {
+    budgetsService.getMonthlySpending.mockResolvedValue(75.5);
     repositories.budget.find.mockResolvedValue([
       {
         id: 'b1',
@@ -274,16 +276,14 @@ describe('McpDataService', () => {
     const budgets = await service.getBudgets('user-1', { month: '2026-02' });
 
     expect(budgets.map(({ spent }) => spent)).toEqual(['75.5', '0']);
-    expect(builder.andWhere).toHaveBeenCalledWith(
-      'transaction.currency = :currency',
-      { currency: 'GBP' },
-    );
-    expect(builder.andWhere).toHaveBeenCalledWith(
-      'transaction.date < :nextMonthStart',
-      { nextMonthStart: new Date('2026-03-01T00:00:00Z') },
-    );
-    expect(repositories.transaction.createQueryBuilder).toHaveBeenCalledTimes(
-      1,
+    expect(budgetsService.getMonthlySpending).toHaveBeenCalledTimes(1);
+    expect(budgetsService.getMonthlySpending).toHaveBeenCalledWith({
+      userId: 'user-1',
+      budgetId: 'b1',
+      dateRange: { year: 2026, month: 2 },
+    });
+    expect(repositories.budget.find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { user_id: 'user-1' } }),
     );
   });
 
