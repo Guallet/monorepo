@@ -20,7 +20,9 @@ webapp.
 ## Scopes
 
 Every endpoint that accepts a token needs particular scopes. A `write` scope
-doesn't include `read`, so ask for both when you need both.
+doesn't include `read`, so ask for both when you need both. With only the
+`write` scope, a write answers with just `{ "id": "…" }` instead of the full
+record.
 
 | Scope                | Gives access to                                      |
 | -------------------- | ---------------------------------------------------- |
@@ -40,7 +42,11 @@ doesn't include `read`, so ask for both when you need both.
 
 Routes that return transactions under another resource, such as
 `GET /accounts/:id/transactions`, also need `transactions:read`. The live
-OpenAPI document at `/docs` shows each endpoint's scopes.
+OpenAPI document at `/docs` shows each endpoint's scopes. The
+`create_balance_transaction` option on accounts writes a transaction, so it
+also needs `transactions:write`.
+
+`email` is only useful together with `profile`: `GET /users` needs both.
 
 Some endpoints never accept a token, whatever its scopes. Among them are
 signing in, passwords, sessions, OAuth apps, connected apps, personal tokens,
@@ -147,6 +153,9 @@ curl https://api.guallet.example/accounts \
   -H "Authorization: Bearer ACCESS_TOKEN"
 ```
 
+Send plain bearer tokens. The API doesn't accept DPoP-bound tokens, so don't
+send a `DPoP` header when you request one.
+
 ### Refresh tokens
 
 ```bash
@@ -217,13 +226,14 @@ accept tokens support it.
 
 ## Errors
 
-| Status | Meaning                                                                                                                                                   |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401`  | The token is missing, invalid, expired, revoked, or for another resource. `WWW-Authenticate: Bearer error="invalid_token"`. Refresh it, or reconnect.     |
-| `403`  | The token lacks a scope. `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"` names the scopes needed. Or the endpoint doesn't accept tokens. |
-| `429`  | Rate limited. See `Retry-After`.                                                                                                                          |
-| `400`  | The request body or query is invalid. The response says which field.                                                                                      |
-| `404`  | Not found, or not the user's.                                                                                                                             |
+| Status | Meaning                                                                                                                                                                                                           |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401`  | The token is missing, invalid, expired, revoked, or for another resource. `WWW-Authenticate: Bearer error="invalid_token"`. Refresh it, or reconnect.                                                             |
+| `403`  | The token lacks a scope. `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"` names the scopes needed. Refreshing doesn't help: ask the user for access again. Or the endpoint doesn't accept tokens. |
+| `503`  | The API can't check tokens right now. Keep your tokens and retry shortly.                                                                                                                                         |
+| `429`  | Rate limited. See `Retry-After`.                                                                                                                                                                                  |
+| `400`  | The request body or query is invalid. The response says which field.                                                                                                                                              |
+| `404`  | Not found, or not the user's.                                                                                                                                                                                     |
 
 See [Retrying writes safely](#retrying-writes-safely) for `409` and `422` on
 requests with an `Idempotency-Key`.
