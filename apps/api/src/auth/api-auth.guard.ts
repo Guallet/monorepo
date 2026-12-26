@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +21,19 @@ import { UserPrincipal } from './user-principal';
 /** Metadata keys of `@AllowAnonymous()` and `@OptionalAuth()`. */
 const PUBLIC_KEY = 'PUBLIC';
 const OPTIONAL_KEY = 'OPTIONAL';
+
+/**
+ * Metadata of the library's role and permission decorators (`@Roles()`,
+ * `@OrgRoles()`, …). Its own guard is disabled, so nothing enforces them:
+ * a route that carries one is refused rather than left open.
+ */
+const UNSUPPORTED_KEYS = [
+  'ROLES',
+  'ORG_ROLES',
+  'REQUIRE_ACTIVE_ORG',
+  'USER_HAS_PERMISSION',
+  'MEMBER_HAS_PERMISSION',
+];
 
 interface SessionUser {
   id: string;
@@ -77,6 +91,7 @@ export class ApiAuthGuard implements CanActivate {
     const http = context.switchToHttp();
     const request = http.getRequest<AuthenticatedRequest>();
     const targets = [context.getHandler(), context.getClass()];
+    this.assertSupported(targets);
 
     const session = await this.getSession(request);
     request.session = session;
@@ -88,7 +103,7 @@ export class ApiAuthGuard implements CanActivate {
       );
     }
 
-    if (this.reflector.getAllAndOverride<boolean>(PUBLIC_KEY, targets)) {
+    if (this.isPublic(context)) {
       return true;
     }
 
@@ -120,6 +135,37 @@ export class ApiAuthGuard implements CanActivate {
     return true;
   }
 
+  /**
+   * A handler's own `@OptionalAuth()` or `@ApiScopes()` wins over
+   * `@AllowAnonymous()` on its controller.
+   */
+  private isPublic(context: ExecutionContext): boolean {
+    const handler = context.getHandler();
+    if (this.reflector.get<boolean | undefined>(PUBLIC_KEY, handler)) {
+      return true;
+    }
+    return (
+      Boolean(
+        this.reflector.get<boolean | undefined>(PUBLIC_KEY, context.getClass()),
+      ) &&
+      [OPTIONAL_KEY, API_SCOPES_KEY].every(
+        (key) => this.reflector.get<unknown>(key, handler) === undefined,
+      )
+    );
+  }
+
+  private assertSupported(targets: Parameters<Reflector['getAll']>[1]): void {
+    const unsupported = UNSUPPORTED_KEYS.find(
+      (key) =>
+        this.reflector.getAllAndOverride<unknown>(key, targets) !== undefined,
+    );
+    if (unsupported) {
+      throw new InternalServerErrorException(
+        `ApiAuthGuard does not enforce ${unsupported} metadata`,
+      );
+    }
+  }
+
   private async authenticateToken(
     token: string,
     requiredScopes: ApiScope[] | undefined,
@@ -129,7 +175,9 @@ export class ApiAuthGuard implements CanActivate {
       token && this.apiResourceUrl
         ? await this.tokenVerifier.verify(token, this.apiResourceUrl)
         : null;
-    if (!verified) {
+    // This API does not check DPoP proofs. Accepting a bound token as a plain
+    // bearer token would let anyone who steals it use it.
+    if (!verified || verified.senderConstrained) {
       throw invalidToken(response);
     }
 
@@ -143,11 +191,9 @@ export class ApiAuthGuard implements CanActivate {
       (scope) => !verified.scopes.includes(scope),
     );
     if (missing.length > 0) {
-      response.setHeader(
-        'WWW-Authenticate',
-        `Bearer error="insufficient_scope", scope="${requiredScopes.join(' ')}"`,
-      );
-      throw new ForbiddenException(
+      throw insufficientScope(
+        response,
+        requiredScopes,
         `The access token lacks the scopes: ${missing.join(', ')}`,
       );
     }
@@ -155,11 +201,22 @@ export class ApiAuthGuard implements CanActivate {
     const consent = await this.tokenVerifier.findConsent(
       verified.userId,
       verified.clientId,
-      requiredScopes,
     );
     if (!consent) {
       // The user revoked the app, or the app was disabled.
       throw invalidToken(response);
+    }
+    // A newer consent replaces the older one, so it can be narrower than the
+    // token. Refreshing cannot fix that: the app must ask the user again.
+    const withdrawn = requiredScopes.filter(
+      (scope) => !consent.scopes.includes(scope),
+    );
+    if (withdrawn.length > 0) {
+      throw insufficientScope(
+        response,
+        requiredScopes,
+        `The user no longer grants the scopes: ${withdrawn.join(', ')}`,
+      );
     }
 
     return new UserPrincipal(verified.userId, consent.email, [], {
@@ -196,6 +253,18 @@ const readBearerToken = (request: Request): string | undefined => {
     return undefined;
   }
   return rest.length === 1 ? rest[0] : '';
+};
+
+const insufficientScope = (
+  response: Response,
+  requiredScopes: readonly ApiScope[],
+  message: string,
+) => {
+  response.setHeader(
+    'WWW-Authenticate',
+    `Bearer error="insufficient_scope", scope="${requiredScopes.join(' ')}"`,
+  );
+  return new ForbiddenException(message);
 };
 
 const invalidToken = (response: Response) => {

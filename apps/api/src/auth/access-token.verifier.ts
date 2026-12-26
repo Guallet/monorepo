@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from '@thallesp/nestjs-better-auth';
 import { createLocalJWKSet, errors, jwtVerify } from 'jose';
@@ -11,11 +15,17 @@ export interface VerifiedAccessToken {
   userId: string;
   clientId: string;
   scopes: string[];
+  /**
+   * The token is bound to a client key (`cnf`, for example DPoP). It must be
+   * refused wherever the proof of that key is not checked.
+   */
+  senderConstrained: boolean;
 }
 
-/** A consent that still grants the scopes a request needs. */
+/** A user's current consent for an enabled client. */
 export interface LiveConsent {
   email: string;
+  scopes: string[];
 }
 
 interface JwtApi {
@@ -24,6 +34,9 @@ interface JwtApi {
 
 /** Reload the key set for an unknown key at most this often. */
 const JWKS_REFRESH_INTERVAL_MS = 30_000;
+
+/** Reload the key set after this long, so a removed key stops being trusted. */
+const JWKS_MAX_AGE_MS = 10 * 60_000;
 
 /**
  * Verifies OAuth access tokens issued by this API's own authorization server
@@ -35,15 +48,16 @@ const JWKS_REFRESH_INTERVAL_MS = 30_000;
  * 1. `verify` checks the signature against the API's JWKS, the issuer, the
  *    expected audience, `typ: at+jwt` (so ID tokens signed with the same key
  *    are refused), expiry, and the `sub`, `azp` and `scope` claims.
- * 2. `findConsent` checks that the user's consent for that client still
- *    grants the scopes, and that the client is not disabled. Deleting a
- *    consent therefore cuts a client off at once, not when its token expires.
+ * 2. `findConsent` returns the scopes the user's consent for that client
+ *    grants now, if the client is not disabled. Deleting a consent therefore
+ *    cuts a client off at once, not when its token expires.
  */
 @Injectable()
 export class AccessTokenVerifier {
   private readonly logger = new Logger(AccessTokenVerifier.name);
   private readonly issuer?: string;
   private keySet?: JWTVerifyGetKey;
+  private keySetLoadedAt = 0;
   /**
    * When each audience last forced a key set reload. Kept per audience, so
    * refused API tokens cannot use up the reload an MCP request needs after a
@@ -65,6 +79,9 @@ export class AccessTokenVerifier {
   /**
    * Returns the token's user, client and scopes, or `null` if the token must
    * be refused. Always `null` when the authorization server is disabled.
+   *
+   * Throws `503` if the signing keys cannot be loaded: the token may be valid,
+   * so the client must retry rather than discard it.
    */
   async verify(
     token: string,
@@ -79,7 +96,7 @@ export class AccessTokenVerifier {
       return null;
     }
 
-    const { sub, azp, scope } = claims;
+    const { sub, azp, scope, cnf } = claims;
     if (
       typeof sub !== 'string' ||
       typeof azp !== 'string' ||
@@ -92,31 +109,31 @@ export class AccessTokenVerifier {
       userId: sub,
       clientId: azp,
       scopes: scope.split(' ').filter(Boolean),
+      senderConstrained: cnf !== undefined,
     };
   }
 
   /**
-   * Returns the user's email if their consent for the client still grants
-   * every scope in `scopes` and the client is enabled, otherwise `null`.
+   * Returns the user's consent for the client, or `null` if there is none or
+   * the client is disabled. The caller compares its scopes: the user may have
+   * approved a narrower set since the token was issued.
    */
   async findConsent(
     userId: string,
     clientId: string,
-    scopes: readonly string[],
   ): Promise<LiveConsent | null> {
-    const rows: { email: string }[] = await this.dataSource.query(
-      `SELECT u."email"
+    const rows: LiveConsent[] = await this.dataSource.query(
+      `SELECT u."email", c."scopes"
          FROM "oauthConsent" c
          JOIN "oauthClient" oc ON oc."clientId" = c."clientId"
          JOIN "users" u ON u."id" = c."userId"
         WHERE c."userId" = $1
           AND c."clientId" = $2
-          AND c."scopes" @> $3::jsonb
           AND oc."disabled" IS NOT TRUE
         LIMIT 1`,
-      [userId, clientId, JSON.stringify(scopes)],
+      [userId, clientId],
     );
-    return rows.length > 0 ? { email: rows[0].email } : null;
+    return rows.length > 0 ? rows[0] : null;
   }
 
   private async verifySignature(token: string, audience: string) {
@@ -128,12 +145,10 @@ export class AccessTokenVerifier {
       requiredClaims: ['sub', 'azp', 'exp'],
     };
 
+    // Loaded outside the `try`, so a failure is not taken for a bad token.
+    const keySet = await this.getKeySet(audience, false);
     try {
-      const { payload } = await jwtVerify(
-        token,
-        await this.getKeySet(audience, false),
-        options,
-      );
+      const { payload } = await jwtVerify(token, keySet, options);
       return payload;
     } catch (error) {
       if (!(error instanceof errors.JWKSNoMatchingKey)) {
@@ -143,12 +158,9 @@ export class AccessTokenVerifier {
     }
 
     // The signing key may have been rotated since the key set was loaded.
+    const reloadedKeySet = await this.getKeySet(audience, true);
     try {
-      const { payload } = await jwtVerify(
-        token,
-        await this.getKeySet(audience, true),
-        options,
-      );
+      const { payload } = await jwtVerify(token, reloadedKeySet, options);
       return payload;
     } catch (error) {
       this.logger.debug(`Access token refused: ${String(error)}`);
@@ -163,15 +175,35 @@ export class AccessTokenVerifier {
     const lastRefreshAt = this.lastForcedRefreshAt.get(audience) ?? 0;
     const mayRefresh =
       refresh && Date.now() - lastRefreshAt > JWKS_REFRESH_INTERVAL_MS;
+    const expired = Date.now() - this.keySetLoadedAt > JWKS_MAX_AGE_MS;
+    if (this.keySet && !mayRefresh && !expired) {
+      return this.keySet;
+    }
+
+    const keySet = await this.loadKeySet();
+    this.keySet = keySet;
+    this.keySetLoadedAt = Date.now();
     if (mayRefresh) {
+      // Only after a successful load: a failed one must not delay the next.
       this.lastForcedRefreshAt.set(audience, Date.now());
     }
-    if (!this.keySet || mayRefresh) {
-      // The jwt plugin is only registered when the OAuth provider is
-      // configured, so its endpoints are absent from the inferred API type.
-      const api = this.authService.instance.api as unknown as JwtApi;
-      this.keySet = createLocalJWKSet(await api.getJwks());
+    return keySet;
+  }
+
+  private async loadKeySet(): Promise<JWTVerifyGetKey> {
+    // The jwt plugin is only registered when the OAuth provider is
+    // configured, so its endpoints are absent from the inferred API type.
+    const api = this.authService.instance.api as unknown as JwtApi;
+    try {
+      return createLocalJWKSet(await api.getJwks());
+    } catch (error) {
+      this.logger.error(
+        'Could not load the token signing keys',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new ServiceUnavailableException(
+        'Access tokens cannot be verified right now. Try again shortly.',
+      );
     }
-    return this.keySet;
   }
 }

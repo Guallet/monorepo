@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ExecutionContext,
   ForbiddenException,
+  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -10,6 +11,7 @@ import {
   AllowAnonymous,
   AuthService,
   OptionalAuth,
+  Roles,
 } from '@thallesp/nestjs-better-auth';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
@@ -41,12 +43,26 @@ class ScopedController {
   list() {}
 }
 
+@AllowAnonymous()
+class AnonymousController {
+  list() {}
+
+  @ApiScopes('transactions:read')
+  readTransactions() {}
+}
+
+class RolesController {
+  @Roles(['admin'])
+  list() {}
+}
+
 type Handler = keyof TestController;
 
 describe('ApiAuthGuard', () => {
   let session: { user: { id: string; email: string } } | null;
   let tokenScopes: string[];
-  let consent: { email: string } | null;
+  let consent: { email: string; scopes: string[] } | null;
+  let senderConstrained: boolean;
   let getSession: ReturnType<typeof vi.fn>;
   let verifier: {
     verify: ReturnType<typeof vi.fn>;
@@ -56,12 +72,18 @@ describe('ApiAuthGuard', () => {
   beforeEach(() => {
     session = null;
     tokenScopes = ['openid', 'transactions:read', 'transactions:write'];
-    consent = { email: 'user@example.com' };
+    consent = { email: 'user@example.com', scopes: tokenScopes };
+    senderConstrained = false;
     getSession = vi.fn(async () => session);
     verifier = {
       verify: vi.fn(async (token: string) =>
         token === TOKEN
-          ? { userId: 'user-1', clientId: 'client-1', scopes: tokenScopes }
+          ? {
+              userId: 'user-1',
+              clientId: 'client-1',
+              scopes: tokenScopes,
+              senderConstrained,
+            }
           : null,
       ),
       findConsent: vi.fn(async () => consent),
@@ -152,6 +174,33 @@ describe('ApiAuthGuard', () => {
       expect(verifier.verify).not.toHaveBeenCalled();
     });
 
+    it('opens every plain handler of an anonymous controller', async () => {
+      const { context } = createContext('list', {}, AnonymousController);
+
+      await expect(createGuard().canActivate(context)).resolves.toBe(true);
+    });
+
+    it('protects a scoped handler of an anonymous controller', async () => {
+      const { context } = createContext(
+        'readTransactions',
+        {},
+        AnonymousController,
+      );
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it('refuses routes with role metadata, which it does not enforce', async () => {
+      session = { user: { id: 'user-1', email: 'user@example.com' } };
+      const { context } = createContext('list', {}, RolesController);
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+    });
+
     it('refuses non-HTTP contexts', async () => {
       const { context } = createContext('sessionOnly');
       const rpc = { ...context, getType: () => 'rpc' } as ExecutionContext;
@@ -168,9 +217,7 @@ describe('ApiAuthGuard', () => {
 
       await expect(createGuard().canActivate(context)).resolves.toBe(true);
       expect(verifier.verify).toHaveBeenCalledWith(TOKEN, API_RESOURCE);
-      expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1', [
-        'transactions:read',
-      ]);
+      expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1');
       expect(request.session).toBeNull();
       expect(request.principal).toMatchObject({
         id: 'user-1',
@@ -283,6 +330,31 @@ describe('ApiAuthGuard', () => {
         UnauthorizedException,
       );
       expect(request.principal).toBeUndefined();
+    });
+
+    it('answers insufficient scope when a newer consent is narrower', async () => {
+      consent = { email: 'user@example.com', scopes: ['accounts:read'] };
+      const { responseHeaders, context } = createContext(
+        'readTransactions',
+        bearer(),
+      );
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(responseHeaders['WWW-Authenticate']).toBe(
+        'Bearer error="insufficient_scope", scope="transactions:read"',
+      );
+    });
+
+    it('rejects a DPoP-bound token sent as a plain bearer token', async () => {
+      senderConstrained = true;
+      const { context } = createContext('readTransactions', bearer());
+
+      await expect(createGuard().canActivate(context)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(verifier.findConsent).not.toHaveBeenCalled();
     });
 
     it('rejects tokens when the API resource is not configured', async () => {

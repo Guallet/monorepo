@@ -59,6 +59,8 @@ import { DataSource } from 'typeorm';
             redact: [
               'req.headers.authorization',
               'req.headers.cookie',
+              'req.headers["x-guallet-internal-key"]',
+              'req.headers["x-guallet-access-token"]',
               'req.body.apiKey',
               'req.body.headerValue',
               'req.body.clientId',
