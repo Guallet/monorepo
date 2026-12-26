@@ -186,6 +186,23 @@ describe('AccessTokenVerifier', () => {
       expect(getJwks).toHaveBeenCalledTimes(2);
     });
 
+    it('shares one load between concurrent requests', async () => {
+      const verifier = createVerifier();
+      const token = await sign();
+      await Promise.all(
+        [token, token, token].map((t) => verifier.verify(t, API_RESOURCE)),
+      );
+      expect(getJwks).toHaveBeenCalledTimes(1);
+
+      const unknown = await sign({}, { kid: 'k-unknown' });
+      await Promise.all(
+        [unknown, unknown, unknown].map((t) =>
+          verifier.verify(t, API_RESOURCE),
+        ),
+      );
+      expect(getJwks).toHaveBeenCalledTimes(2);
+    });
+
     it('limits reloads per audience', async () => {
       const verifier = createVerifier();
       await verifier.verify(await sign(), API_RESOURCE);
