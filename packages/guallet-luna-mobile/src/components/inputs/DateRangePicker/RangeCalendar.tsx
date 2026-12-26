@@ -1,4 +1,5 @@
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react-native';
+import IconChevronLeft from '@tabler/icons-react-native/IconChevronLeft';
+import IconChevronRight from '@tabler/icons-react-native/IconChevronRight';
 import {
   Pressable,
   StyleSheet,
