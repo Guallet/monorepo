@@ -40,7 +40,7 @@ const slides = [
 export function WelcomeScreen() {
   const router = useRouter();
   const { borderRadius, colors, spacing, typography } = useTheme();
-  const pager = useRef<ScrollView>(null);
+  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const currentIndex = useRef(activeIndex);

@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../theme';
+import { avatarImageSource } from './avatarImageSource';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type AvatarRadius = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -216,7 +217,7 @@ function AvatarContent({
   if (source) {
     return (
       <Image
-        source={source}
+        source={avatarImageSource(source)}
         accessible={false}
         contentFit="cover"
         onDisplay={onImageDisplay}

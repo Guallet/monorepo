@@ -21,6 +21,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { IconPlus, IconChevronRight } from '@tabler/icons-react';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 
@@ -122,7 +123,7 @@ function calculateNextPaymentDate(
 
 function formatNextPaymentDate(
   nextDate: Date | null,
-  t: (key: string, options?: { count?: number }) => string,
+  t: TFunction,
 ): {
   formatted: string;
   message: string | null;
