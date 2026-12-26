@@ -1,4 +1,5 @@
 import {
+  Box,
   Flex,
   SegmentedControl,
   SegmentedControlProps,
@@ -12,6 +13,8 @@ interface ResourceAccessRowProps extends Omit<
   'data' | 'value' | 'onChange'
 > {
   label: string;
+  /** What else the resource's scopes cover. */
+  description?: string;
   value: ResourceAccess;
   readOnly?: boolean;
   onChange: (value: ResourceAccess) => void;
@@ -20,6 +23,7 @@ interface ResourceAccessRowProps extends Omit<
 /** One resource in the token form, with its access level. */
 export function ResourceAccessRow({
   label,
+  description,
   value,
   readOnly = false,
   onChange,
@@ -56,9 +60,16 @@ export function ResourceAccessRow({
       align={{ base: 'flex-start', xs: 'center' }}
       gap="xs"
     >
-      <Text size="sm" fw={500}>
-        {label}
-      </Text>
+      <Box>
+        <Text size="sm" fw={500}>
+          {label}
+        </Text>
+        {description && (
+          <Text size="xs" c="dimmed">
+            {description}
+          </Text>
+        )}
+      </Box>
       <SegmentedControl
         size="xs"
         aria-label={label}

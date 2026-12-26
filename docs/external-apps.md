@@ -205,6 +205,12 @@ Implemented with Better Auth's `@better-auth/api-key` plugin
 - The plugin's HTTP endpoints (`/auth/api-key/*`) are disabled. The webapp
   uses the Nest `/personal-tokens` endpoints, which take a session only, so a
   token can never create or list tokens.
+- An unknown, disabled or expired key is refused before the plugin sees it:
+  the plugin logs an error for every refused key and deletes an expired one on
+  use. It also reports its own database failures as an invalid key; the API
+  answers `503` for those.
+- Creating any key makes the plugin delete every expired key, so an expired
+  token leaves the user's list sooner or later.
 - Verifying a key records `lastRequest`, shown as "last used". Together with
   the rate limit that is two small writes per request.
 

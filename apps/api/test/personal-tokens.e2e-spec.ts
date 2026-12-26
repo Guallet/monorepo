@@ -1,10 +1,13 @@
-import { BadRequestException } from '@nestjs/common';
+import { defaultKeyHasher } from '@better-auth/api-key';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { AuthService } from '@thallesp/nestjs-better-auth';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { DataSource } from 'typeorm';
+import { ApiKey } from '../src/auth/entities/api-key.entity';
 import { PersonalTokenVerifier } from '../src/auth/personal-token.verifier';
 import { PersonalTokensService } from '../src/features/personal-tokens/personal-tokens.service';
+import { User } from '../src/features/users/entities/user.entity';
 
 /**
  * Behaviour that depends on PostgreSQL itself: the atomic token cap and the
@@ -27,6 +30,7 @@ describe('Personal tokens on PostgreSQL', () => {
       type: 'postgres',
       ...connection,
       username: process.env.DATABASE_USERNAME,
+      entities: [ApiKey, User],
     }).initialize();
     pool = new Pool({ ...connection, user: process.env.DATABASE_USERNAME });
   });
@@ -36,14 +40,14 @@ describe('Personal tokens on PostgreSQL', () => {
     await dataSource.destroy();
   });
 
-  const insertToken = async () => {
+  const insertToken = async (token: string = randomUUID()) => {
     const id = randomUUID();
     await pool.query(
       `INSERT INTO "apikey" ("id", "configId", "name", "referenceId", "key",
                              "enabled", "createdAt", "updatedAt", "expiresAt")
-       VALUES ($1, 'default', 'Test', $2, $1, true, now(), now(),
+       VALUES ($1, 'default', 'Test', $2, $3, true, now(), now(),
                now() + interval '7 days')`,
-      [id, userId],
+      [id, userId, await defaultKeyHasher(token)],
     );
     return id;
   };
@@ -60,13 +64,39 @@ describe('Personal tokens on PostgreSQL', () => {
     await pool.query(`DELETE FROM "users" WHERE "id" = $1`, [userId]);
   });
 
-  it('gives the last free slot to one of several concurrent requests', async () => {
-    for (let i = 0; i < 19; i += 1) await insertToken();
-    const createApiKey = async () => ({ id: await insertToken(), key: 'k' });
-    const service = new PersonalTokensService(
+  const createService = (createApiKey?: () => Promise<unknown>) =>
+    new PersonalTokensService(
       { instance: { api: { createApiKey } } } as unknown as AuthService,
       dataSource,
+      dataSource.getRepository(ApiKey),
     );
+
+  it('never reads the hashed token, and revokes only the user’s own', async () => {
+    const id = await insertToken();
+    const service = createService();
+
+    const [key] = await dataSource
+      .getRepository(ApiKey)
+      .findBy({ referenceId: userId });
+    expect(key.key).toBeUndefined();
+    await expect(service.revoke(randomUUID(), id)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(service.findAll(userId)).resolves.toHaveLength(1);
+
+    await service.revoke(userId, id);
+    await expect(service.findAll(userId)).resolves.toEqual([]);
+  });
+
+  it('gives the last free slot to one of several concurrent requests', async () => {
+    for (let i = 0; i < 19; i += 1) await insertToken();
+    const createApiKey = async () => ({
+      id: await insertToken(),
+      key: 'k',
+      createdAt: new Date(),
+      expiresAt: new Date(),
+    });
+    const service = createService(createApiKey);
 
     const results = await Promise.allSettled(
       Array.from({ length: 5 }, () =>
@@ -90,9 +120,11 @@ describe('Personal tokens on PostgreSQL', () => {
   describe('rate limit', () => {
     let keyId: string;
     let verifier: PersonalTokenVerifier;
+    let token: string;
 
     beforeEach(async () => {
-      keyId = await insertToken();
+      token = randomUUID();
+      keyId = await insertToken(token);
       const verifyApiKey = async () => ({
         valid: true,
         key: { id: keyId, referenceId: userId, permissions: null },
@@ -100,6 +132,8 @@ describe('Personal tokens on PostgreSQL', () => {
       verifier = new PersonalTokenVerifier(
         { instance: { api: { verifyApiKey } } } as unknown as AuthService,
         dataSource,
+        dataSource.getRepository(ApiKey),
+        dataSource.getRepository(User),
       );
     });
 
@@ -114,26 +148,53 @@ describe('Personal tokens on PostgreSQL', () => {
 
     it('never limits one request every two seconds', async () => {
       for (let i = 0; i < 300; i += 1) {
-        expect((await verifier.verify('t')).status).toBe('valid');
+        expect((await verifier.verify(token)).status).toBe('valid');
         await passTime(2);
       }
     });
 
+    it('refuses an expired token without deleting it', async () => {
+      await pool.query(
+        `UPDATE "apikey" SET "expiresAt" = now() - interval '1 second'
+          WHERE "id" = $1`,
+        [keyId],
+      );
+
+      await expect(verifier.verify(token)).resolves.toEqual({
+        status: 'invalid',
+      });
+      await expect(createService().findAll(userId)).resolves.toHaveLength(1);
+    });
+
+    it('refuses a token revoked while its request is counted', async () => {
+      const revokeFirst = {
+        query: async (sql: string, parameters: unknown[]) => {
+          await pool.query(`DELETE FROM "apikey" WHERE "id" = $1`, [keyId]);
+          return dataSource.query(sql, parameters);
+        },
+      } as unknown as DataSource;
+      Object.assign(verifier, { dataSource: revokeFirst });
+
+      await expect(verifier.verify(token)).resolves.toEqual({
+        status: 'invalid',
+      });
+    });
+
     it('limits a burst at 120 until the window ends', async () => {
       const burst = await Promise.all(
-        Array.from({ length: 130 }, () => verifier.verify('t')),
+        Array.from({ length: 130 }, () => verifier.verify(token)),
       );
       expect(burst.filter((r) => r.status === 'valid')).toHaveLength(120);
 
       await passTime(20);
-      const refused = await verifier.verify('t');
+      const refused = await verifier.verify(token);
       expect(refused).toMatchObject({ status: 'rate_limited' });
       const { retryAfterSeconds } = refused as { retryAfterSeconds: number };
       expect(retryAfterSeconds).toBeGreaterThan(30);
       expect(retryAfterSeconds).toBeLessThanOrEqual(40);
 
       await passTime(40);
-      expect((await verifier.verify('t')).status).toBe('valid');
+      expect((await verifier.verify(token)).status).toBe('valid');
     });
   });
 });

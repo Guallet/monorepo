@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   NO_RESOURCE_ACCESS,
   normalizeProfileAccess,
+  summarizeTokenAccess,
   toPersonalTokenScopes,
 } from './personalTokenScopes';
 
@@ -44,5 +45,27 @@ describe('normalizeProfileAccess', () => {
     expect(normalizeProfileAccess({ profile: false, email: true })).toEqual(
       NO_PROFILE,
     );
+  });
+});
+
+describe('summarizeTokenAccess', () => {
+  it('tells read, read and write, and write only apart', () => {
+    expect(
+      summarizeTokenAccess([
+        'accounts:read',
+        'budgets:write',
+        'budgets:read',
+        'transactions:write',
+        'profile',
+      ]),
+    ).toEqual({
+      resources: [
+        { resource: 'accounts', access: 'read' },
+        { resource: 'transactions', access: 'writeOnly' },
+        { resource: 'budgets', access: 'write' },
+      ],
+      profile: true,
+      email: false,
+    });
   });
 });

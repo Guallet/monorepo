@@ -32,6 +32,7 @@ export function PersonalTokenCreatedModal({
     <Modal
       size="md"
       closeOnClickOutside={false}
+      closeOnEscape={false}
       {...props}
       opened={token !== null}
       onClose={onClose}
