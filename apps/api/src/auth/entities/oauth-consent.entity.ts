@@ -28,4 +28,14 @@ export class OAuthConsent {
 
   @Column('jsonb')
   scopes: string[];
+
+  /** The resources the app named when it asked, if it named any. */
+  @Column('jsonb', { nullable: true })
+  resources: string[] | null;
+
+  @Column('timestamptz')
+  createdAt: Date;
+
+  @Column('timestamptz')
+  updatedAt: Date;
 }

@@ -74,7 +74,7 @@ Open **Settings → Developer apps → Register app**:
   - **Server app** (confidential) runs on a server that can keep a secret. It
     gets a client secret and authenticates with HTTP Basic
     (`client_secret_basic`). Its redirect URIs must use `https`.
-  - **Public app** is a mobile, desktop, command-line or browser app. It has
+  - **Public app** is a mobile, desktop or command-line app. It has
     no secret. Its redirect URIs can use `https`, a loopback address such as
     `http://127.0.0.1:8765/callback`, or the app's own scheme.
 - **Redirect URIs.** One per line, up to 10. They're matched exactly.

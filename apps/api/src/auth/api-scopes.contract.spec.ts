@@ -181,7 +181,7 @@ describe('API token scopes', () => {
     'POST /developer/apps/:clientId/secret',
     'DELETE /developer/apps/:clientId',
     'GET /connected-apps',
-    'DELETE /connected-apps/:clientId',
+    'DELETE /connected-apps',
     'POST /categories/seed',
     'GET /accounts/:id/connection',
     'POST /data/export',

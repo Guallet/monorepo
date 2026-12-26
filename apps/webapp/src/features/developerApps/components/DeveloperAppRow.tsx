@@ -8,6 +8,7 @@ import {
   UnstyledButton,
 } from '@mantine/core';
 import { IconChevronRight } from '@tabler/icons-react';
+import { useTheme } from '@guallet/ui-react';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/i18n/useLocale';
 
@@ -24,6 +25,7 @@ export function DeveloperAppRow({
   ...props
 }: Readonly<DeveloperAppRowProps>) {
   const { t } = useTranslation();
+  const { spacing } = useTheme();
   const { locale } = useLocale();
   const createdOn = new Date(app.createdAt).toLocaleDateString(locale, {
     day: 'numeric',
@@ -40,7 +42,7 @@ export function DeveloperAppRow({
       }}
     >
       <Group wrap="nowrap" gap="md" px="md" py="sm" {...props}>
-        <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+        <Stack gap={spacing.xs} style={{ flex: 1, minWidth: 0 }}>
           <Group gap="xs" wrap="nowrap">
             <Text size="sm" fw={600} truncate>
               {app.name}

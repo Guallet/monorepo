@@ -1,5 +1,6 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { DeleteDialogConfirmation } from '@/components/Dialogs/DeleteDialogConfirmation';
 import { ConnectedAppDto } from '@guallet/api-client';
 import {
@@ -19,7 +20,8 @@ export function ConnectedAppsScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { spacing } = useTheme();
-  const { connectedApps, isLoading } = useConnectedApps();
+  const { connectedApps, isLoading, isError, isFetching, refetch } =
+    useConnectedApps();
   const { revokeConnectedAppMutation } = useConnectedAppsMutations();
   const [appToRevoke, setAppToRevoke] = useState<ConnectedAppDto | null>(null);
 
@@ -67,7 +69,17 @@ export function ConnectedAppsScreen() {
         }
       >
         <Stack gap={spacing.md} pb={spacing.xl}>
-          {!isLoading && connectedApps.length === 0 ? (
+          {isError && (
+            <LoadErrorAlert
+              message={t(
+                'screens.settings.connectedApps.loadError',
+                'Your connected apps could not be loaded.',
+              )}
+              isRetrying={isFetching}
+              onRetry={() => void refetch()}
+            />
+          )}
+          {!isLoading && !isError && connectedApps.length === 0 && (
             <EmptyState
               illustration={<IconPlugConnected size={48} strokeWidth={1.5} />}
               title={t(
@@ -79,7 +91,8 @@ export function ConnectedAppsScreen() {
                 'Apps you allow to access your data appear here.',
               )}
             />
-          ) : (
+          )}
+          {connectedApps.length > 0 && (
             <Card p={0}>
               {connectedApps.map((app, index) => (
                 <ConnectedAppRow
@@ -105,10 +118,11 @@ export function ConnectedAppsScreen() {
           'Disconnect app',
         )}
         message={t('screens.settings.connectedApps.revoke.message', {
-          name: appToRevoke?.name ?? '',
+          name: appToRevoke?.name || appToRevoke?.clientId,
           defaultValue:
             '"{{name}}" will lose access to your data straight away. You can connect it again later from the app.',
         })}
+        isIrreversible={false}
         deleteLabel={t(
           'screens.settings.connectedApps.revoke.confirm',
           'Disconnect',

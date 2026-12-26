@@ -33,6 +33,21 @@ describe('CreateDeveloperAppDto', () => {
     ).resolves.toEqual(['name']);
   });
 
+  it.each(['\u200B\u200B', '...', 'Bank\u202Eppa', 'Bank\nGuallet'])(
+    'refuses the misleading name %j',
+    async (name) => {
+      await expect(
+        errorsFor(CreateDeveloperAppDto, { ...VALID, name }),
+      ).resolves.toEqual(['name']);
+    },
+  );
+
+  it('accepts names in any script', async () => {
+    await expect(
+      errorsFor(CreateDeveloperAppDto, { ...VALID, name: '家計簿 👨‍👩‍👧' }),
+    ).resolves.toEqual([]);
+  });
+
   it('refuses an unknown type', async () => {
     await expect(
       errorsFor(CreateDeveloperAppDto, { ...VALID, type: 'trusted' }),
@@ -92,6 +107,15 @@ describe('UpdateDeveloperAppDto', () => {
   it('validates the fields it is sent', async () => {
     await expect(
       errorsFor(UpdateDeveloperAppDto, { name: '', redirectUris: [] }),
+    ).resolves.toEqual(['name', 'redirectUris']);
+  });
+});
+
+describe('UpdateDeveloperAppDto required fields', () => {
+  it('may leave them out, but not clear them', async () => {
+    await expect(errorsFor(UpdateDeveloperAppDto, {})).resolves.toEqual([]);
+    await expect(
+      errorsFor(UpdateDeveloperAppDto, { name: null, redirectUris: null }),
     ).resolves.toEqual(['name', 'redirectUris']);
   });
 });

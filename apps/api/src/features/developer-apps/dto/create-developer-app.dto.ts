@@ -7,6 +7,7 @@ import {
   IsArray,
   IsIn,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -15,6 +16,8 @@ import {
   DEVELOPER_APP_MAX_NAME_LENGTH,
   DEVELOPER_APP_MAX_REDIRECT_URIS,
   DEVELOPER_APP_MAX_URL_LENGTH,
+  DEVELOPER_APP_NAME,
+  DEVELOPER_APP_NAME_MESSAGE,
   DeveloperAppUrlsDto,
 } from './developer-app-urls.dto';
 
@@ -35,11 +38,12 @@ export class CreateDeveloperAppDto extends DeveloperAppUrlsDto {
   @IsString()
   @MinLength(1)
   @MaxLength(DEVELOPER_APP_MAX_NAME_LENGTH)
+  @Matches(DEVELOPER_APP_NAME, { message: DEVELOPER_APP_NAME_MESSAGE })
   name: string;
 
   @ApiProperty({
     description:
-      'confidential: a server-side app that keeps a client secret. public: a native, desktop, command-line or browser app with no secret, which relies on PKCE.',
+      'confidential: a server-side app that keeps a client secret. public: a native, desktop or command-line app with no secret, which relies on PKCE.',
     enum: DEVELOPER_APP_TYPES,
   })
   @IsIn(DEVELOPER_APP_TYPES)

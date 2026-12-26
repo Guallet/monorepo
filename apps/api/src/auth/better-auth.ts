@@ -32,6 +32,7 @@ import {
   PERSONAL_TOKEN_PREFIX,
   PERSONAL_TOKEN_VISIBLE_START,
 } from './personal-access-tokens';
+import { userInfoConsentPlugin } from './user-info-consent.plugin';
 
 export const createAuth = ({
   databaseConfig,
@@ -232,12 +233,14 @@ const createOAuthProviderPlugins = (config: OAuthProviderConfig) => {
 
   if (!config.mcpResourceUrl) {
     return [
+      userInfoConsentPlugin(),
       jwt({ disableSettingJwtHeader: true }),
       oauthProvider({ ...options, allowDynamicClientRegistration: false }),
     ];
   }
 
   return [
+    userInfoConsentPlugin(),
     jwt({ disableSettingJwtHeader: true }),
     mcp({
       ...options,

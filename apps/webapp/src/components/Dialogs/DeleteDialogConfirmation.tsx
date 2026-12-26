@@ -11,6 +11,8 @@ interface DeleteDialogConfirmationProps {
   cancelLabel?: string;
   deleteLabel?: string;
   onCancel?: () => void;
+  /** Set to false for an action the user can redo later. */
+  isIrreversible?: boolean;
 }
 
 export function DeleteDialogConfirmation({
@@ -21,6 +23,7 @@ export function DeleteDialogConfirmation({
   message,
   cancelLabel,
   deleteLabel,
+  isIrreversible = true,
 }: Readonly<DeleteDialogConfirmationProps>) {
   const { t } = useTranslation();
 
@@ -35,12 +38,14 @@ export function DeleteDialogConfirmation({
     <ResponsiveModal opened={isOpen} onClose={onClose} title={title} size="sm">
       <Stack>
         <Text>{message}</Text>
-        <Text size="sm">
-          {t(
-            'components.dialogs.delete.subWarning.text',
-            'This action cannot be undone.',
-          )}
-        </Text>
+        {isIrreversible && (
+          <Text size="sm">
+            {t(
+              'components.dialogs.delete.subWarning.text',
+              'This action cannot be undone.',
+            )}
+          </Text>
+        )}
         <Group>
           <Button variant="outline" onClick={onClose}>
             {cancelButtonLabel}

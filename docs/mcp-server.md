@@ -58,7 +58,7 @@ sequenceDiagram
 - Clients identify themselves with a Client ID Metadata Document (preferred) or
   anonymous dynamic client registration for older clients. Registered clients
   only ever get `openid`, `profile`, `offline_access` and `guallet:read`.
-  Users cannot create or edit OAuth clients themselves.
+  Apps that users register themselves (Developer apps) are for the API only.
 - Refresh tokens rotate strictly: reusing an old one revokes the family.
 - Users always see the consent page with the client name **and the redirect
   host**, because anyone can choose a client name through registration.
@@ -141,9 +141,8 @@ enabled.
   asks the user to sign in again and then goes straight to consent. The shared
   sign-in screens do not send Better Auth the signed request, so Better Auth's
   own post-sign-in handling does not run.
-- Users cannot yet see or revoke connected apps in Settings. Revoking requires
-  deleting the user's rows in `oauthConsent` (which stops data access at once)
-  and `oauthRefreshToken`.
+- Users see and disconnect MCP clients in Settings → Connected apps. That
+  deletes the consent, which stops data access at once, and the tokens.
 - The `/internal/mcp/*` routes are served on the API's public port. They need
   both the internal key and a valid user token, but blocking `/internal/` at
   the reverse proxy is still recommended.

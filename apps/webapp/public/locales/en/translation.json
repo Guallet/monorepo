@@ -656,6 +656,7 @@
         },
         "title": "Connected apps",
         "description": "Apps and AI assistants you allowed to use your Guallet data. Disconnect one to stop its access straight away.",
+        "loadError": "Your connected apps could not be loaded.",
         "empty": {
           "title": "No connected apps",
           "description": "Apps you allow to access your data appear here."
@@ -685,7 +686,7 @@
             "confidential": "Server app",
             "confidentialDescription": "Runs on a server that can keep a client secret.",
             "public": "Public app",
-            "publicDescription": "A mobile, desktop, command-line or browser app. It has no secret and uses PKCE."
+            "publicDescription": "A mobile, desktop or command-line app. It has no secret and uses PKCE."
           },
           "redirectUris": {
             "title": "Redirect URIs",
@@ -706,7 +707,7 @@
           "url": {
             "invalid": "Use a full https:// address"
           },
-          "rejected": "The app could not be registered. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme. You may also already have {{max}} apps.",
+          "rejected": "The app could not be registered: {{reason}}",
           "error": "The app could not be registered. Please try again."
         },
         "row": {
@@ -717,6 +718,11 @@
         "title": "Developer apps",
         "description": "Register OAuth apps that call the Guallet API on behalf of other Guallet users, with their consent.",
         "addButton": "Register app",
+        "loadError": "Your apps could not be loaded.",
+        "disabled": {
+          "title": "External apps are not enabled",
+          "description": "This server does not let users register apps. Its operator can enable them."
+        },
         "empty": {
           "title": "No developer apps",
           "description": "Register an app to let other people connect it to their Guallet data. For your own scripts, an API token is simpler."
@@ -727,11 +733,12 @@
         },
         "edit": {
           "saved": "App saved.",
-          "rejected": "The app could not be saved. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme.",
+          "rejected": "The app could not be saved: {{reason}}",
           "error": "The app could not be saved. Please try again.",
           "title": "Developer app",
           "notFound": "This app does not exist or is not yours.",
           "submit": "Save",
+          "loadError": "This app could not be loaded.",
           "credentialsTitle": "Credentials",
           "secretHint": "The client secret is only shown when it is created."
         },
@@ -2885,13 +2892,15 @@
       },
       "unverified": {
         "title": "Unverified app",
-        "messageWithCreator": "{{name}} was created by {{creator}}, a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator.",
-        "message": "{{name}} was created by a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator."
+        "message": "A Guallet user created this app. Guallet has not reviewed it. Only allow it if you trust its creator.",
+        "selfRegistered": "Guallet cannot confirm who made this app. Only allow it if you started this from an app you trust, and check where it returns you.",
+        "app": "App:",
+        "creator": "Creator:"
       },
       "privacyPolicy": "App's privacy policy",
       "terms": "App's terms",
       "title": "Allow access to your Guallet data?",
-      "wantsTo": "{{name}} wants to:",
+      "wantsTo": "This app wants to:",
       "aiNotice": "The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.",
       "apiNotice": "The app will be able to use your data as listed above until you disconnect it in Settings → Connected apps.",
       "writeNotice": "Changes it makes are saved to your account like your own.",

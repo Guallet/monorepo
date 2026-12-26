@@ -14,7 +14,7 @@ import {
 const API = 'https://api.example.test';
 const MCP = 'https://mcp.example.test/mcp';
 
-const ROW = {
+const CLIENT = {
   clientId: 'client-1',
   name: 'Budget sync',
   tokenEndpointAuthMethod: 'client_secret_basic',
@@ -34,8 +34,8 @@ const RECORD = {
   homepageUrl: 'https://app.example.test',
   privacyPolicyUrl: null,
   termsUrl: null,
-  createdAt: ROW.createdAt,
-  updatedAt: ROW.updatedAt,
+  createdAt: CLIENT.createdAt,
+  updatedAt: CLIENT.updatedAt,
 };
 
 const userHeaders = () => new Headers({ cookie: 'session=abc' });
@@ -43,11 +43,19 @@ const userHeaders = () => new Headers({ cookie: 'session=abc' });
 type ApiMock = Record<string, ReturnType<typeof vi.fn>>;
 
 describe('DeveloperAppsService', () => {
-  let query: ReturnType<typeof vi.fn>;
+  /** The repository's query builder; the conditions run in the DB test. */
+  let builder: Record<string, ReturnType<typeof vi.fn>>;
   let api: ApiMock;
 
   beforeEach(() => {
-    query = vi.fn();
+    builder = {
+      getMany: vi.fn(async () => [CLIENT]),
+      getOne: vi.fn(async () => CLIENT),
+      getCount: vi.fn(async () => 0),
+    };
+    for (const method of ['innerJoin', 'where', 'andWhere', 'orderBy']) {
+      builder[method] = vi.fn(() => builder);
+    }
     api = {
       adminCreateOAuthClient: vi.fn(async () => ({
         client_id: 'client-1',
@@ -66,52 +74,30 @@ describe('DeveloperAppsService', () => {
       apiResourceUrl: API,
       mcpResourceUrl: MCP,
     },
-  ) =>
-    new DeveloperAppsService(
+  ) => {
+    const manager = {
+      query: async () => [{ locked: true }],
+      getRepository: () => ({ createQueryBuilder: () => builder }),
+    };
+    return new DeveloperAppsService(
       { instance: { api } } as unknown as AuthService,
       {
-        query,
-        transaction: (work: (manager: unknown) => Promise<unknown>) =>
-          work({
-            query: async (sql: string, params: unknown[]) =>
-              sql.includes('advisory')
-                ? [{ locked: true }]
-                : (query as DataSource['query'])(sql, params),
-          }),
+        manager,
+        transaction: (work: (tx: unknown) => Promise<unknown>) => work(manager),
       } as unknown as DataSource,
-      {
-        get: () => ({ oauth }),
-      } as unknown as ConfigService<AppConfig>,
+      { get: () => ({ oauth }) } as unknown as ConfigService<AppConfig>,
     );
+  };
 
   const headersOf = (mock: ReturnType<typeof vi.fn>) =>
     (mock.mock.calls[0][0] as { headers: Headers }).headers;
-
-  it('lists only the user’s apps for the API resource', async () => {
-    query.mockResolvedValue([ROW]);
-
-    await expect(createService().findAll('user-1')).resolves.toEqual([RECORD]);
-    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain('c."userId" = $1 AND r."resourceId" = $2');
-    expect(sql).not.toContain('"clientSecret"');
-    expect(params).toEqual(['user-1', API]);
-  });
 
   it('lists nothing when the API resource is not configured', async () => {
     const service = createService({ webappUrl: 'https://web.example.test' });
 
     await expect(service.findAll('user-1')).resolves.toEqual([]);
     expect(service.isEnabled).toBe(false);
-    expect(query).not.toHaveBeenCalled();
-  });
-
-  it('answers 404 for an app the user does not own', async () => {
-    query.mockResolvedValue([]);
-
-    await expect(
-      createService().findOne('user-2', 'client-1'),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(query.mock.calls[0][1]).toEqual(['client-1', 'user-2', API]);
+    expect(builder.getMany).not.toHaveBeenCalled();
   });
 
   describe('create', () => {
@@ -123,8 +109,6 @@ describe('DeveloperAppsService', () => {
     };
 
     it('registers a confidential app for the API only, with PKCE and consent', async () => {
-      query.mockResolvedValueOnce([{ count: 0 }]).mockResolvedValueOnce([ROW]);
-
       const result = await createService().create(
         'user-1',
         userHeaders(),
@@ -159,9 +143,10 @@ describe('DeveloperAppsService', () => {
 
     it('registers a public app as native, without a secret', async () => {
       api.adminCreateOAuthClient.mockResolvedValue({ client_id: 'client-1' });
-      query
-        .mockResolvedValueOnce([{ count: 0 }])
-        .mockResolvedValueOnce([{ ...ROW, tokenEndpointAuthMethod: 'none' }]);
+      builder.getOne.mockResolvedValue({
+        ...CLIENT,
+        tokenEndpointAuthMethod: 'none',
+      });
 
       const result = await createService().create('user-1', userHeaders(), {
         ...request,
@@ -182,8 +167,6 @@ describe('DeveloperAppsService', () => {
     });
 
     it('does not unlink anything without the MCP resource', async () => {
-      query.mockResolvedValueOnce([{ count: 0 }]).mockResolvedValueOnce([ROW]);
-
       await createService({
         webappUrl: 'https://web.example.test',
         apiResourceUrl: API,
@@ -193,7 +176,6 @@ describe('DeveloperAppsService', () => {
     });
 
     it('deletes the app again if it cannot be unlinked from the MCP resource', async () => {
-      query.mockResolvedValueOnce([{ count: 0 }]);
       api.adminUnlinkClientResource.mockRejectedValue(new Error('boom'));
 
       await expect(
@@ -205,8 +187,18 @@ describe('DeveloperAppsService', () => {
       });
     });
 
+    it('deletes the app if it cannot be read back, and reports the first error', async () => {
+      builder.getOne.mockRejectedValue(new Error('database down'));
+      api.deleteOAuthClient.mockRejectedValue(new Error('still down'));
+
+      await expect(
+        createService().create('user-1', userHeaders(), request),
+      ).rejects.toThrow('database down');
+      expect(api.deleteOAuthClient).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses an app over the per-user limit', async () => {
-      query.mockResolvedValueOnce([{ count: MAX_DEVELOPER_APPS_PER_USER }]);
+      builder.getCount.mockResolvedValue(MAX_DEVELOPER_APPS_PER_USER);
 
       await expect(
         createService().create('user-1', userHeaders(), request),
@@ -225,7 +217,6 @@ describe('DeveloperAppsService', () => {
     });
 
     it('turns the provider’s validation errors into a 400 with its reason', async () => {
-      query.mockResolvedValueOnce([{ count: 0 }]);
       api.adminCreateOAuthClient.mockRejectedValue(
         new APIError('BAD_REQUEST', {
           error: 'invalid_redirect_uri',
@@ -240,8 +231,6 @@ describe('DeveloperAppsService', () => {
   });
 
   it('updates only the fields sent, and clears a URL set to null', async () => {
-    query.mockResolvedValue([ROW]);
-
     await createService().update('user-1', userHeaders(), 'client-1', {
       name: 'Renamed',
       homepageUrl: null,
@@ -251,14 +240,18 @@ describe('DeveloperAppsService', () => {
       headers: expect.any(Headers),
       body: {
         client_id: 'client-1',
-        update: { client_name: 'Renamed', client_uri: '' },
+        update: {
+          client_name: 'Renamed',
+          client_uri: '',
+          scope: API_TOKEN_SCOPES.join(' '),
+        },
       },
     });
     expect(isServerCall(headersOf(api.adminUpdateOAuthClient))).toBe(true);
   });
 
   it('does not touch another user’s app', async () => {
-    query.mockResolvedValue([]);
+    builder.getOne.mockResolvedValue(null);
 
     await expect(
       createService().update('user-2', userHeaders(), 'client-1', {
@@ -273,8 +266,6 @@ describe('DeveloperAppsService', () => {
   });
 
   it('rotates the secret of a confidential app', async () => {
-    query.mockResolvedValue([ROW]);
-
     await expect(
       createService().rotateSecret('user-1', userHeaders(), 'client-1'),
     ).resolves.toBe('secret-2');
@@ -282,7 +273,10 @@ describe('DeveloperAppsService', () => {
   });
 
   it('refuses to rotate a public app’s secret', async () => {
-    query.mockResolvedValue([{ ...ROW, tokenEndpointAuthMethod: 'none' }]);
+    builder.getOne.mockResolvedValue({
+      ...CLIENT,
+      tokenEndpointAuthMethod: 'none',
+    });
 
     await expect(
       createService().rotateSecret('user-1', userHeaders(), 'client-1'),
@@ -291,8 +285,6 @@ describe('DeveloperAppsService', () => {
   });
 
   it('deletes the user’s app', async () => {
-    query.mockResolvedValue([ROW]);
-
     await createService().remove('user-1', userHeaders(), 'client-1');
 
     expect(api.deleteOAuthClient).toHaveBeenCalledWith({

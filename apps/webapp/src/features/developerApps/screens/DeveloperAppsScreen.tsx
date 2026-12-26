@@ -1,6 +1,7 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
-import { useDeveloperApps } from '@guallet/api-react';
+import { useDeveloperApps, useDeveloperAppsSettings } from '@guallet/api-react';
 import { useTheme } from '@guallet/ui-react';
 import { Button, Card, Group, Stack, Text } from '@mantine/core';
 import { IconApps, IconArrowLeft, IconPlus } from '@tabler/icons-react';
@@ -13,7 +14,15 @@ export function DeveloperAppsScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { spacing } = useTheme();
-  const { developerApps, isLoading } = useDeveloperApps();
+  const { developerApps, ...apps } = useDeveloperApps();
+  const { settings, ...appSettings } = useDeveloperAppsSettings();
+  const isLoading = apps.isLoading || appSettings.isLoading;
+  const isError = apps.isError || appSettings.isError;
+  const isEnabled = settings?.enabled === true;
+  const reload = () => {
+    void apps.refetch();
+    void appSettings.refetch();
+  };
 
   const openNewAppForm = () =>
     void navigate({ to: '/settings/developer-apps/new' });
@@ -38,7 +47,7 @@ export function DeveloperAppsScreen() {
           <Button
             leftSection={<IconPlus size={16} strokeWidth={1.5} />}
             onClick={openNewAppForm}
-            disabled={developerApps.length >= MAX_DEVELOPER_APPS}
+            disabled={!isEnabled || developerApps.length >= MAX_DEVELOPER_APPS}
           >
             {t('screens.settings.developerApps.addButton', 'Register app')}
           </Button>
@@ -46,7 +55,30 @@ export function DeveloperAppsScreen() {
       }
     >
       <Stack gap={spacing.md} pb={spacing.xl}>
-        {!isLoading && developerApps.length === 0 ? (
+        {isError && (
+          <LoadErrorAlert
+            message={t(
+              'screens.settings.developerApps.loadError',
+              'Your apps could not be loaded.',
+            )}
+            isRetrying={apps.isFetching || appSettings.isFetching}
+            onRetry={reload}
+          />
+        )}
+        {!isLoading && !isError && !isEnabled && (
+          <EmptyState
+            illustration={<IconApps size={48} strokeWidth={1.5} />}
+            title={t(
+              'screens.settings.developerApps.disabled.title',
+              'External apps are not enabled',
+            )}
+            description={t(
+              'screens.settings.developerApps.disabled.description',
+              'This server does not let users register apps. Its operator can enable them.',
+            )}
+          />
+        )}
+        {!isLoading && !isError && isEnabled && developerApps.length === 0 && (
           <EmptyState
             illustration={<IconApps size={48} strokeWidth={1.5} />}
             title={t(
@@ -66,7 +98,8 @@ export function DeveloperAppsScreen() {
               onClick: openNewAppForm,
             }}
           />
-        ) : (
+        )}
+        {developerApps.length > 0 && (
           <Card p={0}>
             {developerApps.map((app, index) => (
               <DeveloperAppRow

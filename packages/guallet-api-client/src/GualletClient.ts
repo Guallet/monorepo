@@ -234,7 +234,7 @@ export class GualletClientImpl implements GualletClient {
       body: JSON.stringify(payload),
       signal,
     });
-    this.handleHttpErrors(response);
+    await this.handleHttpErrors(response);
     return response;
   }
 
@@ -266,7 +266,7 @@ export class GualletClientImpl implements GualletClient {
     }
 
     const response = await fetch(`${this.baseUrl}/${path}`, requestOptions);
-    this.handleHttpErrors(response);
+    await this.handleHttpErrors(response);
     if (response.status === 204) {
       return undefined as TDto;
     }
@@ -292,9 +292,13 @@ export class GualletClientImpl implements GualletClient {
     };
   }
 
-  private handleHttpErrors(response: Response) {
+  private async handleHttpErrors(response: Response): Promise<void> {
     if (!response.ok) {
-      throw new ApiError(response.statusText, response.status);
+      throw new ApiError(
+        response.statusText,
+        response.status,
+        await readErrorDetail(response),
+      );
     }
   }
 }
@@ -303,7 +307,22 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** The server's own explanation, in English, if it gave one. */
+    public detail?: string,
   ) {
     super(message);
+  }
+}
+
+/** NestJS puts one message, or a list of them, in the error's body. */
+async function readErrorDetail(
+  response: Response,
+): Promise<string | undefined> {
+  try {
+    const { message } = (await response.json()) as { message?: unknown };
+    const detail = Array.isArray(message) ? message.join('. ') : message;
+    return typeof detail === 'string' && detail ? detail : undefined;
+  } catch {
+    return undefined;
   }
 }

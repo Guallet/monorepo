@@ -16,7 +16,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { Request, Response } from 'express';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
-import { ApiTokenRateLimiter } from './api-token-rate-limiter';
+import { ApiTokenRateLimiter, READ_METHODS } from './api-token-rate-limiter';
 import type { ApiScope } from './api-scopes';
 import { API_SCOPES_KEY } from './api-scopes.decorator';
 import { isPersonalToken } from './personal-access-tokens';
@@ -79,6 +79,7 @@ export type AuthenticatedRequest = Request & {
 @Injectable()
 export class ApiAuthGuard implements CanActivate {
   private readonly apiResourceUrl?: string;
+  private readonly trustedOrigins: ReadonlySet<string>;
 
   constructor(
     private readonly reflector: Reflector,
@@ -88,9 +89,13 @@ export class ApiAuthGuard implements CanActivate {
     private readonly rateLimiter: ApiTokenRateLimiter,
     configService: ConfigService<AppConfig>,
   ) {
-    this.apiResourceUrl = configService.get('auth', {
-      infer: true,
-    })?.oauth?.apiResourceUrl;
+    const auth = configService.get('auth', { infer: true });
+    this.apiResourceUrl = auth?.oauth?.apiResourceUrl;
+    this.trustedOrigins = new Set([
+      ...(auth?.allowedOrigins ?? []),
+      // Swagger UI runs on the API's own origin.
+      ...(auth?.baseUrl ? [new URL(auth.baseUrl).origin] : []),
+    ]);
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -121,6 +126,7 @@ export class ApiAuthGuard implements CanActivate {
     const token = readBearerToken(request);
     if (token === undefined) {
       if (session) {
+        this.assertTrustedOrigin(request);
         return true;
       }
       if (this.reflector.getAllAndOverride<boolean>(OPTIONAL_KEY, targets)) {
@@ -147,6 +153,23 @@ export class ApiAuthGuard implements CanActivate {
     await this.enforceRateLimit(principal, request.method, response);
     request.principal = principal;
     return true;
+  }
+
+  /**
+   * The session cookie is `SameSite=None`, so browsers also attach it to
+   * requests that other sites make. CORS hides the answer from them but does
+   * not stop a request that needs no preflight, such as a POST without a body.
+   * Browsers always send `Origin` with those; native apps and scripts don't.
+   */
+  private assertTrustedOrigin(request: Request): void {
+    const { origin } = request.headers;
+    if (
+      origin !== undefined &&
+      !READ_METHODS.has(request.method) &&
+      !this.trustedOrigins.has(origin)
+    ) {
+      throw new ForbiddenException('This origin may not use the session');
+    }
   }
 
   /** Limits token callers separately from the user's interactive use. */

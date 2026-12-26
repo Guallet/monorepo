@@ -322,6 +322,14 @@ PostgreSQL and checked first, so the 300 reads only apply to OAuth apps. That
 limit counts every request with a valid token, even one that then lacks a
 scope. The limits in the table count accepted requests only.
 
+### Cross-site requests
+
+The session cookie is `SameSite=None`, because the webapp can be on another
+site than the API. So browsers also send it with requests made by other sites.
+`ApiAuthGuard` refuses a write that uses the session when its `Origin` is not
+the API's own or in `ALLOWED_CORS_ORIGINS`. Requests without `Origin`, from
+native apps, are accepted.
+
 ### CORS
 
 The API's CORS allowlist is for the webapp's origins, with credentials. The
@@ -362,8 +370,8 @@ endpoints aren't served over HTTP.
 Every new client is created with `require_pkce: true`, `skip_consent: false`,
 the authorization code and refresh token grants, the API scopes, and a link to
 `API_RESOURCE_URL`. The `mcp` plugin links every new client to the MCP
-resource as well, so the service unlinks it straight away; if that fails, it
-deletes the client. Developer apps therefore can't get `guallet:read` tokens.
+resource as well, so the service unlinks it straight away; if anything fails
+after the client was created, it deletes the client again. Developer apps therefore can't get `guallet:read` tokens.
 Confidential apps use `client_secret_basic`; public apps use `none`. The
 redirect URI rules (https for confidential apps; loopback or custom schemes
 too for public ones) are the plugin's.
@@ -372,14 +380,15 @@ A user can have at most 10 apps (`MAX_DEVELOPER_APPS_PER_USER`). The list
 shows only clients linked to the API resource, so MCP clients registered
 through CIMD or dynamic registration don't appear.
 
-| Endpoint                                | Purpose                                        |
-| --------------------------------------- | ---------------------------------------------- |
-| `GET /developer/apps`                   | The user's own clients                         |
-| `POST /developer/apps`                  | Create; the response holds the secret **once** |
-| `GET /developer/apps/:clientId`         | Details                                        |
-| `PATCH /developer/apps/:clientId`       | Name, URLs, redirect URIs                      |
-| `POST /developer/apps/:clientId/secret` | Rotate secret (old one stops working at once)  |
-| `DELETE /developer/apps/:clientId`      | Delete; cascades to tokens and consents        |
+| Endpoint                                | Purpose                                                     |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `GET /developer/apps`                   | The user's own clients                                      |
+| `GET /developer/apps/settings`          | Whether users can register apps (`API_RESOURCE_URL` is set) |
+| `POST /developer/apps`                  | Create; the response holds the secret **once**              |
+| `GET /developer/apps/:clientId`         | Details                                                     |
+| `PATCH /developer/apps/:clientId`       | Name, URLs, redirect URIs                                   |
+| `POST /developer/apps/:clientId/secret` | Rotate secret (old one stops working at once)               |
+| `DELETE /developer/apps/:clientId`      | Delete; cascades to tokens and consents                     |
 
 Self-service apps are **unverified**. The consent page says so. It shows the
 app's name, the redirect host, the owner's display name ("created by …"), and
@@ -388,20 +397,26 @@ every requested scope in plain words. No remote logo is loaded (see
 
 ## Connected apps and personal tokens (user settings)
 
-| Endpoint                             | Purpose                                                              |
-| ------------------------------------ | -------------------------------------------------------------------- |
-| `GET /connected-apps`                | One row per app: scopes, resources (API, MCP), redirect hosts, dates |
-| `GET /connected-apps/apps/:clientId` | The app's name, links and creator, for the consent page              |
-| `DELETE /connected-apps/:clientId`   | Revoke: delete the consents, revoke refresh and access tokens        |
-| `GET /personal-tokens`               | Name, prefix, scopes, created, expires, last used                    |
-| `POST /personal-tokens`              | Create; the response holds the token **once**                        |
-| `DELETE /personal-tokens/:id`        | Revoke                                                               |
+| Endpoint                                 | Purpose                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `GET /connected-apps`                    | One row per app: scopes, resources (API, MCP), redirect hosts, dates |
+| `GET /connected-apps/app-info?clientId=` | The app's name, links and creator, for the consent page              |
+| `DELETE /connected-apps?clientId=`       | Revoke: delete the consents and the refresh and access tokens        |
+| `GET /personal-tokens`                   | Name, prefix, scopes, created, expires, last used                    |
+| `POST /personal-tokens`                  | Create; the response holds the token **once**                        |
+| `DELETE /personal-tokens/:id`            | Revoke                                                               |
 
-Connected apps are revoked per app, not per consent: an app can hold one
-consent per resource, and the user thinks of it as one connection. This also
-covers MCP connections, which before could only be revoked in the database.
-Revoking marks the app's refresh and access tokens for that user as revoked in
-the same transaction, so the API and MCP refuse them at once.
+Connected apps are revoked per app. The provider keeps one consent per client
+and user and widens it when the app asks for more. This also covers MCP
+connections, which before could only be revoked in the database. The client ID
+is a query parameter because an MCP client's can be a URL.
+
+Revoking deletes the consent and the app's refresh and access tokens for that
+user in one transaction. The API, the MCP server and the userinfo endpoint
+(`user-info-consent.plugin.ts`) check the consent on every call, so they
+refuse the app at once. The tokens are deleted rather than marked as revoked:
+the provider takes the use of a revoked refresh token for theft and deletes
+every token of that app and user, including those of a later connection.
 
 The app details endpoint lets any signed-in user read a client's public
 details, because the consent page needs them before consent exists. It returns

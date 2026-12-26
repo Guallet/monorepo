@@ -1,6 +1,6 @@
 /**
  * `confidential`: a server-side app that keeps a client secret.
- * `public`: a native, desktop, command-line or browser app that relies on
+ * `public`: a native, desktop or command-line app that relies on
  * PKCE alone.
  */
 export type DeveloperAppType = 'confidential' | 'public';
@@ -45,4 +45,9 @@ export interface UpdateDeveloperAppRequest {
   homepageUrl?: string | null;
   privacyPolicyUrl?: string | null;
   termsUrl?: string | null;
+}
+
+/** Whether users can register apps on this server. */
+export interface DeveloperAppsSettingsDto {
+  enabled: boolean;
 }

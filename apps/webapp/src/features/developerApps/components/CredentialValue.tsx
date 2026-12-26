@@ -8,6 +8,7 @@ import {
   Text,
 } from '@mantine/core';
 import { IconCheck, IconCopy } from '@tabler/icons-react';
+import { useTheme } from '@guallet/ui-react';
 import { useTranslation } from 'react-i18next';
 
 interface CredentialValueProps extends StackProps {
@@ -22,8 +23,9 @@ export function CredentialValue({
   ...props
 }: Readonly<CredentialValueProps>) {
   const { t } = useTranslation();
+  const { spacing } = useTheme();
   return (
-    <Stack gap={4} {...props}>
+    <Stack gap={spacing.xs} {...props}>
       <Group justify="space-between" gap="xs">
         <Text size="sm" fw={500}>
           {label}

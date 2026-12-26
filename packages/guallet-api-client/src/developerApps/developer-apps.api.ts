@@ -4,6 +4,7 @@ import {
   CreatedDeveloperAppDto,
   DeveloperAppDto,
   DeveloperAppSecretDto,
+  DeveloperAppsSettingsDto,
   UpdateDeveloperAppRequest,
 } from './developer-apps.models';
 
@@ -15,6 +16,13 @@ export class DeveloperAppsApi {
   async getAll(): Promise<DeveloperAppDto[]> {
     return await this.client.get<DeveloperAppDto[]>({
       path: DEVELOPER_APPS_PATH,
+    });
+  }
+
+  /** Whether this server lets users register apps. */
+  async getSettings(): Promise<DeveloperAppsSettingsDto> {
+    return await this.client.get<DeveloperAppsSettingsDto>({
+      path: `${DEVELOPER_APPS_PATH}/settings`,
     });
   }
 

@@ -1,10 +1,13 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthService } from '@thallesp/nestjs-better-auth';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { DataSource } from 'typeorm';
+import { OAuthClientResource } from '../src/auth/entities/oauth-client-resource.entity';
+import { OAuthClient } from '../src/auth/entities/oauth-client.entity';
 import type { AppConfig } from '../src/configuration';
+import { User } from '../src/features/users/entities/user.entity';
 import {
   DeveloperAppsService,
   MAX_DEVELOPER_APPS_PER_USER,
@@ -13,7 +16,7 @@ import {
 const API = 'https://api.example.test/developer-apps-e2e';
 
 /**
- * The atomic app limit, which depends on PostgreSQL itself. Needs a migrated
+ * The atomic app limit and the reads of Better Auth's tables. Needs a migrated
  * database (`DATABASE_*` variables).
  */
 describe('Developer apps on PostgreSQL', () => {
@@ -33,6 +36,7 @@ describe('Developer apps on PostgreSQL', () => {
       type: 'postgres',
       ...connection,
       username: process.env.DATABASE_USERNAME,
+      entities: [OAuthClient, OAuthClientResource, User],
     }).initialize();
     pool = new Pool({ ...connection, user: process.env.DATABASE_USERNAME });
   });
@@ -112,5 +116,29 @@ describe('Developer apps on PostgreSQL', () => {
     await expect(service.findAll(userId)).resolves.toHaveLength(
       MAX_DEVELOPER_APPS_PER_USER,
     );
+  });
+
+  it('reads and counts only the user’s own apps for this API', async () => {
+    const clientId = await insertApp();
+    // Linked to another resource: an MCP client, or an earlier API address.
+    await pool.query(
+      `INSERT INTO "oauthClient" ("id", "clientId", "redirectUris", "userId")
+       VALUES ($1, $1, '[]', $2)`,
+      [randomUUID(), userId],
+    );
+    const service = new DeveloperAppsService({} as AuthService, dataSource, {
+      get: () => ({ oauth: { apiResourceUrl: API } }),
+    } as unknown as ConfigService<AppConfig>);
+
+    await expect(service.findAll(userId)).resolves.toEqual([
+      expect.objectContaining({ clientId, name: 'Test', redirectUris: [] }),
+    ]);
+    await expect(service.findOne(userId, clientId)).resolves.toMatchObject({
+      clientId,
+    });
+    await expect(
+      service.findOne(randomUUID(), clientId),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findAll(randomUUID())).resolves.toEqual([]);
   });
 });

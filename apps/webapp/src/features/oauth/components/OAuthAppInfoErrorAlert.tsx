@@ -1,8 +1,9 @@
 import { Alert, Button, Stack, Text } from '@mantine/core';
+import type { AlertProps } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
-interface OAuthAppInfoErrorAlertProps {
+interface OAuthAppInfoErrorAlertProps extends Omit<AlertProps, 'children'> {
   isRetrying: boolean;
   onRetry: () => void;
 }
@@ -11,17 +12,19 @@ interface OAuthAppInfoErrorAlertProps {
 export function OAuthAppInfoErrorAlert({
   isRetrying,
   onRetry,
+  ...props
 }: Readonly<OAuthAppInfoErrorAlertProps>) {
   const { t } = useTranslation();
 
   return (
     <Alert
-      color="red"
+      color="error"
       icon={<IconAlertTriangle size={20} strokeWidth={1.5} />}
       title={t(
         'oauth.consent.appInfoError.title',
         'We could not load the details of this app',
       )}
+      {...props}
     >
       <Stack align="flex-start" gap="sm">
         <Text size="sm">

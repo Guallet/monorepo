@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/connected-apps/apps/{{connectedAppClientId}}
+  url: {{baseUrl}}/connected-apps/app-info?clientId={{connectedAppClientId}}
   body: none
   auth: none
+}
+
+params:query {
+  clientId: {{connectedAppClientId}}
 }
 
 docs {

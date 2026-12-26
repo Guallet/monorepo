@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import type {
   ConnectedAppRecord,
   ConnectedAppResource,
@@ -6,6 +7,17 @@ import type {
 } from '../connected-apps.service';
 
 const RESOURCES: ConnectedAppResource[] = ['api', 'mcp'];
+
+export class ClientIdQueryDto {
+  @ApiProperty({
+    description: "The app's OAuth client ID, which can be a URL",
+    maxLength: 2048,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2048)
+  clientId: string;
+}
 
 /** An app the user allowed to access their data. */
 export class ConnectedAppDto {

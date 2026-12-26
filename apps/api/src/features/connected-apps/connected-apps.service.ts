@@ -1,6 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
+import { OAuthClientResource } from 'src/auth/entities/oauth-client-resource.entity';
+import { OAuthClient } from 'src/auth/entities/oauth-client.entity';
+import { OAuthConsent } from 'src/auth/entities/oauth-consent.entity';
+import {
+  OAuthAccessToken,
+  OAuthRefreshToken,
+} from 'src/auth/entities/oauth-token.entities';
 import type { AppConfig } from 'src/configuration';
 
 /** Which of this server's protected resources a consent covers. */
@@ -34,32 +41,10 @@ export interface OAuthAppInfoRecord {
   userRegistered: boolean;
 }
 
-interface ConsentRow {
-  clientId: string;
-  scopes: string[] | null;
-  resources: string[] | null;
-  createdAt: Date;
-  updatedAt: Date;
-  name: string | null;
-  uri: string | null;
-  redirectUris: string[] | null;
-  ownerName: string | null;
-}
-
-interface AppInfoRow {
-  clientId: string;
-  name: string | null;
-  uri: string | null;
-  policy: string | null;
-  tos: string | null;
-  userId: string | null;
-  ownerName: string | null;
-}
-
 /**
  * Apps the user has allowed to access their data: Developer apps and MCP
- * clients alike. Better Auth's OAuth provider keeps one consent per client,
- * user and resource set; they are listed and revoked per app.
+ * clients alike. Better Auth's OAuth provider widens one consent per client
+ * and user, but the table does not enforce that, so they are merged per app.
  */
 @Injectable()
 export class ConnectedAppsService {
@@ -79,99 +64,129 @@ export class ConnectedAppsService {
   }
 
   async findAll(userId: string): Promise<ConnectedAppRecord[]> {
-    const rows: ConsentRow[] = await this.dataSource.query(
-      `SELECT c."clientId", c."scopes", c."resources", c."createdAt",
-              c."updatedAt", cl."name", cl."uri", cl."redirectUris",
-              owner."name" AS "ownerName"
-         FROM "oauthConsent" c
-         JOIN "oauthClient" cl ON cl."clientId" = c."clientId"
-         LEFT JOIN "users" owner ON owner."id" = cl."userId"
-        WHERE c."userId" = $1
-        ORDER BY c."createdAt" DESC`,
-      [userId],
+    const consents = await this.dataSource
+      .getRepository(OAuthConsent)
+      .createQueryBuilder('consent')
+      .innerJoinAndSelect('consent.client', 'client')
+      .leftJoin('client.user', 'owner')
+      .addSelect(['owner.id', 'owner.name'])
+      .where('consent.userId = :userId', { userId })
+      .orderBy('consent.createdAt', 'DESC')
+      .getMany();
+    const linkedResources = await this.findLinkedResources(
+      consents.filter(({ resources }) => !resources?.length),
     );
 
     const apps = new Map<string, ConnectedAppRecord>();
-    for (const row of rows) {
-      const app = apps.get(row.clientId) ?? this.newApp(row);
-      app.scopes = union(app.scopes, row.scopes ?? []);
+    for (const consent of consents) {
+      const { clientId } = consent;
+      const app = apps.get(clientId) ?? this.newApp(consent);
+      app.scopes = union(app.scopes, consent.scopes);
       app.resources = union(
         app.resources,
-        (row.resources ?? []).flatMap((identifier) => {
-          const kind = this.resourceKinds.get(identifier);
-          return kind ? [kind] : [];
-        }),
+        this.kindsOf(
+          consent.resources?.length
+            ? consent.resources
+            : (linkedResources.get(clientId) ?? []),
+        ),
       );
-      app.grantedAt = minDate(app.grantedAt, new Date(row.createdAt));
-      app.updatedAt = maxDate(app.updatedAt, new Date(row.updatedAt));
-      apps.set(row.clientId, app);
+      app.grantedAt = minDate(app.grantedAt, consent.createdAt);
+      app.updatedAt = maxDate(app.updatedAt, consent.updatedAt);
+      apps.set(clientId, app);
     }
     return [...apps.values()];
   }
 
   /**
-   * Disconnects an app: deletes the user's consents for it and revokes its
-   * refresh tokens. Access tokens stop working at once too, because the API
-   * and the MCP server check the consent on every request.
+   * Disconnects an app: deletes the user's consents for it and its tokens.
+   * Access tokens stop working at once too, because the API, its userinfo
+   * endpoint and the MCP server check the consent on every request.
+   *
+   * The tokens are deleted, not marked as revoked: the provider takes the use
+   * of a revoked refresh token for theft and then deletes every token of that
+   * app and user, including those of a later, legitimate connection.
    */
   async revoke(userId: string, clientId: string): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const [, deleted]: [unknown, number] = await manager.query(
-        `DELETE FROM "oauthConsent" WHERE "userId" = $1 AND "clientId" = $2`,
-        [userId, clientId],
-      );
-      if (!deleted) {
+      const app = { userId, clientId };
+      const { affected } = await manager
+        .getRepository(OAuthConsent)
+        .delete(app);
+      if (!affected) {
         throw new NotFoundException('Connected app not found');
       }
-      await manager.query(
-        `UPDATE "oauthRefreshToken" SET "revoked" = now()
-          WHERE "userId" = $1 AND "clientId" = $2 AND "revoked" IS NULL`,
-        [userId, clientId],
-      );
-      await manager.query(
-        `UPDATE "oauthAccessToken" SET "revoked" = now()
-          WHERE "userId" = $1 AND "clientId" = $2 AND "revoked" IS NULL`,
-        [userId, clientId],
-      );
+      await manager.getRepository(OAuthAccessToken).delete(app);
+      await manager.getRepository(OAuthRefreshToken).delete(app);
     });
   }
 
   /** What the consent page shows about the app asking for access. */
   async findAppInfo(clientId: string): Promise<OAuthAppInfoRecord> {
-    const rows: AppInfoRow[] = await this.dataSource.query(
-      `SELECT cl."clientId", cl."name", cl."uri", cl."policy", cl."tos",
-              cl."userId", owner."name" AS "ownerName"
-         FROM "oauthClient" cl
-         LEFT JOIN "users" owner ON owner."id" = cl."userId"
-        WHERE cl."clientId" = $1 AND cl."disabled" IS NOT TRUE`,
-      [clientId],
-    );
-    if (rows.length === 0) {
+    const client = await this.dataSource
+      .getRepository(OAuthClient)
+      .createQueryBuilder('client')
+      .leftJoin('client.user', 'owner')
+      .addSelect(['owner.id', 'owner.name'])
+      .where('client.clientId = :clientId', { clientId })
+      // The column is nullable, and null means enabled.
+      .andWhere('client.disabled IS NOT TRUE')
+      .getOne();
+    if (!client) {
       throw new NotFoundException('App not found');
     }
-    const row = rows[0];
     return {
-      clientId: row.clientId,
-      name: row.name ?? '',
-      homepageUrl: row.uri || null,
-      privacyPolicyUrl: row.policy || null,
-      termsUrl: row.tos || null,
-      createdBy: row.userId ? row.ownerName || null : null,
-      userRegistered: Boolean(row.userId),
+      clientId: client.clientId,
+      name: client.name ?? '',
+      homepageUrl: client.uri || null,
+      privacyPolicyUrl: client.policy || null,
+      termsUrl: client.tos || null,
+      createdBy: client.user?.name || null,
+      userRegistered: Boolean(client.userId),
     };
   }
 
-  private newApp(row: ConsentRow): ConnectedAppRecord {
+  /**
+   * An app that names no resource when it asks for access leaves none on the
+   * consent. What it may reach is then what its client is linked to.
+   */
+  private async findLinkedResources(
+    consents: OAuthConsent[],
+  ): Promise<Map<string, string[]>> {
+    const linked = new Map<string, string[]>();
+    if (consents.length === 0) {
+      return linked;
+    }
+    const links = await this.dataSource
+      .getRepository(OAuthClientResource)
+      .findBy({ clientId: In(consents.map(({ clientId }) => clientId)) });
+    for (const { clientId, resourceId } of links) {
+      linked.set(clientId, [...(linked.get(clientId) ?? []), resourceId]);
+    }
+    return linked;
+  }
+
+  private kindsOf(identifiers: string[]): ConnectedAppResource[] {
+    return identifiers.flatMap((identifier) => {
+      const kind = this.resourceKinds.get(identifier);
+      return kind ? [kind] : [];
+    });
+  }
+
+  private newApp({
+    client,
+    createdAt,
+    updatedAt,
+  }: OAuthConsent): ConnectedAppRecord {
     return {
-      clientId: row.clientId,
-      name: row.name ?? '',
-      homepageUrl: row.uri || null,
-      redirectHosts: redirectHosts(row.redirectUris ?? []),
-      createdBy: row.ownerName || null,
+      clientId: client.clientId,
+      name: client.name ?? '',
+      homepageUrl: client.uri || null,
+      redirectHosts: redirectHosts(client.redirectUris),
+      createdBy: client.user?.name || null,
       scopes: [],
       resources: [],
-      grantedAt: new Date(row.createdAt),
-      updatedAt: new Date(row.updatedAt),
+      grantedAt: createdAt,
+      updatedAt,
     };
   }
 }
