@@ -110,6 +110,10 @@ export default function ReportsScreen() {
   const { currentMonth, minPeriod, maxPeriod } = periodLimits(period);
   const detailRows = resolveDetailPath(rows, detailPath);
   const detail = detailRows.at(-1);
+  // A refetch can drop categories from the open path. Forget them, so a later
+  // refetch that restores them can't reopen the sheet on its own.
+  if (detailRows.length < detailPath.length)
+    setDetailPath(detailRows.map((category) => category.id));
   const filterLoading = accountsQuery.isLoading || categoriesQuery.isLoading;
   const filterError = accountsQuery.isError || categoriesQuery.isError;
 
