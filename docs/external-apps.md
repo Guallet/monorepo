@@ -312,6 +312,9 @@ caller as the rate limits), with a hash of the method, URL and body:
   database transaction, or be safe to repeat**: `AccountsService.create` saves
   the account and its opening transaction together, and reordering rules sets
   the same order twice.
+- A replayed response passes `WriteOnlyResponseInterceptor` again, with the
+  scopes of the token that retries. A handler must not filter its response by
+  scope itself, because a replay skips the handler.
 - The same key with a different request answers `422`.
 - A key whose request never finished (a crash) can be taken over after five
   minutes. A write that takes longer than that could therefore run twice. Each
