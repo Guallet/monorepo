@@ -36,7 +36,10 @@ export const MAX_PERSONAL_TOKENS_PER_USER = 20;
 
 export const PERSONAL_TOKEN_MAX_NAME_LENGTH = 64;
 
-/** Per-token rate limit: requests per window. */
+/**
+ * Per-token rate limit: requests per fixed window. A window starts with the
+ * first request after the previous one ended.
+ */
 export const PERSONAL_TOKEN_RATE_LIMIT = {
   timeWindowMs: 60_000,
   maxRequests: 120,

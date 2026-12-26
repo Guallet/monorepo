@@ -4,13 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuthService } from '@thallesp/nestjs-better-auth';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import type { ApiScope } from 'src/auth/api-scopes';
 import {
   MAX_PERSONAL_TOKENS_PER_USER,
   PERSONAL_TOKEN_PERMISSION_KEY,
   type PersonalTokenExpiryDays,
 } from 'src/auth/personal-access-tokens';
+import { withOwnerLock } from 'src/database/owner-lock';
 
 export interface PersonalTokenRecord {
   id: string;
@@ -85,19 +86,24 @@ export class PersonalTokensService {
     userId: string,
     request: CreatePersonalTokenRequest,
   ): Promise<{ record: PersonalTokenRecord; token: string }> {
-    await this.assertBelowLimit(userId);
-
     const api = this.authService.instance.api as unknown as ApiKeyApi;
     // A server-side call (no request or headers): the plugin accepts the
     // owner and permissions from the body. Clients cannot set permissions.
-    const created = await api.createApiKey({
-      body: {
-        userId,
-        name: request.name,
-        expiresIn: request.expiresInDays * SECONDS_PER_DAY,
-        permissions: { [PERSONAL_TOKEN_PERMISSION_KEY]: request.scopes },
+    const created = await withOwnerLock(
+      this.dataSource,
+      { resource: 'personal-tokens', ownerId: userId },
+      async (manager) => {
+        await this.assertBelowLimit(manager, userId);
+        return api.createApiKey({
+          body: {
+            userId,
+            name: request.name,
+            expiresIn: request.expiresInDays * SECONDS_PER_DAY,
+            permissions: { [PERSONAL_TOKEN_PERMISSION_KEY]: request.scopes },
+          },
+        });
       },
-    });
+    );
 
     const record = await this.findOne(userId, created.id);
     return { record, token: created.key };
@@ -131,8 +137,11 @@ export class PersonalTokensService {
     return toRecord(rows[0]);
   }
 
-  private async assertBelowLimit(userId: string): Promise<void> {
-    const [{ count }]: { count: number }[] = await this.dataSource.query(
+  private async assertBelowLimit(
+    manager: EntityManager,
+    userId: string,
+  ): Promise<void> {
+    const [{ count }]: { count: number }[] = await manager.query(
       `SELECT count(*)::int AS "count"
          FROM "apikey"
         WHERE "referenceId" = $1

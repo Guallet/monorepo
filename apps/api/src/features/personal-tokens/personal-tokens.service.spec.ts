@@ -15,17 +15,27 @@ const ROW = {
 
 describe('PersonalTokensService', () => {
   let query: ReturnType<typeof vi.fn>;
+  let managerQuery: ReturnType<typeof vi.fn>;
+  let count: number;
   let createApiKey: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     query = vi.fn();
+    count = 0;
+    managerQuery = vi.fn(async (sql: string) =>
+      sql.includes('advisory') ? [{ locked: true }] : [{ count }],
+    );
     createApiKey = vi.fn(async () => ({ id: 'key-1', key: 'gua_pat_secret' }));
   });
 
   const createService = () =>
     new PersonalTokensService(
       { instance: { api: { createApiKey } } } as unknown as AuthService,
-      { query } as unknown as DataSource,
+      {
+        query,
+        transaction: (work: (manager: unknown) => Promise<unknown>) =>
+          work({ query: managerQuery }),
+      } as unknown as DataSource,
     );
 
   it('lists only the user’s tokens, without secrets', async () => {
@@ -49,7 +59,7 @@ describe('PersonalTokensService', () => {
   });
 
   it('creates a token with its scopes and expiry, owned by the user', async () => {
-    query.mockResolvedValueOnce([{ count: 0 }]).mockResolvedValueOnce([ROW]);
+    query.mockResolvedValueOnce([ROW]);
 
     const result = await createService().create('user-1', {
       name: 'Sync script',
@@ -67,11 +77,11 @@ describe('PersonalTokensService', () => {
     });
     expect(result.token).toBe('gua_pat_secret');
     expect(result.record.id).toBe('key-1');
-    expect(query.mock.calls[1][1]).toEqual(['key-1', 'user-1']);
+    expect(query.mock.calls[0][1]).toEqual(['key-1', 'user-1']);
   });
 
   it('refuses a new token once the user has the maximum', async () => {
-    query.mockResolvedValueOnce([{ count: 20 }]);
+    count = 20;
 
     await expect(
       createService().create('user-1', {
