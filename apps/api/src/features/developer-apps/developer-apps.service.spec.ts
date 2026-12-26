@@ -69,7 +69,16 @@ describe('DeveloperAppsService', () => {
   ) =>
     new DeveloperAppsService(
       { instance: { api } } as unknown as AuthService,
-      { query } as unknown as DataSource,
+      {
+        query,
+        transaction: (work: (manager: unknown) => Promise<unknown>) =>
+          work({
+            query: async (sql: string, params: unknown[]) =>
+              sql.includes('advisory')
+                ? [{ locked: true }]
+                : (query as DataSource['query'])(sql, params),
+          }),
+      } as unknown as DataSource,
       {
         get: () => ({ oauth }),
       } as unknown as ConfigService<AppConfig>,
