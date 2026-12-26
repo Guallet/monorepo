@@ -42,7 +42,8 @@ export function AccountForm({
   const institutionsQuery = useInstitutions({ enabled: Boolean(account) });
   const [showInstitutionPicker, setShowInstitutionPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const balanceInputRef = useRef<NativeTextInput>(null);
+  const balanceInputRef =
+    useRef<React.ComponentRef<typeof NativeTextInput>>(null);
   const form = useForm({
     defaultValues: {
       name: account?.name ?? '',
