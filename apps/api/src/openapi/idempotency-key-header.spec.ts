@@ -14,7 +14,10 @@ describe('addIdempotencyKeyHeader', () => {
       paths: {
         '/accounts': {
           get: { responses: {}, security: [{ oauth2: ['accounts:read'] }] },
-          post: { responses: {}, security: tokenSecurity },
+          post: {
+            responses: { '201': { description: 'Created' } },
+            security: tokenSecurity,
+          },
         },
         '/accounts/{id}': {
           patch: {
@@ -44,5 +47,13 @@ describe('addIdempotencyKeyHeader', () => {
     ]);
     expect(names(paths['/accounts/{id}'].delete)).toEqual(['Idempotency-Key']);
     expect(names(paths['/personal-tokens'].post)).toEqual([]);
+    expect(paths['/personal-tokens'].post?.responses).toEqual({});
+    expect(paths['/accounts'].post?.responses).toMatchObject({
+      '201': {
+        headers: { 'Idempotent-Replayed': expect.anything() as object },
+      },
+      '409': expect.anything() as object,
+      '422': expect.anything() as object,
+    });
   });
 });

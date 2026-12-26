@@ -8,12 +8,31 @@ const IDEMPOTENCY_KEY_PARAMETER = {
   in: 'header' as const,
   required: false,
   description:
-    'Token requests only. A unique value, such as a UUID, for this write. A retry with the same key, method, URL and body within 24 hours gets the first response (with `Idempotent-Replayed: true`) instead of writing again. Reusing a key for a different request answers 422; a retry while the first request is still running answers 409.',
+    'Token requests only. A unique value, such as a UUID, for this write. A retry with the same key, method, URL and body within 24 hours gets the first response (with `Idempotent-Replayed: true`) instead of writing again. Reusing a key for a different request answers 422; a retry while the first request is still running answers 409 with `Retry-After`.',
   schema: { type: 'string', minLength: 1, maxLength: 255 },
 };
 
+const IDEMPOTENCY_RESPONSES = {
+  '409': {
+    description:
+      'With `Retry-After`: the first request with this `Idempotency-Key` is still running. Without it: a conflict with existing data.',
+  },
+  '422': {
+    description:
+      'The `Idempotency-Key` was already used for a different request.',
+  },
+};
+
+const REPLAYED_HEADER = {
+  'Idempotent-Replayed': {
+    description:
+      '`true` when this is the stored response of an earlier request with the same `Idempotency-Key`',
+    schema: { type: 'string' as const, enum: ['true'] },
+  },
+};
+
 /**
- * Documents the `Idempotency-Key` header on every write that accepts tokens,
+ * Documents the `Idempotency-Key` header and its responses on every write that accepts tokens,
  * that is every write operation that lists the `oauth2` scheme.
  */
 export const addIdempotencyKeyHeader = (
@@ -32,6 +51,16 @@ export const addIdempotencyKeyHeader = (
         ...(operation.parameters ?? []),
         { ...IDEMPOTENCY_KEY_PARAMETER },
       ];
+      for (const [status, response] of Object.entries(operation.responses)) {
+        if (status.startsWith('2') && response && !('$ref' in response)) {
+          response.headers = { ...response.headers, ...REPLAYED_HEADER };
+        }
+      }
+      // An endpoint's own description of these statuses wins.
+      operation.responses = {
+        ...IDEMPOTENCY_RESPONSES,
+        ...operation.responses,
+      };
     }
   }
   return document;

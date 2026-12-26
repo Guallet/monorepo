@@ -306,15 +306,20 @@ caller as the rate limits), with a hash of the method, URL and body:
 - Claiming a key is one `INSERT … ON CONFLICT`, so of several requests at the
   same time only one runs. The others get `409` until it finishes, then its
   response.
-- Responses below 500 are stored and replayed. On a 5xx or unexpected error the
-  key is released, so a retry runs again.
+- Responses are stored and replayed, except errors that may not last: 5xx, 401,
+  403, 409 and 429. Those release the key, so a retry runs the whole handler
+  again. **A write that accepts tokens must therefore save everything in one
+  database transaction, or be safe to repeat**: `AccountsService.create` saves
+  the account and its opening transaction together, and reordering rules sets
+  the same order twice.
 - The same key with a different request answers `422`.
 - A key whose request never finished (a crash) can be taken over after five
   minutes. A write that takes longer than that could therefore run twice. Each
   claim has its own id, so the earlier request can't overwrite or release the
   key once a retry holds it.
 - The response is stored after the write commits, not in its transaction. If
-  the process dies between the two, a retry after five minutes writes again.
+  the process dies between the two, or three attempts to store it fail, a
+  retry after five minutes writes again.
 - Stored responses can hold the user's financial data. They are deleted after
   24 hours by an hourly job, and with the user's account.
 

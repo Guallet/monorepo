@@ -13,6 +13,7 @@ import {
 import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { createHash } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import type { Request, Response } from 'express';
 import { Observable, catchError, from, mergeMap, of, throwError } from 'rxjs';
 import { tokenCaller, type UserPrincipal } from 'src/auth/user-principal';
@@ -28,6 +29,24 @@ export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
 /** Printable ASCII, no spaces: UUIDs, ULIDs and similar all fit. */
 const KEY_PATTERN = /^[\x21-\x7e]{1,255}$/;
 
+/**
+ * Client errors that can go away without a different request: the user grants
+ * a scope, or the conflicting record changes. A retry must run again.
+ */
+const TRANSIENT_ERRORS = new Set<number>([
+  HttpStatus.UNAUTHORIZED,
+  HttpStatus.FORBIDDEN,
+  HttpStatus.CONFLICT,
+  HttpStatus.TOO_MANY_REQUESTS,
+]);
+
+/** Waits between the attempts to store the response of a finished write. */
+const STORE_RETRY_DELAYS_MS = [50, 200];
+
+/** Bounds of `Retry-After` while the first request is still running. */
+const MIN_RETRY_AFTER_SECONDS = 2;
+const MAX_RETRY_AFTER_SECONDS = 30;
+
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 type PrincipalRequest = Request & { principal?: UserPrincipal };
@@ -38,12 +57,16 @@ type PrincipalRequest = Request & { principal?: UserPrincipal };
  * gets the first request's response instead of writing twice.
  *
  * - The first request with a key runs as usual. Its response is stored for
- *   24 hours, unless it failed with a server error (5xx), in which case the
- *   key is released so that a retry runs again.
+ *   24 hours, unless it failed with an error that may not last (5xx, 401, 403,
+ *   409, 429). Then the key is released, so that a retry runs again.
  * - A retry with the same key, method, URL and body gets the stored response,
  *   with `Idempotent-Replayed: true`.
  * - The same key with a different request answers `422`.
- * - A retry while the first request is still running answers `409`.
+ * - A retry while the first request is still running answers `409` with
+ *   `Retry-After`. A handler's own `409` has no such header.
+ *
+ * A released key repeats the whole handler, so a handler must save everything
+ * in one database transaction, or be safe to repeat.
  *
  * Session requests, reads and requests without the header are untouched.
  * Keys are kept per caller: an OAuth app for one user, or a personal token.
@@ -94,7 +117,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
             response.setHeader(IDEMPOTENT_REPLAYED_HEADER, 'true');
             return replay(claim.response);
           case 'in_progress':
-            response.setHeader('Retry-After', '1');
+            response.setHeader(
+              'Retry-After',
+              String(retryAfterSeconds(claim.startedAt)),
+            );
             return throwError(
               () =>
                 new ConflictException(
@@ -125,7 +151,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         const status =
           error instanceof HttpException ? error.getStatus() : undefined;
         const settled =
-          status !== undefined && status < 500
+          status !== undefined && status < 500 && !TRANSIENT_ERRORS.has(status)
             ? this.store.complete(held, {
                 status,
                 body: (error as HttpException).getResponse(),
@@ -137,11 +163,29 @@ export class IdempotencyInterceptor implements NestInterceptor {
       }),
       mergeMap(async (body) => {
         await this.settle(
-          this.store.complete(held, { status: successStatus, body }),
+          this.completeWrite(held, { status: successStatus, body }),
         );
         return body;
       }),
     );
+  }
+
+  /**
+   * Stores the response of a write that has been saved. Tries more than once:
+   * without it, a retry repeats the write once the key is stale.
+   */
+  private async completeWrite(
+    held: HeldKey,
+    response: StoredResponse,
+  ): Promise<void> {
+    for (const delay of STORE_RETRY_DELAYS_MS) {
+      try {
+        return await this.store.complete(held, response);
+      } catch {
+        await setTimeout(delay);
+      }
+    }
+    await this.store.complete(held, response);
   }
 
   /**
@@ -172,6 +216,19 @@ export class IdempotencyInterceptor implements NestInterceptor {
     return method.toUpperCase() === 'POST' ? HttpStatus.CREATED : HttpStatus.OK;
   }
 }
+
+/**
+ * As long as the request has been running so far, so that retries back off
+ * and do not use up the caller's rate limit.
+ */
+const retryAfterSeconds = (startedAt: Date): number =>
+  Math.min(
+    Math.max(
+      Math.ceil((Date.now() - startedAt.getTime()) / 1000),
+      MIN_RETRY_AFTER_SECONDS,
+    ),
+    MAX_RETRY_AFTER_SECONDS,
+  );
 
 /** The stored response again: its body, or its error. */
 const replay = (stored: StoredResponse): Observable<unknown> =>

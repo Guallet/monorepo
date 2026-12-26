@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { DataSource } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { LessThan, Repository } from 'typeorm';
+import { IdempotencyKey } from './entities/idempotency-key.entity';
 
 /** How long a stored response is replayed for. */
 export const IDEMPOTENCY_KEY_TTL_HOURS = 24;
@@ -34,17 +36,10 @@ export type IdempotencyClaim =
   | { kind: 'claimed'; held: HeldKey }
   /** The same request already completed: answer with its response. */
   | { kind: 'replay'; response: StoredResponse }
-  /** The same request is still running. */
-  | { kind: 'in_progress' }
+  /** The same request is still running, since `startedAt`. */
+  | { kind: 'in_progress'; startedAt: Date }
   /** The key was used for a different request. */
   | { kind: 'mismatch' };
-
-interface KeyRow {
-  fingerprint: string;
-  status: 'in_progress' | 'completed';
-  response_status: number | null;
-  response_body: string | null;
-}
 
 /**
  * Idempotency keys of token writes, in `api_idempotency_keys`. A key belongs
@@ -55,7 +50,10 @@ interface KeyRow {
 export class IdempotencyStore {
   private readonly logger = new Logger(IdempotencyStore.name);
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectRepository(IdempotencyKey)
+    private readonly keys: Repository<IdempotencyKey>,
+  ) {}
 
   async claim(
     userId: string,
@@ -70,34 +68,28 @@ export class IdempotencyStore {
         return { kind: 'claimed', held: { caller, key, claimId } };
       }
 
-      const rows: KeyRow[] = await this.dataSource.query(
-        `SELECT "fingerprint", "status", "response_status", "response_body"
-           FROM "api_idempotency_keys"
-          WHERE "caller" = $1 AND "key" = $2`,
-        [caller, key],
-      );
-      const row = rows[0];
+      const row = await this.keys.findOneBy({ caller, key });
       if (!row) {
         continue;
       }
       if (row.fingerprint !== fingerprint) {
         return { kind: 'mismatch' };
       }
-      if (row.status === 'in_progress' || row.response_status === null) {
-        return { kind: 'in_progress' };
+      if (row.status === 'in_progress' || row.responseStatus === null) {
+        return { kind: 'in_progress', startedAt: row.createdAt };
       }
       return {
         kind: 'replay',
         response: {
-          status: row.response_status,
+          status: row.responseStatus,
           body:
-            row.response_body === null
+            row.responseBody === null
               ? undefined
-              : (JSON.parse(row.response_body) as unknown),
+              : (JSON.parse(row.responseBody) as unknown),
         },
       };
     }
-    return { kind: 'in_progress' };
+    return { kind: 'in_progress', startedAt: new Date() };
   }
 
   /**
@@ -105,18 +97,15 @@ export class IdempotencyStore {
    * another request has taken the key over.
    */
   async complete(held: HeldKey, response: StoredResponse): Promise<void> {
-    await this.dataSource.query(
-      `UPDATE "api_idempotency_keys"
-          SET "status" = 'completed', "response_status" = $4,
-              "response_body" = $5
-        WHERE "caller" = $1 AND "key" = $2 AND "claim_id" = $3`,
-      [
-        held.caller,
-        held.key,
-        held.claimId,
-        response.status,
-        response.body === undefined ? null : JSON.stringify(response.body),
-      ],
+    const { caller, key, claimId } = held;
+    await this.keys.update(
+      { caller, key, claimId },
+      {
+        status: 'completed',
+        responseStatus: response.status,
+        responseBody:
+          response.body === undefined ? null : JSON.stringify(response.body),
+      },
     );
   }
 
@@ -124,24 +113,19 @@ export class IdempotencyStore {
    * Gives a held key back, so that a retry runs the request again. Does
    * nothing if another request has taken the key over.
    */
-  async release(held: HeldKey): Promise<void> {
-    await this.dataSource.query(
-      `DELETE FROM "api_idempotency_keys"
-        WHERE "caller" = $1 AND "key" = $2 AND "claim_id" = $3
-          AND "status" = 'in_progress'`,
-      [held.caller, held.key, held.claimId],
-    );
+  async release({ caller, key, claimId }: HeldKey): Promise<void> {
+    await this.keys.delete({ caller, key, claimId, status: 'in_progress' });
   }
 
   @Cron(CronExpression.EVERY_HOUR, { name: 'idempotency-keys-cleanup' })
   async deleteExpired(): Promise<void> {
-    const [, deleted]: [unknown, number] = await this.dataSource.query(
-      `DELETE FROM "api_idempotency_keys"
-        WHERE "created_at" < now() - make_interval(hours => $1)`,
-      [IDEMPOTENCY_KEY_TTL_HOURS],
-    );
-    if (deleted > 0) {
-      this.logger.log(`Deleted ${deleted} expired idempotency keys`);
+    const { affected } = await this.keys.delete({
+      createdAt: LessThan(
+        new Date(Date.now() - IDEMPOTENCY_KEY_TTL_HOURS * 60 * 60_000),
+      ),
+    });
+    if (affected) {
+      this.logger.log(`Deleted ${affected} expired idempotency keys`);
     }
   }
 
@@ -149,6 +133,10 @@ export class IdempotencyStore {
    * Inserts the key, or takes over a row that has expired or whose request
    * stopped without finishing. Returns the new claim id, or null if another
    * request holds the key.
+   *
+   * This is raw SQL because it must be one atomic statement, and TypeORM's
+   * upsert cannot set a column to an expression such as `gen_random_uuid()` on
+   * conflict, nor return nothing when the row is held by another request.
    */
   private async tryInsert(
     userId: string,
@@ -156,7 +144,7 @@ export class IdempotencyStore {
     key: string,
     fingerprint: string,
   ): Promise<string | null> {
-    const rows: { claim_id: string }[] = await this.dataSource.query(
+    const rows: { claim_id: string }[] = await this.keys.query(
       `INSERT INTO "api_idempotency_keys"
               ("caller", "key", "user_id", "fingerprint", "status")
        VALUES ($1, $2, $3, $4, 'in_progress')

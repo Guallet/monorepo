@@ -3,6 +3,7 @@ import {
   CallHandler,
   ConflictException,
   ExecutionContext,
+  ForbiddenException,
   HttpCode,
   HttpException,
   NotFoundException,
@@ -186,6 +187,8 @@ describe('IdempotencyInterceptor', () => {
   it.each([
     ['an unexpected error', new Error('database down')],
     ['a server error', new HttpException('Upstream failed', 502)],
+    ['a missing scope', new ForbiddenException()],
+    ['a conflict', new ConflictException('Has accounts')],
   ])('releases the key after %s, so a retry runs again', async (_n, error) => {
     const { context } = setup();
     const next = { handle: () => throwError(() => error) } as CallHandler;
@@ -203,7 +206,16 @@ describe('IdempotencyInterceptor', () => {
     await expect(
       run(context, handlerReturning({ id: 'acc-1' }).next),
     ).resolves.toEqual({ id: 'acc-1' });
+    expect(store.complete).toHaveBeenCalledTimes(3);
     expect(store.release).not.toHaveBeenCalled();
+  });
+
+  it('stores a successful response on a second attempt', async () => {
+    store.complete.mockRejectedValueOnce(new Error('connection lost'));
+    const { context } = setup();
+
+    await run(context, handlerReturning({ id: 'acc-1' }).next);
+    expect(store.complete).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the original error when the key cannot be released', async () => {
@@ -243,13 +255,19 @@ describe('IdempotencyInterceptor', () => {
     expect(headers[IDEMPOTENT_REPLAYED_HEADER]).toBe('true');
   });
 
-  it('answers 409 while the first request is still running', async () => {
-    claim = { kind: 'in_progress' };
+  it.each([
+    [0, '2'],
+    [10_000, '10'],
+    [120_000, '30'],
+  ])('answers 409 while the first request runs (%i ms)', async (age, wait) => {
+    vi.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    claim = { kind: 'in_progress', startedAt: new Date(1_000_000 - age) };
     const { context, headers } = setup();
     const { next, handle } = handlerReturning({});
 
     await expect(run(context, next)).rejects.toBeInstanceOf(ConflictException);
-    expect(headers['Retry-After']).toBe('1');
+    expect(headers['Retry-After']).toBe(wait);
     expect(handle).not.toHaveBeenCalled();
   });
 

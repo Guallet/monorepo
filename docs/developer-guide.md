@@ -46,7 +46,9 @@ OpenAPI document at `/docs` shows each endpoint's scopes. The
 `create_balance_transaction` option on accounts writes a transaction, so it
 also needs `transactions:write`.
 
-`email` is only useful together with `profile`: `GET /users` needs both.
+`GET /users` needs both `profile` and `email`. An OAuth app that also has
+`openid` can read the user's email with `email` alone, from
+`/auth/oauth2/userinfo`.
 
 Some endpoints never accept a token, whatever its scopes. Among them are
 signing in, passwords, sessions, OAuth apps, connected apps, personal tokens,
@@ -213,16 +215,19 @@ accept tokens support it.
 - **Keys** are 1 to 255 printable ASCII characters without spaces. They belong
   to one personal token, or to one app and user, so they can't clash with
   another caller's.
-- **`409 Conflict`** means the first request is still running. Wait for
-  `Retry-After` and retry with the same key.
+- **`409 Conflict` with `Retry-After`** means the first request is still
+  running. Wait that long and retry with the same key. A `409` without
+  `Retry-After` is the endpoint's own: the request conflicts with existing
+  data, and the message says how.
 - **`422 Unprocessable Entity`** with a message about the key means that you
   already used it for a different request. Use a new key.
-- **Client errors** (`4xx`) from the endpoint are stored and replayed too. Fix
+- **Client errors** such as `400` and `404` are stored and replayed too. Fix
   the request and send it with a new key.
-- **Server errors** (`5xx`) aren't stored. Retry with the same key and the
-  request runs again. Check first whether it was partly applied.
+- **Errors that may not last** (`401`, `403`, `409`, `429` and `5xx`) aren't
+  stored. Retry with the same key and the request runs again.
 - A request that was cut off by a server crash holds its key for five minutes.
-  After that, a retry runs it again.
+  After that, a retry runs it again. If the crash came right after the write
+  was saved, that writes twice: check first if you got no answer for minutes.
 
 ## Errors
 

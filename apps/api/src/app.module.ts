@@ -172,6 +172,7 @@ import { DataSource } from 'typeorm';
     }),
     // AUTHENTICATION GUARD (sessions and OAuth access tokens)
     ApiAuthModule,
+    // After ApiAuthModule, so that replayed responses are filtered by scope.
     IdempotencyModule,
     // APP MODULES
     UsersModule,
