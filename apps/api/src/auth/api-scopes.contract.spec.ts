@@ -48,7 +48,7 @@ const TOKEN_ROUTES: Record<string, string[]> = {
   'POST /rules/:id/conditions/reorder': ['categories:write'],
 
   ...crudRoutes('transactions', 'transactions'),
-  'GET /transactions/inbox': ['transactions:read'],
+  'GET /transactions/inbox': ['transactions:read', 'categories:read'],
 
   'GET /users': ['profile', 'email'],
   'GET /users/settings': ['profile'],
