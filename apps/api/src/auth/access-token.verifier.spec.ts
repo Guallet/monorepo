@@ -3,9 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import type { AuthService } from '@thallesp/nestjs-better-auth';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import type { CryptoKey, JWK } from 'jose';
-import type { DataSource } from 'typeorm';
+import type { Repository } from 'typeorm';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
+import type { OAuthConsent } from './entities/oauth-consent.entity';
 
 const ISSUER = 'http://localhost:5000/auth';
 const MCP_RESOURCE = 'http://localhost:5100/mcp';
@@ -14,9 +15,7 @@ const API_RESOURCE = 'http://localhost:5000';
 describe('AccessTokenVerifier', () => {
   let privateKey: CryptoKey;
   let publicJwk: JWK;
-  let consentRows: unknown[];
   let getJwks: ReturnType<typeof vi.fn>;
-  let query: ReturnType<typeof vi.fn>;
 
   beforeAll(async () => {
     const pair = await generateKeyPair('EdDSA', { crv: 'Ed25519' });
@@ -29,17 +28,14 @@ describe('AccessTokenVerifier', () => {
   });
 
   beforeEach(() => {
-    consentRows = [
-      { email: 'user@example.com', scopes: ['transactions:read'] },
-    ];
     getJwks = vi.fn(async () => ({ keys: [publicJwk] }));
-    query = vi.fn(async () => consentRows);
   });
 
   const createVerifier = (enabled = true) =>
     new AccessTokenVerifier(
       { instance: { api: { getJwks } } } as unknown as AuthService,
-      { query } as unknown as DataSource,
+      // `findConsent` is tested on PostgreSQL in test/oauth-consent.e2e-spec.ts.
+      {} as Repository<OAuthConsent>,
       {
         get: () => ({
           baseUrl: 'http://localhost:5000/',
@@ -257,29 +253,6 @@ describe('AccessTokenVerifier', () => {
         createVerifier(false).verify(await sign(), API_RESOURCE),
       ).resolves.toBeNull();
       expect(getJwks).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('findConsent', () => {
-    it('returns the email and the scopes the consent grants', async () => {
-      await expect(
-        createVerifier().findConsent('user-1', 'client-1'),
-      ).resolves.toEqual({
-        email: 'user@example.com',
-        scopes: ['transactions:read'],
-      });
-      expect(query).toHaveBeenCalledWith(
-        expect.stringContaining('oc."disabled" IS NOT TRUE'),
-        ['user-1', 'client-1'],
-      );
-    });
-
-    it('returns null when the consent was revoked', async () => {
-      consentRows = [];
-
-      await expect(
-        createVerifier().findConsent('user-1', 'client-1'),
-      ).resolves.toBeNull();
     });
   });
 });
