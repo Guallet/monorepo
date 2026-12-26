@@ -59,6 +59,7 @@ export class AccessTokenVerifier {
   private readonly logger = new Logger(AccessTokenVerifier.name);
   private readonly issuer?: string;
   private keySet?: JWTVerifyGetKey;
+  private pendingLoad?: Promise<JWTVerifyGetKey>;
   private keySetLoadedAt = 0;
   /**
    * When each audience last forced a key set reload. Kept per audience, so
@@ -182,7 +183,11 @@ export class AccessTokenVerifier {
       return this.keySet;
     }
 
-    const keySet = await this.loadKeySet();
+    // Requests that arrive during a load share it instead of starting another.
+    this.pendingLoad ??= this.loadKeySet().finally(() => {
+      this.pendingLoad = undefined;
+    });
+    const keySet = await this.pendingLoad;
     this.keySet = keySet;
     this.keySetLoadedAt = Date.now();
     if (mayRefresh) {

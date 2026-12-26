@@ -16,7 +16,6 @@ import { UpdateRuleDto } from './dto/update-rule.dto';
 import { RuleDto } from './dto/rule.dto';
 import { ReorderRulesDto, ReorderConditionsDto } from './dto/reorder-rules.dto';
 import { RequestUser } from 'src/auth/request-user.decorator';
-import { hasScope } from 'src/auth/token-scopes';
 import { UserPrincipal } from 'src/auth/user-principal';
 import {
   ApiTags,
@@ -168,7 +167,11 @@ export class RulesController {
   @ApiScopes('categories:write')
   @Post('reorder')
   @ApiOperation({ summary: 'Reorder categorization rules' })
-  @ApiResponse({ status: 200, type: [RuleDto] })
+  @ApiResponse({
+    status: 200,
+    type: [RuleDto],
+    description: 'The submitted rules in their new order',
+  })
   async reorderRules(
     @RequestUser() user: UserPrincipal,
     @Body() reorderDto: ReorderRulesDto,
@@ -177,12 +180,12 @@ export class RulesController {
       user.id,
       reorderDto.ruleIds,
     );
-    // The service returns every rule. A token that may not read them only
-    // learns about the ones it sent.
-    const visible = hasScope(user, 'categories:read')
-      ? rules
-      : rules.filter((rule) => reorderDto.ruleIds.includes(rule.id));
-    return visible.map((rule) => RuleDto.fromEntity(rule));
+    // The service returns every rule. Answer with the ones that were sent: a
+    // token that may not read rules must not learn about the others.
+    const submitted = new Set(reorderDto.ruleIds);
+    return rules
+      .filter((rule) => submitted.has(rule.id))
+      .map((rule) => RuleDto.fromEntity(rule));
   }
 
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
