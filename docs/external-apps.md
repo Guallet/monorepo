@@ -115,6 +115,11 @@ Implementation notes (`apps/api/src/auth/better-auth.ts`):
 Scopes are `resource:read` / `resource:write`. A `write` scope does **not**
 imply `read`; the consent screen asks for both when an app needs both.
 
+Write endpoints answer with the full record, which can hold data the caller
+never sent. A token without the matching `read` scope therefore gets only
+`{ "id": "…" }` back (`WriteOnlyResponseInterceptor`). Sessions and tokens with
+both scopes get the normal response.
+
 | Scope                | Endpoints                                                                 |
 | -------------------- | ------------------------------------------------------------------------- |
 | `profile`, `email`   | `GET /users` (own profile only), `GET /users/settings`                    |
@@ -139,6 +144,9 @@ from the table above:
   `GET /budgets/:id/transactions` and `GET /rules/evaluate/:id`.
 - `GET /users` needs both `profile` and `email`; `GET /users/settings` needs
   `profile`. `PATCH /users/settings` stays session-only.
+- `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
+  writes a transaction, so it also needs `transactions:write`. The API checks
+  it before saving anything.
 - `GET /accounts/:id/connection` (open banking link details) and
   `POST /categories/seed` stay session-only.
 

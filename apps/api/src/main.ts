@@ -89,7 +89,7 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
         {
           type: 'oauth2',
           description:
-            'OAuth 2.1 authorization code flow with PKCE. Request tokens for the API resource (API_RESOURCE_URL).',
+            'OAuth 2.1 authorization code flow with PKCE. Request tokens for the API resource (API_RESOURCE_URL). A token without the matching read scope gets only the id back from write endpoints.',
           flows: {
             authorizationCode: {
               authorizationUrl: `${authBaseUrl}/oauth2/authorize`,

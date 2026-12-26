@@ -242,7 +242,8 @@ export class ApiAuthGuard implements CanActivate {
     return new UserPrincipal(verified.userId, consent.email, [], {
       type: 'oauth',
       clientId: verified.clientId,
-      scopes: verified.scopes,
+      // Only what the user still grants, for checks beyond the handler's own.
+      scopes: verified.scopes.filter((scope) => consent.scopes.includes(scope)),
     });
   }
 

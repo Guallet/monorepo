@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { RequestUser } from 'src/auth/request-user.decorator';
+import { assertHasScope } from 'src/auth/token-scopes';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { AccountsService } from './accounts.service';
 import {
@@ -46,6 +47,16 @@ import {
   AccountChartQuery,
 } from './dto/account-chart.query';
 
+/** The option writes a transaction, which `accounts:write` does not cover. */
+const assertMayCreateTransaction = (
+  user: UserPrincipal,
+  dto: CreateAccountRequest | UpdateAccountRequest,
+) => {
+  if (dto.create_balance_transaction) {
+    assertHasScope(user, 'transactions:write', 'create_balance_transaction');
+  }
+};
+
 @ApiTags('Accounts')
 @Controller('accounts')
 export class AccountsController {
@@ -78,6 +89,7 @@ export class AccountsController {
     @Body() createAccountDto: CreateAccountRequest,
     @RequestUser() user: UserPrincipal,
   ): Promise<AccountDto> {
+    assertMayCreateTransaction(user, createAccountDto);
     const entity = await this.accountsService.create({
       user_id: user.id,
       dto: createAccountDto,
@@ -291,6 +303,7 @@ export class AccountsController {
     @Param('id') id: string,
     @Body() dto: UpdateAccountRequest,
   ): Promise<AccountDto> {
+    assertMayCreateTransaction(user, dto);
     const updatedAccount = await this.accountsService.update({
       accountId: id,
       dto: dto,
