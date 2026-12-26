@@ -216,7 +216,11 @@ function AvatarContent({
   if (source) {
     return (
       <Image
-        source={source}
+        source={
+          typeof source === 'object' && 'length' in source
+            ? [...source]
+            : source
+        }
         accessible={false}
         contentFit="cover"
         onDisplay={onImageDisplay}

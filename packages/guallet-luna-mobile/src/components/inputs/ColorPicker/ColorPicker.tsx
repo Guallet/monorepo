@@ -93,17 +93,19 @@ export function ColorPicker({
         accessibilityLabel={`Colour, ${label}`}
         accessibilityHint="Opens colour picker"
         onClick={open}
-        style={StyleSheet.flatten([
-          styles.trigger,
-          {
-            backgroundColor: colors.surface.background.input,
-            borderColor: colors.surface.border.input,
-            borderRadius: borderRadius.md,
-            minHeight: spacing.xl + spacing.lg,
-            paddingHorizontal: spacing.md,
-          },
-          style,
-        ])}
+        style={
+          StyleSheet.flatten([
+            styles.trigger,
+            {
+              backgroundColor: colors.surface.background.input,
+              borderColor: colors.surface.border.input,
+              borderRadius: borderRadius.md,
+              minHeight: spacing.xl + spacing.lg,
+              paddingHorizontal: spacing.md,
+            },
+            style,
+          ]) ?? undefined
+        }
       >
         <View style={[styles.triggerContent, { gap: spacing.sm }]}>
           <View

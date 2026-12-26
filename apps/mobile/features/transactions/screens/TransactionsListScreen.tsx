@@ -91,7 +91,7 @@ export function TransactionsListScreen() {
       </View>
     );
   } else {
-    let listFooter: ReactNode = null;
+    let listFooter: ReactNode = undefined;
     if (query.isFetchingNextPage) {
       listFooter = (
         <ActivityIndicator
@@ -145,7 +145,9 @@ export function TransactionsListScreen() {
         refreshControl={
           <RefreshControl
             refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => query.refetch()}
+            onRefresh={async () => {
+              await query.refetch();
+            }}
             tintColor={colors.accent.primary}
           />
         }

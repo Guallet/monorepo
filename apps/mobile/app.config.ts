@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_DEV ? 'Guallet (Dev)' : 'Guallet',
   owner: 'guallet',
   slug: 'guallet',
-  version: '0.1.0',
+  version: '0.2.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'guallet',
@@ -41,14 +41,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    [
-      'expo-build-properties',
-      {
-        ios: {
-          enableSceneSupport: true,
-        },
-      },
-    ],
     [
       'expo-splash-screen',
       {
