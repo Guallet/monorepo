@@ -51,11 +51,18 @@ async function bootstrap() {
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
+  const docsPath = 'docs';
   app.use(helmet());
+  // An app may run the OAuth sign-in in a popup, as Swagger UI does. Helmet's
+  // default opener policy on any page or redirect of that flow would cut the
+  // popup off from the window that opened it.
+  app.use(
+    [`/${docsPath}`, '/auth/oauth2/authorize'],
+    helmet.crossOriginOpenerPolicy({ policy: 'unsafe-none' }),
+  );
   app.use(compression());
 
   // Configure Swagger
-  const docsPath = 'docs';
   configureSwagger(app, docsPath);
 
   // Start server
@@ -82,7 +89,7 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
         {
           type: 'oauth2',
           description:
-            'OAuth 2.1 authorization code flow with PKCE. Request tokens for the API resource (API_RESOURCE_URL).',
+            'OAuth 2.1 authorization code flow with PKCE. Request tokens for the API resource (API_RESOURCE_URL). A token without the matching read scope gets only the id back from write endpoints.',
           flows: {
             authorizationCode: {
               authorizationUrl: `${authBaseUrl}/oauth2/authorize`,
@@ -113,6 +120,18 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
     const apiResourceUrl = process.env.API_RESOURCE_URL;
     SwaggerModule.setup(docsPath, app, document, {
       swaggerOptions: {
+        // Swagger UI runs on the API's origin, so a signed-in browser would
+        // add the session cookie to a request that has a token, and the API
+        // refuses requests with both. Runs in the browser: no closures.
+        requestInterceptor: (request: {
+          headers?: Record<string, string>;
+          credentials?: string;
+        }) => {
+          if (request.headers?.Authorization) {
+            request.credentials = 'omit';
+          }
+          return request;
+        },
         // The authorization server requires PKCE, and tokens for this API
         // need its resource. The code exchange reuses the resource that the
         // authorize request named.

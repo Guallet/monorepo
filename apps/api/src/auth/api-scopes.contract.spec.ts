@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { RequestMethod } from '@nestjs/common';
+import { Controller, Get, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { API_SCOPES_KEY } from './api-scopes.decorator';
+import { API_SCOPES_KEY, ApiScopes } from './api-scopes.decorator';
 
 /**
  * Every route that accepts tokens, with the scopes it requires. Any route not
@@ -56,13 +56,15 @@ const TOKEN_ROUTES: Record<string, string[]> = {
 
 type Constructor = abstract new (...args: never[]) => object;
 
-const joinPath = (...parts: (string | string[] | undefined)[]) =>
+const joinPath = (...parts: string[]) =>
   '/' +
   parts
-    .map((part) => (Array.isArray(part) ? part[0] : part) ?? '')
     .map((part) => part.replace(/^\/+|\/+$/g, ''))
     .filter(Boolean)
     .join('/');
+
+/** Nest accepts one path or several, for controllers and for handlers. */
+const toPaths = (path: string | string[]): string[] => [path].flat();
 
 const SOURCE_ROOT = join(__dirname, '..');
 
@@ -107,11 +109,17 @@ function collectRoutes(
         const method = Reflect.getMetadata(METHOD_METADATA, handler) as
           | RequestMethod
           | undefined;
-        const route = `${RequestMethod[method ?? RequestMethod.GET]} ${joinPath(basePath, path)}`;
-        routes.set(
-          route,
-          Reflect.getMetadata(API_SCOPES_KEY, handler) as string[] | undefined,
-        );
+        const scopes = Reflect.getMetadata(API_SCOPES_KEY, handler) as
+          | string[]
+          | undefined;
+        for (const base of toPaths(basePath)) {
+          for (const alias of toPaths(path)) {
+            routes.set(
+              `${RequestMethod[method ?? RequestMethod.GET]} ${joinPath(base, alias)}`,
+              scopes,
+            );
+          }
+        }
       }
     }
   }
@@ -128,6 +136,26 @@ describe('API token scopes', () => {
   it('finds the controllers', () => {
     expect(routes.size).toBeGreaterThan(Object.keys(TOKEN_ROUTES).length);
     expect(routes.has('POST /personal-tokens')).toBe(true);
+  });
+
+  it('finds every alias of a controller and a handler', () => {
+    @Controller(['things', 'old-things'])
+    class AliasedController {
+      @ApiScopes('accounts:read')
+      @Get(['', 'all'])
+      list() {}
+    }
+
+    expect(collectRoutes([{ AliasedController }])).toEqual(
+      new Map(
+        [
+          'GET /things',
+          'GET /things/all',
+          'GET /old-things',
+          'GET /old-things/all',
+        ].map((route) => [route, ['accounts:read']]),
+      ),
+    );
   });
 
   it('opens exactly the reviewed routes, with their scopes', () => {

@@ -48,7 +48,7 @@ export class CreateAccountRequest {
   @ApiProperty({
     required: false,
     description:
-      'If true, creates an initial transaction to reflect the starting balance when non-zero',
+      'If true, creates an initial transaction to reflect the starting balance when non-zero. Tokens also need the transactions:write scope for this',
     nullable: true,
     default: false,
   })

@@ -8,7 +8,7 @@ export type ApiTokenRequestKind = 'read' | 'write';
 /**
  * Limits for requests made with tokens, per OAuth app and user or per personal
  * token, each over one minute. Sessions are not limited here. Personal tokens
- * also have their own limit in the api-key plugin.
+ * also have their own total limit in `PersonalTokenVerifier`.
  */
 export const API_TOKEN_RATE_LIMITS: Record<
   ApiTokenRequestKind,

@@ -31,13 +31,27 @@ export const NO_RESOURCE_ACCESS: ResourceAccessMap = {
   reports: 'none',
 };
 
+export interface ProfileAccess {
+  profile: boolean;
+  email: boolean;
+}
+
+/**
+ * The only endpoint that returns the email also returns the profile and needs
+ * both scopes, so a token cannot use `email` alone: without `profile`, the
+ * email choice is off.
+ */
+export function normalizeProfileAccess(access: ProfileAccess): ProfileAccess {
+  return { profile: access.profile, email: access.profile && access.email };
+}
+
 /**
  * Turns the form's choices into scopes. Read and write is granted as both
  * scopes, so a token that may change data can also read it.
  */
 export function toPersonalTokenScopes(
   access: ResourceAccessMap,
-  extras: { profile: boolean; email: boolean },
+  extras: ProfileAccess,
 ): PersonalTokenScope[] {
   const scopes: PersonalTokenScope[] = [];
   for (const resource of PERSONAL_TOKEN_RESOURCES) {
@@ -47,7 +61,8 @@ export function toPersonalTokenScopes(
       scopes.push(`${resource}:write` as PersonalTokenScope);
     }
   }
-  if (extras.profile) scopes.push('profile');
-  if (extras.email) scopes.push('email');
+  const { profile, email } = normalizeProfileAccess(extras);
+  if (profile) scopes.push('profile');
+  if (email) scopes.push('email');
   return scopes;
 }

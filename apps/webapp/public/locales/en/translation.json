@@ -800,7 +800,8 @@
             "title": "Access",
             "description": "Read and write lets the token change data as well as read it.",
             "profile": "Your name and profile",
-            "email": "Your email address"
+            "email": "Your email address",
+            "emailRequiresProfile": "Needs access to your name and profile too."
           },
           "rejected": "The token could not be created. You may already have the maximum of 20 tokens.",
           "error": "The token could not be created. Please try again.",

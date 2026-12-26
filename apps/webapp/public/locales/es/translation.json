@@ -807,7 +807,8 @@
             "title": "Acceso",
             "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
             "profile": "Tu nombre y perfil",
-            "email": "Tu dirección de correo electrónico"
+            "email": "Tu dirección de correo electrónico",
+            "emailRequiresProfile": "También necesita acceso a tu nombre y perfil."
           },
           "rejected": "No se ha podido crear el token. Puede que ya tengas el máximo de 20 tokens.",
           "error": "No se ha podido crear el token. Inténtalo de nuevo.",

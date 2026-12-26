@@ -30,7 +30,6 @@ import {
   PERSONAL_TOKEN_LENGTH,
   PERSONAL_TOKEN_MAX_NAME_LENGTH,
   PERSONAL_TOKEN_PREFIX,
-  PERSONAL_TOKEN_RATE_LIMIT,
   PERSONAL_TOKEN_VISIBLE_START,
 } from './personal-access-tokens';
 
@@ -283,11 +282,10 @@ const createPersonalTokenPlugin = () =>
       minExpiresIn: Math.min(...PERSONAL_TOKEN_EXPIRY_DAYS),
       maxExpiresIn: Math.max(...PERSONAL_TOKEN_EXPIRY_DAYS),
     },
-    rateLimit: {
-      enabled: true,
-      timeWindow: PERSONAL_TOKEN_RATE_LIMIT.timeWindowMs,
-      maxRequests: PERSONAL_TOKEN_RATE_LIMIT.maxRequests,
-    },
+    // The plugin's window restarts only after a full window without requests,
+    // so a slow but steady script would be cut off. `PersonalTokenVerifier`
+    // applies the limit instead. The plugin still records `lastRequest`.
+    rateLimit: { enabled: false },
     enableMetadata: false,
     enableSessionForAPIKeys: false,
   });
