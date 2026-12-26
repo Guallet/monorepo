@@ -83,13 +83,9 @@ describe('Idempotency keys on PostgreSQL', () => {
   it('gives a key to one of several concurrent requests', async () => {
     const results = await Promise.all(Array.from({ length: 5 }, () => claim()));
 
-    expect(results.map((result) => result.kind).toSorted((a, b) => a.localeCompare(b))).toEqual([
-      'claimed',
-      'in_progress',
-      'in_progress',
-      'in_progress',
-      'in_progress',
-    ]);
+    const count = (kind: string) =>
+      results.filter((result) => result.kind === kind).length;
+    expect([count('claimed'), count('in_progress')]).toEqual([1, 4]);
   });
 
   it('replays a completed response and refuses another request', async () => {
