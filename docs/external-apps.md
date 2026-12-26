@@ -82,6 +82,9 @@ Set `enforcePerClientResources: true`, and link each self-service client to
 anonymously registered client can then never obtain an API token. The token
 endpoint answers `invalid_target`.
 
+The two identifiers must differ and must not contain a fragment; the API
+refuses to start otherwise.
+
 The provider is enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`. The MCP
 pieces (the `mcp` and `cimd` plugins, anonymous registration) are only
 registered with `MCP_RESOURCE_URL`; with the API resource alone, the plain
@@ -210,6 +213,15 @@ For token callers (3 and 4):
   `WWW-Authenticate: Bearer error="invalid_token"`. The token is checked before
   default-deny, so an invalid token never learns whether an endpoint takes
   tokens.
+- The provider replaces a consent when the user approves a new request, so a
+  consent can become narrower than an older token. That answers `403`
+  `insufficient_scope`, not `401`: refreshing cannot help, and the app must ask
+  the user again.
+- The provider also issues DPoP-bound tokens (with a `cnf` claim) to apps that
+  ask for them. This API does not check DPoP proofs, so it refuses those tokens
+  with `401`. Apps must request plain bearer tokens.
+- If the signing keys cannot be loaded, the API answers `503`, so an app keeps
+  its tokens and retries.
 - `@ApiScopes` is read from the handler only. A controller-level decorator
   opens nothing.
 - `@AllowAnonymous()` routes ignore bearer tokens. Routes with their own

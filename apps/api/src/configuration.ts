@@ -101,7 +101,34 @@ export const environmentSchema = z
         });
       }
     }
+
+    for (const key of ['MCP_RESOURCE_URL', 'API_RESOURCE_URL'] as const) {
+      // The OAuth provider refuses such a resource identifier (RFC 8707).
+      if (environment[key]?.includes('#')) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} must not contain a fragment`,
+        });
+      }
+    }
+    if (
+      environment.MCP_RESOURCE_URL &&
+      environment.API_RESOURCE_URL &&
+      isSameUrl(environment.MCP_RESOURCE_URL, environment.API_RESOURCE_URL)
+    ) {
+      // One identifier can only have one set of scopes and token lifetimes.
+      context.addIssue({
+        code: 'custom',
+        path: ['API_RESOURCE_URL'],
+        message: 'API_RESOURCE_URL must differ from MCP_RESOURCE_URL',
+      });
+    }
   });
+
+/** Compares normalised URLs, so `https://a.com` equals `https://a.com/`. */
+const isSameUrl = (a: string, b: string): boolean =>
+  URL.canParse(a) && URL.canParse(b) && new URL(a).href === new URL(b).href;
 
 export type EnvironmentConfig = z.output<typeof environmentSchema>;
 
