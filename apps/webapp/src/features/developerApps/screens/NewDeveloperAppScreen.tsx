@@ -52,7 +52,7 @@ export function NewDeveloperAppScreen() {
       console.error('Failed to register developer app:', error);
       const reason =
         error instanceof ApiError && error.status === 400
-          ? error.detail
+          ? await error.readDetail()
           : undefined;
       notifications.show({
         title: t('screens.settings.developerApps.error.title', 'Error'),

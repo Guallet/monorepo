@@ -234,7 +234,7 @@ export class GualletClientImpl implements GualletClient {
       body: JSON.stringify(payload),
       signal,
     });
-    await this.handleHttpErrors(response);
+    this.handleHttpErrors(response);
     return response;
   }
 
@@ -266,7 +266,7 @@ export class GualletClientImpl implements GualletClient {
     }
 
     const response = await fetch(`${this.baseUrl}/${path}`, requestOptions);
-    await this.handleHttpErrors(response);
+    this.handleHttpErrors(response);
     if (response.status === 204) {
       return undefined as TDto;
     }
@@ -292,13 +292,9 @@ export class GualletClientImpl implements GualletClient {
     };
   }
 
-  private async handleHttpErrors(response: Response): Promise<void> {
+  private handleHttpErrors(response: Response) {
     if (!response.ok) {
-      throw new ApiError(
-        response.statusText,
-        response.status,
-        await readErrorDetail(response),
-      );
+      throw new ApiError(response.statusText, response.status, response);
     }
   }
 }
@@ -307,22 +303,28 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
-    /** The server's own explanation, in English, if it gave one. */
-    public detail?: string,
+    private readonly response?: Response,
   ) {
     super(message);
   }
-}
 
-/** NestJS puts one message, or a list of them, in the error's body. */
-async function readErrorDetail(
-  response: Response,
-): Promise<string | undefined> {
-  try {
-    const { message } = (await response.json()) as { message?: unknown };
-    const detail = Array.isArray(message) ? message.join('. ') : message;
-    return typeof detail === 'string' && detail ? detail : undefined;
-  } catch {
-    return undefined;
+  /**
+   * The server's own explanation, in English, if it gave one. The body is only
+   * read here, for the callers that show it.
+   */
+  async readDetail(): Promise<string | undefined> {
+    if (!this.response || this.response.bodyUsed) {
+      return undefined;
+    }
+    try {
+      // NestJS sends one message, or a list of them.
+      const { message } = (await this.response.json()) as {
+        message?: unknown;
+      };
+      const detail = Array.isArray(message) ? message.join('. ') : message;
+      return typeof detail === 'string' && detail ? detail : undefined;
+    } catch {
+      return undefined;
+    }
   }
 }
