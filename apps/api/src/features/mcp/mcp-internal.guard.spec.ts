@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from 'src/auth/access-token.verifier';
+import { OAuthAppUsageRecorder } from 'src/auth/oauth-app-usage.recorder';
 import {
   MCP_ACCESS_TOKEN_HEADER,
   MCP_INTERNAL_KEY_HEADER,
@@ -28,6 +29,7 @@ const verifier = {
   ),
   findConsent: vi.fn(async () => consent),
 };
+const appUsage = { record: vi.fn() };
 
 const createGuard = (
   internalApiKey?: string,
@@ -39,6 +41,7 @@ const createGuard = (
         key === 'mcp' ? { internalApiKey } : { oauth: { mcpResourceUrl } },
     } as unknown as ConfigService<AppConfig>,
     verifier as unknown as AccessTokenVerifier,
+    appUsage as unknown as OAuthAppUsageRecorder,
   );
 
 const createContext = (headers: Record<string, string>) => {
@@ -57,6 +60,7 @@ describe('McpInternalGuard', () => {
     consent = { email: 'user@example.com' };
     verifier.verify.mockClear();
     verifier.findConsent.mockClear();
+    appUsage.record.mockClear();
   });
 
   it('takes the user from the verified access token', async () => {
@@ -71,6 +75,7 @@ describe('McpInternalGuard', () => {
     expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1', [
       'guallet:read',
     ]);
+    expect(appUsage.record).toHaveBeenCalledWith('user-1', 'client-1');
   });
 
   it('rejects a token without the read scope', async () => {
@@ -96,6 +101,7 @@ describe('McpInternalGuard', () => {
     await expect(createGuard(KEY).canActivate(context)).rejects.toThrow(
       UnauthorizedException,
     );
+    expect(appUsage.record).not.toHaveBeenCalled();
   });
 
   it('rejects requests when only the API resource is configured', async () => {

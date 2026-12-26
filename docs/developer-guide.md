@@ -182,6 +182,39 @@ Token calls are counted per OAuth app and user, or per personal token:
 Over a limit, the API answers `429 Too Many Requests` with a `Retry-After`
 header in seconds. Wait that long before you retry.
 
+## Retrying writes safely
+
+A write can succeed even though you never got the response, for example after
+a timeout. To retry without writing twice, send an `Idempotency-Key` header
+with a new unique value, such as a UUID, for each write:
+
+```bash
+curl https://api.guallet.example/institutions \
+  -H "Authorization: Bearer ACCESS_TOKEN" \
+  -H "Idempotency-Key: 5f0c2c1e-8a53-4c0e-9d5b-0c7c3f1f8f0a" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "My bank"}'
+```
+
+If you repeat the request with the same key, method, URL and body within 24
+hours, you get the first response again, with `Idempotent-Replayed: true`, and
+nothing is written. All `POST`, `PUT`, `PATCH` and `DELETE` endpoints that
+accept tokens support it.
+
+- **Keys** are 1 to 255 printable ASCII characters without spaces. They belong
+  to one personal token, or to one app and user, so they can't clash with
+  another caller's.
+- **`409 Conflict`** means the first request is still running. Wait for
+  `Retry-After` and retry with the same key.
+- **`422 Unprocessable Entity`** with a message about the key means that you
+  already used it for a different request. Use a new key.
+- **Client errors** (`4xx`) from the endpoint are stored and replayed too. Fix
+  the request and send it with a new key.
+- **Server errors** (`5xx`) aren't stored. Retry with the same key and the
+  request runs again. Check first whether it was partly applied.
+- A request that was cut off by a server crash holds its key for five minutes.
+  After that, a retry runs it again.
+
 ## Errors
 
 | Status | Meaning                                                                                                                                                   |
@@ -192,5 +225,5 @@ header in seconds. Wait that long before you retry.
 | `400`  | The request body or query is invalid. The response says which field.                                                                                      |
 | `404`  | Not found, or not the user's.                                                                                                                             |
 
-Writes don't support idempotency keys yet. Before you retry a write that timed
-out, check whether it was applied.
+See [Retrying writes safely](#retrying-writes-safely) for `409` and `422` on
+requests with an `Idempotency-Key`.

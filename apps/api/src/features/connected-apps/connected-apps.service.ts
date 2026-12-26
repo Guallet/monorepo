@@ -17,6 +17,8 @@ export interface ConnectedAppRecord {
   resources: ConnectedAppResource[];
   grantedAt: Date;
   updatedAt: Date;
+  /** When the app last used the user's access; null if it never has. */
+  lastUsedAt: Date | null;
 }
 
 export interface OAuthAppInfoRecord {
@@ -44,6 +46,7 @@ interface ConsentRow {
   uri: string | null;
   redirectUris: string[] | null;
   ownerName: string | null;
+  lastUsedAt: Date | null;
 }
 
 interface AppInfoRow {
@@ -82,10 +85,12 @@ export class ConnectedAppsService {
     const rows: ConsentRow[] = await this.dataSource.query(
       `SELECT c."clientId", c."scopes", c."resources", c."createdAt",
               c."updatedAt", cl."name", cl."uri", cl."redirectUris",
-              owner."name" AS "ownerName"
+              owner."name" AS "ownerName", usage."last_used_at" AS "lastUsedAt"
          FROM "oauthConsent" c
          JOIN "oauthClient" cl ON cl."clientId" = c."clientId"
          LEFT JOIN "users" owner ON owner."id" = cl."userId"
+         LEFT JOIN "oauth_app_usage" usage
+           ON usage."user_id" = c."userId" AND usage."client_id" = c."clientId"
         WHERE c."userId" = $1
         ORDER BY c."createdAt" DESC`,
       [userId],
@@ -110,8 +115,8 @@ export class ConnectedAppsService {
   }
 
   /**
-   * Disconnects an app: deletes the user's consents for it and revokes its
-   * refresh tokens. Access tokens stop working at once too, because the API
+   * Disconnects an app: deletes the user's consents for it, revokes its
+   * tokens and forgets when it was last used. Access tokens stop working at once too, because the API
    * and the MCP server check the consent on every request.
    */
   async revoke(userId: string, clientId: string): Promise<void> {
@@ -131,6 +136,10 @@ export class ConnectedAppsService {
       await manager.query(
         `UPDATE "oauthAccessToken" SET "revoked" = now()
           WHERE "userId" = $1 AND "clientId" = $2 AND "revoked" IS NULL`,
+        [userId, clientId],
+      );
+      await manager.query(
+        `DELETE FROM "oauth_app_usage" WHERE "user_id" = $1 AND "client_id" = $2`,
         [userId, clientId],
       );
     });
@@ -172,6 +181,7 @@ export class ConnectedAppsService {
       resources: [],
       grantedAt: new Date(row.createdAt),
       updatedAt: new Date(row.updatedAt),
+      lastUsedAt: row.lastUsedAt ? new Date(row.lastUsedAt) : null,
     };
   }
 }

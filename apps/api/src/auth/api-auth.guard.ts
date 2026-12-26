@@ -16,6 +16,7 @@ import type { Request, Response } from 'express';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
 import { ApiTokenRateLimiter } from './api-token-rate-limiter';
+import { OAuthAppUsageRecorder } from './oauth-app-usage.recorder';
 import type { ApiScope } from './api-scopes';
 import { API_SCOPES_KEY } from './api-scopes.decorator';
 import { isPersonalToken } from './personal-access-tokens';
@@ -72,6 +73,7 @@ export class ApiAuthGuard implements CanActivate {
     private readonly tokenVerifier: AccessTokenVerifier,
     private readonly personalTokenVerifier: PersonalTokenVerifier,
     private readonly rateLimiter: ApiTokenRateLimiter,
+    private readonly appUsage: OAuthAppUsageRecorder,
     configService: ConfigService<AppConfig>,
   ) {
     this.apiResourceUrl = configService.get('auth', {
@@ -181,6 +183,7 @@ export class ApiAuthGuard implements CanActivate {
       // The user revoked the app, or the app was disabled.
       throw invalidToken(response);
     }
+    this.appUsage.record(verified.userId, verified.clientId);
 
     return new UserPrincipal(verified.userId, consent.email, [], {
       type: 'oauth',

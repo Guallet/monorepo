@@ -640,6 +640,8 @@
           "createdBy": "Created by {{name}}",
           "returnsTo": "Returns to {{hosts}}",
           "connectedOn": "Connected {{date}}",
+          "lastUsed": "Last used {{when}}",
+          "notUsed": "Not used yet",
           "disconnect": "Disconnect",
           "access_one": "{{count}} permission",
           "access_other": "{{count}} permissions"

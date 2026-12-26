@@ -3,7 +3,8 @@
 Status: **phases 1 to 4 implemented** (authorization server resources, shared
 token verifier, `ApiAuthGuard`, `@ApiScopes`, personal access tokens, scopes on
 the reviewed endpoints, token rate limits, Developer apps, Connected apps and
-the consent page). Phase 5 is still to do. This document describes how users connect
+the consent page). From phase 5, idempotency keys and "last used" for
+connected apps are implemented; the rest is still to do. This document describes how users connect
 external apps and scripts to the Guallet API. For app developers, see
 [developer-guide.md](developer-guide.md). Update this document as the
 implementation lands, and turn the open questions into decisions.
@@ -261,9 +262,27 @@ the same. Before opening `transactions:write`, check
 [transaction-classification.md](transaction-classification.md): ingestion and
 deletion paths have ordering rules.
 
-Write endpoints opened to tokens should accept an `Idempotency-Key` header,
-because scripts retry. This can come in a later phase. Document which
-endpoints support it.
+Every write that accepts tokens supports an `Idempotency-Key` header, because
+scripts retry (`apps/api/src/idempotency/`). `IdempotencyInterceptor` is global
+and runs after `ApiAuthGuard`; it ignores sessions, reads and requests without
+the header. Keys are stored in `api_idempotency_keys`, per caller (the same
+caller as the rate limits), with a hash of the method, URL and body:
+
+- Claiming a key is one `INSERT … ON CONFLICT`, so of several requests at the
+  same time only one runs. The others get `409` until it finishes, then its
+  response.
+- Responses below 500 are stored and replayed. On a 5xx or unexpected error the
+  key is released, so a retry runs again.
+- The same key with a different request answers `422`.
+- A key whose request never finished (a crash) can be taken over after five
+  minutes. A write that takes longer than that could therefore run twice.
+- The response is stored after the write commits, not in its transaction. If
+  the process dies between the two, a retry after five minutes writes again.
+- Stored responses can hold the user's financial data. They are deleted after
+  24 hours by an hourly job, and with the user's account.
+
+The OpenAPI document adds the header to these operations
+(`apps/api/src/openapi/idempotency-key-header.ts`).
 
 ### Rate limiting
 
@@ -370,10 +389,12 @@ The app details endpoint lets any signed-in user read a client's public
 details, because the consent page needs them before consent exists. It returns
 no secrets or redirect URIs, and only enabled clients.
 
-"Last used" for connected apps is left for phase 5. It needs a write on
-authenticated requests; update it at most once every few minutes, so a busy
-app does not write on every call. Personal tokens already write on every
-request for their rate limit (see above).
+"Last used" is stored per user and app in `oauth_app_usage`.
+`OAuthAppUsageRecorder` (`apps/api/src/auth/`) is called by `ApiAuthGuard` and
+by the MCP endpoints' guard once a token is accepted. It writes at most once
+every five minutes per app and user, without delaying the request, so the time
+is accurate to about five minutes. Disconnecting an app deletes it. Personal
+tokens already write on every request for their rate limit (see above).
 
 ## Webapp
 
@@ -431,8 +452,8 @@ a variable.
    server-call marker, consent page changes, settings UI, developer guide.
    Checked end to end against a local API: registering, the consent flow,
    token calls, rotating the secret, disconnecting and deleting.
-5. **Later.** Idempotency keys, app webhooks, CORS for SPAs, app verification,
-   "last used" for connected apps, per-app usage view.
+5. **Later.** Done: idempotency keys, "last used" for connected apps. To do:
+   app webhooks, CORS for SPAs, app verification, per-app usage view.
 
 Each phase follows the data-flow contract: API, `guallet-api-client`,
 `guallet-api-react`, then the webapp.

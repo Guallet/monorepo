@@ -14,6 +14,7 @@ import {
   PERSONAL_TOKEN_SECURITY_SCHEME,
 } from './auth/api-scopes.decorator';
 import { trimTrailingSlashes } from './configuration';
+import { addIdempotencyKeyHeader } from './openapi/idempotency-key-header';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -109,7 +110,9 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
         PERSONAL_TOKEN_SECURITY_SCHEME,
       )
       .build();
-    const document = SwaggerModule.createDocument(app, openApiConfig);
+    const document = addIdempotencyKeyHeader(
+      SwaggerModule.createDocument(app, openApiConfig),
+    );
     const apiResourceUrl = process.env.API_RESOURCE_URL;
     SwaggerModule.setup(docsPath, app, document, {
       swaggerOptions: {

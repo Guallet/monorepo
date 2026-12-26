@@ -7,6 +7,18 @@ export type AuthContext =
   /** A personal access token the user created for their own scripts. */
   | { type: 'pat'; keyId: string; scopes: string[] };
 
+/** The authentication context of a token request. */
+export type TokenAuthContext = Exclude<AuthContext, { type: 'session' }>;
+
+/**
+ * Who is calling with a token: one OAuth app acting for one user, or one
+ * personal token. Rate limits and idempotency keys are kept per caller.
+ */
+export const tokenCaller = (userId: string, auth: TokenAuthContext): string =>
+  auth.type === 'pat'
+    ? `pat:${auth.keyId}`
+    : `oauth:${auth.clientId}:${userId}`;
+
 /** The authentication context of a principal built from a session. */
 const SESSION_AUTH: AuthContext = Object.freeze({ type: 'session' });
 

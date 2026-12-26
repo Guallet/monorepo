@@ -21,6 +21,7 @@ const consentRow = (overrides: Record<string, unknown> = {}) => ({
     'com.example.app:/callback',
   ],
   ownerName: 'Ada',
+  lastUsedAt: new Date('2026-12-20T10:00:00Z'),
   ...overrides,
 });
 
@@ -60,7 +61,12 @@ describe('ConnectedAppsService', () => {
         createdAt: new Date('2026-11-01T00:00:00Z'),
         updatedAt: new Date('2026-12-05T00:00:00Z'),
       }),
-      consentRow({ clientId: 'client-2', name: 'Claude', ownerName: null }),
+      consentRow({
+        clientId: 'client-2',
+        name: 'Claude',
+        ownerName: null,
+        lastUsedAt: null,
+      }),
     ]);
 
     const apps = await createService().findAll('user-1');
@@ -76,19 +82,25 @@ describe('ConnectedAppsService', () => {
         resources: ['api', 'mcp'],
         grantedAt: new Date('2026-11-01T00:00:00Z'),
         updatedAt: new Date('2026-12-05T00:00:00Z'),
+        lastUsedAt: new Date('2026-12-20T10:00:00Z'),
       },
-      expect.objectContaining({ clientId: 'client-2', createdBy: null }),
+      expect.objectContaining({
+        clientId: 'client-2',
+        createdBy: null,
+        lastUsedAt: null,
+      }),
     ]);
+    expect(query.mock.calls[0][0]).toContain('LEFT JOIN "oauth_app_usage"');
     expect(query.mock.calls[0][1]).toEqual(['user-1']);
     expect(query.mock.calls[0][0]).toContain('WHERE c."userId" = $1');
   });
 
-  it('revokes the user’s consents and tokens for the app', async () => {
+  it('revokes the user’s consents, tokens and usage for the app', async () => {
     managerQuery.mockResolvedValueOnce([[], 2]).mockResolvedValue([[], 0]);
 
     await createService().revoke('user-1', 'client-1');
 
-    expect(managerQuery).toHaveBeenCalledTimes(3);
+    expect(managerQuery).toHaveBeenCalledTimes(4);
     const [deleteSql, deleteParams] = managerQuery.mock.calls[0] as [
       string,
       unknown[],
@@ -97,6 +109,9 @@ describe('ConnectedAppsService', () => {
     expect(deleteParams).toEqual(['user-1', 'client-1']);
     expect(managerQuery.mock.calls[1][0]).toContain('"oauthRefreshToken"');
     expect(managerQuery.mock.calls[2][0]).toContain('"oauthAccessToken"');
+    expect(managerQuery.mock.calls[3][0]).toContain(
+      'DELETE FROM "oauth_app_usage"',
+    );
     for (const call of managerQuery.mock.calls) {
       expect(call[1]).toEqual(['user-1', 'client-1']);
     }

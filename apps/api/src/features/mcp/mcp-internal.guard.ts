@@ -11,6 +11,7 @@ import type { Request } from 'express';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from 'src/auth/access-token.verifier';
 import { MCP_READ_SCOPE } from 'src/auth/mcp-oauth';
+import { OAuthAppUsageRecorder } from 'src/auth/oauth-app-usage.recorder';
 
 export const MCP_INTERNAL_KEY_HEADER = 'x-guallet-internal-key';
 export const MCP_ACCESS_TOKEN_HEADER = 'x-guallet-access-token';
@@ -35,6 +36,7 @@ export class McpInternalGuard implements CanActivate {
   constructor(
     configService: ConfigService<AppConfig>,
     private readonly tokenVerifier: AccessTokenVerifier,
+    private readonly appUsage: OAuthAppUsageRecorder,
   ) {
     const key = configService.get('mcp', { infer: true })?.internalApiKey;
     this.resourceUrl = configService.get('auth', {
@@ -76,7 +78,11 @@ export class McpInternalGuard implements CanActivate {
       verified.clientId,
       [MCP_READ_SCOPE],
     );
-    return consent ? verified.userId : null;
+    if (!consent) {
+      return null;
+    }
+    this.appUsage.record(verified.userId, verified.clientId);
+    return verified.userId;
   }
 }
 

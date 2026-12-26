@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
-import type { AuthContext } from './user-principal';
+import { tokenCaller, type TokenAuthContext } from './user-principal';
 
 /** How a token request counts against its limits. */
 export type ApiTokenRequestKind = 'read' | 'write';
@@ -36,17 +36,14 @@ export class ApiTokenRateLimiter {
 
   async consume(
     userId: string,
-    auth: Exclude<AuthContext, { type: 'session' }>,
+    auth: TokenAuthContext,
     method: string,
   ): Promise<ApiTokenRateLimitResult> {
     const kind: ApiTokenRequestKind = READ_METHODS.has(method.toUpperCase())
       ? 'read'
       : 'write';
     const { limit, ttlMs } = API_TOKEN_RATE_LIMITS[kind];
-    const caller =
-      auth.type === 'pat'
-        ? `pat:${auth.keyId}`
-        : `oauth:${auth.clientId}:${userId}`;
+    const caller = tokenCaller(userId, auth);
     const throttlerName = `api-token-${kind}`;
 
     const record = await this.storage.increment(

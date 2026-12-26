@@ -1,3 +1,6 @@
+import dayjs from 'dayjs';
+import 'dayjs/locale/es';
+import relativeTime from 'dayjs/plugin/relativeTime';
 import { ConnectedAppDto } from '@guallet/api-client';
 import {
   Anchor,
@@ -15,6 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { OAuthScopeList } from '@/features/oauth/components/OAuthScopeList';
 import { useLocale } from '@/i18n/useLocale';
 
+dayjs.extend(relativeTime);
+
 interface ConnectedAppRowProps extends StackProps {
   app: ConnectedAppDto;
   isLast: boolean;
@@ -28,7 +33,7 @@ export function ConnectedAppRow({
   ...props
 }: Readonly<ConnectedAppRowProps>) {
   const { t } = useTranslation();
-  const { locale } = useLocale();
+  const { locale, language } = useLocale();
   const [showAccess, setShowAccess] = useState(false);
   const grantedOn = new Date(app.grantedAt).toLocaleDateString(locale, {
     day: 'numeric',
@@ -91,6 +96,15 @@ export function ConnectedAppRow({
                 date: grantedOn,
                 defaultValue: 'Connected {{date}}',
               }),
+              app.lastUsedAt
+                ? t('screens.settings.connectedApps.row.lastUsed', {
+                    when: dayjs(app.lastUsedAt).locale(language).fromNow(),
+                    defaultValue: 'Last used {{when}}',
+                  })
+                : t(
+                    'screens.settings.connectedApps.row.notUsed',
+                    'Not used yet',
+                  ),
             ]
               .filter(Boolean)
               .join(' · ')}

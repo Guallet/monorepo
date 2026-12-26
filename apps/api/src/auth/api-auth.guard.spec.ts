@@ -1,3 +1,4 @@
+import { OAuthAppUsageRecorder } from './oauth-app-usage.recorder';
 import {
   BadRequestException,
   ExecutionContext,
@@ -66,6 +67,7 @@ describe('ApiAuthGuard', () => {
   let patVerifier: { verify: ReturnType<typeof vi.fn> };
   let rateLimitResult: ApiTokenRateLimitResult;
   let rateLimiter: { consume: ReturnType<typeof vi.fn> };
+  let appUsage: { record: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     session = null;
@@ -94,6 +96,7 @@ describe('ApiAuthGuard', () => {
     };
     rateLimitResult = { allowed: true };
     rateLimiter = { consume: vi.fn(async () => rateLimitResult) };
+    appUsage = { record: vi.fn() };
   });
 
   const createGuard = (apiResourceUrl: string | null = API_RESOURCE) =>
@@ -103,6 +106,7 @@ describe('ApiAuthGuard', () => {
       verifier as unknown as AccessTokenVerifier,
       patVerifier as unknown as PersonalTokenVerifier,
       rateLimiter as unknown as ApiTokenRateLimiter,
+      appUsage as unknown as OAuthAppUsageRecorder,
       {
         get: () => ({ oauth: { webappUrl: 'x', apiResourceUrl } }),
       } as unknown as ConfigService<AppConfig>,
@@ -202,6 +206,7 @@ describe('ApiAuthGuard', () => {
       expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1', [
         'transactions:read',
       ]);
+      expect(appUsage.record).toHaveBeenCalledWith('user-1', 'client-1');
       expect(request.session).toBeNull();
       expect(request.principal).toMatchObject({
         id: 'user-1',
@@ -314,6 +319,7 @@ describe('ApiAuthGuard', () => {
         UnauthorizedException,
       );
       expect(request.principal).toBeUndefined();
+      expect(appUsage.record).not.toHaveBeenCalled();
     });
 
     it('rejects tokens when the API resource is not configured', async () => {
@@ -345,6 +351,8 @@ describe('ApiAuthGuard', () => {
       await expect(createGuard().canActivate(context)).resolves.toBe(true);
       expect(patVerifier.verify).toHaveBeenCalledWith(PAT);
       expect(verifier.verify).not.toHaveBeenCalled();
+      // Personal tokens keep their own `lastRequest`.
+      expect(appUsage.record).not.toHaveBeenCalled();
       expect(request.principal).toMatchObject({
         id: 'user-1',
         email: 'user@example.com',
