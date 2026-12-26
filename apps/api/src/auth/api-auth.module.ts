@@ -1,8 +1,14 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import { AccessTokenVerifier } from './access-token.verifier';
 import { ApiAuthGuard } from './api-auth.guard';
 import { ApiTokenRateLimiter } from './api-token-rate-limiter';
+import { ApiKey } from './entities/api-key.entity';
+import { OAuthClient } from './entities/oauth-client.entity';
+import { OAuthConsent } from './entities/oauth-consent.entity';
+import { InsufficientScopeFilter } from './insufficient-scope.filter';
 import { PersonalTokenVerifier } from './personal-token.verifier';
 import { WriteOnlyResponseInterceptor } from './write-only-response.interceptor';
 
@@ -12,11 +18,15 @@ import { WriteOnlyResponseInterceptor } from './write-only-response.interceptor'
  * Auth module's own guard is disabled in `AppModule`.
  */
 @Module({
+  imports: [
+    TypeOrmModule.forFeature([ApiKey, OAuthClient, OAuthConsent, User]),
+  ],
   providers: [
     AccessTokenVerifier,
     PersonalTokenVerifier,
     ApiTokenRateLimiter,
     { provide: APP_GUARD, useClass: ApiAuthGuard },
+    { provide: APP_FILTER, useClass: InsufficientScopeFilter },
     { provide: APP_INTERCEPTOR, useClass: WriteOnlyResponseInterceptor },
   ],
   exports: [AccessTokenVerifier],

@@ -1,5 +1,6 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { DeleteDialogConfirmation } from '@/components/Dialogs/DeleteDialogConfirmation';
 import { PersonalTokenDto } from '@guallet/api-client';
 import {
@@ -19,7 +20,14 @@ export function PersonalTokensScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { spacing } = useTheme();
-  const { personalTokens, isLoading, dataUpdatedAt } = usePersonalTokens();
+  const {
+    personalTokens,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+    dataUpdatedAt,
+  } = usePersonalTokens();
   const loadedAt = new Date(dataUpdatedAt);
   const { revokePersonalTokenMutation } = usePersonalTokensMutations();
   const [tokenToRevoke, setTokenToRevoke] = useState<PersonalTokenDto | null>(
@@ -81,7 +89,17 @@ export function PersonalTokensScreen() {
         }
       >
         <Stack gap={spacing.md} pb={spacing.xl}>
-          {!isLoading && personalTokens.length === 0 ? (
+          {isError && (
+            <LoadErrorAlert
+              message={t(
+                'screens.settings.personalTokens.loadError',
+                'Your API tokens could not be loaded.',
+              )}
+              isRetrying={isFetching}
+              onRetry={() => void refetch()}
+            />
+          )}
+          {!isLoading && !isError && personalTokens.length === 0 && (
             <EmptyState
               illustration={<IconKey size={48} strokeWidth={1.5} />}
               title={t(
@@ -101,7 +119,8 @@ export function PersonalTokensScreen() {
                 onClick: openNewTokenForm,
               }}
             />
-          ) : (
+          )}
+          {personalTokens.length > 0 && (
             <Card p={0}>
               {personalTokens.map((token, index) => (
                 <PersonalTokenRow
@@ -117,7 +136,7 @@ export function PersonalTokensScreen() {
           <Text size="xs" c="dimmed">
             {t(
               'screens.settings.personalTokens.limits',
-              'You can have up to 20 tokens. Each token can make up to 120 requests a minute.',
+              'You can have up to 20 tokens. Each token can make up to 120 requests a minute. Expired tokens are removed automatically.',
             )}
           </Text>
         </Stack>

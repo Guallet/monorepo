@@ -66,3 +66,32 @@ export function toPersonalTokenScopes(
   if (email) scopes.push('email');
   return scopes;
 }
+
+export interface TokenAccessSummary extends ProfileAccess {
+  resources: {
+    resource: PersonalTokenResource;
+    /** `writeOnly` is only possible for tokens created through the API. */
+    access: 'read' | 'write' | 'writeOnly';
+  }[];
+}
+
+/** The reverse of `toPersonalTokenScopes`, to show what a token may do. */
+export function summarizeTokenAccess(
+  scopes: PersonalTokenScope[],
+): TokenAccessSummary {
+  const held = new Set<string>(scopes);
+  const resources: TokenAccessSummary['resources'] = [];
+  for (const resource of PERSONAL_TOKEN_RESOURCES) {
+    const read = held.has(`${resource}:read`);
+    if (held.has(`${resource}:write`)) {
+      resources.push({ resource, access: read ? 'write' : 'writeOnly' });
+    } else if (read) {
+      resources.push({ resource, access: 'read' });
+    }
+  }
+  return {
+    resources,
+    profile: held.has('profile'),
+    email: held.has('email'),
+  };
+}

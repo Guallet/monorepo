@@ -27,6 +27,7 @@ import {
   evaluateRule,
 } from '../rules/engine';
 import { toDomainRule } from '../rules/rule.mapper';
+import { removeEntity } from 'src/database/remove-entity';
 
 export type TransactionTotals = {
   currency: string;
@@ -539,7 +540,7 @@ export class TransactionsService {
       throw new NotFoundException();
     }
 
-    return await this.repository.remove(dbEntity);
+    return removeEntity(this.repository, dbEntity);
   }
 
   /**

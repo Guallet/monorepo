@@ -114,7 +114,7 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
           type: 'http',
           scheme: 'bearer',
           description:
-            'Personal access token (gua_pat_...) created in Settings. It needs the same scopes the endpoint lists for oauth2.',
+            'Personal access token (gua_pat_...) created in Settings. It needs the same scopes the endpoint lists for oauth2. A token without the matching read scope gets only the id back from write endpoints.',
         },
         PERSONAL_TOKEN_SECURITY_SCHEME,
       )

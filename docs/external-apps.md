@@ -142,6 +142,8 @@ from the table above:
 - Routes that return transactions under another resource need
   `transactions:read` as well: `GET /accounts/:id/transactions`,
   `GET /budgets/:id/transactions` and `GET /rules/evaluate/:id`.
+- `GET /transactions/inbox` returns suggestions from the user's rules, so it
+  needs `categories:read` as well.
 - `GET /users` needs both `profile` and `email`; `GET /users/settings` needs
   `profile`. `PATCH /users/settings` stays session-only.
 - `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
@@ -205,6 +207,12 @@ Implemented with Better Auth's `@better-auth/api-key` plugin
 - The plugin's HTTP endpoints (`/auth/api-key/*`) are disabled. The webapp
   uses the Nest `/personal-tokens` endpoints, which take a session only, so a
   token can never create or list tokens.
+- An unknown, disabled or expired key is refused before the plugin sees it:
+  the plugin logs an error for every refused key and deletes an expired one on
+  use. It also reports its own database failures as an invalid key; the API
+  answers `503` for those.
+- Creating any key makes the plugin delete every expired key, so an expired
+  token leaves the user's list sooner or later.
 - Verifying a key records `lastRequest`, shown as "last used". Together with
   the rate limit that is two small writes per request.
 
@@ -307,10 +315,12 @@ personal token (`pat:<keyId>`), so one app or token cannot use up another's
 budget. Over a limit the API answers `429 Too Many Requests` with a
 `Retry-After` header in seconds. The counters use the `@nestjs/throttler`
 storage, which is in memory per API instance; move it to Redis if the API runs
-on more than one instance. Personal tokens also keep the plugin's own limit of
-120 requests a minute, checked first.
+on more than one instance.
 
-Refused tokens (invalid, insufficient scope, default-deny) are not counted.
+Personal tokens also have a limit of 120 requests a minute in total, kept in
+PostgreSQL and checked first, so the 300 reads only apply to OAuth apps. That
+limit counts every request with a valid token, even one that then lacks a
+scope. The limits in the table count accepted requests only.
 
 ### CORS
 

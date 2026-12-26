@@ -140,8 +140,8 @@
     "actions": {
       "cancel": "Cancel"
     },
-    "back": "Back",
     "retry": "Retry",
+    "back": "Back",
     "optional": "Optional",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -757,18 +757,13 @@
         }
       },
       "personalTokens": {
-        "created": {
-          "title": "Copy your token",
-          "warning": "This is the only time the token is shown. Store it somewhere safe, such as a password manager. Anyone with it can use your data within its scopes.",
-          "usage": "Send it in the Authorization header: Bearer <token>.",
-          "copied": "Copied",
-          "copy": "Copy token",
-          "done": "Done"
-        },
         "row": {
+          "access": {
+            "read": "{{resource}} (read)",
+            "write": "{{resource}} (read and write)",
+            "writeOnly": "{{resource}} (write only)"
+          },
           "expired": "Expired",
-          "scopes_one": "{{count}} scope",
-          "scopes_other": "{{count}} scopes",
           "expiredOn": "Expired {{date}}",
           "expiresOn": "Expires {{date}}",
           "lastUsed": "Last used {{date}}",
@@ -776,6 +771,14 @@
           "revoke": "Revoke token"
         },
         "form": {
+          "scopes": {
+            "profile": "Your name and profile",
+            "email": "Your email address",
+            "required": "Choose at least one scope",
+            "title": "Access",
+            "description": "Read and write lets the token change data as well as read it.",
+            "emailRequiresProfile": "Needs access to your name and profile too."
+          },
           "access": {
             "none": "No access",
             "read": "Read",
@@ -789,19 +792,15 @@
             "budgets": "Budgets",
             "reports": "Reports"
           },
+          "resourceDescriptions": {
+            "categories": "Includes your categorisation rules.",
+            "budgets": "Includes your saving goals and regular payments."
+          },
           "name": {
             "required": "Name is required",
             "tooLong": "Use at most {{max}} characters",
             "label": "Name",
             "placeholder": "Monthly export script"
-          },
-          "scopes": {
-            "required": "Choose at least one scope",
-            "title": "Access",
-            "description": "Read and write lets the token change data as well as read it.",
-            "profile": "Your name and profile",
-            "email": "Your email address",
-            "emailRequiresProfile": "Needs access to your name and profile too."
           },
           "rejected": "The token could not be created. You may already have the maximum of 20 tokens.",
           "error": "The token could not be created. Please try again.",
@@ -810,6 +809,14 @@
             "days_one": "{{count}} day",
             "days_other": "{{count}} days"
           }
+        },
+        "created": {
+          "title": "Copy your token",
+          "warning": "This is the only time the token is shown. Store it somewhere safe, such as a password manager. Anyone with it can use your data within its scopes.",
+          "usage": "Send it in the Authorization header: Bearer <token>.",
+          "copied": "Copied",
+          "copy": "Copy token",
+          "done": "Done"
         },
         "error": {
           "title": "Error"
@@ -829,11 +836,12 @@
         },
         "description": "Personal access tokens let your own scripts and tools call the Guallet API as you. Each token only reaches the data its scopes allow.",
         "addButton": "Create token",
+        "loadError": "Your API tokens could not be loaded.",
         "empty": {
           "title": "No API tokens",
           "description": "Create a token to use the Guallet API from your own scripts."
         },
-        "limits": "You can have up to 20 tokens. Each token can make up to 120 requests a minute.",
+        "limits": "You can have up to 20 tokens. Each token can make up to 120 requests a minute. Expired tokens are removed automatically.",
         "manageRow": {
           "label": "Manage API tokens"
         }

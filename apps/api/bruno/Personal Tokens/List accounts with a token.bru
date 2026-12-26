@@ -17,9 +17,9 @@ auth:bearer {
 docs {
   Calls an endpoint as a script would, with a personal token instead of the
   session cookie. Set personalToken to the secret shown once when the token
-  is created; the token needs the accounts:read scope. Send it from a client
-  that does not also send the session cookie, or the API answers 400.
+  is created; the token needs the accounts:read scope. Turn off
+  Send Cookies in this request's settings, or the API answers 400.
 
-  Token calls are limited to 300 reads and 60 writes a minute per token. Over
+  A token can make 120 requests a minute, of which at most 60 writes. Over
   the limit the API answers 429 with a Retry-After header.
 }

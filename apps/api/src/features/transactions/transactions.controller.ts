@@ -185,7 +185,8 @@ export class TransactionsController {
     description: 'The number of items to return. Default is 50',
     required: false,
   })
-  @ApiScopes('transactions:read')
+  // Suggestions come from the user's rules and name categories.
+  @ApiScopes('transactions:read', 'categories:read')
   @Get('/inbox')
   async getUserTransactionInbox(
     @RequestUser() user: UserPrincipal,

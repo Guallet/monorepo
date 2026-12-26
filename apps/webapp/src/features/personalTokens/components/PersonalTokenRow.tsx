@@ -11,6 +11,8 @@ import {
 import { IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/i18n/useLocale';
+import { useTheme } from '@guallet/ui-react';
+import { PersonalTokenAccess } from './PersonalTokenAccess';
 
 interface PersonalTokenRowProps extends GroupProps {
   token: PersonalTokenDto;
@@ -29,6 +31,7 @@ export function PersonalTokenRow({
 }: Readonly<PersonalTokenRowProps>) {
   const { t } = useTranslation();
   const { locale } = useLocale();
+  const { spacing } = useTheme();
   const formatDate = (value: string) =>
     new Date(value).toLocaleDateString(locale, {
       day: 'numeric',
@@ -49,7 +52,7 @@ export function PersonalTokenRow({
         ...props.style,
       }}
     >
-      <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+      <Stack gap={spacing.xs} style={{ flex: 1, minWidth: 0 }}>
         <Group gap="xs" wrap="nowrap">
           <Text size="sm" fw={600} truncate>
             {token.name}
@@ -65,13 +68,8 @@ export function PersonalTokenRow({
             {`${token.start}…`}
           </Text>
         )}
+        <PersonalTokenAccess scopes={token.scopes} />
         <Text size="xs" c="dimmed">
-          {t('screens.settings.personalTokens.row.scopes', {
-            count: token.scopes.length,
-            defaultValue_one: '{{count}} scope',
-            defaultValue_other: '{{count}} scopes',
-          })}
-          {' · '}
           {isExpired
             ? t('screens.settings.personalTokens.row.expiredOn', {
                 date: formatDate(token.expiresAt),
