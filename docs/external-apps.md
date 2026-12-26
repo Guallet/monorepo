@@ -83,6 +83,9 @@ Set `enforcePerClientResources: true`, and link each self-service client to
 anonymously registered client can then never obtain an API token. The token
 endpoint answers `invalid_target`.
 
+The two identifiers must differ and must not contain a fragment; the API
+refuses to start otherwise.
+
 The provider is enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`. The MCP
 pieces (the `mcp` and `cimd` plugins, anonymous registration) are only
 registered with `MCP_RESOURCE_URL`; with the API resource alone, the plain
@@ -113,6 +116,11 @@ Implementation notes (`apps/api/src/auth/better-auth.ts`):
 Scopes are `resource:read` / `resource:write`. A `write` scope does **not**
 imply `read`; the consent screen asks for both when an app needs both.
 
+Write endpoints answer with the full record, which can hold data the caller
+never sent. A token without the matching `read` scope therefore gets only
+`{ "id": "…" }` back (`WriteOnlyResponseInterceptor`). Sessions and tokens with
+both scopes get the normal response.
+
 | Scope                | Endpoints                                                                 |
 | -------------------- | ------------------------------------------------------------------------- |
 | `profile`, `email`   | `GET /users` (own profile only), `GET /users/settings`                    |
@@ -137,6 +145,9 @@ from the table above:
   `GET /budgets/:id/transactions` and `GET /rules/evaluate/:id`.
 - `GET /users` needs both `profile` and `email`; `GET /users/settings` needs
   `profile`. `PATCH /users/settings` stays session-only.
+- `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
+  writes a transaction, so it also needs `transactions:write`. The API checks
+  it before saving anything.
 - `GET /accounts/:id/connection` (open banking link details) and
   `POST /categories/seed` stay session-only.
 
@@ -177,19 +188,26 @@ Implemented with Better Auth's `@better-auth/api-key` plugin
   resource scope plus `profile` and `email`.
 - The user must choose an expiry: 7, 30, 90 or 365 days. Tokens without an
   expiry are not allowed.
-- A user can have at most 20 tokens that have not expired.
+- A user can have at most 20 tokens that have not expired. The count and the
+  creation run under a per-user PostgreSQL advisory lock
+  (`apps/api/src/database/owner-lock.ts`), so concurrent requests cannot pass
+  the cap.
+- `email` is only useful together with `profile`, because no endpoint takes
+  `email` alone. The webapp form requires both.
 - **`enableSessionForAPIKeys` stays off.** A mocked session would pass the
   session guard with full access and skip scope checks. Keys are verified only
   in `ApiAuthGuard`, with `auth.api.verifyApiKey`. A bearer token that starts
   with `gua_pat_` is checked as a personal token, anything else as an OAuth
   access token.
-- The plugin's per-key rate limit is on: 120 requests a minute. Over it, the
-  API answers `429` with `Retry-After`.
+- Each token can make 120 requests a minute, counted in fixed one-minute
+  windows in `personal_token_rate_limits`. Over it, the API answers `429` with
+  `Retry-After`. The plugin's own limit is off: its count only restarts after a
+  minute without requests, which would cut off a slow but steady script.
 - The plugin's HTTP endpoints (`/auth/api-key/*`) are disabled. The webapp
   uses the Nest `/personal-tokens` endpoints, which take a session only, so a
   token can never create or list tokens.
-- Verifying a key records `lastRequest`, shown as "last used". That is one
-  write per request, which the rate limit needs anyway.
+- Verifying a key records `lastRequest`, shown as "last used". Together with
+  the rate limit that is two small writes per request.
 
 PATs are for the user's own scripts. They act as the user, with the chosen
 scopes, and need no consent screen. They work even when `API_RESOURCE_URL` is
@@ -223,6 +241,15 @@ For token callers (3 and 4):
   `WWW-Authenticate: Bearer error="invalid_token"`. The token is checked before
   default-deny, so an invalid token never learns whether an endpoint takes
   tokens.
+- The provider replaces a consent when the user approves a new request, so a
+  consent can become narrower than an older token. That answers `403`
+  `insufficient_scope`, not `401`: refreshing cannot help, and the app must ask
+  the user again.
+- The provider also issues DPoP-bound tokens (with a `cnf` claim) to apps that
+  ask for them. This API does not check DPoP proofs, so it refuses those tokens
+  with `401`. Apps must request plain bearer tokens.
+- If the signing keys cannot be loaded, the API answers `503`, so an app keeps
+  its tokens and retries.
 - `@ApiScopes` is read from the handler only. A controller-level decorator
   opens nothing.
 - `@AllowAnonymous()` routes ignore bearer tokens. Routes with their own

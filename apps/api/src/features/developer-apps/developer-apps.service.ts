@@ -7,10 +7,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from '@thallesp/nestjs-better-auth';
 import { APIError } from 'better-auth/api';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { API_TOKEN_SCOPES } from 'src/auth/api-scopes';
 import { serverCallHeaders } from 'src/auth/oauth-server-calls';
 import type { AppConfig } from 'src/configuration';
+import { withOwnerLock } from 'src/database/owner-lock';
 
 /** Most OAuth apps one user can register. */
 export const MAX_DEVELOPER_APPS_PER_USER = 10;
@@ -161,10 +162,8 @@ export class DeveloperAppsService {
     request: CreateDeveloperAppRequest,
   ): Promise<{ record: DeveloperAppRecord; clientSecret: string | null }> {
     const apiResourceUrl = this.requireApiResource();
-    await this.assertBelowLimit(userId);
-
     const confidential = request.type === 'confidential';
-    const created = await this.call((api) =>
+    const createClient = (api: OAuthClientApi) =>
       api.adminCreateOAuthClient({
         headers: serverCallHeaders(headers),
         body: {
@@ -184,7 +183,14 @@ export class DeveloperAppsService {
           require_pkce: true,
           skip_consent: false,
         },
-      }),
+      });
+    const created = await withOwnerLock(
+      this.dataSource,
+      { resource: 'developer-apps', ownerId: userId },
+      async (manager) => {
+        await this.assertBelowLimit(manager, userId);
+        return this.call(createClient);
+      },
     );
 
     await this.unlinkMcpResource(headers, created.client_id);
@@ -293,8 +299,11 @@ export class DeveloperAppsService {
     return this.apiResourceUrl;
   }
 
-  private async assertBelowLimit(userId: string): Promise<void> {
-    const [{ count }]: { count: number }[] = await this.dataSource.query(
+  private async assertBelowLimit(
+    manager: EntityManager,
+    userId: string,
+  ): Promise<void> {
+    const [{ count }]: { count: number }[] = await manager.query(
       `SELECT count(*)::int AS "count" FROM "oauthClient" WHERE "userId" = $1`,
       [userId],
     );

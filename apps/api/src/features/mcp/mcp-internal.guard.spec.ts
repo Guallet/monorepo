@@ -19,7 +19,7 @@ const TOKEN = 'valid-token';
 const RESOURCE = 'http://localhost:5100/mcp';
 
 let tokenScopes: string[];
-let consent: { email: string } | null;
+let consent: { email: string; scopes: string[] } | null;
 
 const verifier = {
   verify: vi.fn(async (token: string) =>
@@ -57,7 +57,7 @@ const createContext = (headers: Record<string, string>) => {
 describe('McpInternalGuard', () => {
   beforeEach(() => {
     tokenScopes = ['openid', 'guallet:read'];
-    consent = { email: 'user@example.com' };
+    consent = { email: 'user@example.com', scopes: ['guallet:read'] };
     verifier.verify.mockClear();
     verifier.findConsent.mockClear();
     appUsage.record.mockClear();
@@ -72,9 +72,7 @@ describe('McpInternalGuard', () => {
     await expect(createGuard(KEY).canActivate(context)).resolves.toBe(true);
     expect(request.mcpUserId).toBe('user-1');
     expect(verifier.verify).toHaveBeenCalledWith(TOKEN, RESOURCE);
-    expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1', [
-      'guallet:read',
-    ]);
+    expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1');
     expect(appUsage.record).toHaveBeenCalledWith('user-1', 'client-1');
   });
 
@@ -89,6 +87,18 @@ describe('McpInternalGuard', () => {
       UnauthorizedException,
     );
     expect(verifier.findConsent).not.toHaveBeenCalled();
+  });
+
+  it('rejects a token whose consent no longer grants the read scope', async () => {
+    consent = { email: 'user@example.com', scopes: ['openid'] };
+    const { context } = createContext({
+      [MCP_INTERNAL_KEY_HEADER]: KEY,
+      [MCP_ACCESS_TOKEN_HEADER]: TOKEN,
+    });
+
+    await expect(createGuard(KEY).canActivate(context)).rejects.toThrow(
+      UnauthorizedException,
+    );
   });
 
   it('rejects a token whose consent was revoked', async () => {

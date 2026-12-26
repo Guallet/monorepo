@@ -809,7 +809,8 @@
             "title": "Acceso",
             "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
             "profile": "Tu nombre y perfil",
-            "email": "Tu dirección de correo electrónico"
+            "email": "Tu dirección de correo electrónico",
+            "emailRequiresProfile": "También necesita acceso a tu nombre y perfil."
           },
           "rejected": "No se ha podido crear el token. Puede que ya tengas el máximo de 20 tokens.",
           "error": "No se ha podido crear el token. Inténtalo de nuevo.",
@@ -2903,6 +2904,27 @@
     }
   },
   "oauth": {
+    "consent": {
+      "appInfoError": {
+        "title": "No hemos podido cargar los datos de esta aplicación",
+        "message": "Podrás permitir el acceso cuando veas quién ha creado la aplicación. Vuelve a intentarlo o deniega la solicitud.",
+        "retry": "Reintentar"
+      },
+      "unverified": {
+        "title": "App no verificada",
+        "messageWithCreator": "{{name}} la ha creado {{creator}}, un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó.",
+        "message": "{{name}} la ha creado un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó."
+      },
+      "privacyPolicy": "Política de privacidad de la app",
+      "terms": "Términos de la app",
+      "title": "¿Permitir el acceso a tus datos de Guallet?",
+      "wantsTo": "{{name}} quiere:",
+      "aiNotice": "La aplicación y el modelo de IA que utiliza podrán leer estos datos, incluidos los movimientos individuales. Permite el acceso solo a aplicaciones de confianza.",
+      "apiNotice": "La app podrá usar tus datos como se indica arriba hasta que la desconectes en Ajustes → Apps conectadas.",
+      "writeNotice": "Los cambios que haga se guardan en tu cuenta como si fueran tuyos.",
+      "deny": "Denegar",
+      "allow": "Permitir"
+    },
     "client": {
       "createdBy": "Creada por {{name}}",
       "redirectsTo": "Te devolverá a {{host}}"
@@ -2940,22 +2962,6 @@
       "signInAgain": "Volver a iniciar sesión",
       "continue": "Continuar",
       "switchAccount": "Usar otra cuenta"
-    },
-    "consent": {
-      "unverified": {
-        "title": "App no verificada",
-        "messageWithCreator": "{{name}} la ha creado {{creator}}, un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó.",
-        "message": "{{name}} la ha creado un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó."
-      },
-      "privacyPolicy": "Política de privacidad de la app",
-      "terms": "Términos de la app",
-      "title": "¿Permitir el acceso a tus datos de Guallet?",
-      "wantsTo": "{{name}} quiere:",
-      "aiNotice": "La aplicación y el modelo de IA que utiliza podrán leer estos datos, incluidos los movimientos individuales. Permite el acceso solo a aplicaciones de confianza.",
-      "apiNotice": "La app podrá usar tus datos como se indica arriba hasta que la desconectes en Ajustes → Apps conectadas.",
-      "writeNotice": "Los cambios que haga se guardan en tu cuenta como si fueran tuyos.",
-      "deny": "Denegar",
-      "allow": "Permitir"
     }
   }
 }

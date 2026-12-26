@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useOAuthAppInfo } from '@guallet/api-react';
 import { useAuth } from '@guallet/auth';
 import { AuthLayout } from '@/features/auth/components/AuthLayout';
+import { OAuthAppInfoErrorAlert } from '../components/OAuthAppInfoErrorAlert';
 import { OAuthClientSummary } from '../components/OAuthClientSummary';
 import { OAuthErrorState } from '../components/OAuthErrorState';
 import { OAuthScopeList } from '../components/OAuthScopeList';
@@ -31,9 +32,12 @@ export function OAuthConsentScreen() {
   const { isLoading, isAuthenticated } = useAuth();
   const oauthQuery = readSignedOAuthQuery('consent');
   const request = oauthQuery ? parseOAuthRequest(oauthQuery) : null;
-  const { appInfo, isLoading: isClientLoading } = useOAuthAppInfo(
-    isAuthenticated ? request?.clientId : undefined,
-  );
+  const {
+    appInfo,
+    isLoading: isClientLoading,
+    isFetching: isClientFetching,
+    refetch: refetchAppInfo,
+  } = useOAuthAppInfo(isAuthenticated ? request?.clientId : undefined);
   const step = useOAuthStep(oauthQuery);
 
   if (!request || request.expired) {
@@ -75,6 +79,12 @@ export function OAuthConsentScreen() {
         </Title>
         {appInfo?.userRegistered && (
           <OAuthUnverifiedAppNotice appInfo={appInfo} />
+        )}
+        {!appInfo && (
+          <OAuthAppInfoErrorAlert
+            isRetrying={isClientFetching}
+            onRetry={() => void refetchAppInfo()}
+          />
         )}
         <Card>
           <Stack>
@@ -119,7 +129,10 @@ export function OAuthConsentScreen() {
           >
             {t('oauth.consent.deny', 'Deny')}
           </Button>
+          {/* Without the app's details the user cannot know who asks, or see
+              the unverified app warning. Denying stays possible. */}
           <Button
+            disabled={!appInfo}
             loading={step.isPending}
             onClick={() =>
               step.mutate({

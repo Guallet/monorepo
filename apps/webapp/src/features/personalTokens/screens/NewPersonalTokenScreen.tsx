@@ -24,6 +24,7 @@ import {
   PersonalTokenResource,
   READ_ONLY_RESOURCES,
   ResourceAccessMap,
+  normalizeProfileAccess,
   toPersonalTokenScopes,
 } from '../models/personalTokenScopes';
 
@@ -221,7 +222,12 @@ export function NewPersonalTokenScreen() {
                 )}
                 {...form.getInputProps('profile', { type: 'checkbox' })}
                 onChange={(event) => {
-                  form.setFieldValue('profile', event.currentTarget.checked);
+                  form.setValues(
+                    normalizeProfileAccess({
+                      profile: event.currentTarget.checked,
+                      email: form.values.email,
+                    }),
+                  );
                   form.clearFieldError('access');
                 }}
               />
@@ -230,6 +236,11 @@ export function NewPersonalTokenScreen() {
                   'screens.settings.personalTokens.form.scopes.email',
                   'Your email address',
                 )}
+                description={t(
+                  'screens.settings.personalTokens.form.scopes.emailRequiresProfile',
+                  'Needs access to your name and profile too.',
+                )}
+                disabled={!form.values.profile}
                 {...form.getInputProps('email', { type: 'checkbox' })}
                 onChange={(event) => {
                   form.setFieldValue('email', event.currentTarget.checked);

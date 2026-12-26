@@ -802,7 +802,8 @@
             "title": "Access",
             "description": "Read and write lets the token change data as well as read it.",
             "profile": "Your name and profile",
-            "email": "Your email address"
+            "email": "Your email address",
+            "emailRequiresProfile": "Needs access to your name and profile too."
           },
           "rejected": "The token could not be created. You may already have the maximum of 20 tokens.",
           "error": "The token could not be created. Please try again.",
@@ -2870,6 +2871,27 @@
     }
   },
   "oauth": {
+    "consent": {
+      "appInfoError": {
+        "title": "We could not load the details of this app",
+        "message": "You can allow access once you can see who created the app. Try again, or deny the request.",
+        "retry": "Try again"
+      },
+      "unverified": {
+        "title": "Unverified app",
+        "messageWithCreator": "{{name}} was created by {{creator}}, a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator.",
+        "message": "{{name}} was created by a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator."
+      },
+      "privacyPolicy": "App's privacy policy",
+      "terms": "App's terms",
+      "title": "Allow access to your Guallet data?",
+      "wantsTo": "{{name}} wants to:",
+      "aiNotice": "The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.",
+      "apiNotice": "The app will be able to use your data as listed above until you disconnect it in Settings → Connected apps.",
+      "writeNotice": "Changes it makes are saved to your account like your own.",
+      "deny": "Deny",
+      "allow": "Allow"
+    },
     "client": {
       "createdBy": "Created by {{name}}",
       "redirectsTo": "Returns you to {{host}}"
@@ -2907,22 +2929,6 @@
       "signInAgain": "Sign in again",
       "continue": "Continue",
       "switchAccount": "Use a different account"
-    },
-    "consent": {
-      "unverified": {
-        "title": "Unverified app",
-        "messageWithCreator": "{{name}} was created by {{creator}}, a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator.",
-        "message": "{{name}} was created by a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator."
-      },
-      "privacyPolicy": "App's privacy policy",
-      "terms": "App's terms",
-      "title": "Allow access to your Guallet data?",
-      "wantsTo": "{{name}} wants to:",
-      "aiNotice": "The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.",
-      "apiNotice": "The app will be able to use your data as listed above until you disconnect it in Settings → Connected apps.",
-      "writeNotice": "Changes it makes are saved to your account like your own.",
-      "deny": "Deny",
-      "allow": "Allow"
     }
   }
 }

@@ -48,13 +48,19 @@ export function EditDeveloperAppScreen({
     validate: (values) => validateDeveloperAppForm(values, t),
   });
 
-  // Copy the app into the form once it loads. useForm returns a new object
-  // every render, so without this guard each render would undo the user's edits.
-  const loadedUpdatedAt = useRef<string | null>(null);
+  // Copy the app into the form when it loads, and again when it changes on the
+  // server (a new secret also changes `updatedAt`), but never over edits the
+  // user has not saved yet.
+  const loaded = useRef<{ clientId: string; updatedAt: string } | null>(null);
   useEffect(() => {
-    if (developerApp && loadedUpdatedAt.current !== developerApp.updatedAt) {
-      loadedUpdatedAt.current = developerApp.updatedAt;
-      form.setValues(toFormValues(developerApp));
+    if (!developerApp) return;
+    const isOtherApp = loaded.current?.clientId !== developerApp.clientId;
+    const isNewer = loaded.current?.updatedAt !== developerApp.updatedAt;
+    if (isOtherApp || (isNewer && !form.isDirty())) {
+      loaded.current = developerApp;
+      const values = toFormValues(developerApp);
+      form.setValues(values);
+      form.resetDirty(values);
     }
   }, [developerApp, form]);
 
