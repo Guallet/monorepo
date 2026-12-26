@@ -91,10 +91,14 @@ export function EditDeveloperAppScreen({
       closeForm();
     } catch (error) {
       console.error('Failed to update developer app:', error);
+      const reason =
+        error instanceof ApiError && error.status === 400
+          ? await error.readDetail()
+          : undefined;
       showError(
-        error instanceof ApiError && error.status === 400 && error.detail
+        reason
           ? t('screens.settings.developerApps.edit.rejected', {
-              reason: error.detail,
+              reason,
               defaultValue: 'The app could not be saved: {{reason}}',
             })
           : t(
