@@ -20,7 +20,7 @@ export function OtpInput({
 }: Readonly<OtpInputProps>) {
   const { borderRadius, colors, typography } = useTheme();
   const [internalCode, setInternalCode] = useState('');
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const code = value ?? internalCode;
 
   const handleChange = (input: string) => {

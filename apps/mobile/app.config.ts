@@ -1,13 +1,14 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
 
 const IS_DEV = process.env.APP_VARIANT === 'development';
+const GOOGLE_SERVICES_FILE = process.env.GOOGLE_SERVICES_JSON;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: IS_DEV ? 'Guallet (Dev)' : 'Guallet',
   owner: 'guallet',
   slug: 'guallet',
-  version: '0.1.0',
+  version: '0.2.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'guallet',
@@ -30,6 +31,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // },
     predictiveBackGestureEnabled: false,
     package: IS_DEV ? 'io.guallet.mobile.dev' : 'io.guallet.mobile',
+    ...(GOOGLE_SERVICES_FILE
+      ? { googleServicesFile: GOOGLE_SERVICES_FILE }
+      : {}),
   },
   web: {
     output: 'static',
@@ -37,14 +41,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    [
-      'expo-build-properties',
-      {
-        ios: {
-          enableSceneSupport: true,
-        },
-      },
-    ],
     [
       'expo-splash-screen',
       {
