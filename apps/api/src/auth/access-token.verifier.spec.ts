@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthService } from '@thallesp/nestjs-better-auth';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
@@ -28,7 +29,9 @@ describe('AccessTokenVerifier', () => {
   });
 
   beforeEach(() => {
-    consentRows = [{ email: 'user@example.com' }];
+    consentRows = [
+      { email: 'user@example.com', scopes: ['transactions:read'] },
+    ];
     getJwks = vi.fn(async () => ({ keys: [publicJwk] }));
     query = vi.fn(async () => consentRows);
   });
@@ -81,7 +84,32 @@ describe('AccessTokenVerifier', () => {
         userId: 'user-1',
         clientId: 'client-1',
         scopes: ['openid', 'transactions:read'],
+        senderConstrained: false,
       });
+    });
+
+    it('marks a token bound to a client key', async () => {
+      const token = await sign({ cnf: { jkt: 'thumbprint' } });
+
+      await expect(
+        createVerifier().verify(token, API_RESOURCE),
+      ).resolves.toMatchObject({ senderConstrained: true });
+    });
+
+    it('stops trusting a removed key once the cached key set is old', async () => {
+      const verifier = createVerifier();
+      const token = await sign();
+      await expect(
+        verifier.verify(token, API_RESOURCE),
+      ).resolves.not.toBeNull();
+      getJwks.mockResolvedValue({ keys: [] });
+
+      vi.useFakeTimers({ now: Date.now() + 11 * 60_000, toFake: ['Date'] });
+      try {
+        await expect(verifier.verify(token, API_RESOURCE)).resolves.toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('accepts a token bound to several resources', async () => {
@@ -186,6 +214,44 @@ describe('AccessTokenVerifier', () => {
       expect(getJwks).toHaveBeenCalledTimes(3);
     });
 
+    it('answers 503, not an invalid token, when the keys cannot be loaded', async () => {
+      const verifier = createVerifier();
+      const token = await sign();
+      getJwks.mockRejectedValueOnce(new Error('database down'));
+
+      await expect(verifier.verify(token, API_RESOURCE)).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      // The next successful load recovers.
+      await expect(
+        verifier.verify(token, API_RESOURCE),
+      ).resolves.not.toBeNull();
+    });
+
+    it('retries a failed reload at once, without waiting for the interval', async () => {
+      const verifier = createVerifier();
+      const oldToken = await sign();
+      await verifier.verify(oldToken, API_RESOURCE);
+      const token = await sign({}, { kid: 'k2' });
+      getJwks.mockRejectedValueOnce(new Error('database down'));
+
+      await expect(verifier.verify(token, API_RESOURCE)).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      // Tokens signed with a cached key still work.
+      await expect(
+        verifier.verify(oldToken, API_RESOURCE),
+      ).resolves.not.toBeNull();
+
+      getJwks.mockResolvedValue({
+        keys: [publicJwk, { ...publicJwk, kid: 'k2' }],
+      });
+      await expect(
+        verifier.verify(token, API_RESOURCE),
+      ).resolves.not.toBeNull();
+      expect(getJwks).toHaveBeenCalledTimes(3);
+    });
+
     it('refuses everything when the OAuth provider is disabled', async () => {
       await expect(
         createVerifier(false).verify(await sign(), API_RESOURCE),
@@ -195,34 +261,24 @@ describe('AccessTokenVerifier', () => {
   });
 
   describe('findConsent', () => {
-    it('returns the email when the consent grants the scopes', async () => {
+    it('returns the email and the scopes the consent grants', async () => {
       await expect(
-        createVerifier().findConsent('user-1', 'client-1', [
-          'transactions:read',
-        ]),
-      ).resolves.toEqual({ email: 'user@example.com' });
-      expect(query).toHaveBeenCalledWith(expect.any(String), [
-        'user-1',
-        'client-1',
-        '["transactions:read"]',
-      ]);
-    });
-
-    it('requires an enabled client and every scope', () => {
-      void createVerifier().findConsent('user-1', 'client-1', ['a', 'b']);
-      const [sql] = query.mock.calls[0] as [string];
-
-      expect(sql).toContain('"scopes" @> $3::jsonb');
-      expect(sql).toContain('oc."disabled" IS NOT TRUE');
+        createVerifier().findConsent('user-1', 'client-1'),
+      ).resolves.toEqual({
+        email: 'user@example.com',
+        scopes: ['transactions:read'],
+      });
+      expect(query).toHaveBeenCalledWith(
+        expect.stringContaining('oc."disabled" IS NOT TRUE'),
+        ['user-1', 'client-1'],
+      );
     });
 
     it('returns null when the consent was revoked', async () => {
       consentRows = [];
 
       await expect(
-        createVerifier().findConsent('user-1', 'client-1', [
-          'transactions:read',
-        ]),
+        createVerifier().findConsent('user-1', 'client-1'),
       ).resolves.toBeNull();
     });
   });

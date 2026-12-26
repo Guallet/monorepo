@@ -202,6 +202,43 @@ describe('API resource configuration', () => {
     ]);
   });
 
+  it.each(['API_RESOURCE_URL', 'MCP_RESOURCE_URL'])(
+    'rejects a fragment in %s',
+    (key) => {
+      const result = environmentSchema.safeParse({
+        ...apiEnvironment,
+        MCP_RESOURCE_URL: 'https://mcp.example.com/mcp',
+        MCP_INTERNAL_API_KEY: 'k'.repeat(32),
+        [key]: 'https://resource.example.com/path#part',
+      });
+
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({
+          path: [key],
+          message: `${key} must not contain a fragment`,
+        }),
+      ]);
+    },
+  );
+
+  it.each(['https://api.example.com', 'https://api.example.com/'])(
+    'rejects %s for both resources',
+    (mcpResourceUrl) => {
+      const result = environmentSchema.safeParse({
+        ...apiEnvironment,
+        MCP_RESOURCE_URL: mcpResourceUrl,
+        MCP_INTERNAL_API_KEY: 'k'.repeat(32),
+      });
+
+      expect(result.error?.issues).toEqual([
+        expect.objectContaining({
+          path: ['API_RESOURCE_URL'],
+          message: 'API_RESOURCE_URL must differ from MCP_RESOURCE_URL',
+        }),
+      ]);
+    },
+  );
+
   it('does not require the MCP internal key without MCP', () => {
     expect(environmentSchema.safeParse(apiEnvironment).success).toBe(true);
   });

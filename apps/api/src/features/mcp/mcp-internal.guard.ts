@@ -25,7 +25,8 @@ export interface McpInternalRequest extends Request {
  * - the shared internal key, so only the MCP app can call these routes;
  * - the user's OAuth access token, verified here as well as in the MCP app,
  *   with the user's consent for that client still in place. The user id comes
- *   from the token, so the key alone reads nothing.
+ *   from the token, so the key alone reads nothing. A DPoP-bound token is
+ *   accepted: the MCP app checks its proof before calling.
  */
 @Injectable()
 export class McpInternalGuard implements CanActivate {
@@ -74,9 +75,8 @@ export class McpInternalGuard implements CanActivate {
     const consent = await this.tokenVerifier.findConsent(
       verified.userId,
       verified.clientId,
-      [MCP_READ_SCOPE],
     );
-    return consent ? verified.userId : null;
+    return consent?.scopes.includes(MCP_READ_SCOPE) ? verified.userId : null;
   }
 }
 

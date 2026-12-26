@@ -16,7 +16,9 @@ describe('PersonalTokenVerifier', () => {
         permissions: { guallet: ['transactions:read', 'accounts:read'] },
       },
     }));
-    query = vi.fn(async () => [{ email: 'user@example.com' }]);
+    query = vi.fn(async () => [
+      { email: 'user@example.com', requestCount: 1, windowEndsIn: 60 },
+    ]);
   });
 
   const createVerifier = () =>
@@ -34,7 +36,11 @@ describe('PersonalTokenVerifier', () => {
       scopes: ['transactions:read', 'accounts:read'],
     });
     expect(verifyApiKey).toHaveBeenCalledWith({ body: { key: 'gua_pat_x' } });
-    expect(query).toHaveBeenCalledWith(expect.any(String), ['user-1']);
+    expect(query).toHaveBeenCalledWith(expect.any(String), [
+      'key-1',
+      60_000,
+      120,
+    ]);
   });
 
   it('grants no scopes to a key without permissions', async () => {
@@ -66,13 +72,17 @@ describe('PersonalTokenVerifier', () => {
     },
   );
 
-  it('reports the retry delay of a rate-limited key in seconds', async () => {
-    verifyApiKey.mockResolvedValue({
-      valid: false,
-      error: { code: 'RATE_LIMITED', details: { tryAgainIn: 4200 } },
-      key: null,
+  it('accepts the last request of the window and refuses the next one', async () => {
+    query.mockResolvedValueOnce([
+      { email: 'user@example.com', requestCount: 120, windowEndsIn: 5 },
+    ]);
+    await expect(createVerifier().verify('gua_pat_x')).resolves.toMatchObject({
+      status: 'valid',
     });
 
+    query.mockResolvedValueOnce([
+      { email: 'user@example.com', requestCount: 121, windowEndsIn: 5 },
+    ]);
     await expect(createVerifier().verify('gua_pat_x')).resolves.toEqual({
       status: 'rate_limited',
       retryAfterSeconds: 5,
