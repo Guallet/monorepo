@@ -79,7 +79,10 @@ async function bootstrap() {
 
 const configureSwagger = (app: INestApplication, docsPath: string) => {
   try {
-    const authBaseUrl = `${trimTrailingSlashes(process.env.BETTER_AUTH_BASE_URL ?? '')}/auth`;
+    const publicUrl = trimTrailingSlashes(
+      process.env.BETTER_AUTH_BASE_URL ?? '',
+    );
+    const authBaseUrl = `${publicUrl}/auth`;
     const openApiConfig = new DocumentBuilder()
       .setTitle('Guallet API')
       .setDescription('Personal finance manager')
@@ -123,6 +126,9 @@ const configureSwagger = (app: INestApplication, docsPath: string) => {
     const apiResourceUrl = process.env.API_RESOURCE_URL;
     SwaggerModule.setup(docsPath, app, document, {
       swaggerOptions: {
+        // By default it is guessed from the page's address, which is wrong when
+        // that has no trailing slash. Apps used here must register this URI.
+        oauth2RedirectUrl: `${publicUrl}/${docsPath}/oauth2-redirect.html`,
         // Swagger UI runs on the API's origin, so a signed-in browser would
         // add the session cookie to a request that has a token, and the API
         // refuses requests with both. Runs in the browser: no closures.
