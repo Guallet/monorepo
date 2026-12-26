@@ -115,8 +115,9 @@ export class ConnectedAppsService {
 
   /**
    * Disconnects an app: deletes the user's consents for it, its tokens and
-   * when it was last used. Access tokens stop working at once too, because the API, its userinfo
-   * endpoint and the MCP server check the consent on every request.
+   * when it was last used. Access tokens stop working at once too, because the
+   * API, its userinfo endpoint and the MCP server check the consent on every
+   * request.
    *
    * The tokens are deleted, not marked as revoked: the provider takes the use
    * of a revoked refresh token for theft and then deletes every token of that
