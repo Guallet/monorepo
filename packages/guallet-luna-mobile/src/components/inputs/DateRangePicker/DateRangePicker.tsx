@@ -1,4 +1,5 @@
-import { IconCalendar, IconChevronDown } from '@tabler/icons-react-native';
+import IconCalendar from '@tabler/icons-react-native/IconCalendar';
+import IconChevronDown from '@tabler/icons-react-native/IconChevronDown';
 import { useRef, useState } from 'react';
 import {
   Pressable,

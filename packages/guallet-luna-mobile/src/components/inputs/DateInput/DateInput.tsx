@@ -1,5 +1,6 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { IconCalendar, IconX } from '@tabler/icons-react-native';
+import IconCalendar from '@tabler/icons-react-native/IconCalendar';
+import IconX from '@tabler/icons-react-native/IconX';
 import { useRef, useState } from 'react';
 import {
   Platform,
