@@ -38,14 +38,16 @@ export function OAuthScopeList({
       )}
       {write.length > 0 && (
         <Stack gap="xs">
-          <Text size="sm" fw={500}>
-            {t('oauth.scopes.changeHeading', 'It will also be able to:')}
-          </Text>
+          {read.length > 0 && (
+            <Text size="sm" fw={500}>
+              {t('oauth.scopes.changeHeading', 'It will also be able to:')}
+            </Text>
+          )}
           <List
             spacing="sm"
             size="sm"
             icon={
-              <ThemeIcon size="sm" radius="xl" variant="light" color="orange">
+              <ThemeIcon size="sm" radius="xl" variant="light" color="warning">
                 <IconPencil size={14} />
               </ThemeIcon>
             }

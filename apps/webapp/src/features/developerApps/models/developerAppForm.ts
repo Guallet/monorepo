@@ -5,6 +5,7 @@ import type {
   UpdateDeveloperAppRequest,
 } from '@guallet/api-client';
 import type { TFunction } from 'i18next';
+import { isHttpsUrl } from '@/utils/httpsUrl';
 
 export const MAX_APP_NAME_LENGTH = 64;
 export const MAX_REDIRECT_URIS = 10;
@@ -67,13 +68,28 @@ export function toCreateRequest(
   };
 }
 
-/** Every editable field; an emptied URL is cleared. */
+/**
+ * Only the fields that differ from the saved app, so that a save cannot undo
+ * a change made elsewhere. An emptied URL is cleared.
+ */
 export function toUpdateRequest(
   values: DeveloperAppFormValues,
+  app: DeveloperAppDto,
 ): UpdateDeveloperAppRequest {
-  const { name, redirectUris, homepageUrl, privacyPolicyUrl, termsUrl } =
-    toCreateRequest(values);
-  return { name, redirectUris, homepageUrl, privacyPolicyUrl, termsUrl };
+  const next = toCreateRequest(values);
+  return {
+    ...(next.name !== app.name && { name: next.name }),
+    ...(next.redirectUris.join('\n') !== app.redirectUris.join('\n') && {
+      redirectUris: next.redirectUris,
+    }),
+    ...(next.homepageUrl !== app.homepageUrl && {
+      homepageUrl: next.homepageUrl,
+    }),
+    ...(next.privacyPolicyUrl !== app.privacyPolicyUrl && {
+      privacyPolicyUrl: next.privacyPolicyUrl,
+    }),
+    ...(next.termsUrl !== app.termsUrl && { termsUrl: next.termsUrl }),
+  };
 }
 
 /**
@@ -140,14 +156,6 @@ function isAbsoluteUri(value: string): boolean {
   try {
     new URL(value);
     return true;
-  } catch {
-    return false;
-  }
-}
-
-function isHttpsUrl(value: string): boolean {
-  try {
-    return new URL(value).protocol === 'https:';
   } catch {
     return false;
   }

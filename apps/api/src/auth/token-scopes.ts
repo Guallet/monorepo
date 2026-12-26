@@ -1,5 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
 import type { ApiScope } from './api-scopes';
+import { InsufficientScopeException } from './insufficient-scope.filter';
 import type { UserPrincipal } from './user-principal';
 
 /** Whether the caller holds the scope. A session may do everything. */
@@ -16,6 +16,9 @@ export const assertHasScope = (
   purpose: string,
 ): void => {
   if (!hasScope(user, scope)) {
-    throw new ForbiddenException(`${purpose} needs the scope: ${scope}`);
+    throw new InsufficientScopeException(
+      `${purpose} needs the scope: ${scope}`,
+      [scope],
+    );
   }
 };

@@ -16,6 +16,7 @@ import { UpdateRuleDto } from './dto/update-rule.dto';
 import { RuleDto } from './dto/rule.dto';
 import { ReorderRulesDto, ReorderConditionsDto } from './dto/reorder-rules.dto';
 import { RequestUser } from 'src/auth/request-user.decorator';
+import { hasScope } from 'src/auth/token-scopes';
 import { UserPrincipal } from 'src/auth/user-principal';
 import {
   ApiTags,
@@ -176,7 +177,12 @@ export class RulesController {
       user.id,
       reorderDto.ruleIds,
     );
-    return rules.map((rule) => RuleDto.fromEntity(rule));
+    // The service returns every rule. A token that may not read them only
+    // learns about the ones it sent.
+    const visible = hasScope(user, 'categories:read')
+      ? rules
+      : rules.filter((rule) => reorderDto.ruleIds.includes(rule.id));
+    return visible.map((rule) => RuleDto.fromEntity(rule));
   }
 
   @ApiParam({ name: 'id', type: String, format: 'uuid' })

@@ -38,8 +38,26 @@ describe('developer app form', () => {
     });
   });
 
-  it('never sends the type in an update', () => {
-    expect(toUpdateRequest(VALID)).not.toHaveProperty('type');
+  it('sends only what changed in an update, and never the type', () => {
+    const app = {
+      clientId: 'c',
+      name: 'Budget sync',
+      type: 'public' as const,
+      redirectUris: ['https://app.example.com/cb'],
+      homepageUrl: 'https://app.example.com',
+      privacyPolicyUrl: 'https://app.example.com/privacy',
+      termsUrl: null,
+      createdAt: '',
+      updatedAt: '',
+    };
+    expect(toUpdateRequest(VALID, app)).toEqual({
+      redirectUris: [
+        'https://app.example.com/cb',
+        'https://app.example.com/cb2',
+      ],
+      privacyPolicyUrl: null,
+    });
+    expect(toUpdateRequest(toFormValues(app), app)).toEqual({});
   });
 
   it('round-trips an app into form values', () => {

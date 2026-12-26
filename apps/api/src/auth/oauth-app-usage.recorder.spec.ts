@@ -1,68 +1,60 @@
-import type { DataSource } from 'typeorm';
+import type { Repository } from 'typeorm';
+import type { OAuthAppUsage } from './entities/oauth-app-usage.entity';
 import {
   APP_USAGE_WRITE_INTERVAL_MS,
   OAuthAppUsageRecorder,
 } from './oauth-app-usage.recorder';
 
+const USE = {
+  consentId: 'consent-1',
+  userId: 'user-1',
+  clientId: 'client-1',
+};
+
 describe('OAuthAppUsageRecorder', () => {
-  let query: ReturnType<typeof vi.fn>;
+  let upsert: ReturnType<typeof vi.fn>;
   let recorder: OAuthAppUsageRecorder;
 
   beforeEach(() => {
-    query = vi.fn(async () => []);
+    upsert = vi.fn(async () => undefined);
     recorder = new OAuthAppUsageRecorder({
-      query,
-    } as unknown as DataSource);
+      upsert,
+    } as unknown as Repository<OAuthAppUsage>);
   });
 
   it('records the first use of an app', () => {
-    recorder.record('user-1', 'client-1', 0);
+    recorder.record(USE, 1_000);
 
-    expect(query).toHaveBeenCalledTimes(1);
-    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain('INSERT INTO "oauth_app_usage"');
-    expect(sql).toContain('ON CONFLICT ("user_id", "client_id") DO UPDATE');
-    expect(params).toEqual([
-      'user-1',
-      'client-1',
-      `${APP_USAGE_WRITE_INTERVAL_MS} milliseconds`,
-    ]);
+    expect(upsert).toHaveBeenCalledExactlyOnceWith(
+      { userId: 'user-1', clientId: 'client-1', lastUsedAt: new Date(1_000) },
+      ['userId', 'clientId'],
+    );
   });
 
-  it('writes at most once per interval for the same app and user', () => {
-    recorder.record('user-1', 'client-1', 0);
-    recorder.record('user-1', 'client-1', 1_000);
-    recorder.record('user-1', 'client-1', APP_USAGE_WRITE_INTERVAL_MS - 1);
+  it('writes at most once per interval for the same consent', () => {
+    recorder.record(USE, 0);
+    recorder.record(USE, APP_USAGE_WRITE_INTERVAL_MS - 1);
+    expect(upsert).toHaveBeenCalledTimes(1);
 
-    expect(query).toHaveBeenCalledTimes(1);
-
-    recorder.record('user-1', 'client-1', APP_USAGE_WRITE_INTERVAL_MS);
-    expect(query).toHaveBeenCalledTimes(2);
+    recorder.record(USE, APP_USAGE_WRITE_INTERVAL_MS);
+    expect(upsert).toHaveBeenCalledTimes(2);
   });
 
-  it('tracks each app and user separately', () => {
-    recorder.record('user-1', 'client-1', 0);
-    recorder.record('user-2', 'client-1', 0);
-    recorder.record('user-1', 'client-2', 0);
+  it('writes the first use after the user connected the app again', () => {
+    recorder.record(USE, 0);
+    recorder.record({ ...USE, consentId: 'consent-2' }, 1_000);
 
-    expect(query).toHaveBeenCalledTimes(3);
+    expect(upsert).toHaveBeenCalledTimes(2);
   });
 
   it('tries again on the next request when a write fails', async () => {
-    query.mockRejectedValueOnce(new Error('database down'));
+    upsert.mockRejectedValueOnce(new Error('database down'));
 
-    recorder.record('user-1', 'client-1', 0);
-    await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(1));
+    recorder.record(USE, 0);
     // Let the rejection handler run.
     await new Promise((resolve) => setImmediate(resolve));
 
-    recorder.record('user-1', 'client-1', 1_000);
-    expect(query).toHaveBeenCalledTimes(2);
-  });
-
-  it('never throws to the caller', () => {
-    query.mockImplementation(() => Promise.reject(new Error('boom')));
-
-    expect(() => recorder.record('user-1', 'client-1', 0)).not.toThrow();
+    recorder.record(USE, 1_000);
+    expect(upsert).toHaveBeenCalledTimes(2);
   });
 });

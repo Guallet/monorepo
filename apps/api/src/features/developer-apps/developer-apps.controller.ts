@@ -28,6 +28,7 @@ import {
   CreatedDeveloperAppDto,
   DeveloperAppDto,
   DeveloperAppSecretDto,
+  DeveloperAppsSettingsDto,
 } from './dto/developer-app.dto';
 import { UpdateDeveloperAppDto } from './dto/update-developer-app.dto';
 import { DeveloperAppsService } from './developer-apps.service';
@@ -55,6 +56,14 @@ export class DeveloperAppsController {
   ): Promise<DeveloperAppDto[]> {
     const apps = await this.developerAppsService.findAll(user.id);
     return apps.map((app) => DeveloperAppDto.fromRecord(app));
+  }
+
+  // Before `:clientId`, which would match it. Client IDs are random.
+  @ApiOperation({ summary: 'getDeveloperAppsSettings' })
+  @ApiOkResponse({ type: DeveloperAppsSettingsDto })
+  @Get('settings')
+  getSettings(): DeveloperAppsSettingsDto {
+    return { enabled: this.developerAppsService.isEnabled };
   }
 
   @ApiOperation({ summary: 'createDeveloperApp' })

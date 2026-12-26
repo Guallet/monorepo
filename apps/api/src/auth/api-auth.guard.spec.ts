@@ -72,7 +72,7 @@ type Handler = keyof TestController;
 describe('ApiAuthGuard', () => {
   let session: { user: { id: string; email: string } } | null;
   let tokenScopes: string[];
-  let consent: { email: string; scopes: string[] } | null;
+  let consent: { id: string; email: string; scopes: string[] } | null;
   let senderConstrained: boolean;
   let getSession: ReturnType<typeof vi.fn>;
   let verifier: {
@@ -88,7 +88,11 @@ describe('ApiAuthGuard', () => {
   beforeEach(() => {
     session = null;
     tokenScopes = ['openid', 'transactions:read', 'transactions:write'];
-    consent = { email: 'user@example.com', scopes: tokenScopes };
+    consent = {
+      id: 'consent-1',
+      email: 'user@example.com',
+      scopes: tokenScopes,
+    };
     senderConstrained = false;
     getSession = vi.fn(async () => session);
     verifier = {
@@ -130,7 +134,11 @@ describe('ApiAuthGuard', () => {
       rateLimiter as unknown as ApiTokenRateLimiter,
       appUsage as unknown as OAuthAppUsageRecorder,
       {
-        get: () => ({ oauth: { webappUrl: 'x', apiResourceUrl } }),
+        get: () => ({
+          baseUrl: 'https://api.example.com/base',
+          allowedOrigins: ['https://app.example.com'],
+          oauth: { webappUrl: 'x', apiResourceUrl },
+        }),
       } as unknown as ConfigService<AppConfig>,
     );
 
@@ -173,6 +181,45 @@ describe('ApiAuthGuard', () => {
         new UserPrincipal('user-1', 'user@example.com'),
       );
       expect(request.principal?.auth).toEqual({ type: 'session' });
+    });
+
+    describe('the origin of a session request', () => {
+      const send = (method: string, headers: Record<string, string>) => {
+        session = { user: { id: 'user-1', email: 'user@example.com' } };
+        const { context } = createContext(
+          'sessionOnly',
+          headers,
+          TestController,
+          method,
+        );
+        return createGuard().canActivate(context);
+      };
+
+      it.each(['https://evil.example.com', 'null'])(
+        'refuses a write from %s',
+        async (origin) => {
+          await expect(send('POST', { origin })).rejects.toThrow(
+            ForbiddenException,
+          );
+        },
+      );
+
+      it.each([
+        ['the webapp', { origin: 'https://app.example.com' }],
+        ['the API itself', { origin: 'https://api.example.com' }],
+        ['a native app', {}],
+      ] as [string, Record<string, string>][])(
+        'accepts a write from %s',
+        async (_name, headers) => {
+          await expect(send('POST', headers)).resolves.toBe(true);
+        },
+      );
+
+      it('does not check reads, which CORS protects', async () => {
+        await expect(
+          send('GET', { origin: 'https://evil.example.com' }),
+        ).resolves.toBe(true);
+      });
     });
 
     it('accepts a session on an endpoint that also takes tokens', async () => {
@@ -253,7 +300,11 @@ describe('ApiAuthGuard', () => {
       await expect(createGuard().canActivate(context)).resolves.toBe(true);
       expect(verifier.verify).toHaveBeenCalledWith(TOKEN, API_RESOURCE);
       expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1');
-      expect(appUsage.record).toHaveBeenCalledWith('user-1', 'client-1');
+      expect(appUsage.record).toHaveBeenCalledWith({
+        consentId: 'consent-1',
+        userId: 'user-1',
+        clientId: 'client-1',
+      });
       expect(request.session).toBeNull();
       expect(request.principal).toMatchObject({
         id: 'user-1',
@@ -370,7 +421,11 @@ describe('ApiAuthGuard', () => {
     });
 
     it('answers insufficient scope when a newer consent is narrower', async () => {
-      consent = { email: 'user@example.com', scopes: ['accounts:read'] };
+      consent = {
+        id: 'consent-1',
+        email: 'user@example.com',
+        scopes: ['accounts:read'],
+      };
       const { responseHeaders, context } = createContext(
         'readTransactions',
         bearer(),

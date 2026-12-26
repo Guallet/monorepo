@@ -3,15 +3,23 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { AuthService } from '@thallesp/nestjs-better-auth';
-import { DataSource, EntityManager } from 'typeorm';
 import type { ApiScope } from 'src/auth/api-scopes';
+import { ApiKey } from 'src/auth/entities/api-key.entity';
 import {
   MAX_PERSONAL_TOKENS_PER_USER,
   PERSONAL_TOKEN_PERMISSION_KEY,
   type PersonalTokenExpiryDays,
 } from 'src/auth/personal-access-tokens';
 import { withOwnerLock } from 'src/database/owner-lock';
+import {
+  DataSource,
+  EntityManager,
+  IsNull,
+  MoreThan,
+  Repository,
+} from 'typeorm';
 
 export interface PersonalTokenRecord {
   id: string;
@@ -29,19 +37,12 @@ export interface CreatePersonalTokenRequest {
   expiresInDays: PersonalTokenExpiryDays;
 }
 
-interface ApiKeyRow {
-  id: string;
-  name: string | null;
-  start: string | null;
-  permissions: string | null;
-  createdAt: Date;
-  expiresAt: Date | null;
-  lastRequest: Date | null;
-}
-
 interface CreatedApiKey {
   id: string;
   key: string;
+  start: string | null;
+  createdAt: Date;
+  expiresAt: Date;
 }
 
 interface ApiKeyApi {
@@ -59,26 +60,24 @@ const SECONDS_PER_DAY = 24 * 60 * 60;
 
 /**
  * Manages a user's personal access tokens. Better Auth's `api-key` plugin
- * generates and hashes them; reads and revocations are queries on its
- * `apikey` table, always scoped by the owner (`referenceId`).
+ * generates and hashes them; reads and revocations use a repository on
+ * its `apikey` table, always scoped by the owner (`referenceId`).
  */
 @Injectable()
 export class PersonalTokensService {
   constructor(
     private readonly authService: AuthService,
     private readonly dataSource: DataSource,
+    @InjectRepository(ApiKey)
+    private readonly apiKeys: Repository<ApiKey>,
   ) {}
 
   async findAll(userId: string): Promise<PersonalTokenRecord[]> {
-    const rows: ApiKeyRow[] = await this.dataSource.query(
-      `SELECT "id", "name", "start", "permissions", "createdAt", "expiresAt",
-              "lastRequest"
-         FROM "apikey"
-        WHERE "referenceId" = $1
-        ORDER BY "createdAt" DESC`,
-      [userId],
-    );
-    return rows.map(toRecord);
+    const keys = await this.apiKeys.find({
+      where: { referenceId: userId },
+      order: { createdAt: 'DESC' },
+    });
+    return keys.map(toRecord);
   }
 
   /** Creates a token and returns it with its secret, shown only this once. */
@@ -105,49 +104,41 @@ export class PersonalTokensService {
       },
     );
 
-    const record = await this.findOne(userId, created.id);
-    return { record, token: created.key };
+    // Built from the result: a failed read here would lose the secret of a
+    // token that already works.
+    return {
+      record: {
+        id: created.id,
+        name: request.name,
+        start: created.start ?? '',
+        scopes: request.scopes,
+        createdAt: new Date(created.createdAt),
+        expiresAt: new Date(created.expiresAt),
+        lastUsedAt: null,
+      },
+      token: created.key,
+    };
   }
 
   /** Deletes the token; it stops working at once. */
   async revoke(userId: string, id: string): Promise<void> {
-    const [, affected]: [unknown, number] = await this.dataSource.query(
-      `DELETE FROM "apikey" WHERE "id" = $1 AND "referenceId" = $2`,
-      [id, userId],
-    );
+    const { affected } = await this.apiKeys.delete({
+      id,
+      referenceId: userId,
+    });
     if (!affected) {
       throw new NotFoundException('Personal access token not found');
     }
-  }
-
-  private async findOne(
-    userId: string,
-    id: string,
-  ): Promise<PersonalTokenRecord> {
-    const rows: ApiKeyRow[] = await this.dataSource.query(
-      `SELECT "id", "name", "start", "permissions", "createdAt", "expiresAt",
-              "lastRequest"
-         FROM "apikey"
-        WHERE "id" = $1 AND "referenceId" = $2`,
-      [id, userId],
-    );
-    if (rows.length === 0) {
-      throw new NotFoundException('Personal access token not found');
-    }
-    return toRecord(rows[0]);
   }
 
   private async assertBelowLimit(
     manager: EntityManager,
     userId: string,
   ): Promise<void> {
-    const [{ count }]: { count: number }[] = await manager.query(
-      `SELECT count(*)::int AS "count"
-         FROM "apikey"
-        WHERE "referenceId" = $1
-          AND ("expiresAt" IS NULL OR "expiresAt" > now())`,
-      [userId],
-    );
+    const count = await manager.getRepository(ApiKey).countBy([
+      { referenceId: userId, expiresAt: IsNull() },
+      { referenceId: userId, expiresAt: MoreThan(new Date()) },
+    ]);
     if (count >= MAX_PERSONAL_TOKENS_PER_USER) {
       throw new BadRequestException(
         `You can have at most ${MAX_PERSONAL_TOKENS_PER_USER} active personal access tokens. Revoke one first.`,
@@ -156,15 +147,15 @@ export class PersonalTokensService {
   }
 }
 
-const toRecord = (row: ApiKeyRow): PersonalTokenRecord => ({
+const toRecord = (row: ApiKey): PersonalTokenRecord => ({
   id: row.id,
   name: row.name ?? '',
   start: row.start ?? '',
   scopes: parseScopes(row.permissions),
-  createdAt: new Date(row.createdAt),
+  createdAt: row.createdAt,
   // Tokens are always created with an expiry.
-  expiresAt: new Date(row.expiresAt ?? row.createdAt),
-  lastUsedAt: row.lastRequest ? new Date(row.lastRequest) : null,
+  expiresAt: row.expiresAt ?? row.createdAt,
+  lastUsedAt: row.lastRequest,
 });
 
 const parseScopes = (permissions: string | null): ApiScope[] => {

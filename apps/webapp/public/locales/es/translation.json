@@ -142,8 +142,8 @@
     "actions": {
       "cancel": "Cancelar"
     },
-    "back": "Back",
     "retry": "Reintentar",
+    "back": "Back",
     "optional": "Optional",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -664,6 +664,7 @@
         },
         "title": "Apps conectadas",
         "description": "Apps y asistentes de IA a los que has dado acceso a tus datos de Guallet. Desconecta una para cortar su acceso de inmediato.",
+        "loadError": "No se han podido cargar tus apps conectadas.",
         "empty": {
           "title": "No hay apps conectadas",
           "description": "Aquí aparecen las apps a las que das acceso a tus datos."
@@ -693,7 +694,7 @@
             "confidential": "App de servidor",
             "confidentialDescription": "Se ejecuta en un servidor que puede guardar un secreto de cliente.",
             "public": "App pública",
-            "publicDescription": "Una app móvil, de escritorio, de línea de comandos o de navegador. No tiene secreto y usa PKCE."
+            "publicDescription": "Una app móvil, de escritorio o de línea de comandos. No tiene secreto y usa PKCE."
           },
           "redirectUris": {
             "title": "URI de redirección",
@@ -714,7 +715,7 @@
           "url": {
             "invalid": "Usa una dirección https:// completa"
           },
-          "rejected": "No se pudo registrar la app. Revisa las URI de redirección: las apps de servidor necesitan https, y las públicas también pueden usar http://127.0.0.1 o un esquema propio. También puede que ya tengas {{max}} apps.",
+          "rejected": "No se ha podido registrar la app: {{reason}}",
           "error": "No se pudo registrar la app. Inténtalo de nuevo."
         },
         "row": {
@@ -725,6 +726,11 @@
         "title": "Apps de desarrollador",
         "description": "Registra apps OAuth que llaman a la API de Guallet en nombre de otros usuarios de Guallet, con su consentimiento.",
         "addButton": "Registrar app",
+        "loadError": "No se han podido cargar tus apps.",
+        "disabled": {
+          "title": "Las apps externas no están activadas",
+          "description": "Este servidor no permite que los usuarios registren apps. Su administrador puede activarlas."
+        },
         "empty": {
           "title": "No hay apps de desarrollador",
           "description": "Registra una app para que otras personas puedan conectarla a sus datos de Guallet. Para tus propios scripts, un token de API es más sencillo."
@@ -735,11 +741,12 @@
         },
         "edit": {
           "saved": "App guardada.",
-          "rejected": "No se pudo guardar la app. Revisa las URI de redirección: las apps de servidor necesitan https, y las públicas también pueden usar http://127.0.0.1 o un esquema propio.",
+          "rejected": "No se ha podido guardar la app: {{reason}}",
           "error": "No se pudo guardar la app. Inténtalo de nuevo.",
           "title": "App de desarrollador",
           "notFound": "Esta app no existe o no es tuya.",
           "submit": "Guardar",
+          "loadError": "No se ha podido cargar esta app.",
           "credentialsTitle": "Credenciales",
           "secretHint": "El secreto de cliente solo se muestra al crearlo."
         },
@@ -765,19 +772,13 @@
         }
       },
       "personalTokens": {
-        "created": {
-          "title": "Copia tu token",
-          "warning": "Esta es la única vez que se muestra el token. Guárdalo en un lugar seguro, como un gestor de contraseñas. Cualquiera que lo tenga puede usar tus datos dentro de sus permisos.",
-          "usage": "Envíalo en la cabecera Authorization: Bearer <token>.",
-          "copied": "Copiado",
-          "copy": "Copiar token",
-          "done": "Hecho"
-        },
         "row": {
+          "access": {
+            "read": "{{resource}} (lectura)",
+            "write": "{{resource}} (lectura y escritura)",
+            "writeOnly": "{{resource}} (solo escritura)"
+          },
           "expired": "Caducado",
-          "scopes_one": "{{count}} permiso",
-          "scopes_many": "{{count}} permisos",
-          "scopes_other": "{{count}} permisos",
           "expiredOn": "Caducó el {{date}}",
           "expiresOn": "Caduca el {{date}}",
           "lastUsed": "Último uso: {{date}}",
@@ -785,6 +786,14 @@
           "revoke": "Revocar token"
         },
         "form": {
+          "scopes": {
+            "profile": "Tu nombre y perfil",
+            "email": "Tu dirección de correo electrónico",
+            "required": "Elige al menos un permiso",
+            "title": "Acceso",
+            "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
+            "emailRequiresProfile": "También necesita acceso a tu nombre y perfil."
+          },
           "access": {
             "none": "Sin acceso",
             "read": "Lectura",
@@ -798,19 +807,15 @@
             "budgets": "Presupuestos",
             "reports": "Informes"
           },
+          "resourceDescriptions": {
+            "categories": "Incluye tus reglas de categorización.",
+            "budgets": "Incluye tus objetivos de ahorro y pagos periódicos."
+          },
           "name": {
             "required": "El nombre es obligatorio",
             "tooLong": "Usa como máximo {{max}} caracteres",
             "label": "Nombre",
             "placeholder": "Script de exportación mensual"
-          },
-          "scopes": {
-            "required": "Elige al menos un permiso",
-            "title": "Acceso",
-            "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
-            "profile": "Tu nombre y perfil",
-            "email": "Tu dirección de correo electrónico",
-            "emailRequiresProfile": "También necesita acceso a tu nombre y perfil."
           },
           "rejected": "No se ha podido crear el token. Puede que ya tengas el máximo de 20 tokens.",
           "error": "No se ha podido crear el token. Inténtalo de nuevo.",
@@ -820,6 +825,14 @@
             "days_many": "{{count}} días",
             "days_other": "{{count}} días"
           }
+        },
+        "created": {
+          "title": "Copia tu token",
+          "warning": "Esta es la única vez que se muestra el token. Guárdalo en un lugar seguro, como un gestor de contraseñas. Cualquiera que lo tenga puede usar tus datos dentro de sus permisos.",
+          "usage": "Envíalo en la cabecera Authorization: Bearer <token>.",
+          "copied": "Copiado",
+          "copy": "Copiar token",
+          "done": "Hecho"
         },
         "error": {
           "title": "Error"
@@ -839,11 +852,12 @@
         },
         "description": "Los tokens de acceso personal permiten que tus propios scripts y herramientas llamen a la API de Guallet en tu nombre. Cada token solo llega a los datos que permiten sus permisos.",
         "addButton": "Crear token",
+        "loadError": "No se han podido cargar tus tokens de API.",
         "empty": {
           "title": "No hay tokens de API",
           "description": "Crea un token para usar la API de Guallet desde tus propios scripts."
         },
-        "limits": "Puedes tener hasta 20 tokens. Cada token puede hacer hasta 120 peticiones por minuto.",
+        "limits": "Puedes tener hasta 20 tokens. Cada token puede hacer hasta 120 peticiones por minuto. Los tokens caducados se eliminan automáticamente.",
         "manageRow": {
           "label": "Gestionar tokens de API"
         }
@@ -2912,13 +2926,15 @@
       },
       "unverified": {
         "title": "App no verificada",
-        "messageWithCreator": "{{name}} la ha creado {{creator}}, un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó.",
-        "message": "{{name}} la ha creado un usuario de Guallet. Guallet no la ha revisado. Permítela solo si confías en quien la creó."
+        "message": "Un usuario de Guallet creó esta app. Guallet no la ha revisado. Permite el acceso solo si confías en su creador.",
+        "selfRegistered": "Guallet no puede confirmar quién ha creado esta app. Permite el acceso solo si has empezado desde una app en la que confías, y comprueba a dónde te devuelve.",
+        "app": "App:",
+        "creator": "Creador:"
       },
       "privacyPolicy": "Política de privacidad de la app",
       "terms": "Términos de la app",
       "title": "¿Permitir el acceso a tus datos de Guallet?",
-      "wantsTo": "{{name}} quiere:",
+      "wantsTo": "Esta app quiere:",
       "aiNotice": "La aplicación y el modelo de IA que utiliza podrán leer estos datos, incluidos los movimientos individuales. Permite el acceso solo a aplicaciones de confianza.",
       "apiNotice": "La app podrá usar tus datos como se indica arriba hasta que la desconectes en Ajustes → Apps conectadas.",
       "writeNotice": "Los cambios que haga se guardan en tu cuenta como si fueran tuyos.",

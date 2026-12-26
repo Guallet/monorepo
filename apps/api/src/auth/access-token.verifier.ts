@@ -4,11 +4,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectRepository } from '@nestjs/typeorm';
 import { AuthService } from '@thallesp/nestjs-better-auth';
 import { createLocalJWKSet, errors, jwtVerify } from 'jose';
 import type { JSONWebKeySet, JWTVerifyGetKey } from 'jose';
-import { DataSource } from 'typeorm';
+import { Repository } from 'typeorm';
 import { AppConfig, trimTrailingSlashes } from 'src/configuration';
+import { OAuthConsent } from './entities/oauth-consent.entity';
 
 /** The claims this API relies on, from a verified OAuth access token. */
 export interface VerifiedAccessToken {
@@ -24,6 +26,8 @@ export interface VerifiedAccessToken {
 
 /** A user's current consent for an enabled client. */
 export interface LiveConsent {
+  /** Changes when the user disconnects the app and connects it again. */
+  id: string;
   email: string;
   scopes: string[];
 }
@@ -67,7 +71,8 @@ export class AccessTokenVerifier {
 
   constructor(
     private readonly authService: AuthService,
-    private readonly dataSource: DataSource,
+    @InjectRepository(OAuthConsent)
+    private readonly consents: Repository<OAuthConsent>,
     configService: ConfigService<AppConfig>,
   ) {
     const auth = configService.get('auth', { infer: true });
@@ -122,18 +127,23 @@ export class AccessTokenVerifier {
     userId: string,
     clientId: string,
   ): Promise<LiveConsent | null> {
-    const rows: LiveConsent[] = await this.dataSource.query(
-      `SELECT u."email", c."scopes"
-         FROM "oauthConsent" c
-         JOIN "oauthClient" oc ON oc."clientId" = c."clientId"
-         JOIN "users" u ON u."id" = c."userId"
-        WHERE c."userId" = $1
-          AND c."clientId" = $2
-          AND oc."disabled" IS NOT TRUE
-        LIMIT 1`,
-      [userId, clientId],
+    const consent = await this.consents
+      .createQueryBuilder('consent')
+      .innerJoin('consent.client', 'client')
+      .innerJoin('consent.user', 'user')
+      .select(['consent.id', 'consent.scopes', 'user.id', 'user.email'])
+      .where('consent.userId = :userId', { userId })
+      .andWhere('consent.clientId = :clientId', { clientId })
+      // The column is nullable, and null means enabled.
+      .andWhere('client.disabled IS NOT TRUE')
+      .getOne();
+    return (
+      consent && {
+        id: consent.id,
+        email: consent.user.email,
+        scopes: consent.scopes,
+      }
     );
-    return rows.length > 0 ? rows[0] : null;
   }
 
   private async verifySignature(token: string, audience: string) {

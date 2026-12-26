@@ -59,7 +59,13 @@ describe('writes with tokens', () => {
       .useMocker((token) => {
         if (token === AuthService) return { instance: { api: { getSession } } };
         if (token === ConfigService) return { get: () => undefined };
-        if (token === DataSource) return {};
+        if (token === DataSource) {
+          return {
+            options: { type: 'postgres' },
+            entityMetadatas: [],
+            getRepository: () => ({}),
+          };
+        }
         return undefined;
       })
       .overrideProvider(PersonalTokenVerifier)
@@ -153,6 +159,9 @@ describe('writes with tokens', () => {
         403,
       );
       expect(JSON.stringify(response.body)).toContain('transactions:write');
+      expect(response.headers['www-authenticate']).toBe(
+        'Bearer error="insufficient_scope", scope="transactions:write"',
+      );
       expect(save).not.toHaveBeenCalled();
     });
 

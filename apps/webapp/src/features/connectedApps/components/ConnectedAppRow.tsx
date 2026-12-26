@@ -16,9 +16,18 @@ import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OAuthScopeList } from '@/features/oauth/components/OAuthScopeList';
+import { useTheme } from '@guallet/ui-react';
+import { isHttpsUrl } from '@/utils/httpsUrl';
 import { useLocale } from '@/i18n/useLocale';
 
 dayjs.extend(relativeTime);
+
+/** Never in the future, if this device's clock is behind the server's. */
+const lastUsed = (value: string) => {
+  const now = dayjs();
+  const time = dayjs(value);
+  return time.isAfter(now) ? now : time;
+};
 
 interface ConnectedAppRowProps extends StackProps {
   app: ConnectedAppDto;
@@ -34,6 +43,9 @@ export function ConnectedAppRow({
 }: Readonly<ConnectedAppRowProps>) {
   const { t } = useTranslation();
   const { locale, language } = useLocale();
+  const { spacing } = useTheme();
+  // Clients that registered themselves can send any address.
+  const homepageUrl = isHttpsUrl(app.homepageUrl) ? app.homepageUrl : null;
   const [showAccess, setShowAccess] = useState(false);
   const grantedOn = new Date(app.grantedAt).toLocaleDateString(locale, {
     day: 'numeric',
@@ -53,13 +65,13 @@ export function ConnectedAppRow({
       }}
     >
       <Group wrap="nowrap" align="flex-start" gap="md">
-        <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+        <Stack gap={spacing.xs} style={{ flex: 1, minWidth: 0 }}>
           <Group gap="xs">
             <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
-              {app.homepageUrl ? (
+              {homepageUrl ? (
                 <Anchor
                   inherit
-                  href={app.homepageUrl}
+                  href={homepageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -75,7 +87,7 @@ export function ConnectedAppRow({
               </Badge>
             )}
             {app.resources.includes('mcp') && (
-              <Badge variant="light" color="grape">
+              <Badge variant="light" color="gray">
                 {t('screens.settings.connectedApps.row.mcp', 'AI assistant')}
               </Badge>
             )}
@@ -98,7 +110,7 @@ export function ConnectedAppRow({
               }),
               app.lastUsedAt
                 ? t('screens.settings.connectedApps.row.lastUsed', {
-                    when: dayjs(app.lastUsedAt).locale(language).fromNow(),
+                    when: lastUsed(app.lastUsedAt).locale(language).fromNow(),
                     defaultValue: 'Last used {{when}}',
                   })
                 : t(

@@ -48,7 +48,7 @@ const TOKEN_ROUTES: Record<string, string[]> = {
   'POST /rules/:id/conditions/reorder': ['categories:write'],
 
   ...crudRoutes('transactions', 'transactions'),
-  'GET /transactions/inbox': ['transactions:read'],
+  'GET /transactions/inbox': ['transactions:read', 'categories:read'],
 
   'GET /users': ['profile', 'email'],
   'GET /users/settings': ['profile'],
@@ -181,7 +181,7 @@ describe('API token scopes', () => {
     'POST /developer/apps/:clientId/secret',
     'DELETE /developer/apps/:clientId',
     'GET /connected-apps',
-    'DELETE /connected-apps/:clientId',
+    'DELETE /connected-apps',
     'POST /categories/seed',
     'GET /accounts/:id/connection',
     'POST /data/export',

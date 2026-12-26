@@ -14,7 +14,6 @@ import { DeveloperAppFormFields } from '../components/DeveloperAppFormFields';
 import {
   DeveloperAppFormValues,
   EMPTY_DEVELOPER_APP_FORM,
-  MAX_DEVELOPER_APPS,
   toCreateRequest,
   validateDeveloperAppForm,
 } from '../models/developerAppForm';
@@ -51,14 +50,16 @@ export function NewDeveloperAppScreen() {
       });
     } catch (error) {
       console.error('Failed to register developer app:', error);
-      const isRejected = error instanceof ApiError && error.status === 400;
+      const reason =
+        error instanceof ApiError && error.status === 400
+          ? error.detail
+          : undefined;
       notifications.show({
         title: t('screens.settings.developerApps.error.title', 'Error'),
-        message: isRejected
+        message: reason
           ? t('screens.settings.developerApps.form.rejected', {
-              max: MAX_DEVELOPER_APPS,
-              defaultValue:
-                'The app could not be registered. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme. You may also already have {{max}} apps.',
+              reason,
+              defaultValue: 'The app could not be registered: {{reason}}',
             })
           : t(
               'screens.settings.developerApps.form.error',

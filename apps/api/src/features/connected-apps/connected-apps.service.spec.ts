@@ -1,45 +1,88 @@
 import { NotFoundException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import type { DataSource, EntityManager } from 'typeorm';
+import type { DataSource } from 'typeorm';
+import { OAuthAppUsage } from 'src/auth/entities/oauth-app-usage.entity';
+import { OAuthConsent } from 'src/auth/entities/oauth-consent.entity';
+import {
+  OAuthAccessToken,
+  OAuthRefreshToken,
+} from 'src/auth/entities/oauth-token.entities';
 import type { AppConfig } from 'src/configuration';
 import { ConnectedAppsService } from './connected-apps.service';
 
 const API = 'https://api.example.test';
 const MCP = 'https://mcp.example.test/mcp';
 
-const consentRow = (overrides: Record<string, unknown> = {}) => ({
+const CLIENT = {
   clientId: 'client-1',
-  scopes: ['openid', 'accounts:read'],
-  resources: [API],
-  createdAt: new Date('2026-12-01T00:00:00Z'),
-  updatedAt: new Date('2026-12-02T00:00:00Z'),
   name: 'Budget sync',
   uri: 'https://app.example.test',
+  policy: '',
+  tos: null,
   redirectUris: [
     'https://app.example.test/callback',
     'https://app.example.test/other',
     'com.example.app:/callback',
   ],
-  ownerName: 'Ada',
-  lastUsedAt: new Date('2026-12-20T10:00:00Z'),
+  userId: 'owner-1',
+  user: { id: 'owner-1', name: 'Ada' },
+};
+
+const consentWith = (overrides: Record<string, unknown> = {}) => ({
+  clientId: 'client-1',
+  scopes: ['openid', 'accounts:read'],
+  resources: [API],
+  createdAt: new Date('2026-12-01T00:00:00Z'),
+  updatedAt: new Date('2026-12-02T00:00:00Z'),
+  client: CLIENT,
   ...overrides,
 });
 
+/** The queries themselves run in `test/connected-apps.e2e-spec.ts`. */
 describe('ConnectedAppsService', () => {
-  let query: ReturnType<typeof vi.fn>;
-  let managerQuery: ReturnType<typeof vi.fn>;
+  let builder: Record<string, ReturnType<typeof vi.fn>>;
+  let findBy: ReturnType<typeof vi.fn>;
+  let usage: { clientId: string; lastUsedAt: Date }[];
+  let deleted: unknown[][];
+  let affected: number;
 
   beforeEach(() => {
-    query = vi.fn();
-    managerQuery = vi.fn();
+    builder = {
+      getMany: vi.fn(async () => []),
+      getOne: vi.fn(async () => CLIENT),
+    };
+    for (const method of [
+      'innerJoinAndSelect',
+      'leftJoin',
+      'addSelect',
+      'where',
+      'andWhere',
+      'orderBy',
+    ]) {
+      builder[method] = vi.fn(() => builder);
+    }
+    findBy = vi.fn(async () => []);
+    usage = [];
+    deleted = [];
+    affected = 1;
   });
 
-  const createService = () =>
-    new ConnectedAppsService(
+  const createService = () => {
+    const manager = {
+      getRepository: (entity: unknown) => ({
+        createQueryBuilder: () => builder,
+        findBy: entity === OAuthAppUsage ? async () => usage : findBy,
+        delete: async (criteria: unknown) => {
+          deleted.push([entity, criteria]);
+          return { affected };
+        },
+      }),
+    };
+    return new ConnectedAppsService(
       {
-        query,
-        transaction: async (run: (manager: EntityManager) => Promise<void>) =>
-          run({ query: managerQuery } as unknown as EntityManager),
+        ...manager,
+        transaction: async (run: (tx: unknown) => Promise<void>) =>
+          run(manager),
       } as unknown as DataSource,
       {
         get: () => ({
@@ -51,27 +94,30 @@ describe('ConnectedAppsService', () => {
         }),
       } as unknown as ConfigService<AppConfig>,
     );
+  };
 
   it('lists one entry per app, merging its consents', async () => {
-    query.mockResolvedValue([
-      consentRow(),
-      consentRow({
+    builder.getMany.mockResolvedValue([
+      consentWith(),
+      consentWith({
         scopes: ['openid', 'guallet:read'],
         resources: [MCP, 'https://unknown.example.test'],
         createdAt: new Date('2026-11-01T00:00:00Z'),
         updatedAt: new Date('2026-12-05T00:00:00Z'),
       }),
-      consentRow({
+      consentWith({
         clientId: 'client-2',
-        name: 'Claude',
-        ownerName: null,
-        lastUsedAt: null,
+        client: { ...CLIENT, clientId: 'client-2', userId: null, user: null },
       }),
     ]);
 
-    const apps = await createService().findAll('user-1');
+    usage = [
+      { clientId: 'client-1', lastUsedAt: new Date('2026-12-20T10:00:00Z') },
+      // From before the user connected the app again.
+      { clientId: 'client-2', lastUsedAt: new Date('2026-11-30T10:00:00Z') },
+    ];
 
-    expect(apps).toEqual([
+    await expect(createService().findAll('user-1')).resolves.toEqual([
       {
         clientId: 'client-1',
         name: 'Budget sync',
@@ -90,55 +136,40 @@ describe('ConnectedAppsService', () => {
         lastUsedAt: null,
       }),
     ]);
-    expect(query.mock.calls[0][0]).toContain('LEFT JOIN "oauth_app_usage"');
-    expect(query.mock.calls[0][1]).toEqual(['user-1']);
-    expect(query.mock.calls[0][0]).toContain('WHERE c."userId" = $1');
+    expect(findBy).not.toHaveBeenCalled();
   });
 
-  it('revokes the user’s consents, tokens and usage for the app', async () => {
-    managerQuery.mockResolvedValueOnce([[], 2]).mockResolvedValue([[], 0]);
+  it('uses the client’s own resources when the consent names none', async () => {
+    builder.getMany.mockResolvedValue([consentWith({ resources: null })]);
+    findBy.mockResolvedValue([{ clientId: 'client-1', resourceId: API }]);
 
+    await expect(createService().findAll('user-1')).resolves.toEqual([
+      expect.objectContaining({ resources: ['api'] }),
+    ]);
+  });
+
+  it('deletes the user’s consents, tokens and usage for the app', async () => {
     await createService().revoke('user-1', 'client-1');
 
-    expect(managerQuery).toHaveBeenCalledTimes(4);
-    const [deleteSql, deleteParams] = managerQuery.mock.calls[0] as [
-      string,
-      unknown[],
-    ];
-    expect(deleteSql).toContain('DELETE FROM "oauthConsent"');
-    expect(deleteParams).toEqual(['user-1', 'client-1']);
-    expect(managerQuery.mock.calls[1][0]).toContain('"oauthRefreshToken"');
-    expect(managerQuery.mock.calls[2][0]).toContain('"oauthAccessToken"');
-    expect(managerQuery.mock.calls[3][0]).toContain(
-      'DELETE FROM "oauth_app_usage"',
-    );
-    for (const call of managerQuery.mock.calls) {
-      expect(call[1]).toEqual(['user-1', 'client-1']);
-    }
+    const app = { userId: 'user-1', clientId: 'client-1' };
+    expect(deleted).toEqual([
+      [OAuthConsent, app],
+      [OAuthAccessToken, app],
+      [OAuthRefreshToken, app],
+      [OAuthAppUsage, app],
+    ]);
   });
 
   it('answers 404 when the user never connected the app', async () => {
-    managerQuery.mockResolvedValueOnce([[], 0]);
+    affected = 0;
 
     await expect(
       createService().revoke('user-1', 'client-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(managerQuery).toHaveBeenCalledTimes(1);
+    expect(deleted).toHaveLength(1);
   });
 
   it('describes a user-registered app with its creator', async () => {
-    query.mockResolvedValue([
-      {
-        clientId: 'client-1',
-        name: 'Budget sync',
-        uri: 'https://app.example.test',
-        policy: '',
-        tos: null,
-        userId: 'owner-1',
-        ownerName: 'Ada',
-      },
-    ]);
-
     await expect(createService().findAppInfo('client-1')).resolves.toEqual({
       clientId: 'client-1',
       name: 'Budget sync',
@@ -148,29 +179,18 @@ describe('ConnectedAppsService', () => {
       createdBy: 'Ada',
       userRegistered: true,
     });
-    expect(query.mock.calls[0][0]).toContain('"disabled" IS NOT TRUE');
   });
 
   it('describes a self-registered app without a creator', async () => {
-    query.mockResolvedValue([
-      {
-        clientId: 'client-2',
-        name: 'Claude',
-        uri: null,
-        policy: null,
-        tos: null,
-        userId: null,
-        ownerName: null,
-      },
-    ]);
+    builder.getOne.mockResolvedValue({ ...CLIENT, userId: null, user: null });
 
-    await expect(createService().findAppInfo('client-2')).resolves.toEqual(
+    await expect(createService().findAppInfo('client-1')).resolves.toEqual(
       expect.objectContaining({ createdBy: null, userRegistered: false }),
     );
   });
 
   it('answers 404 for an unknown or disabled app', async () => {
-    query.mockResolvedValue([]);
+    builder.getOne.mockResolvedValue(null);
 
     await expect(createService().findAppInfo('nope')).rejects.toBeInstanceOf(
       NotFoundException,

@@ -19,7 +19,7 @@ const TOKEN = 'valid-token';
 const RESOURCE = 'http://localhost:5100/mcp';
 
 let tokenScopes: string[];
-let consent: { email: string; scopes: string[] } | null;
+let consent: { id: string; email: string; scopes: string[] } | null;
 
 const verifier = {
   verify: vi.fn(async (token: string) =>
@@ -57,7 +57,11 @@ const createContext = (headers: Record<string, string>) => {
 describe('McpInternalGuard', () => {
   beforeEach(() => {
     tokenScopes = ['openid', 'guallet:read'];
-    consent = { email: 'user@example.com', scopes: ['guallet:read'] };
+    consent = {
+      id: 'consent-1',
+      email: 'user@example.com',
+      scopes: ['guallet:read'],
+    };
     verifier.verify.mockClear();
     verifier.findConsent.mockClear();
     appUsage.record.mockClear();
@@ -73,7 +77,11 @@ describe('McpInternalGuard', () => {
     expect(request.mcpUserId).toBe('user-1');
     expect(verifier.verify).toHaveBeenCalledWith(TOKEN, RESOURCE);
     expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1');
-    expect(appUsage.record).toHaveBeenCalledWith('user-1', 'client-1');
+    expect(appUsage.record).toHaveBeenCalledWith({
+      consentId: 'consent-1',
+      userId: 'user-1',
+      clientId: 'client-1',
+    });
   });
 
   it('rejects a token without the read scope', async () => {
@@ -90,7 +98,11 @@ describe('McpInternalGuard', () => {
   });
 
   it('rejects a token whose consent no longer grants the read scope', async () => {
-    consent = { email: 'user@example.com', scopes: ['openid'] };
+    consent = {
+      id: 'consent-1',
+      email: 'user@example.com',
+      scopes: ['openid'],
+    };
     const { context } = createContext({
       [MCP_INTERNAL_KEY_HEADER]: KEY,
       [MCP_ACCESS_TOKEN_HEADER]: TOKEN,

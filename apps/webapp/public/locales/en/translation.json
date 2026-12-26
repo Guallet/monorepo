@@ -140,8 +140,8 @@
     "actions": {
       "cancel": "Cancel"
     },
-    "back": "Back",
     "retry": "Retry",
+    "back": "Back",
     "optional": "Optional",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -658,6 +658,7 @@
         },
         "title": "Connected apps",
         "description": "Apps and AI assistants you allowed to use your Guallet data. Disconnect one to stop its access straight away.",
+        "loadError": "Your connected apps could not be loaded.",
         "empty": {
           "title": "No connected apps",
           "description": "Apps you allow to access your data appear here."
@@ -687,7 +688,7 @@
             "confidential": "Server app",
             "confidentialDescription": "Runs on a server that can keep a client secret.",
             "public": "Public app",
-            "publicDescription": "A mobile, desktop, command-line or browser app. It has no secret and uses PKCE."
+            "publicDescription": "A mobile, desktop or command-line app. It has no secret and uses PKCE."
           },
           "redirectUris": {
             "title": "Redirect URIs",
@@ -708,7 +709,7 @@
           "url": {
             "invalid": "Use a full https:// address"
           },
-          "rejected": "The app could not be registered. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme. You may also already have {{max}} apps.",
+          "rejected": "The app could not be registered: {{reason}}",
           "error": "The app could not be registered. Please try again."
         },
         "row": {
@@ -719,6 +720,11 @@
         "title": "Developer apps",
         "description": "Register OAuth apps that call the Guallet API on behalf of other Guallet users, with their consent.",
         "addButton": "Register app",
+        "loadError": "Your apps could not be loaded.",
+        "disabled": {
+          "title": "External apps are not enabled",
+          "description": "This server does not let users register apps. Its operator can enable them."
+        },
         "empty": {
           "title": "No developer apps",
           "description": "Register an app to let other people connect it to their Guallet data. For your own scripts, an API token is simpler."
@@ -729,11 +735,12 @@
         },
         "edit": {
           "saved": "App saved.",
-          "rejected": "The app could not be saved. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme.",
+          "rejected": "The app could not be saved: {{reason}}",
           "error": "The app could not be saved. Please try again.",
           "title": "Developer app",
           "notFound": "This app does not exist or is not yours.",
           "submit": "Save",
+          "loadError": "This app could not be loaded.",
           "credentialsTitle": "Credentials",
           "secretHint": "The client secret is only shown when it is created."
         },
@@ -759,18 +766,13 @@
         }
       },
       "personalTokens": {
-        "created": {
-          "title": "Copy your token",
-          "warning": "This is the only time the token is shown. Store it somewhere safe, such as a password manager. Anyone with it can use your data within its scopes.",
-          "usage": "Send it in the Authorization header: Bearer <token>.",
-          "copied": "Copied",
-          "copy": "Copy token",
-          "done": "Done"
-        },
         "row": {
+          "access": {
+            "read": "{{resource}} (read)",
+            "write": "{{resource}} (read and write)",
+            "writeOnly": "{{resource}} (write only)"
+          },
           "expired": "Expired",
-          "scopes_one": "{{count}} scope",
-          "scopes_other": "{{count}} scopes",
           "expiredOn": "Expired {{date}}",
           "expiresOn": "Expires {{date}}",
           "lastUsed": "Last used {{date}}",
@@ -778,6 +780,14 @@
           "revoke": "Revoke token"
         },
         "form": {
+          "scopes": {
+            "profile": "Your name and profile",
+            "email": "Your email address",
+            "required": "Choose at least one scope",
+            "title": "Access",
+            "description": "Read and write lets the token change data as well as read it.",
+            "emailRequiresProfile": "Needs access to your name and profile too."
+          },
           "access": {
             "none": "No access",
             "read": "Read",
@@ -791,19 +801,15 @@
             "budgets": "Budgets",
             "reports": "Reports"
           },
+          "resourceDescriptions": {
+            "categories": "Includes your categorisation rules.",
+            "budgets": "Includes your saving goals and regular payments."
+          },
           "name": {
             "required": "Name is required",
             "tooLong": "Use at most {{max}} characters",
             "label": "Name",
             "placeholder": "Monthly export script"
-          },
-          "scopes": {
-            "required": "Choose at least one scope",
-            "title": "Access",
-            "description": "Read and write lets the token change data as well as read it.",
-            "profile": "Your name and profile",
-            "email": "Your email address",
-            "emailRequiresProfile": "Needs access to your name and profile too."
           },
           "rejected": "The token could not be created. You may already have the maximum of 20 tokens.",
           "error": "The token could not be created. Please try again.",
@@ -812,6 +818,14 @@
             "days_one": "{{count}} day",
             "days_other": "{{count}} days"
           }
+        },
+        "created": {
+          "title": "Copy your token",
+          "warning": "This is the only time the token is shown. Store it somewhere safe, such as a password manager. Anyone with it can use your data within its scopes.",
+          "usage": "Send it in the Authorization header: Bearer <token>.",
+          "copied": "Copied",
+          "copy": "Copy token",
+          "done": "Done"
         },
         "error": {
           "title": "Error"
@@ -831,11 +845,12 @@
         },
         "description": "Personal access tokens let your own scripts and tools call the Guallet API as you. Each token only reaches the data its scopes allow.",
         "addButton": "Create token",
+        "loadError": "Your API tokens could not be loaded.",
         "empty": {
           "title": "No API tokens",
           "description": "Create a token to use the Guallet API from your own scripts."
         },
-        "limits": "You can have up to 20 tokens. Each token can make up to 120 requests a minute.",
+        "limits": "You can have up to 20 tokens. Each token can make up to 120 requests a minute. Expired tokens are removed automatically.",
         "manageRow": {
           "label": "Manage API tokens"
         }
@@ -2879,13 +2894,15 @@
       },
       "unverified": {
         "title": "Unverified app",
-        "messageWithCreator": "{{name}} was created by {{creator}}, a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator.",
-        "message": "{{name}} was created by a Guallet user. Guallet has not reviewed it. Only allow it if you trust its creator."
+        "message": "A Guallet user created this app. Guallet has not reviewed it. Only allow it if you trust its creator.",
+        "selfRegistered": "Guallet cannot confirm who made this app. Only allow it if you started this from an app you trust, and check where it returns you.",
+        "app": "App:",
+        "creator": "Creator:"
       },
       "privacyPolicy": "App's privacy policy",
       "terms": "App's terms",
       "title": "Allow access to your Guallet data?",
-      "wantsTo": "{{name}} wants to:",
+      "wantsTo": "This app wants to:",
       "aiNotice": "The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.",
       "apiNotice": "The app will be able to use your data as listed above until you disconnect it in Settings → Connected apps.",
       "writeNotice": "Changes it makes are saved to your account like your own.",

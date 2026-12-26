@@ -22,8 +22,6 @@ interface DeveloperAppFormFieldsProps {
   canChangeType: boolean;
   /** A section shown above the fields, such as the app's credentials. */
   header?: ReactNode;
-  /** A section shown below the fields, such as deleting the app. */
-  footer?: ReactNode;
 }
 
 /**
@@ -34,7 +32,6 @@ export function DeveloperAppFormFields({
   form,
   canChangeType,
   header,
-  footer,
 }: Readonly<DeveloperAppFormFieldsProps>) {
   const { t } = useTranslation();
   const isPublic = form.values.type === 'public';
@@ -87,7 +84,7 @@ export function DeveloperAppFormFields({
                 )}
                 description={t(
                   'screens.settings.developerApps.form.type.publicDescription',
-                  'A mobile, desktop, command-line or browser app. It has no secret and uses PKCE.',
+                  'A mobile, desktop or command-line app. It has no secret and uses PKCE.',
                 )}
               />
             </Stack>
@@ -171,7 +168,6 @@ export function DeveloperAppFormFields({
           )}
         </Text>
       </FormSection>
-      {footer}
     </FormCard>
   );
 }

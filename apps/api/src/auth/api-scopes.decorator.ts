@@ -1,5 +1,10 @@
 import { applyDecorators, SetMetadata } from '@nestjs/common';
-import { ApiSecurity } from '@nestjs/swagger';
+import {
+  ApiForbiddenResponse,
+  ApiSecurity,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import type { ApiScope } from './api-scopes';
 
 export const API_SCOPES_KEY = 'guallet:api-scopes';
@@ -26,4 +31,14 @@ export const ApiScopes = (...scopes: [ApiScope, ...ApiScope[]]) =>
     // OpenAPI 3.0 allows scopes only on OAuth schemes: the description of
     // this scheme says a personal token needs the same scopes.
     ApiSecurity(PERSONAL_TOKEN_SECURITY_SCHEME),
+    ApiUnauthorizedResponse({
+      description: 'No session, or an invalid or expired token',
+    }),
+    ApiForbiddenResponse({
+      description:
+        'The token lacks a scope. WWW-Authenticate names the scopes needed.',
+    }),
+    ApiTooManyRequestsResponse({
+      description: 'The token is over its rate limit. See Retry-After.',
+    }),
   );

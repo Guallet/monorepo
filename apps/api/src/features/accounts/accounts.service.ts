@@ -8,6 +8,7 @@ import { UpdateAccountRequest } from './dto/update-account-request.dto';
 import { AccountSource } from './entities/accountSource.model';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { InstitutionsService } from '../institutions/institutions.service';
+import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
 export class AccountsService {
@@ -223,8 +224,7 @@ export class AccountsService {
     });
 
     if (account) {
-      const result = await this.repository.remove(account);
-      return result;
+      return removeEntity(this.repository, account);
     }
 
     throw new NotFoundException();
@@ -233,8 +233,7 @@ export class AccountsService {
   async remove(id: string): Promise<Account> {
     const account = await this.repository.findOne({ where: { id: id } });
     if (account) {
-      const result = await this.repository.remove(account);
-      return result;
+      return removeEntity(this.repository, account);
     }
 
     throw new NotFoundException();

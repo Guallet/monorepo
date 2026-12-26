@@ -5,6 +5,12 @@ import type {
 } from '../developer-apps.service';
 import { DEVELOPER_APP_TYPES } from './create-developer-app.dto';
 
+/** Whether users can register apps on this server. */
+export class DeveloperAppsSettingsDto {
+  @ApiProperty({ description: 'False when external apps are not enabled' })
+  enabled: boolean;
+}
+
 /** An OAuth app the user registered, without its secret. */
 export class DeveloperAppDto {
   @ApiProperty({ description: 'The OAuth client ID' })

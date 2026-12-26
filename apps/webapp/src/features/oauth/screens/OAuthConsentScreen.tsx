@@ -67,7 +67,6 @@ export function OAuthConsentScreen() {
     return <Navigate to="/login" search={{ redirect: '/dashboard' }} />;
   }
 
-  const name = appInfo?.name || request.clientId;
   const readsForAi = request.scopes.includes('guallet:read');
   const changesData = request.scopes.some(isWriteScope);
 
@@ -77,9 +76,7 @@ export function OAuthConsentScreen() {
         <Title order={2}>
           {t('oauth.consent.title', 'Allow access to your Guallet data?')}
         </Title>
-        {appInfo?.userRegistered && (
-          <OAuthUnverifiedAppNotice appInfo={appInfo} />
-        )}
+        {appInfo && <OAuthUnverifiedAppNotice appInfo={appInfo} />}
         {!appInfo && (
           <OAuthAppInfoErrorAlert
             isRetrying={isClientFetching}
@@ -94,7 +91,7 @@ export function OAuthConsentScreen() {
               redirectTarget={request.redirectTarget}
             />
             <Text size="sm" fw={500}>
-              {t('oauth.consent.wantsTo', '{{name}} wants to:', { name })}
+              {t('oauth.consent.wantsTo', 'This app wants to:')}
             </Text>
             <OAuthScopeList scopes={request.scopes} />
           </Stack>

@@ -6,9 +6,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from '@thallesp/nestjs-better-auth';
-import { APIError } from 'better-auth/api';
+import { isAPIError } from 'better-auth/api';
 import { DataSource, EntityManager } from 'typeorm';
 import { API_TOKEN_SCOPES } from 'src/auth/api-scopes';
+import { OAuthClientResource } from 'src/auth/entities/oauth-client-resource.entity';
+import { OAuthClient } from 'src/auth/entities/oauth-client.entity';
 import { serverCallHeaders } from 'src/auth/oauth-server-calls';
 import type { AppConfig } from 'src/configuration';
 import { withOwnerLock } from 'src/database/owner-lock';
@@ -18,8 +20,8 @@ export const MAX_DEVELOPER_APPS_PER_USER = 10;
 
 /**
  * `confidential`: a server-side app that keeps a client secret.
- * `public`: a native, desktop, command-line or browser app that cannot keep
- * a secret; it relies on PKCE alone.
+ * `public`: a native, desktop or command-line app that cannot keep a secret;
+ * it relies on PKCE alone.
  */
 export type DeveloperAppType = 'confidential' | 'public';
 
@@ -49,18 +51,6 @@ export interface CreateDeveloperAppRequest extends DeveloperAppFields {
 
 export type UpdateDeveloperAppRequest = Partial<DeveloperAppFields>;
 
-interface OAuthClientRow {
-  clientId: string;
-  name: string | null;
-  tokenEndpointAuthMethod: string | null;
-  redirectUris: string[] | null;
-  uri: string | null;
-  policy: string | null;
-  tos: string | null;
-  createdAt: Date;
-  updatedAt: Date | null;
-}
-
 /** The parts of Better Auth's OAuth provider API this service calls. */
 interface OAuthClientApi {
   adminCreateOAuthClient: (input: {
@@ -85,17 +75,13 @@ interface OAuthClientApi {
   }) => Promise<unknown>;
 }
 
-const CLIENT_COLUMNS = `c."clientId", c."name", c."tokenEndpointAuthMethod",
-       c."redirectUris", c."uri", c."policy", c."tos", c."createdAt",
-       c."updatedAt"`;
-
 /**
  * Self-service OAuth apps ("Developer apps"). Better Auth's OAuth provider
  * stores and validates the clients; this service decides which fields a user
  * may set. Every app is linked to the API resource only, may request only the
  * API and OpenID scopes, needs PKCE and always asks for consent.
  *
- * Reads are queries on the provider's tables, scoped by the owner and the
+ * Reads use repositories on the provider's tables, scoped by the owner and the
  * API resource. Writes go through `auth.api.*` with the user's session and
  * the server-call marker, which `clientPrivileges` requires.
  */
@@ -124,32 +110,20 @@ export class DeveloperAppsService {
     if (!this.apiResourceUrl) {
       return [];
     }
-    const rows: OAuthClientRow[] = await this.dataSource.query(
-      `SELECT ${CLIENT_COLUMNS}
-         FROM "oauthClient" c
-         JOIN "oauthClientResource" r ON r."clientId" = c."clientId"
-        WHERE c."userId" = $1 AND r."resourceId" = $2
-        ORDER BY c."createdAt" DESC`,
-      [userId, this.apiResourceUrl],
-    );
-    return rows.map(toRecord);
+    const clients = await this.ownedApps(this.dataSource.manager, userId)
+      .orderBy('client.createdAt', 'DESC')
+      .getMany();
+    return clients.map(toRecord);
   }
 
   async findOne(userId: string, clientId: string): Promise<DeveloperAppRecord> {
-    if (!this.apiResourceUrl) {
+    const client = await this.ownedApps(this.dataSource.manager, userId)
+      .andWhere('client.clientId = :clientId', { clientId })
+      .getOne();
+    if (!client) {
       throw appNotFound();
     }
-    const rows: OAuthClientRow[] = await this.dataSource.query(
-      `SELECT ${CLIENT_COLUMNS}
-         FROM "oauthClient" c
-         JOIN "oauthClientResource" r ON r."clientId" = c."clientId"
-        WHERE c."clientId" = $1 AND c."userId" = $2 AND r."resourceId" = $3`,
-      [clientId, userId, this.apiResourceUrl],
-    );
-    if (rows.length === 0) {
-      throw appNotFound();
-    }
-    return toRecord(rows[0]);
+    return toRecord(client);
   }
 
   /**
@@ -193,9 +167,16 @@ export class DeveloperAppsService {
       },
     );
 
-    await this.unlinkMcpResource(headers, created.client_id);
-    const record = await this.findOne(userId, created.client_id);
-    return { record, clientSecret: created.client_secret ?? null };
+    try {
+      await this.unlinkMcpResource(headers, created.client_id);
+      const record = await this.findOne(userId, created.client_id);
+      return { record, clientSecret: created.client_secret ?? null };
+    } catch (error) {
+      // Never leave an app with more access than intended, or one whose
+      // secret nobody has seen.
+      await this.discard(headers, created.client_id);
+      throw error;
+    }
   }
 
   async update(
@@ -216,7 +197,11 @@ export class DeveloperAppsService {
       await this.call((api) =>
         api.adminUpdateOAuthClient({
           headers: serverCallHeaders(headers),
-          body: { client_id: clientId, update },
+          body: {
+            client_id: clientId,
+            // Also brings an older app up to the API's current scopes.
+            update: { ...update, scope: API_TOKEN_SCOPES.join(' ') },
+          },
         }),
       );
     }
@@ -271,23 +256,39 @@ export class DeveloperAppsService {
     if (!this.mcpResourceUrl) {
       return;
     }
+    await this.api.adminUnlinkClientResource({
+      headers: serverCallHeaders(headers),
+      params: { identifier: this.mcpResourceUrl, client_id: clientId },
+    });
+  }
+
+  /** Deletes an app that could not be set up, without hiding why. */
+  private async discard(headers: Headers, clientId: string): Promise<void> {
     try {
-      await this.api.adminUnlinkClientResource({
-        headers: serverCallHeaders(headers),
-        params: { identifier: this.mcpResourceUrl, client_id: clientId },
-      });
-    } catch (error) {
-      // Never leave an app with more access than intended.
-      this.logger.error(
-        `Could not unlink app ${clientId} from the MCP resource`,
-        error,
-      );
       await this.api.deleteOAuthClient({
         headers: serverCallHeaders(headers),
         body: { client_id: clientId },
       });
-      throw error;
+    } catch (error) {
+      this.logger.error(
+        `Could not delete the incomplete app ${clientId}`,
+        error,
+      );
     }
+  }
+
+  /** The user's clients that are linked to this API. */
+  private ownedApps(manager: EntityManager, userId: string) {
+    return manager
+      .getRepository(OAuthClient)
+      .createQueryBuilder('client')
+      .innerJoin(
+        OAuthClientResource,
+        'link',
+        'link.clientId = client.clientId AND link.resourceId = :resourceId',
+        { resourceId: this.apiResourceUrl ?? '' },
+      )
+      .where('client.userId = :userId', { userId });
   }
 
   private requireApiResource(): string {
@@ -303,10 +304,9 @@ export class DeveloperAppsService {
     manager: EntityManager,
     userId: string,
   ): Promise<void> {
-    const [{ count }]: { count: number }[] = await manager.query(
-      `SELECT count(*)::int AS "count" FROM "oauthClient" WHERE "userId" = $1`,
-      [userId],
-    );
+    // Counts the apps the user can see, so apps from an earlier
+    // `API_RESOURCE_URL` cannot use up a limit the user cannot free.
+    const count = await this.ownedApps(manager, userId).getCount();
     if (count >= MAX_DEVELOPER_APPS_PER_USER) {
       throw new BadRequestException(
         `You can register at most ${MAX_DEVELOPER_APPS_PER_USER} apps. Delete one first.`,
@@ -323,7 +323,7 @@ export class DeveloperAppsService {
     try {
       return await fn(this.api);
     } catch (error) {
-      if (error instanceof APIError && error.statusCode === 400) {
+      if (isAPIError(error) && error.statusCode === 400) {
         const body = error.body as
           | { error_description?: string; message?: string }
           | undefined;
@@ -354,14 +354,14 @@ const optionalUrls = (request: Partial<DeveloperAppFields>) => ({
     : {}),
 });
 
-const toRecord = (row: OAuthClientRow): DeveloperAppRecord => ({
-  clientId: row.clientId,
-  name: row.name ?? '',
-  type: row.tokenEndpointAuthMethod === 'none' ? 'public' : 'confidential',
-  redirectUris: row.redirectUris ?? [],
-  homepageUrl: row.uri || null,
-  privacyPolicyUrl: row.policy || null,
-  termsUrl: row.tos || null,
-  createdAt: new Date(row.createdAt),
-  updatedAt: new Date(row.updatedAt ?? row.createdAt),
+const toRecord = (client: OAuthClient): DeveloperAppRecord => ({
+  clientId: client.clientId,
+  name: client.name ?? '',
+  type: client.tokenEndpointAuthMethod === 'none' ? 'public' : 'confidential',
+  redirectUris: client.redirectUris,
+  homepageUrl: client.uri || null,
+  privacyPolicyUrl: client.policy || null,
+  termsUrl: client.tos || null,
+  createdAt: client.createdAt ?? new Date(0),
+  updatedAt: client.updatedAt ?? client.createdAt ?? new Date(0),
 });

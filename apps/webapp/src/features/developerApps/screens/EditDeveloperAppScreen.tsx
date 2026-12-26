@@ -1,4 +1,6 @@
 import { FormScreen } from '@/components/Forms/FormScreen';
+import { FormDangerZone } from '@/components/Forms/FormDangerZone';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { FormSection } from '@/components/Forms/FormSection';
 import { DeleteDialogConfirmation } from '@/components/Dialogs/DeleteDialogConfirmation';
 import { ApiError } from '@guallet/api-client';
@@ -6,7 +8,7 @@ import { useDeveloperApp, useDeveloperAppsMutations } from '@guallet/api-react';
 import { Button, Group, Text } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { IconRefresh, IconTrash } from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +35,9 @@ export function EditDeveloperAppScreen({
 }: Readonly<EditDeveloperAppScreenProps>) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { developerApp, isLoading, isError } = useDeveloperApp(clientId);
+  const { developerApp, isLoading, isError, error, isFetching, refetch } =
+    useDeveloperApp(clientId);
+  const isNotFound = error instanceof ApiError && error.status === 404;
   const {
     updateDeveloperAppMutation,
     rotateDeveloperAppSecretMutation,
@@ -74,10 +78,11 @@ export function EditDeveloperAppScreen({
     });
 
   const save = async (values: DeveloperAppFormValues) => {
+    if (!developerApp) return;
     try {
       await updateDeveloperAppMutation.mutateAsync({
         clientId,
-        request: toUpdateRequest(values),
+        request: toUpdateRequest(values, developerApp),
       });
       notifications.show({
         message: t('screens.settings.developerApps.edit.saved', 'App saved.'),
@@ -87,11 +92,11 @@ export function EditDeveloperAppScreen({
     } catch (error) {
       console.error('Failed to update developer app:', error);
       showError(
-        error instanceof ApiError && error.status === 400
-          ? t(
-              'screens.settings.developerApps.edit.rejected',
-              'The app could not be saved. Check the redirect URIs: server apps need https, and public apps can also use http://127.0.0.1 or a custom scheme.',
-            )
+        error instanceof ApiError && error.status === 400 && error.detail
+          ? t('screens.settings.developerApps.edit.rejected', {
+              reason: error.detail,
+              defaultValue: 'The app could not be saved: {{reason}}',
+            })
           : t(
               'screens.settings.developerApps.edit.error',
               'The app could not be saved. Please try again.',
@@ -151,7 +156,7 @@ export function EditDeveloperAppScreen({
           t('screens.settings.developerApps.edit.title', 'Developer app')
         }
         description={
-          isError
+          isNotFound
             ? t(
                 'screens.settings.developerApps.edit.notFound',
                 'This app does not exist or is not yours.',
@@ -169,6 +174,16 @@ export function EditDeveloperAppScreen({
           deleteDeveloperAppMutation.isPending
         }
       >
+        {isError && !isNotFound && (
+          <LoadErrorAlert
+            message={t(
+              'screens.settings.developerApps.edit.loadError',
+              'This app could not be loaded.',
+            )}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
+        )}
         {developerApp && (
           <DeveloperAppFormFields
             form={form}
@@ -209,30 +224,23 @@ export function EditDeveloperAppScreen({
                 )}
               </FormSection>
             }
-            footer={
-              <FormSection
-                title={t(
-                  'screens.settings.developerApps.delete.title',
-                  'Delete app',
-                )}
-                description={t(
-                  'screens.settings.developerApps.delete.description',
-                  'Everyone who connected the app is disconnected straight away.',
-                )}
-              >
-                <Button
-                  variant="outline"
-                  color="red"
-                  leftSection={<IconTrash size={16} strokeWidth={1.5} />}
-                  onClick={() => setConfirm('delete')}
-                >
-                  {t(
-                    'screens.settings.developerApps.delete.button',
-                    'Delete app',
-                  )}
-                </Button>
-              </FormSection>
-            }
+          />
+        )}
+        {developerApp && (
+          <FormDangerZone
+            title={t(
+              'screens.settings.developerApps.delete.title',
+              'Delete app',
+            )}
+            description={t(
+              'screens.settings.developerApps.delete.description',
+              'Everyone who connected the app is disconnected straight away.',
+            )}
+            actionLabel={t(
+              'screens.settings.developerApps.delete.button',
+              'Delete app',
+            )}
+            onAction={() => setConfirm('delete')}
           />
         )}
       </FormScreen>

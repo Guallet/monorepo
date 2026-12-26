@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { defaultKeyHasher } from '@better-auth/api-key';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { AuthService } from '@thallesp/nestjs-better-auth';
-import { DataSource } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { ApiKey } from './entities/api-key.entity';
 import {
   PERSONAL_TOKEN_PERMISSION_KEY,
   PERSONAL_TOKEN_RATE_LIMIT,
@@ -26,8 +30,9 @@ interface VerifyApiKeyResult {
   } | null;
 }
 
+const FOREIGN_KEY_VIOLATION = '23503';
+
 interface CountedRequest {
-  email: string;
   requestCount: number;
   /** Seconds until the current window ends. */
   windowEndsIn: number;
@@ -53,18 +58,42 @@ export class PersonalTokenVerifier {
   constructor(
     private readonly authService: AuthService,
     private readonly dataSource: DataSource,
+    @InjectRepository(ApiKey)
+    private readonly apiKeys: Repository<ApiKey>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
   ) {}
 
+  /**
+   * Throws `503` if the plugin cannot verify a token that exists: the token
+   * may be valid, so the client must retry rather than discard it.
+   */
   async verify(token: string): Promise<PersonalTokenVerification> {
+    // The plugin logs an error for every refused key and deletes an expired
+    // one when it is used, so it only gets keys that are live.
+    if (!(await this.isLive(token))) {
+      return { status: 'invalid' };
+    }
+
     const api = this.authService.instance.api as unknown as ApiKeyApi;
     const result = await api.verifyApiKey({ body: { key: token } });
-
     if (!result.valid || !result.key) {
+      // The plugin reports a failed query as an invalid key too. If the key is
+      // still live, it was not revoked meanwhile, so that is what happened.
+      if (await this.isLive(token)) {
+        throw new ServiceUnavailableException(
+          'Personal access tokens cannot be verified right now. Try again shortly.',
+        );
+      }
       return { status: 'invalid' };
     }
 
     const { id, referenceId, permissions } = result.key;
-    const counted = await this.countRequest(id);
+    const user = await this.users.findOne({
+      where: { id: referenceId },
+      select: { id: true, email: true },
+    });
+    const counted = user && (await this.countRequest(id));
     if (!counted) {
       return { status: 'invalid' };
     }
@@ -80,44 +109,63 @@ export class PersonalTokenVerifier {
       status: 'valid',
       keyId: id,
       userId: referenceId,
-      email: counted.email,
+      email: user.email,
       scopes: Array.isArray(scopes) ? scopes : [],
     };
   }
 
+  /** Whether the token exists, is enabled and has not expired. */
+  private async isLive(token: string): Promise<boolean> {
+    const key = await this.apiKeys.findOne({
+      where: { key: await defaultKeyHasher(token) },
+      select: { id: true, enabled: true, expiresAt: true },
+    });
+    return (
+      key !== null &&
+      key.enabled !== false &&
+      (key.expiresAt === null || key.expiresAt.getTime() > Date.now())
+    );
+  }
+
   /**
    * Counts the request in the token's current window, or starts a new window
-   * if that one is over, in one atomic statement. Returns `null` if the token
-   * or its user was deleted meanwhile.
+   * if that one is over. Returns `null` if the token was deleted meanwhile.
+   *
+   * Raw SQL because this must be one atomic statement, and TypeORM's upsert
+   * can only set columns to the inserted values, not to the `CASE`
+   * expressions that decide between the old window and a new one.
    */
   private async countRequest(keyId: string): Promise<CountedRequest | null> {
-    const rows: CountedRequest[] = await this.dataSource.query(
-      `WITH "owner" AS (
-         SELECT k."id", u."email"
-           FROM "apikey" k
-           JOIN "users" u ON u."id" = k."referenceId"
-          WHERE k."id" = $1
-       )
-       INSERT INTO "personal_token_rate_limits" AS r
-              ("keyId", "windowStart", "requestCount")
-       SELECT "id", now(), 1 FROM "owner"
-       ON CONFLICT ("keyId") DO UPDATE
-          SET "windowStart" = CASE
-                WHEN r."windowStart" <= now() - $2 * interval '1 millisecond'
-                THEN now() ELSE r."windowStart" END,
-              "requestCount" = CASE
-                WHEN r."windowStart" <= now() - $2 * interval '1 millisecond'
-                THEN 1 ELSE LEAST(r."requestCount", $3) + 1 END
-       RETURNING "requestCount",
-                 (SELECT "email" FROM "owner") AS "email",
-                 ceil(extract(epoch FROM "windowStart" - now()) + $2 / 1000.0)::int
-                   AS "windowEndsIn"`,
-      [
-        keyId,
-        PERSONAL_TOKEN_RATE_LIMIT.timeWindowMs,
-        PERSONAL_TOKEN_RATE_LIMIT.maxRequests,
-      ],
-    );
-    return rows.length > 0 ? rows[0] : null;
+    try {
+      const rows: CountedRequest[] = await this.dataSource.query(
+        `INSERT INTO "personal_token_rate_limits" AS r
+                ("keyId", "windowStart", "requestCount")
+         VALUES ($1, now(), 1)
+         ON CONFLICT ("keyId") DO UPDATE
+            SET "windowStart" = CASE
+                  WHEN r."windowStart" <= now() - $2 * interval '1 millisecond'
+                  THEN now() ELSE r."windowStart" END,
+                "requestCount" = CASE
+                  WHEN r."windowStart" <= now() - $2 * interval '1 millisecond'
+                  THEN 1 ELSE LEAST(r."requestCount", $3) + 1 END
+         RETURNING "requestCount",
+                   ceil(extract(epoch FROM "windowStart" - now()) + $2 / 1000.0)::int
+                     AS "windowEndsIn"`,
+        [
+          keyId,
+          PERSONAL_TOKEN_RATE_LIMIT.timeWindowMs,
+          PERSONAL_TOKEN_RATE_LIMIT.maxRequests,
+        ],
+      );
+      return rows[0];
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === FOREIGN_KEY_VIOLATION
+      ) {
+        return null;
+      }
+      throw error;
+    }
   }
 }

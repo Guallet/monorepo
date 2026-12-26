@@ -5,17 +5,23 @@ import {
   ArrayNotEmpty,
   ArrayUnique,
   IsArray,
-  IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import {
   DEVELOPER_APP_MAX_NAME_LENGTH,
   DEVELOPER_APP_MAX_REDIRECT_URIS,
   DEVELOPER_APP_MAX_URL_LENGTH,
+  DEVELOPER_APP_NAME,
+  DEVELOPER_APP_NAME_MESSAGE,
   DeveloperAppUrlsDto,
 } from './developer-app-urls.dto';
+
+/** These may be left out, but not cleared with `null`. */
+const isSent = (_object: object, value: unknown) => value !== undefined;
 
 /** Fields to change. An app's type cannot change. */
 export class UpdateDeveloperAppDto extends DeveloperAppUrlsDto {
@@ -25,13 +31,14 @@ export class UpdateDeveloperAppDto extends DeveloperAppUrlsDto {
     maxLength: DEVELOPER_APP_MAX_NAME_LENGTH,
     required: false,
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
   @MinLength(1)
   @MaxLength(DEVELOPER_APP_MAX_NAME_LENGTH)
+  @Matches(DEVELOPER_APP_NAME, { message: DEVELOPER_APP_NAME_MESSAGE })
   name?: string;
 
   @ApiProperty({
@@ -42,7 +49,7 @@ export class UpdateDeveloperAppDto extends DeveloperAppUrlsDto {
     maxItems: DEVELOPER_APP_MAX_REDIRECT_URIS,
     required: false,
   })
-  @IsOptional()
+  @ValidateIf(isSent)
   @IsArray()
   @ArrayNotEmpty()
   @ArrayUnique()

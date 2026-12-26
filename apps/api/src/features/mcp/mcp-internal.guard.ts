@@ -81,7 +81,11 @@ export class McpInternalGuard implements CanActivate {
     if (!consent?.scopes.includes(MCP_READ_SCOPE)) {
       return null;
     }
-    this.appUsage.record(verified.userId, verified.clientId);
+    this.appUsage.record({
+      consentId: consent.id,
+      userId: verified.userId,
+      clientId: verified.clientId,
+    });
     return verified.userId;
   }
 }
