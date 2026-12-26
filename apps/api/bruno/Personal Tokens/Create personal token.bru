@@ -29,5 +29,7 @@ docs {
   response that includes it. Returns 400 once you have 20 tokens that have
   not expired. Send the token as Authorization: Bearer <token>; it works
   only on endpoints marked with an oauth2 security requirement in the
-  OpenAPI document, and only with the scopes they list.
+  OpenAPI document, and only with the scopes they list. Turn off Send
+  Cookies in a token request's settings: the API answers 400 to a request
+  with both the session cookie and a token.
 }

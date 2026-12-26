@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PersonalTokenCreatedModal } from '../components/PersonalTokenCreatedModal';
 import { ResourceAccessRow } from '../components/ResourceAccessRow';
+import { useResourceLabels } from '../hooks/useResourceLabels';
 import {
   NO_RESOURCE_ACCESS,
   PERSONAL_TOKEN_RESOURCES,
@@ -45,30 +46,16 @@ export function NewPersonalTokenScreen() {
   const { createPersonalTokenMutation } = usePersonalTokensMutations();
   const [createdToken, setCreatedToken] = useState<string | null>(null);
 
-  const resourceLabels: Record<PersonalTokenResource, string> = {
-    accounts: t(
-      'screens.settings.personalTokens.form.resources.accounts',
-      'Accounts',
-    ),
-    institutions: t(
-      'screens.settings.personalTokens.form.resources.institutions',
-      'Institutions',
-    ),
-    transactions: t(
-      'screens.settings.personalTokens.form.resources.transactions',
-      'Transactions',
-    ),
+  const resourceLabels = useResourceLabels();
+  // These scopes cover more than their name says.
+  const resourceDescriptions: Partial<Record<PersonalTokenResource, string>> = {
     categories: t(
-      'screens.settings.personalTokens.form.resources.categories',
-      'Categories',
+      'screens.settings.personalTokens.form.resourceDescriptions.categories',
+      'Includes your categorisation rules.',
     ),
     budgets: t(
-      'screens.settings.personalTokens.form.resources.budgets',
-      'Budgets',
-    ),
-    reports: t(
-      'screens.settings.personalTokens.form.resources.reports',
-      'Reports',
+      'screens.settings.personalTokens.form.resourceDescriptions.budgets',
+      'Includes your saving goals and regular payments.',
     ),
   };
 
@@ -150,7 +137,10 @@ export function NewPersonalTokenScreen() {
           'Give the token only the access your script needs.',
         )}
         onSubmit={form.onSubmit(save)}
-        onClose={closeForm}
+        onClose={() => {
+          // The token would still be created, without its secret being shown.
+          if (!createPersonalTokenMutation.isPending) closeForm();
+        }}
         submitLabel={t(
           'screens.settings.personalTokens.new.submitButton',
           'Create token',
@@ -207,6 +197,7 @@ export function NewPersonalTokenScreen() {
                 <ResourceAccessRow
                   key={resource}
                   label={resourceLabels[resource]}
+                  description={resourceDescriptions[resource]}
                   readOnly={READ_ONLY_RESOURCES.includes(resource)}
                   value={form.values.access[resource]}
                   onChange={(value) => {

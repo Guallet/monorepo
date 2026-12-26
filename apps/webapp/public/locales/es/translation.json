@@ -142,8 +142,8 @@
     "actions": {
       "cancel": "Cancelar"
     },
-    "back": "Back",
     "retry": "Reintentar",
+    "back": "Back",
     "optional": "Optional",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -639,19 +639,13 @@
     "settings": {
       "title": "Settings",
       "personalTokens": {
-        "created": {
-          "title": "Copia tu token",
-          "warning": "Esta es la única vez que se muestra el token. Guárdalo en un lugar seguro, como un gestor de contraseñas. Cualquiera que lo tenga puede usar tus datos dentro de sus permisos.",
-          "usage": "Envíalo en la cabecera Authorization: Bearer <token>.",
-          "copied": "Copiado",
-          "copy": "Copiar token",
-          "done": "Hecho"
-        },
         "row": {
+          "access": {
+            "read": "{{resource}} (lectura)",
+            "write": "{{resource}} (lectura y escritura)",
+            "writeOnly": "{{resource}} (solo escritura)"
+          },
           "expired": "Caducado",
-          "scopes_one": "{{count}} permiso",
-          "scopes_many": "{{count}} permisos",
-          "scopes_other": "{{count}} permisos",
           "expiredOn": "Caducó el {{date}}",
           "expiresOn": "Caduca el {{date}}",
           "lastUsed": "Último uso: {{date}}",
@@ -659,6 +653,14 @@
           "revoke": "Revocar token"
         },
         "form": {
+          "scopes": {
+            "profile": "Tu nombre y perfil",
+            "email": "Tu dirección de correo electrónico",
+            "required": "Elige al menos un permiso",
+            "title": "Acceso",
+            "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
+            "emailRequiresProfile": "También necesita acceso a tu nombre y perfil."
+          },
           "access": {
             "none": "Sin acceso",
             "read": "Lectura",
@@ -672,19 +674,15 @@
             "budgets": "Presupuestos",
             "reports": "Informes"
           },
+          "resourceDescriptions": {
+            "categories": "Incluye tus reglas de categorización.",
+            "budgets": "Incluye tus objetivos de ahorro y pagos periódicos."
+          },
           "name": {
             "required": "El nombre es obligatorio",
             "tooLong": "Usa como máximo {{max}} caracteres",
             "label": "Nombre",
             "placeholder": "Script de exportación mensual"
-          },
-          "scopes": {
-            "required": "Elige al menos un permiso",
-            "title": "Acceso",
-            "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
-            "profile": "Tu nombre y perfil",
-            "email": "Tu dirección de correo electrónico",
-            "emailRequiresProfile": "También necesita acceso a tu nombre y perfil."
           },
           "rejected": "No se ha podido crear el token. Puede que ya tengas el máximo de 20 tokens.",
           "error": "No se ha podido crear el token. Inténtalo de nuevo.",
@@ -694,6 +692,14 @@
             "days_many": "{{count}} días",
             "days_other": "{{count}} días"
           }
+        },
+        "created": {
+          "title": "Copia tu token",
+          "warning": "Esta es la única vez que se muestra el token. Guárdalo en un lugar seguro, como un gestor de contraseñas. Cualquiera que lo tenga puede usar tus datos dentro de sus permisos.",
+          "usage": "Envíalo en la cabecera Authorization: Bearer <token>.",
+          "copied": "Copiado",
+          "copy": "Copiar token",
+          "done": "Hecho"
         },
         "error": {
           "title": "Error"
@@ -713,11 +719,12 @@
         },
         "description": "Los tokens de acceso personal permiten que tus propios scripts y herramientas llamen a la API de Guallet en tu nombre. Cada token solo llega a los datos que permiten sus permisos.",
         "addButton": "Crear token",
+        "loadError": "No se han podido cargar tus tokens de API.",
         "empty": {
           "title": "No hay tokens de API",
           "description": "Crea un token para usar la API de Guallet desde tus propios scripts."
         },
-        "limits": "Puedes tener hasta 20 tokens. Cada token puede hacer hasta 120 peticiones por minuto.",
+        "limits": "Puedes tener hasta 20 tokens. Cada token puede hacer hasta 120 peticiones por minuto. Los tokens caducados se eliminan automáticamente.",
         "summary": "Permite que tus propios scripts y herramientas usen la API de Guallet.",
         "manageRow": {
           "label": "Gestionar tokens de API"
