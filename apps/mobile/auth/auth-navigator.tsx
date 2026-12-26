@@ -43,11 +43,9 @@ export function AuthNavigator() {
 
   useEffect(() => {
     const updateReady = () => setNavigationReady(navigation.isReady());
-    const removeReadyListener = navigation.addListener('ready', updateReady);
     const removeStateListener = navigation.addListener('state', updateReady);
     updateReady();
     return () => {
-      removeReadyListener();
       removeStateListener();
     };
   }, [navigation]);
