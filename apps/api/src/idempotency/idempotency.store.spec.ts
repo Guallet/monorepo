@@ -1,6 +1,8 @@
 import type { DataSource } from 'typeorm';
 import { IdempotencyStore } from './idempotency.store';
 
+const HELD = { caller: 'caller', key: 'k', claimId: 'claim-1' };
+
 describe('IdempotencyStore', () => {
   let query: ReturnType<typeof vi.fn>;
   let store: IdempotencyStore;
@@ -19,10 +21,11 @@ describe('IdempotencyStore', () => {
   });
 
   it('claims a new key', async () => {
-    query.mockResolvedValueOnce([{ key: 'k' }]);
+    query.mockResolvedValueOnce([{ claim_id: 'claim-1' }]);
 
     await expect(store.claim('user-1', 'caller', 'k', 'fp')).resolves.toEqual({
       kind: 'claimed',
+      held: HELD,
     });
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('ON CONFLICT ("caller", "key") DO UPDATE');
@@ -80,10 +83,11 @@ describe('IdempotencyStore', () => {
     query
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{ key: 'k' }]);
+      .mockResolvedValueOnce([{ claim_id: 'claim-1' }]);
 
     await expect(store.claim('user-1', 'caller', 'k', 'fp')).resolves.toEqual({
       kind: 'claimed',
+      held: HELD,
     });
     expect(query).toHaveBeenCalledTimes(3);
   });
@@ -91,21 +95,35 @@ describe('IdempotencyStore', () => {
   it('stores a response as JSON, and an empty body as null', async () => {
     query.mockResolvedValue([]);
 
-    await store.complete('caller', 'k', { status: 201, body: { id: 'a' } });
-    await store.complete('caller', 'k', { status: 204, body: undefined });
+    await store.complete(HELD, { status: 201, body: { id: 'a' } });
+    await store.complete(HELD, { status: 204, body: undefined });
 
-    expect(query.mock.calls[0][1]).toEqual(['caller', 'k', 201, '{"id":"a"}']);
-    expect(query.mock.calls[1][1]).toEqual(['caller', 'k', 204, null]);
+    expect(query.mock.calls[0][0]).toContain('"claim_id" = $3');
+    expect(query.mock.calls[0][1]).toEqual([
+      'caller',
+      'k',
+      'claim-1',
+      201,
+      '{"id":"a"}',
+    ]);
+    expect(query.mock.calls[1][1]).toEqual([
+      'caller',
+      'k',
+      'claim-1',
+      204,
+      null,
+    ]);
   });
 
-  it('releases only a key that is still in progress', async () => {
+  it('releases only its own claim, while still in progress', async () => {
     query.mockResolvedValue([]);
 
-    await store.release('caller', 'k');
+    await store.release(HELD);
 
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain(`"status" = 'in_progress'`);
-    expect(params).toEqual(['caller', 'k']);
+    expect(sql).toContain('"claim_id" = $3');
+    expect(params).toEqual(['caller', 'k', 'claim-1']);
   });
 
   it('deletes expired keys', async () => {

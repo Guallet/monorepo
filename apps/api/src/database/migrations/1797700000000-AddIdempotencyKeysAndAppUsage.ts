@@ -20,6 +20,7 @@ export class AddIdempotencyKeysAndAppUsage1797700000000 implements MigrationInte
         "user_id" text NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
         "fingerprint" text NOT NULL,
         "status" text NOT NULL,
+        "claim_id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "response_status" integer,
         "response_body" text,
         "created_at" timestamptz NOT NULL DEFAULT now(),

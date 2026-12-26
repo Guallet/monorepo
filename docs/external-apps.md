@@ -275,7 +275,9 @@ caller as the rate limits), with a hash of the method, URL and body:
   key is released, so a retry runs again.
 - The same key with a different request answers `422`.
 - A key whose request never finished (a crash) can be taken over after five
-  minutes. A write that takes longer than that could therefore run twice.
+  minutes. A write that takes longer than that could therefore run twice. Each
+  claim has its own id, so the earlier request can't overwrite or release the
+  key once a retry holds it.
 - The response is stored after the write commits, not in its transaction. If
   the process dies between the two, a retry after five minutes writes again.
 - Stored responses can hold the user's financial data. They are deleted after

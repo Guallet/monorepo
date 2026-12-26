@@ -16,7 +16,11 @@ import { createHash } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { Observable, catchError, from, mergeMap, of, throwError } from 'rxjs';
 import { tokenCaller, type UserPrincipal } from 'src/auth/user-principal';
-import { IdempotencyStore, type StoredResponse } from './idempotency.store';
+import {
+  IdempotencyStore,
+  type HeldKey,
+  type StoredResponse,
+} from './idempotency.store';
 
 export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
 export const IDEMPOTENT_REPLAYED_HEADER = 'Idempotent-Replayed';
@@ -85,7 +89,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       mergeMap((claim) => {
         switch (claim.kind) {
           case 'claimed':
-            return this.run(next, caller, key, successStatus);
+            return this.run(next, claim.held, successStatus);
           case 'replay':
             response.setHeader(IDEMPOTENT_REPLAYED_HEADER, 'true');
             return replay(claim.response);
@@ -112,8 +116,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   /** Runs the request, then stores its response or releases the key. */
   private run(
     next: CallHandler,
-    caller: string,
-    key: string,
+    held: HeldKey,
     successStatus: number,
   ): Observable<unknown> {
     return next.handle().pipe(
@@ -123,18 +126,18 @@ export class IdempotencyInterceptor implements NestInterceptor {
           error instanceof HttpException ? error.getStatus() : undefined;
         const settled =
           status !== undefined && status < 500
-            ? this.store.complete(caller, key, {
+            ? this.store.complete(held, {
                 status,
                 body: (error as HttpException).getResponse(),
               })
-            : this.store.release(caller, key);
+            : this.store.release(held);
         return from(this.settle(settled)).pipe(
           mergeMap(() => throwError(() => error)),
         );
       }),
       mergeMap(async (body) => {
         await this.settle(
-          this.store.complete(caller, key, { status: successStatus, body }),
+          this.store.complete(held, { status: successStatus, body }),
         );
         return body;
       }),
@@ -191,6 +194,14 @@ export const fingerprint = (request: Request): string =>
     .update(canonicalJson(request.body))
     .digest('hex');
 
+/** By code unit: `localeCompare` could differ between servers. */
+const compareNames = (a: string, b: string): number => {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
 const canonicalJson = (value: unknown): string => {
   if (Array.isArray(value)) {
     return `[${value.map(canonicalJson).join(',')}]`;
@@ -198,7 +209,7 @@ const canonicalJson = (value: unknown): string => {
   if (value !== null && typeof value === 'object') {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, item]) => item !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+      .sort(([a], [b]) => compareNames(a, b));
     return `{${entries
       .map(([name, item]) => `${JSON.stringify(name)}:${canonicalJson(item)}`)
       .join(',')}}`;

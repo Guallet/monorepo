@@ -37,6 +37,12 @@ const PAT = new UserPrincipal('user-1', 'u@example.test', [], {
 });
 const SESSION = new UserPrincipal('user-1', 'u@example.test');
 
+const HELD = {
+  caller: 'oauth:client-1:user-1',
+  key: 'key-123',
+  claimId: 'claim-1',
+};
+
 describe('IdempotencyInterceptor', () => {
   let claim: IdempotencyClaim;
   let store: {
@@ -47,7 +53,7 @@ describe('IdempotencyInterceptor', () => {
   let interceptor: IdempotencyInterceptor;
 
   beforeEach(() => {
-    claim = { kind: 'claimed' };
+    claim = { kind: 'claimed', held: HELD };
     store = {
       claim: vi.fn(async () => claim),
       complete: vi.fn(async () => undefined),
@@ -141,11 +147,10 @@ describe('IdempotencyInterceptor', () => {
       'key-123',
       fingerprint(request),
     );
-    expect(store.complete).toHaveBeenCalledWith(
-      'oauth:client-1:user-1',
-      'key-123',
-      { status: 201, body: { id: 'acc-1' } },
-    );
+    expect(store.complete).toHaveBeenCalledWith(HELD, {
+      status: 201,
+      body: { id: 'acc-1' },
+    });
   });
 
   it('keeps personal token keys per token', async () => {
@@ -159,7 +164,7 @@ describe('IdempotencyInterceptor', () => {
     const { context } = setup({ method: 'DELETE', handler: 'remove' });
 
     await run(context, handlerReturning(undefined).next);
-    expect(store.complete).toHaveBeenCalledWith(expect.any(String), 'key-123', {
+    expect(store.complete).toHaveBeenCalledWith(HELD, {
       status: 204,
       body: undefined,
     });
@@ -171,7 +176,7 @@ describe('IdempotencyInterceptor', () => {
     const next = { handle: () => throwError(() => error) } as CallHandler;
 
     await expect(run(context, next)).rejects.toBe(error);
-    expect(store.complete).toHaveBeenCalledWith(expect.any(String), 'key-123', {
+    expect(store.complete).toHaveBeenCalledWith(HELD, {
       status: 404,
       body: error.getResponse(),
     });
@@ -186,10 +191,7 @@ describe('IdempotencyInterceptor', () => {
     const next = { handle: () => throwError(() => error) } as CallHandler;
 
     await expect(run(context, next)).rejects.toBe(error);
-    expect(store.release).toHaveBeenCalledWith(
-      'oauth:client-1:user-1',
-      'key-123',
-    );
+    expect(store.release).toHaveBeenCalledWith(HELD);
     expect(store.complete).not.toHaveBeenCalled();
   });
 
