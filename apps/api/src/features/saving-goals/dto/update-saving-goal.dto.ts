@@ -38,7 +38,7 @@ export class UpdateSavingGoalDto {
     nullable: true,
   })
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   targetDate?: string | null;
 
   @ApiProperty({
