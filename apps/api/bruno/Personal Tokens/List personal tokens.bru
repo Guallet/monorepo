@@ -1,0 +1,17 @@
+meta {
+  name: List personal tokens
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/personal-tokens
+  body: none
+  auth: none
+}
+
+docs {
+  Returns your tokens, newest first, without their secrets. start holds the
+  token's first characters, to tell tokens apart. lastUsedAt is null until
+  the token is used.
+}

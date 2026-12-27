@@ -3,6 +3,8 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   UnauthorizedException,
@@ -16,6 +18,8 @@ import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
 import type { ApiScope } from './api-scopes';
 import { API_SCOPES_KEY } from './api-scopes.decorator';
+import { isPersonalToken } from './personal-access-tokens';
+import { PersonalTokenVerifier } from './personal-token.verifier';
 import { UserPrincipal } from './user-principal';
 
 /** Metadata keys of `@AllowAnonymous()` and `@OptionalAuth()`. */
@@ -54,14 +58,18 @@ export type AuthenticatedRequest = Request & {
 
 /**
  * The API's global authentication guard. It replaces the session guard of
- * `@thallesp/nestjs-better-auth` and accepts two credentials:
+ * `@thallesp/nestjs-better-auth` and accepts three credentials:
  *
  * - **Session cookie** (webapp, mobile): same behaviour as before, including
  *   `@AllowAnonymous()` and `@OptionalAuth()`.
- * - **OAuth access token** (`Authorization: Bearer`) issued to an external
- *   app for this API (`API_RESOURCE_URL`). Endpoints are closed to tokens by
- *   default: the handler must be marked `@ApiScopes(...)` and the token, and
- *   the user's consent for its client, must grant every listed scope.
+ * - **OAuth access token** (`Authorization: Bearer <jwt>`) issued to an
+ *   external app for this API (`API_RESOURCE_URL`). The user's consent for
+ *   its client must still grant the endpoint's scopes.
+ * - **Personal access token** (`Authorization: Bearer gua_pat_…`) a user
+ *   created for their own scripts, with its own scopes and rate limit.
+ *
+ * Endpoints are closed to both kinds of token by default: the handler must be
+ * marked `@ApiScopes(...)` and the token must grant every listed scope.
  *
  * A request may carry one credential, not both. `@AllowAnonymous()` routes
  * ignore bearer tokens, so routes with their own scheme (such as the MCP
@@ -75,6 +83,7 @@ export class ApiAuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly authService: AuthService,
     private readonly tokenVerifier: AccessTokenVerifier,
+    private readonly personalTokenVerifier: PersonalTokenVerifier,
     configService: ConfigService<AppConfig>,
   ) {
     this.apiResourceUrl = configService.get('auth', {
@@ -171,6 +180,10 @@ export class ApiAuthGuard implements CanActivate {
     requiredScopes: ApiScope[] | undefined,
     response: Response,
   ): Promise<UserPrincipal> {
+    if (isPersonalToken(token)) {
+      return this.authenticatePersonalToken(token, requiredScopes, response);
+    }
+
     const verified =
       token && this.apiResourceUrl
         ? await this.tokenVerifier.verify(token, this.apiResourceUrl)
@@ -181,22 +194,7 @@ export class ApiAuthGuard implements CanActivate {
       throw invalidToken(response);
     }
 
-    if (!requiredScopes?.length) {
-      throw new ForbiddenException(
-        'This endpoint does not accept access tokens',
-      );
-    }
-
-    const missing = requiredScopes.filter(
-      (scope) => !verified.scopes.includes(scope),
-    );
-    if (missing.length > 0) {
-      throw insufficientScope(
-        response,
-        requiredScopes,
-        `The access token lacks the scopes: ${missing.join(', ')}`,
-      );
-    }
+    const scopes = assertScopes(verified.scopes, requiredScopes, response);
 
     const consent = await this.tokenVerifier.findConsent(
       verified.userId,
@@ -208,13 +206,11 @@ export class ApiAuthGuard implements CanActivate {
     }
     // A newer consent replaces the older one, so it can be narrower than the
     // token. Refreshing cannot fix that: the app must ask the user again.
-    const withdrawn = requiredScopes.filter(
-      (scope) => !consent.scopes.includes(scope),
-    );
+    const withdrawn = scopes.filter((scope) => !consent.scopes.includes(scope));
     if (withdrawn.length > 0) {
       throw insufficientScope(
         response,
-        requiredScopes,
+        scopes,
         `The user no longer grants the scopes: ${withdrawn.join(', ')}`,
       );
     }
@@ -222,6 +218,31 @@ export class ApiAuthGuard implements CanActivate {
     return new UserPrincipal(verified.userId, consent.email, [], {
       type: 'oauth',
       clientId: verified.clientId,
+      scopes: verified.scopes,
+    });
+  }
+
+  private async authenticatePersonalToken(
+    token: string,
+    requiredScopes: ApiScope[] | undefined,
+    response: Response,
+  ): Promise<UserPrincipal> {
+    const verified = await this.personalTokenVerifier.verify(token);
+    if (verified.status === 'rate_limited') {
+      response.setHeader('Retry-After', String(verified.retryAfterSeconds));
+      throw new HttpException(
+        'Too many requests for this personal access token',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    if (verified.status === 'invalid') {
+      throw invalidToken(response);
+    }
+
+    assertScopes(verified.scopes, requiredScopes, response);
+    return new UserPrincipal(verified.userId, verified.email, [], {
+      type: 'pat',
+      keyId: verified.keyId,
       scopes: verified.scopes,
     });
   }
@@ -253,6 +274,30 @@ const readBearerToken = (request: Request): string | undefined => {
     return undefined;
   }
   return rest.length === 1 ? rest[0] : '';
+};
+
+/**
+ * Default-deny, then every scope the handler lists. Returns the handler's
+ * scopes once they are all granted.
+ */
+const assertScopes = (
+  granted: readonly string[],
+  requiredScopes: ApiScope[] | undefined,
+  response: Response,
+): ApiScope[] => {
+  if (!requiredScopes?.length) {
+    throw new ForbiddenException('This endpoint does not accept access tokens');
+  }
+
+  const missing = requiredScopes.filter((scope) => !granted.includes(scope));
+  if (missing.length > 0) {
+    throw insufficientScope(
+      response,
+      requiredScopes,
+      `The access token lacks the scopes: ${missing.join(', ')}`,
+    );
+  }
+  return requiredScopes;
 };
 
 const insufficientScope = (

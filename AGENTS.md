@@ -65,7 +65,7 @@ API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
 `saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
-`email`, `classification`, `mcp`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
+`email`, `classification`, `mcp`, `personal-tokens`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
 is in `apps/api/src/database/`, and background jobs use BullMQ with Redis.
 
 The AI feature manages user-owned connections and agents for OpenAI, OpenRouter,
@@ -101,8 +101,11 @@ External apps can also call the API itself with OAuth access tokens
 (`API_RESOURCE_URL`); see `docs/external-apps.md`. `ApiAuthGuard`
 (`apps/api/src/auth/`) is the global guard and replaces the Better Auth module's
 own: it accepts session cookies everywhere and access tokens only on handlers
-marked `@ApiScopes(...)`. Never add `@ApiScopes` to endpoints that manage
-authentication, OAuth clients, consents, credentials or the account itself.
+marked `@ApiScopes(...)`. Users' own scripts can use personal access tokens
+(`gua_pat_` prefix, `personal-tokens` feature, Better Auth `api-key` plugin),
+which the same guard checks against the same scopes. Never add `@ApiScopes` to
+endpoints that manage authentication, OAuth clients, consents, credentials,
+personal tokens or the account itself.
 
 ### Webapp
 
@@ -143,7 +146,9 @@ async myHandler(@RequestUser() user: UserPrincipal) {
 }
 ```
 
-- `@RequestUser()` reads from `request.session.user` (Better Auth session-based, not JWT)
+- `@RequestUser()` reads the principal `ApiAuthGuard` puts on the request: a
+  Better Auth session, or a token on endpoints marked `@ApiScopes(...)`.
+  `user.auth` says which.
 - **Every service query must be scoped by `user_id`** – never return cross-user data
 
 ## OpenAPI Contracts
