@@ -11,16 +11,16 @@ export const MAX_PATTERN_LENGTH = 2000;
  * valid regular expression, is too long, or needs something RE2 leaves out
  * (lookaheads, backreferences, very large repeat counts).
  *
- * Users write these patterns, so they never run in JavaScript's own engine: a
+ * Users write these patterns, so they never reach JavaScript's own engine: a
  * pattern like `(a+)+$` can block the process there. RE2 matches in time linear
- * in the text. The `RegExp` is only parsed, which keeps JavaScript's syntax.
+ * in the text. The translation keeps JavaScript's syntax working.
  */
 export function compileRulePattern(value: string): RulePattern | null {
   if (value.length > MAX_PATTERN_LENGTH) return null;
   try {
     return RE2JS.compile(
-      RE2JS.translateRegExp(new RegExp(value, 'i')),
-      RE2JS.LOOKBEHINDS,
+      RE2JS.translateRegExp(value),
+      RE2JS.CASE_INSENSITIVE | RE2JS.LOOKBEHINDS,
     );
   } catch {
     return null;
