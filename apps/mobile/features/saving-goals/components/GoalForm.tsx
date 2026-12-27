@@ -15,6 +15,7 @@ import type { SavingGoalDto } from '@guallet/api-client';
 import { useAccounts, useSavingGoalMutations } from '@guallet/api-react';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { GoalAccountsSheet } from './GoalAccountsSheet';
+import { editedGoalFields } from '../models/goalUpdate';
 import { availableGoalAccountIds, validateGoal } from '../models/savingGoal';
 import {
   formatPreferenceDate,
@@ -103,7 +104,7 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
         [accounts],
       ),
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
       const validIds = availableGoalAccountIds(value.accountIds, accounts);
       const selected = accounts.find((account) =>
         validIds.includes(account.id),
@@ -119,17 +120,25 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
       setRequestError(false);
       const request = {
         name: value.name.trim(),
-        description: value.description.trim(),
         targetAmount: result.amount,
-        targetDate: value.targetDate ?? null,
         accounts: validIds,
       };
       try {
         const saved = goal
-          ? await updateSavingGoalMutation.mutateAsync({ id: goal.id, request })
+          ? await updateSavingGoalMutation.mutateAsync({
+              id: goal.id,
+              request: {
+                ...request,
+                ...editedGoalFields(
+                  value,
+                  (field) => formApi.getFieldMeta(field)?.isDirty ?? false,
+                ),
+              },
+            })
           : await createSavingGoalMutation.mutateAsync({
               request: {
                 ...request,
+                description: value.description.trim(),
                 targetDate: value.targetDate ?? undefined,
               },
             });
