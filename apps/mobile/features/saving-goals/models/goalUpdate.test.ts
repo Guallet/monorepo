@@ -38,6 +38,7 @@ describe('editedGoalFields', () => {
     const { form, submit } = openForm();
     form.setFieldValue('name', 'Long trip');
     form.update({
+      ...form.options,
       defaultValues: { ...stored, description: 'City', targetDate: null },
     });
     expect(await submit()).toEqual({});
