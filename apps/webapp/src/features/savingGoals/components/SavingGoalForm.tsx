@@ -172,7 +172,8 @@ export function SavingGoalForm({
           id: savingGoal.id,
           request: {
             name: values.name,
-            description: values.description || undefined,
+            // Sent even when empty, which removes the description.
+            description: values.description.trim(),
             targetAmount: values.target_amount,
             ...targetDateUpdate(
               values.target_date,
