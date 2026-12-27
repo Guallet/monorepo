@@ -23,7 +23,7 @@ export class BudgetDto {
     return {
       id: domain.id,
       name: domain.name,
-      amount: domain.amount,
+      amount: Number(domain.amount),
       currency: domain.currency,
       spent: spent,
       colour: domain.colour,

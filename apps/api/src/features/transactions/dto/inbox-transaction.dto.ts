@@ -38,7 +38,7 @@ export class InboxTransactionDto {
       suggestion: domain.suggestion,
       id: domain.id,
       accountId: domain.accountId,
-      amount: domain.amount,
+      amount: Number(domain.amount),
       currency: domain.currency,
       date: domain.date,
       description: domain.description,

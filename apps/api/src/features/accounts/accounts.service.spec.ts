@@ -462,6 +462,7 @@ describe('AccountsService', () => {
         currency: dto.currency,
         type: dto.type,
       });
+      expect(mockTransactionRepository.save).not.toHaveBeenCalled();
     });
 
     describe('properties', () => {
