@@ -18,7 +18,8 @@ export const API_TOKEN_RATE_LIMITS: Record<
   write: { limit: 60, ttlMs: 60_000 },
 };
 
-const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** Methods that change nothing. */
+export const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export type ApiTokenRateLimitResult =
   | { allowed: true }

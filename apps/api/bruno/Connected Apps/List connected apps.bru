@@ -1,0 +1,16 @@
+meta {
+  name: List connected apps
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/connected-apps
+  body: none
+  auth: none
+}
+
+docs {
+  One entry per app, with the scopes you granted it and the resources it
+  can reach: api (this API) or mcp (the read-only MCP server).
+}

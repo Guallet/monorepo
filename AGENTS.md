@@ -65,7 +65,8 @@ API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
 `saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
-`email`, `classification`, `mcp`, `personal-tokens`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
+`email`, `classification`, `mcp`, `personal-tokens`, `developer-apps`,
+`connected-apps`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
 is in `apps/api/src/database/`, and background jobs use BullMQ with Redis.
 
 The AI feature manages user-owned connections and agents for OpenAI, OpenRouter,
@@ -109,6 +110,11 @@ personal tokens or the account itself. `api-scopes.contract.spec.ts` pins every
 route that accepts tokens: update it and the scope table in
 `docs/external-apps.md` together with the decorator. Token calls are rate
 limited per OAuth app and user or per personal token (`ApiTokenRateLimiter`).
+Users register OAuth apps in the `developer-apps` feature, which writes
+clients through Better Auth's server-only admin endpoints with the marker from
+`apps/api/src/auth/oauth-server-calls.ts`; `clientPrivileges` refuses any other
+client write. `connected-apps` lists and revokes the apps a user authorised.
+The developer guide is `docs/developer-guide.md`.
 
 ### Webapp
 

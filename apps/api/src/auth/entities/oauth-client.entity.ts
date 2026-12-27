@@ -16,6 +16,34 @@ export class OAuthClient {
   @Column('text', { unique: true })
   clientId: string;
 
+  @Column('text', { nullable: true })
+  name: string | null;
+
+  /** The app's home page. */
+  @Column('text', { nullable: true })
+  uri: string | null;
+
+  /** URL of the privacy policy. */
+  @Column('text', { nullable: true })
+  policy: string | null;
+
+  /** URL of the terms of service. */
+  @Column('text', { nullable: true })
+  tos: string | null;
+
+  @Column('jsonb')
+  redirectUris: string[];
+
+  /** `none` for public clients, which have no secret. */
+  @Column('text', { nullable: true })
+  tokenEndpointAuthMethod: string | null;
+
+  @Column('timestamptz', { nullable: true })
+  createdAt: Date | null;
+
+  @Column('timestamptz', { nullable: true })
+  updatedAt: Date | null;
+
   @Column('boolean', { nullable: true })
   disabled: boolean | null;
 

@@ -126,7 +126,11 @@ describe('ApiAuthGuard', () => {
       patVerifier as unknown as PersonalTokenVerifier,
       rateLimiter as unknown as ApiTokenRateLimiter,
       {
-        get: () => ({ oauth: { webappUrl: 'x', apiResourceUrl } }),
+        get: () => ({
+          baseUrl: 'https://api.example.com/base',
+          allowedOrigins: ['https://app.example.com'],
+          oauth: { webappUrl: 'x', apiResourceUrl },
+        }),
       } as unknown as ConfigService<AppConfig>,
     );
 
@@ -169,6 +173,45 @@ describe('ApiAuthGuard', () => {
         new UserPrincipal('user-1', 'user@example.com'),
       );
       expect(request.principal?.auth).toEqual({ type: 'session' });
+    });
+
+    describe('the origin of a session request', () => {
+      const send = (method: string, headers: Record<string, string>) => {
+        session = { user: { id: 'user-1', email: 'user@example.com' } };
+        const { context } = createContext(
+          'sessionOnly',
+          headers,
+          TestController,
+          method,
+        );
+        return createGuard().canActivate(context);
+      };
+
+      it.each(['https://evil.example.com', 'null'])(
+        'refuses a write from %s',
+        async (origin) => {
+          await expect(send('POST', { origin })).rejects.toThrow(
+            ForbiddenException,
+          );
+        },
+      );
+
+      it.each([
+        ['the webapp', { origin: 'https://app.example.com' }],
+        ['the API itself', { origin: 'https://api.example.com' }],
+        ['a native app', {}],
+      ] as [string, Record<string, string>][])(
+        'accepts a write from %s',
+        async (_name, headers) => {
+          await expect(send('POST', headers)).resolves.toBe(true);
+        },
+      );
+
+      it('does not check reads, which CORS protects', async () => {
+        await expect(
+          send('GET', { origin: 'https://evil.example.com' }),
+        ).resolves.toBe(true);
+      });
     });
 
     it('accepts a session on an endpoint that also takes tokens', async () => {

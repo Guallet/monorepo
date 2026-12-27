@@ -18,3 +18,5 @@ export type { CookieHelper, GualletClient } from './GualletClient';
 export * from './openbanking';
 export * from './classification';
 export * from './personalTokens';
+export * from './developerApps';
+export * from './connectedApps';

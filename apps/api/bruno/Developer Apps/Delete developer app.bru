@@ -1,0 +1,16 @@
+meta {
+  name: Delete developer app
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/developer/apps/{{developerAppClientId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Deletes the app with its tokens and every user's consent, and returns
+  204. Users of the app are disconnected at once.
+}
