@@ -1,13 +1,38 @@
 import { betterAuth } from 'better-auth';
 import { Pool } from 'pg';
-import { AuthConfig, DatabaseConfig, McpConfig } from 'src/configuration';
+import {
+  AuthConfig,
+  DatabaseConfig,
+  OAuthProviderConfig,
+} from 'src/configuration';
 import { emailOTP, jwt, magicLink } from 'better-auth/plugins';
 import { expo } from '@better-auth/expo';
+import { apiKey } from '@better-auth/api-key';
 import { cimd } from '@better-auth/cimd';
 import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { mcp } from '@better-auth/mcp';
+import { oauthProvider } from '@better-auth/oauth-provider';
+import type {
+  OAuthOptions,
+  OAuthResourceInput,
+  Scope,
+} from '@better-auth/oauth-provider';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MCP_OAUTH_SCOPES, MCP_READ_SCOPE } from './mcp-oauth';
+import {
+  oauthClientPrivileges,
+  oauthResourcePrivileges,
+} from './oauth-server-calls';
+import { API_ACCESS_TOKEN_TTL_SECONDS, API_TOKEN_SCOPES } from './api-scopes';
+import {
+  API_KEY_PLUGIN_PATHS,
+  PERSONAL_TOKEN_EXPIRY_DAYS,
+  PERSONAL_TOKEN_LENGTH,
+  PERSONAL_TOKEN_MAX_NAME_LENGTH,
+  PERSONAL_TOKEN_PREFIX,
+  PERSONAL_TOKEN_VISIBLE_START,
+} from './personal-access-tokens';
+import { userInfoConsentPlugin } from './user-info-consent.plugin';
 
 export const createAuth = ({
   databaseConfig,
@@ -34,9 +59,14 @@ export const createAuth = ({
     trustedOrigins: [...new Set([...authConfig.allowedOrigins, 'guallet://'])],
     basePath: '/auth',
     baseURL: authConfig.baseUrl,
-    // The JWT plugin is only used to sign MCP access tokens. Its session JWT
-    // endpoint shares the signing key, so it stays disabled.
-    disabledPaths: authConfig.mcp ? ['/token'] : [],
+    disabledPaths: [
+      // The JWT plugin is only used to sign OAuth access tokens. Its session
+      // JWT endpoint shares the signing key, so it stays disabled.
+      ...(authConfig.oauth ? ['/token'] : []),
+      // Personal access tokens are managed through the API's own
+      // `/personal-tokens` endpoints, never the plugin's.
+      ...API_KEY_PLUGIN_PATHS,
+    ],
     // DATABASE CONFIG
     database: database,
     user: {
@@ -140,42 +170,125 @@ export const createAuth = ({
           });
         },
       }),
-      ...(authConfig.mcp ? createMcpPlugins(authConfig.mcp) : []),
+      createPersonalTokenPlugin(),
+      ...(authConfig.oauth ? createOAuthProviderPlugins(authConfig.oauth) : []),
     ],
   });
 };
 
 /**
- * OAuth 2.1 authorization server for the separate MCP app. Tokens are
- * audience-bound to the MCP resource and verified there against `/auth/jwks`.
- * Login and consent happen in the webapp.
+ * OAuth 2.1 authorization server. It issues access tokens for up to two
+ * protected resources, each with its own scope allowlist:
+ *
+ * - the MCP app (read-only), whose clients may register themselves through a
+ *   Client ID Metadata Document or anonymous dynamic registration;
+ * - this API, for external apps. Only clients explicitly linked to it (in
+ *   `oauthClientResource`) can obtain its tokens, so self-registered MCP
+ *   clients never can.
+ *
+ * Tokens are JWTs verified against `/auth/jwks`: by the MCP app, by
+ * `McpInternalGuard`, and by `ApiAuthGuard` for this API. Login and consent
+ * happen in the webapp.
  */
-const createMcpPlugins = (mcpConfig: McpConfig) => [
-  jwt({ disableSettingJwtHeader: true }),
-  mcp({
-    resource: mcpConfig.resourceUrl,
-    loginPage: `${mcpConfig.webappUrl}/oauth/authorize`,
-    consentPage: `${mcpConfig.webappUrl}/oauth/consent`,
-    scopes: [...MCP_OAUTH_SCOPES],
-    // MCP clients that still need DCR (no CIMD support) may register
-    // anonymously, but only ever receive the read-only scope set.
-    allowDynamicClientRegistration: true,
-    allowUnauthenticatedClientRegistration: true,
-    clientRegistrationDefaultApplicationType: 'infer',
-    clientRegistrationDefaultScopes: [
-      'openid',
-      'profile',
-      'offline_access',
-      MCP_READ_SCOPE,
+const createOAuthProviderPlugins = (config: OAuthProviderConfig) => {
+  const resources: OAuthResourceInput[] = [];
+  if (config.mcpResourceUrl) {
+    resources.push({
+      identifier: config.mcpResourceUrl,
+      name: 'Guallet MCP',
+      allowedScopes: [...MCP_OAUTH_SCOPES],
+    });
+  }
+  if (config.apiResourceUrl) {
+    resources.push({
+      identifier: config.apiResourceUrl,
+      name: 'Guallet API',
+      allowedScopes: [...API_TOKEN_SCOPES],
+      accessTokenTtl: API_ACCESS_TOKEN_TTL_SECONDS,
+    });
+  }
+
+  const options = {
+    loginPage: `${config.webappUrl}/oauth/authorize`,
+    consentPage: `${config.webappUrl}/oauth/consent`,
+    scopes: [
+      ...new Set<Scope>([
+        ...(config.mcpResourceUrl ? MCP_OAUTH_SCOPES : []),
+        ...(config.apiResourceUrl ? API_TOKEN_SCOPES : []),
+      ]),
     ],
+    resources,
+    // The configuration is the source of truth for these resources, so
+    // scope allowlists and lifetimes changed here reach existing rows.
+    resourceSeedMode: 'merge',
+    // A client gets tokens only for the resources it is linked to.
+    enforcePerClientResources: true,
     // Strict refresh-token rotation: a replayed token revokes the family.
     refreshTokenReuseInterval: 0,
-    // Users never manage OAuth clients directly; they only see client
-    // details on the consent page.
-    clientPrivileges: ({ action }) => action === 'read',
-  }),
-  cimd({
-    fetchClientMetadataResource,
-    metadataProfile: 'mcp-2026-07-28',
-  }),
-];
+    // Browsers only read client details (the consent page does). Developer
+    // apps are written by the API's own endpoints, which mark their calls.
+    clientPrivileges: oauthClientPrivileges,
+    resourcePrivileges: oauthResourcePrivileges,
+  } satisfies Partial<OAuthOptions<Scope[]>>;
+
+  if (!config.mcpResourceUrl) {
+    return [
+      userInfoConsentPlugin(),
+      jwt({ disableSettingJwtHeader: true }),
+      oauthProvider({ ...options, allowDynamicClientRegistration: false }),
+    ];
+  }
+
+  return [
+    userInfoConsentPlugin(),
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      ...options,
+      resource: config.mcpResourceUrl,
+      // MCP clients that still need DCR (no CIMD support) may register
+      // anonymously, but only ever receive the read-only scope set and are
+      // only linked to the MCP resource.
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      clientRegistrationDefaultApplicationType: 'infer',
+      clientRegistrationDefaultScopes: [
+        'openid',
+        'profile',
+        'offline_access',
+        MCP_READ_SCOPE,
+      ],
+    }),
+    cimd({
+      fetchClientMetadataResource,
+      metadataProfile: 'mcp-2026-07-28',
+    }),
+  ];
+};
+
+/**
+ * Personal access tokens, stored hashed in `apikey`. The plugin creates and
+ * verifies them; `PersonalTokensService` manages them and `ApiAuthGuard`
+ * checks their scopes. It never turns a key into a session: that would pass
+ * every session-only endpoint with full access.
+ */
+const createPersonalTokenPlugin = () =>
+  apiKey({
+    defaultPrefix: PERSONAL_TOKEN_PREFIX,
+    defaultKeyLength: PERSONAL_TOKEN_LENGTH,
+    requireName: true,
+    maximumNameLength: PERSONAL_TOKEN_MAX_NAME_LENGTH,
+    startingCharactersConfig: {
+      shouldStore: true,
+      charactersLength: PERSONAL_TOKEN_VISIBLE_START,
+    },
+    keyExpiration: {
+      minExpiresIn: Math.min(...PERSONAL_TOKEN_EXPIRY_DAYS),
+      maxExpiresIn: Math.max(...PERSONAL_TOKEN_EXPIRY_DAYS),
+    },
+    // The plugin's window restarts only after a full window without requests,
+    // so a slow but steady script would be cut off. `PersonalTokenVerifier`
+    // applies the limit instead. The plugin still records `lastRequest`.
+    rateLimit: { enabled: false },
+    enableMetadata: false,
+    enableSessionForAPIKeys: false,
+  });

@@ -469,6 +469,7 @@ describe('BudgetsService', () => {
         name: 'Food Budget',
         amount: 500,
         currency: 'GBP',
+        categories: [{ id: 'category-1' }],
       };
 
       const updatedBudget = {
@@ -488,6 +489,7 @@ describe('BudgetsService', () => {
 
       expect(result).toEqual(updatedBudget);
       expect(mockBudgetRepository.findOne).toHaveBeenCalledWith({
+        relations: { categories: true },
         where: { id: budgetId, user_id: userId },
       });
       expect(mockBudgetRepository.save).toHaveBeenCalledWith(updatedBudget);

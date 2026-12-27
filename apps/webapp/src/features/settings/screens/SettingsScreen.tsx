@@ -22,8 +22,10 @@ import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { TextRow, useTheme } from '@guallet/ui-react';
 import {
   IconAlertTriangle,
+  IconApi,
   IconBuildingBank,
   IconCategory,
+  IconCode,
   IconDatabaseExport,
   IconDownload,
   IconKey,
@@ -176,6 +178,40 @@ export function SettingsScreen() {
               onClick={() => {
                 navigate({ to: '/settings/ai/providers' });
               }}
+            />
+          </SettingsSection>
+
+          <SettingsSection
+            title={t('screens.settings.apiAccess.title', 'Apps and API access')}
+            description={t(
+              'screens.settings.apiAccess.summary',
+              'Review the apps you connected, and give your own scripts and apps access to the Guallet API.',
+            )}
+            icon={<IconApi size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'screens.settings.personalTokens.manageRow.label',
+                'Manage API tokens',
+              )}
+              leftSection={<IconKey size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/api-tokens' })}
+            />
+            <TextRow
+              label={t(
+                'screens.settings.apiAccess.connectedAppsRow.label',
+                'Connected apps',
+              )}
+              leftSection={<IconPlugConnected size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/connected-apps' })}
+            />
+            <TextRow
+              label={t(
+                'screens.settings.apiAccess.developerAppsRow.label',
+                'Developer apps',
+              )}
+              leftSection={<IconCode size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/developer-apps' })}
             />
           </SettingsSection>
 

@@ -1,0 +1,16 @@
+meta {
+  name: Get developer apps settings
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/developer/apps/settings
+  body: none
+  auth: none
+}
+
+docs {
+  Whether users can register apps. "enabled" is false when the server has no
+  API_RESOURCE_URL.
+}

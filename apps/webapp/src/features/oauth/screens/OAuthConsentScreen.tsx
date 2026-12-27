@@ -10,14 +10,17 @@ import {
 } from '@mantine/core';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useOAuthAppInfo } from '@guallet/api-react';
 import { useAuth } from '@guallet/auth';
 import { AuthLayout } from '@/features/auth/components/AuthLayout';
+import { OAuthAppInfoErrorAlert } from '../components/OAuthAppInfoErrorAlert';
 import { OAuthClientSummary } from '../components/OAuthClientSummary';
 import { OAuthErrorState } from '../components/OAuthErrorState';
 import { OAuthScopeList } from '../components/OAuthScopeList';
 import { OAuthStepErrorAlert } from '../components/OAuthStepErrorAlert';
-import { useOAuthClient } from '../hooks/useOAuthClient';
+import { OAuthUnverifiedAppNotice } from '../components/OAuthUnverifiedAppNotice';
 import { useOAuthStep } from '../hooks/useOAuthStep';
+import { isWriteScope } from '../models/oauthScopes';
 import {
   parseOAuthRequest,
   readSignedOAuthQuery,
@@ -29,9 +32,12 @@ export function OAuthConsentScreen() {
   const { isLoading, isAuthenticated } = useAuth();
   const oauthQuery = readSignedOAuthQuery('consent');
   const request = oauthQuery ? parseOAuthRequest(oauthQuery) : null;
-  const { data: client, isLoading: isClientLoading } = useOAuthClient(
-    isAuthenticated ? request?.clientId : undefined,
-  );
+  const {
+    appInfo,
+    isLoading: isClientLoading,
+    isFetching: isClientFetching,
+    refetch: refetchAppInfo,
+  } = useOAuthAppInfo(isAuthenticated ? request?.clientId : undefined);
   const step = useOAuthStep(oauthQuery);
 
   if (!request || request.expired) {
@@ -61,7 +67,8 @@ export function OAuthConsentScreen() {
     return <Navigate to="/login" search={{ redirect: '/dashboard' }} />;
   }
 
-  const name = client?.client_name || request.clientId;
+  const readsForAi = request.scopes.includes('guallet:read');
+  const changesData = request.scopes.some(isWriteScope);
 
   return (
     <AuthLayout>
@@ -69,24 +76,41 @@ export function OAuthConsentScreen() {
         <Title order={2}>
           {t('oauth.consent.title', 'Allow access to your Guallet data?')}
         </Title>
+        {appInfo && <OAuthUnverifiedAppNotice appInfo={appInfo} />}
+        {!appInfo && (
+          <OAuthAppInfoErrorAlert
+            isRetrying={isClientFetching}
+            onRetry={() => void refetchAppInfo()}
+          />
+        )}
         <Card>
           <Stack>
             <OAuthClientSummary
               clientId={request.clientId}
-              client={client}
+              appInfo={appInfo}
               redirectTarget={request.redirectTarget}
             />
             <Text size="sm" fw={500}>
-              {t('oauth.consent.wantsTo', '{{name}} wants to:', { name })}
+              {t('oauth.consent.wantsTo', 'This app wants to:')}
             </Text>
             <OAuthScopeList scopes={request.scopes} />
           </Stack>
         </Card>
         <Text size="sm" c="dimmed">
-          {t(
-            'oauth.consent.aiNotice',
-            'The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.',
-          )}
+          {readsForAi
+            ? t(
+                'oauth.consent.aiNotice',
+                'The app and the AI model it uses will be able to read this data, including individual transactions. Only allow apps you trust.',
+              )
+            : t(
+                'oauth.consent.apiNotice',
+                'The app will be able to use your data as listed above until you disconnect it in Settings → Connected apps.',
+              )}
+          {changesData &&
+            ` ${t(
+              'oauth.consent.writeNotice',
+              'Changes it makes are saved to your account like your own.',
+            )}`}
         </Text>
         <OAuthStepErrorAlert error={step.error} />
         <Group grow>
@@ -102,7 +126,10 @@ export function OAuthConsentScreen() {
           >
             {t('oauth.consent.deny', 'Deny')}
           </Button>
+          {/* Without the app's details the user cannot know who asks, or see
+              the unverified app warning. Denying stays possible. */}
           <Button
+            disabled={!appInfo}
             loading={step.isPending}
             onClick={() =>
               step.mutate({

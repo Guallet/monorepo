@@ -10,13 +10,13 @@ import {
 import { notifications } from '@mantine/notifications';
 import { Navigate, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useOAuthAppInfo } from '@guallet/api-react';
 import { useAuth } from '@guallet/auth';
 import { authClient } from '@/auth/auth';
 import { AuthLayout } from '@/features/auth/components/AuthLayout';
 import { OAuthClientSummary } from '../components/OAuthClientSummary';
 import { OAuthErrorState } from '../components/OAuthErrorState';
 import { OAuthStepErrorAlert } from '../components/OAuthStepErrorAlert';
-import { useOAuthClient } from '../hooks/useOAuthClient';
 import { useOAuthStep } from '../hooks/useOAuthStep';
 import {
   freshSignInRequirement,
@@ -36,7 +36,7 @@ export function OAuthAuthorizeScreen() {
   const { data: session } = authClient.useSession();
   const oauthQuery = readSignedOAuthQuery('authorize');
   const request = oauthQuery ? parseOAuthRequest(oauthQuery) : null;
-  const { data: client } = useOAuthClient(
+  const { appInfo } = useOAuthAppInfo(
     isAuthenticated ? request?.clientId : undefined,
   );
   const step = useOAuthStep(oauthQuery);
@@ -107,7 +107,7 @@ export function OAuthAuthorizeScreen() {
         <Card>
           <OAuthClientSummary
             clientId={request.clientId}
-            client={client}
+            appInfo={appInfo}
             redirectTarget={request.redirectTarget}
           />
         </Card>

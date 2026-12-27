@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -36,6 +37,7 @@ export class CategoriesController {
 
   @ApiOperation({ summary: 'findAll' })
   @ApiOkResponse({ type: () => CategoryDto, isArray: true })
+  @ApiScopes('categories:read')
   @Get()
   async findAll(@RequestUser() user: UserPrincipal): Promise<CategoryDto[]> {
     const categories = await this.categoriesService.findAllUserCategories(
@@ -48,6 +50,7 @@ export class CategoriesController {
   @ApiOperation({ summary: 'findOne' })
   @ApiOkResponse({ type: () => CategoryDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('categories:read')
   @Get(':id')
   async findOne(
     @RequestUser() user: UserPrincipal,
@@ -71,6 +74,7 @@ export class CategoriesController {
   })
   @ApiCreatedResponse({ type: () => CategoryDto })
   @ApiBody({ type: () => CreateCategoryDto })
+  @ApiScopes('categories:write')
   @Post()
   async create(
     @RequestUser() user: UserPrincipal,
@@ -107,6 +111,7 @@ export class CategoriesController {
   @ApiOkResponse({ type: () => CategoryDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateCategoryDto })
+  @ApiScopes('categories:write')
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
@@ -128,6 +133,7 @@ export class CategoriesController {
   @ApiNotFoundResponse({ description: 'Category not found for this user' })
   @ApiOkResponse({ type: () => CategoryDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('categories:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,

@@ -10,6 +10,7 @@ import { RegularPayment } from './entities/regular-payment.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Category } from '../categories/entities/category.entity';
+import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
 export class RegularPaymentsService {
@@ -178,6 +179,6 @@ export class RegularPaymentsService {
       throw new NotFoundException('Regular payment not found');
     }
 
-    return await this.repository.remove(payment);
+    return removeEntity(this.repository, payment);
   }
 }

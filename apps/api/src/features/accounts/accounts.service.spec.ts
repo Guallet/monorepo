@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AccountsService } from './accounts.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Account } from './entities/account.entity';
-import { Transaction } from '../transactions/entities/transaction.entity';
 import { NotFoundException } from '@nestjs/common';
 import { AccountType } from './entities/accountType.model';
 import { AccountSource } from './entities/accountSource.model';
@@ -18,6 +17,15 @@ describe('AccountsService', () => {
     findOne: vi.fn(),
     save: vi.fn(),
     remove: vi.fn(),
+    manager: {
+      transaction: (work: (manager: unknown) => Promise<unknown>) =>
+        work({
+          getRepository: (entity: unknown) =>
+            entity === Account
+              ? mockAccountRepository
+              : mockTransactionRepository,
+        }),
+    },
   };
 
   const mockTransactionRepository = {
@@ -37,10 +45,6 @@ describe('AccountsService', () => {
         {
           provide: getRepositoryToken(Account),
           useValue: mockAccountRepository,
-        },
-        {
-          provide: getRepositoryToken(Transaction),
-          useValue: mockTransactionRepository,
         },
         { provide: InstitutionsService, useValue: mockInstitutionsService },
       ],

@@ -14,6 +14,9 @@ import { NotificationsApi } from './notifications';
 import { ReportsApi } from './reports';
 import { RulesApi } from './rules';
 import { AiApi } from './ai';
+import { PersonalTokensApi } from './personalTokens';
+import { DeveloperAppsApi } from './developerApps';
+import { ConnectedAppsApi } from './connectedApps';
 
 export interface GualletClient {
   accounts: AccountsApi;
@@ -32,6 +35,9 @@ export interface GualletClient {
   ai: AiApi;
   openbanking: OpenbankingApi;
   classification: ClassificationApi;
+  personalTokens: PersonalTokensApi;
+  developerApps: DeveloperAppsApi;
+  connectedApps: ConnectedAppsApi;
 }
 
 export interface CookieHelper {
@@ -84,6 +90,9 @@ export class GualletClientImpl implements GualletClient {
   ai: AiApi;
   openbanking: OpenbankingApi;
   classification: ClassificationApi;
+  personalTokens: PersonalTokensApi;
+  developerApps: DeveloperAppsApi;
+  connectedApps: ConnectedAppsApi;
 
   constructor({
     baseUrl,
@@ -108,6 +117,9 @@ export class GualletClientImpl implements GualletClient {
     this.notifications = new NotificationsApi(this);
     this.reports = new ReportsApi(this);
     this.rules = new RulesApi(this);
+    this.personalTokens = new PersonalTokensApi(this);
+    this.developerApps = new DeveloperAppsApi(this);
+    this.connectedApps = new ConnectedAppsApi(this);
     this.ai = new AiApi(this);
     this.openbanking = new OpenbankingApi(this);
     this.classification = new ClassificationApi(this);
@@ -282,7 +294,7 @@ export class GualletClientImpl implements GualletClient {
 
   private handleHttpErrors(response: Response) {
     if (!response.ok) {
-      throw new ApiError(response.statusText, response.status);
+      throw new ApiError(response.statusText, response.status, response);
     }
   }
 }
@@ -291,7 +303,28 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    private readonly response?: Response,
   ) {
     super(message);
+  }
+
+  /**
+   * The server's own explanation, in English, if it gave one. The body is only
+   * read here, for the callers that show it.
+   */
+  async readDetail(): Promise<string | undefined> {
+    if (!this.response || this.response.bodyUsed) {
+      return undefined;
+    }
+    try {
+      // NestJS sends one message, or a list of them.
+      const { message } = (await this.response.json()) as {
+        message?: unknown;
+      };
+      const detail = Array.isArray(message) ? message.join('. ') : message;
+      return typeof detail === 'string' && detail ? detail : undefined;
+    } catch {
+      return undefined;
+    }
   }
 }

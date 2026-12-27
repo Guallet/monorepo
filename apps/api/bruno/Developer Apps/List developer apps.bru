@@ -1,0 +1,16 @@
+meta {
+  name: List developer apps
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/developer/apps
+  body: none
+  auth: none
+}
+
+docs {
+  Returns your apps, newest first, without their secrets. Returns an empty
+  list when the server has no API_RESOURCE_URL.
+}

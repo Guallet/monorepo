@@ -1,0 +1,21 @@
+meta {
+  name: Revoke connected app
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/connected-apps?clientId={{connectedAppClientId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  clientId: {{connectedAppClientId}}
+}
+
+docs {
+  Deletes your consents for the app and its tokens, and returns 204. Its
+  access tokens stop working at once. Returns 404 if you
+  never connected the app.
+}
