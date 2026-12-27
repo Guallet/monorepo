@@ -54,7 +54,7 @@ export class UpdateRegularPaymentDto {
   cadence?: RecurrenceCadence;
 
   @ApiProperty({
-    description: 'The start date as an ISO 8601 date or date-time string',
+    description: 'The start date as YYYY-MM-DD, with an optional ISO 8601 time',
     required: false,
     type: String,
     nullable: true,

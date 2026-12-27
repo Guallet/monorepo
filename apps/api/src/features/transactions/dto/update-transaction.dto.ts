@@ -38,7 +38,8 @@ export class UpdateTransactionDto {
   currency?: string;
 
   @ApiProperty({
-    description: 'The transaction date as an ISO 8601 date or date-time string',
+    description:
+      'The transaction date as YYYY-MM-DD, with an optional ISO 8601 time',
     required: false,
   })
   @IsOptional()

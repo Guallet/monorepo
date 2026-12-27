@@ -25,6 +25,7 @@ describe.each([
     '2031-04-30',
     '2032-02-29',
     '2031-04-30T12:30Z',
+    '2031-04-30 10:00:00',
     '2031-04-30T22:59:59.999Z',
     '2031-04-30T12:30:00+01:00',
   ])('accepts %s', async (value) => {
@@ -51,7 +52,7 @@ describe.each([
     1935273600000,
   ])('refuses %s', async (value) => {
     expect(await messages(value)).toEqual([
-      `${property} must be a valid ISO 8601 date string`,
+      `${property} must be a real date as YYYY-MM-DD, with an optional ISO 8601 time`,
     ]);
   });
 });

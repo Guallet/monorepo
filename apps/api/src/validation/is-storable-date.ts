@@ -19,7 +19,7 @@ class StorableDate implements ValidatorConstraintInterface {
   }
 
   defaultMessage() {
-    return '$property must be a valid ISO 8601 date string';
+    return '$property must be a real date as YYYY-MM-DD, with an optional ISO 8601 time';
   }
 }
 

@@ -34,7 +34,8 @@ export class CreateSavingGoalDto {
 
   @ApiProperty({
     required: false,
-    description: 'The target date as an ISO 8601 date or date-time string',
+    description:
+      'The target date as YYYY-MM-DD, with an optional ISO 8601 time',
     nullable: true,
   })
   @IsOptional()
