@@ -1,0 +1,83 @@
+import { randomUUID } from 'node:crypto';
+import { DataSource } from 'typeorm';
+import { AccountsService } from '../src/features/accounts/accounts.service';
+import { Account } from '../src/features/accounts/entities/account.entity';
+import { AccountType } from '../src/features/accounts/entities/accountType.model';
+import { Budget } from '../src/features/budgets/entities/budget.entity';
+import { Category } from '../src/features/categories/entities/category.entity';
+import { Institution } from '../src/features/institutions/entities/institution.entity';
+import type { InstitutionsService } from '../src/features/institutions/institutions.service';
+import { Transaction } from '../src/features/transactions/entities/transaction.entity';
+import { User } from '../src/features/users/entities/user.entity';
+
+/** Needs a migrated database (`DATABASE_*` variables). */
+describe('Account balance updates on PostgreSQL', () => {
+  let dataSource: DataSource;
+  const userId = randomUUID();
+
+  beforeAll(async () => {
+    dataSource = await new DataSource({
+      type: 'postgres',
+      host: process.env.DATABASE_HOST,
+      port: Number(process.env.DATABASE_PORT),
+      database: process.env.DATABASE_NAME,
+      username: process.env.DATABASE_USERNAME,
+      password: process.env.DATABASE_PASSWORD,
+      entities: [Account, Budget, Category, Institution, Transaction, User],
+    }).initialize();
+    await dataSource.getRepository(User).insert({
+      id: userId,
+      email: `${userId}@example.test`,
+      name: 'Test',
+    });
+  });
+
+  afterAll(async () => {
+    const accounts = dataSource.getRepository(Account);
+    for (const { id } of await accounts.findBy({ user_id: userId })) {
+      await dataSource.getRepository(Transaction).delete({ accountId: id });
+      await accounts.delete({ id });
+    }
+    await dataSource.getRepository(User).delete({ id: userId });
+    await dataSource.destroy();
+  });
+
+  it('keeps the adjustments and the balance equal under concurrent updates', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const service = new AccountsService(accounts, {} as InstitutionsService);
+    const account = { type: AccountType.CURRENT_ACCOUNT, currency: 'GBP' };
+    const { id } = await accounts.save({
+      ...account,
+      user_id: userId,
+      name: 'Test',
+      balance: 100.1,
+    });
+
+    await Promise.all(
+      [150.3, 120.7, 90.2, 200.9, 60.5].map((balance) =>
+        service.update({
+          accountId: id,
+          userId,
+          dto: {
+            ...account,
+            name: 'Test',
+            balance,
+            create_balance_transaction: true,
+          },
+        }),
+      ),
+    );
+
+    const { balance } = await accounts.findOneByOrFail({ id });
+    const adjustments = await dataSource
+      .getRepository(Transaction)
+      .findBy({ accountId: id });
+    const total = adjustments.reduce((sum, t) => sum + Number(t.amount), 0);
+    expect(adjustments).toHaveLength(5);
+    expect(100.1 + total).toBeCloseTo(Number(balance), 6);
+    // Stored without floating-point noise.
+    for (const { amount } of adjustments) {
+      expect(String(amount)).toMatch(/^-?\d+(\.\d{1,2})?$/);
+    }
+  });
+});
