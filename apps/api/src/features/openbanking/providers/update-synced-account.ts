@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Account } from 'src/features/accounts/entities/account.entity';
-import type { EntityManager } from 'typeorm';
+import type { Repository } from 'typeorm';
 
 /** The account columns a bank provider owns. The user owns the others. */
 type SyncedColumns = Pick<
@@ -16,12 +16,11 @@ type SyncedColumns = Pick<
  * UPDATE also takes the row lock, so it waits for a balance edit in progress.
  */
 export async function updateSyncedAccount(
-  manager: EntityManager,
+  accounts: Repository<Account>,
   account: Account,
   columns: Partial<SyncedColumns>,
 ): Promise<void> {
-  const { affected } = await manager.update(
-    Account,
+  const { affected } = await accounts.update(
     { id: account.id, user_id: account.user_id },
     columns,
   );

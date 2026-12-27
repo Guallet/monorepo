@@ -214,6 +214,7 @@ export class NordigenService implements BankProviderAdapter {
           context.userId,
           token,
           link.remote_account_id,
+          link,
         );
         newUncategorizedCount += result.newUncategorizedCount;
         accountsSynced++;
@@ -272,10 +273,16 @@ export class NordigenService implements BankProviderAdapter {
     });
   }
 
+  /**
+   * Imports an account, or with `syncedLink` syncs the one it is linked to. A
+   * sync never creates or links an account: it fails if the link was removed
+   * while the provider answered.
+   */
   private async importAccount(
     userId: string,
     token: string,
     remoteId: string,
+    syncedLink?: ConnectedAccount,
   ): Promise<{ accountId: string; newUncategorizedCount: number }> {
     const [raw, balances, remoteTransactions] = await Promise.all([
       this.client.getDetails(token, remoteId),
@@ -284,13 +291,15 @@ export class NordigenService implements BankProviderAdapter {
     ]);
     const details = raw.account;
     const balance = getBalanceFrom(balances);
-    let link = await this.links.findOne({
-      where: {
-        provider: 'nordigen',
-        user_id: userId,
-        remote_account_id: remoteId,
-      },
-    });
+    const link =
+      syncedLink ??
+      (await this.links.findOne({
+        where: {
+          provider: 'nordigen',
+          user_id: userId,
+          remote_account_id: remoteId,
+        },
+      }));
     const account = link
       ? await this.accounts.findOne({
           where: { user_id: userId, id: link.guallet_account_id },
@@ -307,7 +316,7 @@ export class NordigenService implements BankProviderAdapter {
         source_name: 'Nordigen',
       };
       if (account) {
-        await updateSyncedAccount(manager, account, {
+        await updateSyncedAccount(manager.getRepository(Account), account, {
           ...(balance && { balance: balance.amount }),
           currency,
           ...source,
@@ -323,6 +332,21 @@ export class NordigenService implements BankProviderAdapter {
           type: getAccountTypeFrom(details.cashAccountType),
           ...source,
         }));
+      if (syncedLink) {
+        // Also locks the link, so it can't be removed before the commit.
+        const { affected } = await manager
+          .getRepository(ConnectedAccount)
+          .update(
+            {
+              id: syncedLink.id,
+              guallet_account_id: savedAccount.id,
+              is_linked: true,
+            },
+            { raw: { ...raw } as object },
+          );
+        if (!affected) throw new NotFoundException('Account is not linked');
+        return { account: savedAccount, linkId: syncedLink.id };
+      }
       const savedLink = await manager.save(ConnectedAccount, {
         ...link,
         provider: 'nordigen',
@@ -332,9 +356,8 @@ export class NordigenService implements BankProviderAdapter {
         guallet_account_id: savedAccount.id,
         is_linked: true,
       });
-      return { account: savedAccount, link: savedLink };
+      return { account: savedAccount, linkId: savedLink.id };
     });
-    link = saved.link;
     const occurrences = new Map<string, number>();
     const rows = remoteTransactions.map((transaction) => {
       const date = parseNordigenTransactionDate(transaction);
@@ -375,8 +398,11 @@ export class NordigenService implements BankProviderAdapter {
       saved.account.id,
       rows,
     );
-    link.last_synced_at = new Date();
-    await this.links.save(link);
-    return { accountId: link.guallet_account_id, newUncategorizedCount };
+    // Only this column: saving the link would undo an unlink made meanwhile.
+    await this.links.update(
+      { id: saved.linkId },
+      { last_synced_at: new Date() },
+    );
+    return { accountId: saved.account.id, newUncategorizedCount };
   }
 }

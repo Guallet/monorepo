@@ -216,8 +216,8 @@ export abstract class ApiKeyProviderService<
       if (!localAccount) {
         throw new NotFoundException('Linked Guallet account not found');
       }
-      mapping.is_linked = true;
       await this.persistRemoteData({ apiKey, account, mapping, localAccount });
+      await this.remoteAccounts.update({ id: mapping.id }, { is_linked: true });
       return mapping;
     }
 
@@ -277,7 +277,7 @@ export abstract class ApiKeyProviderService<
       balance ?? this.fetchBalance(apiKey, account),
       this.fetchTransactions(apiKey, account, lastSyncedAt),
     ]);
-    await updateSyncedAccount(this.accounts.manager, localAccount, {
+    await updateSyncedAccount(this.accounts, localAccount, {
       balance: currentBalance.amount,
       currency:
         currentBalance.currency || account.currency || localAccount.currency,
@@ -295,10 +295,15 @@ export abstract class ApiKeyProviderService<
       transactions,
     });
 
-    mapping.raw = this.rawAccount(account);
-    mapping.remote_connection_id = this.remoteConnectionId(account);
-    mapping.last_synced_at = new Date();
-    await this.remoteAccounts.save(mapping);
+    // Not the whole mapping: that would undo an unlink made meanwhile.
+    await this.remoteAccounts.update(
+      { id: mapping.id },
+      {
+        raw: this.rawAccount(account) as object,
+        remote_connection_id: this.remoteConnectionId(account),
+        last_synced_at: new Date(),
+      },
+    );
     return importedCount;
   }
 

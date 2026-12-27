@@ -329,8 +329,10 @@ export class BankSyncService implements BankProviderAdapter {
       removedTransactionIds: transactionResult.removedIds,
       balance: reportedBalance,
     });
-    mapping.last_synced_at = new Date();
-    await this.remoteAccounts.save(mapping);
+    await this.remoteAccounts.update(
+      { id: mapping.id },
+      { last_synced_at: new Date() },
+    );
     return mapping;
   }
 
@@ -422,8 +424,10 @@ export class BankSyncService implements BankProviderAdapter {
             removedTransactionIds: transactionResult.removedIds,
             balance: reportedBalance,
           });
-          mapping.last_synced_at = new Date();
-          await this.remoteAccounts.save(mapping);
+          await this.remoteAccounts.update(
+            { id: mapping.id },
+            { last_synced_at: new Date() },
+          );
           return { importedCount };
         } catch {
           this.logger.warn(
@@ -486,10 +490,12 @@ export class BankSyncService implements BankProviderAdapter {
     const { bankId, accountId } = decodeBankSyncAccountId(
       mapping.remote_account_id,
     );
-    mapping.raw = account;
-    mapping.remote_connection_id = bankId;
-    await this.remoteAccounts.save(mapping);
-    await updateSyncedAccount(this.accounts.manager, localAccount, {
+    // Not the whole mapping: that would undo an unlink made meanwhile.
+    await this.remoteAccounts.update(
+      { id: mapping.id },
+      { raw: { ...account } as object, remote_connection_id: bankId },
+    );
+    await updateSyncedAccount(this.accounts, localAccount, {
       ...(balance && { balance: balance.amount, currency: balance.currency }),
       source: AccountSource.IMPORTED,
       source_name: 'BankSync',

@@ -126,7 +126,7 @@ describe('Nordigen account names', () => {
       const link = { remote_account_id: 'remote', guallet_account_id: 'local' };
       const links = {
         findOne: vi.fn().mockResolvedValue(existing ? link : null),
-        save: vi.fn().mockResolvedValue(link),
+        update: vi.fn().mockResolvedValue({ affected: 1 }),
       };
       const save = vi.fn().mockImplementation(async (_entity, value) => ({
         id: 'local',
@@ -142,7 +142,9 @@ describe('Nordigen account names', () => {
         manager: {
           transaction: vi
             .fn()
-            .mockImplementation(async (callback) => callback({ save, update })),
+            .mockImplementation(async (callback) =>
+              callback({ save, getRepository: () => ({ update }) }),
+            ),
         },
       };
       const service = new NordigenService(
@@ -158,7 +160,7 @@ describe('Nordigen account names', () => {
         await service.importAccounts({ ...context, accountIds: ['remote'] }),
       ).toEqual(['local']);
       if (existing) {
-        expect(update.mock.calls[0][2]).toEqual({
+        expect(update.mock.calls[0][1]).toEqual({
           currency: 'GBP',
           source: 'imported',
           source_name: 'Nordigen',

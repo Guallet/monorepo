@@ -28,6 +28,7 @@ const resolves = (value: unknown) => () => Promise.resolve(value);
 describe('Bank sync on PostgreSQL', () => {
   let dataSource: DataSource;
   let duringSync: () => Promise<unknown>;
+  let duringFetch: () => Promise<unknown>;
   const userId = randomUUID();
 
   beforeAll(async () => {
@@ -53,6 +54,11 @@ describe('Bank sync on PostgreSQL', () => {
       email: `${userId}@example.test`,
       name: 'Test',
     });
+  });
+
+  beforeEach(() => {
+    duringSync = resolves(undefined);
+    duringFetch = resolves(undefined);
   });
 
   afterEach(async () => {
@@ -120,7 +126,10 @@ describe('Bank sync on PostgreSQL', () => {
                 },
               },
             ]),
-            getTransactions: resolves([]),
+            getTransactions: async () => {
+              await duringFetch();
+              return [];
+            },
           } as never,
           { find: resolves([{ account_ids: ['remote'] }]) } as never,
           links,
@@ -183,7 +192,6 @@ describe('Bank sync on PostgreSQL', () => {
       it('waits for an update that is not committed yet', async () => {
         const accounts = dataSource.getRepository(Account);
         const id = await link(provider, remoteAccountId);
-        duringSync = resolves(undefined);
 
         let syncing: Promise<unknown> | undefined;
         await dataSource.transaction(async (manager) => {
@@ -205,6 +213,71 @@ describe('Bank sync on PostgreSQL', () => {
         expect(await sync()).toMatchObject({ accountsSynced: 0 });
         expect(await accounts.countBy({ user_id: userId })).toBe(0);
       });
+
+      it('does not link an account again that was unlinked meanwhile', async () => {
+        const links = dataSource.getRepository(ConnectedAccount);
+        await link(provider, remoteAccountId);
+        duringSync = () =>
+          links.update({ user_id: userId }, { is_linked: false });
+
+        await sync();
+
+        const { is_linked } = await links.findOneByOrFail({ user_id: userId });
+        expect(is_linked).toBe(false);
+      });
+
+      it('records the sync and what the bank sent on the link', async () => {
+        const links = dataSource.getRepository(ConnectedAccount);
+        await link(provider, remoteAccountId);
+
+        await sync();
+
+        const synced = await links.findOneOrFail({
+          where: { user_id: userId },
+          select: {
+            id: true,
+            is_linked: true,
+            last_synced_at: true,
+            raw: true,
+          },
+        });
+        expect(synced).toMatchObject({
+          is_linked: true,
+          last_synced_at: expect.any(Date),
+        });
+        expect(JSON.stringify(synced.raw)).toContain(REMOTE.name);
+      });
     },
   );
+
+  describe('nordigen, while the bank answers', () => {
+    const { remoteAccountId, sync } = providers.nordigen;
+
+    it('does not re-create an account deleted meanwhile', async () => {
+      const accounts = dataSource.getRepository(Account);
+      const id = await link('nordigen', remoteAccountId);
+      duringFetch = () => accounts.delete({ id });
+
+      expect(await sync()).toMatchObject({
+        accountsSynced: 0,
+        errors: [remoteAccountId],
+      });
+      expect(await accounts.countBy({ user_id: userId })).toBe(0);
+    });
+
+    it('does not link an account again that was unlinked meanwhile', async () => {
+      const links = dataSource.getRepository(ConnectedAccount);
+      await link('nordigen', remoteAccountId);
+      duringFetch = () =>
+        links.update({ user_id: userId }, { is_linked: false });
+
+      expect(await sync()).toMatchObject({
+        accountsSynced: 0,
+        errors: [remoteAccountId],
+      });
+      expect(await links.findOneByOrFail({ user_id: userId })).toMatchObject({
+        is_linked: false,
+      });
+    });
+  });
 });

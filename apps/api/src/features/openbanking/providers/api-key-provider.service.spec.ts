@@ -1,5 +1,4 @@
 import { NotFoundException } from '@nestjs/common';
-import { Account } from 'src/features/accounts/entities/account.entity';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
 import { LunchFlowService } from './lunchflow/lunchflow.service';
 import { SynciService } from './synci/synci.service';
@@ -25,8 +24,8 @@ function setup() {
   };
   const accounts = {
     findOne: vi.fn(),
+    update: vi.fn().mockResolvedValue({ affected: 1 }),
     manager: {
-      update: vi.fn().mockResolvedValue({ affected: 1 }),
       transaction: vi.fn((run: (m: unknown) => unknown) => run(manager)),
     },
   };
@@ -107,7 +106,8 @@ describe('ApiKeyProviderService', () => {
         is_linked: true,
       }),
     );
-    expect(links.save).toHaveBeenCalledWith(
+    expect(links.update).toHaveBeenCalledWith(
+      { id: 'local' },
       expect.objectContaining({ last_synced_at: expect.any(Date) }),
     );
   });
@@ -122,6 +122,7 @@ describe('ApiKeyProviderService', () => {
   it('relinks an existing account without renaming it', async () => {
     const { lunchflow, links, accounts } = setup();
     const mapping = {
+      id: 'link',
       user_id: 'user',
       remote_account_id: '7',
       guallet_account_id: 'local',
@@ -137,8 +138,7 @@ describe('ApiKeyProviderService', () => {
     accounts.findOne.mockResolvedValue(local);
     await lunchflow.importAccounts({ ...context, accountIds: ['7'] });
     // Only what the bank owns is written, so the name can't change.
-    expect(accounts.manager.update).toHaveBeenCalledWith(
-      Account,
+    expect(accounts.update).toHaveBeenCalledWith(
       { id: 'local', user_id: 'user' },
       {
         balance: 12.5,
@@ -147,7 +147,10 @@ describe('ApiKeyProviderService', () => {
         source_name: 'Lunch Flow',
       },
     );
-    expect(mapping.is_linked).toBe(true);
+    expect(links.update).toHaveBeenLastCalledWith(
+      { id: 'link' },
+      { is_linked: true },
+    );
   });
 
   it('fails the import when the linked Guallet account is gone', async () => {
