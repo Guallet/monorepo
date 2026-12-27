@@ -27,7 +27,15 @@ first: the inbox evaluates the user's active rules live on every read and
 returns the first match as `processedCategoryId`/`ruleId`, so rules work without
 a provider. The worker skips transactions a rule already matches, so they never
 reach the provider and no stored suggestion competes with the rule. `notes` is
-supported by the rules engine. A malformed stored rule is logged and skipped on both paths. Remaining work uses
+supported by the rules engine. "Matches regex" patterns run in RE2 (`re2js`), whose
+matching time is linear, so a user's pattern can't block the process. Never give one
+to JavaScript's `RegExp`. The two engines read some of the same syntax differently, so
+`to-re2-syntax.ts` parses each pattern as JavaScript (`regexpp`) and writes it again
+for RE2 with the same meaning. It refuses what RE2 can't do: lookaheads,
+backreferences and repeats over 1000. Saving such a
+pattern answers 400 with `patternErrors` (the condition's index and the reason). A
+stored one never matches, and its condition carries the reason in `patternProblem`,
+which the webapp shows on the rule. A malformed stored rule is logged and skipped on both paths. Remaining work uses
 bounded yes/no batches across all leaf categories, with direction as context and
 no name-based category filtering. The request budget for all of a transaction's
 batches is reserved before the first is sent, so a classification never stops

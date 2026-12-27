@@ -13,12 +13,15 @@ import {
   RuleCondition,
 } from './entities/categorization-rule.entity';
 import { CreateRuleDto } from './dto/create-rule.dto';
+import { InvalidRulePatternsException } from './dto/rule-pattern-error.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 import {
   evaluateRule,
+  findPatternProblem,
   isValidOperatorForField,
   TransactionFieldType,
   RuleEvaluationResult,
+  StringOperator,
   TransactionField,
 } from './engine';
 
@@ -120,6 +123,18 @@ export class RulesService {
           `Invalid operator "${condition.operator}" for field "${condition.field}"`,
         );
       }
+    }
+
+    // All of them at once, so the user can fix every condition in one go.
+    const patternErrors = conditions.flatMap((condition, conditionIndex) => {
+      const reason =
+        condition.operator === StringOperator.MATCHES
+          ? findPatternProblem(condition.value)
+          : null;
+      return reason ? [{ conditionIndex, reason }] : [];
+    });
+    if (patternErrors.length > 0) {
+      throw new InvalidRulePatternsException(patternErrors);
     }
   }
 
@@ -421,7 +436,7 @@ export class RulesService {
       )
       .map(toDomainRule);
 
-    // A malformed stored rule (say, an invalid regex) is logged and skipped,
+    // A malformed stored rule (say, an invalid operator) is logged and skipped,
     // matching the inbox, instead of failing every transaction it meets.
     const sorted = [...domainRules].sort((a, b) => a.order - b.order);
     const broken = new Set<string>();
