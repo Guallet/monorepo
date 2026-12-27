@@ -1,10 +1,7 @@
 import { FormHintCard } from '@/components/Forms/FormHintCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { RuleForm, RuleFormData } from '@/features/rules/components/RuleForm';
-import {
-  PatternProblems,
-  readPatternProblems,
-} from '@/features/rules/models/patternProblems';
+import { usePatternProblems } from '@/features/rules/hooks/usePatternProblems';
 import { useFieldDefinitions, useRuleMutations } from '@guallet/api-react';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
@@ -20,7 +17,7 @@ export function NewRuleScreen() {
   const { fieldDefinitions } = useFieldDefinitions();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isValid, setIsValid] = useState(false);
-  const [patternProblems, setPatternProblems] = useState<PatternProblems>({});
+  const { patternProblems, showPatternProblems } = usePatternProblems();
   const { createRuleMutation } = useRuleMutations();
 
   const handleSubmit = async (data: RuleFormData) => {
@@ -51,22 +48,7 @@ export function NewRuleScreen() {
       navigate({ to: '/categories/rules' });
     } catch (error) {
       console.error(error);
-      const problems = await readPatternProblems(error, data.conditions);
-      if (Object.keys(problems).length > 0) {
-        setPatternProblems(problems);
-        notifications.show({
-          title: t(
-            'screens.rules.form.patternErrorNotification.title',
-            'Check the conditions',
-          ),
-          message: t(
-            'screens.rules.form.patternErrorNotification.message',
-            "Some patterns can't be used. Fix the highlighted conditions and save again.",
-          ),
-          color: 'red',
-        });
-        return;
-      }
+      if (await showPatternProblems(error, data.conditions)) return;
       notifications.show({
         title: t('screens.rules.create.notifications.error.title'),
         message: t('screens.rules.create.notifications.error.message'),

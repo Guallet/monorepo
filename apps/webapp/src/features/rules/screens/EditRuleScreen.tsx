@@ -2,11 +2,8 @@ import { FormHintCard } from '@/components/Forms/FormHintCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { RuleForm, RuleFormData } from '@/features/rules/components/RuleForm';
-import {
-  PatternProblems,
-  patternProblemsOf,
-  readPatternProblems,
-} from '@/features/rules/models/patternProblems';
+import { usePatternProblems } from '@/features/rules/hooks/usePatternProblems';
+import { patternProblemsOf } from '@/features/rules/models/patternProblems';
 import {
   useFieldDefinitions,
   useRule,
@@ -34,7 +31,7 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isValid, setIsValid] = useState(false);
-  const [patternProblems, setPatternProblems] = useState<PatternProblems>();
+  const { patternProblems, showPatternProblems } = usePatternProblems();
 
   const initialData: RuleFormData = {
     name: rule?.name ?? '',
@@ -80,22 +77,7 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
       navigate({ to: '/categories/rules' });
     } catch (error) {
       console.error(error);
-      const problems = await readPatternProblems(error, data.conditions);
-      if (Object.keys(problems).length > 0) {
-        setPatternProblems(problems);
-        notifications.show({
-          title: t(
-            'screens.rules.form.patternErrorNotification.title',
-            'Check the conditions',
-          ),
-          message: t(
-            'screens.rules.form.patternErrorNotification.message',
-            "Some patterns can't be used. Fix the highlighted conditions and save again.",
-          ),
-          color: 'red',
-        });
-        return;
-      }
+      if (await showPatternProblems(error, data.conditions)) return;
       notifications.show({
         title: t('screens.rules.edit.notifications.error.title'),
         message: t('screens.rules.edit.notifications.error.message'),

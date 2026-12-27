@@ -171,5 +171,5 @@ function writeCode(code: number): string {
   // Half of an emoji: RE2 only knows whole characters.
   if (code >= 0xd800 && code <= 0xdfff) throw new PatternError('unsupported');
   const char = String.fromCodePoint(code);
-  return /[\da-z]/i.test(char) ? char : `\\x{${code.toString(16)}}`;
+  return /[\da-z]/i.test(char) ? char : String.raw`\x{${code.toString(16)}}`;
 }
