@@ -40,6 +40,12 @@ describe.each([
     '2031-04-30T12:30:00+01',
     '2031-W10',
     '2031-120',
+    // Ordinal dates that new Date() reads as months
+    '2031-002',
+    '2031-012',
+    // No day
+    '2031-04',
+    '2031',
     // Not date strings
     'not a date',
     1935273600000,
