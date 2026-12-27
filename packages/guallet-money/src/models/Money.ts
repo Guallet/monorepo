@@ -68,6 +68,12 @@ export interface MoneyFormatOptions {
   showPositiveSign?: boolean;
 }
 
+/**
+ * Converts a money value into the target currency.
+ * It decides the exchange rate and any rounding of the converted amount.
+ */
+export type MoneyConverter = (money: Money, targetCurrency: Currency) => Money;
+
 import { getDefaultLocale } from '../utils/localeUtils';
 import {
   InvalidAmountError,
@@ -264,42 +270,62 @@ export class Money {
   }
 
   /**
-   * Checks if equals another money value
+   * Compares with another money value. Returns -1 if this value is lower, 0 if
+   * both are equal and 1 if this value is greater.
+   * @param converter - Converts `other` to this currency before comparing.
+   * Only called when the currencies differ; without it, comparing different
+   * currencies throws a CurrencyMismatchError.
    */
-  equals(other: Money): boolean {
-    return this.currency.equals(other.currency) && this.amount === other.amount;
+  compareTo(other: Money, converter?: MoneyConverter): -1 | 0 | 1 {
+    const comparable = this.toComparable(other, converter);
+    if (this.amount === comparable.amount) {
+      return 0;
+    }
+    return this.amount > comparable.amount ? 1 : -1;
+  }
+
+  /**
+   * Checks if equals another money value. Without a converter, values in
+   * different currencies are never equal.
+   * @param converter - Converts `other` to this currency when they differ
+   */
+  equals(other: Money, converter?: MoneyConverter): boolean {
+    if (!converter && !this.currency.equals(other.currency)) {
+      return false;
+    }
+    return this.compareTo(other, converter) === 0;
   }
 
   /**
    * Checks if greater than another money value
+   * @param converter - Required to compare different currencies
    */
-  greaterThan(other: Money): boolean {
-    this.assertSameCurrency(other);
-    return this.amount > other.amount;
+  greaterThan(other: Money, converter?: MoneyConverter): boolean {
+    return this.compareTo(other, converter) > 0;
   }
 
   /**
    * Checks if greater than or equal to another money value
+   * @param converter - Required to compare different currencies
    */
-  greaterThanOrEqual(other: Money): boolean {
-    this.assertSameCurrency(other);
-    return this.amount >= other.amount;
+  greaterThanOrEqual(other: Money, converter?: MoneyConverter): boolean {
+    return this.compareTo(other, converter) >= 0;
   }
 
   /**
    * Checks if less than another money value
+   * @param converter - Required to compare different currencies
    */
-  lessThan(other: Money): boolean {
-    this.assertSameCurrency(other);
-    return this.amount < other.amount;
+  lessThan(other: Money, converter?: MoneyConverter): boolean {
+    return this.compareTo(other, converter) < 0;
   }
 
   /**
    * Checks if less than or equal to another money value
+   * @param converter - Required to compare different currencies
    */
-  lessThanOrEqual(other: Money): boolean {
-    this.assertSameCurrency(other);
-    return this.amount <= other.amount;
+  lessThanOrEqual(other: Money, converter?: MoneyConverter): boolean {
+    return this.compareTo(other, converter) <= 0;
   }
 
   /**
@@ -353,6 +379,19 @@ export class Money {
    */
   toString(): string {
     return this.format();
+  }
+
+  /**
+   * Returns the other value in this currency, converting it when needed
+   */
+  private toComparable(other: Money, converter?: MoneyConverter): Money {
+    const comparable =
+      converter && !this.currency.equals(other.currency)
+        ? converter(other, this.currency)
+        : other;
+    // Also rejects a converter that returns the wrong currency
+    this.assertSameCurrency(comparable);
+    return comparable;
   }
 
   /**

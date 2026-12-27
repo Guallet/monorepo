@@ -1,4 +1,4 @@
-import { Money } from './Money';
+import { Money, type MoneyConverter } from './Money';
 import { Currency } from './Currency';
 import {
   InvalidAmountError,
@@ -270,6 +270,76 @@ describe('Money', () => {
       const eurMoney = Money.from({ amount: 50, currency: eur });
 
       expect(() => gbpMoney.greaterThan(eurMoney)).toThrow(Error);
+    });
+  });
+
+  describe('compareTo', () => {
+    it('should return -1, 0 or 1', () => {
+      const m1 = Money.from({ amount: 50, currency: gbp });
+      const m2 = Money.from({ amount: 100, currency: gbp });
+
+      expect(m1.compareTo(m2)).toBe(-1);
+      expect(m2.compareTo(m1)).toBe(1);
+      expect(m1.compareTo(Money.from({ amount: 50, currency: gbp }))).toBe(0);
+    });
+
+    it('should throw CurrencyMismatchError without a converter', () => {
+      const gbpMoney = Money.from({ amount: 100, currency: gbp });
+      const eurMoney = Money.from({ amount: 100, currency: eur });
+
+      expect(() => gbpMoney.compareTo(eurMoney)).toThrow(CurrencyMismatchError);
+    });
+  });
+
+  describe('Comparison with a converter', () => {
+    // 1 EUR = 0.5 GBP
+    const converter: MoneyConverter = (money, target) =>
+      money.convertTo(target, money.currency.code === 'EUR' ? 0.5 : 2);
+
+    it('should compare the converted value, not the raw amount', () => {
+      const gbpMoney = Money.from({ amount: 60, currency: gbp });
+      const eurMoney = Money.from({ amount: 100, currency: eur }); // 50 GBP
+
+      expect(gbpMoney.compareTo(eurMoney, converter)).toBe(1);
+      expect(eurMoney.compareTo(gbpMoney, converter)).toBe(-1);
+      expect(gbpMoney.greaterThan(eurMoney, converter)).toBe(true);
+      expect(gbpMoney.greaterThanOrEqual(eurMoney, converter)).toBe(true);
+      expect(gbpMoney.lessThan(eurMoney, converter)).toBe(false);
+      expect(gbpMoney.lessThanOrEqual(eurMoney, converter)).toBe(false);
+      expect(gbpMoney.equals(eurMoney, converter)).toBe(false);
+    });
+
+    it('should treat equivalent values as equal', () => {
+      const gbpMoney = Money.from({ amount: 50, currency: gbp });
+      const eurMoney = Money.from({ amount: 100, currency: eur });
+
+      expect(gbpMoney.equals(eurMoney, converter)).toBe(true);
+      expect(gbpMoney.compareTo(eurMoney, converter)).toBe(0);
+      expect(gbpMoney.greaterThanOrEqual(eurMoney, converter)).toBe(true);
+      expect(gbpMoney.lessThanOrEqual(eurMoney, converter)).toBe(true);
+      expect(gbpMoney.greaterThan(eurMoney, converter)).toBe(false);
+      expect(gbpMoney.lessThan(eurMoney, converter)).toBe(false);
+    });
+
+    it('should not call the converter for the same currency', () => {
+      const spy = vi.fn(converter);
+      const m1 = Money.from({ amount: 50, currency: gbp });
+      const m2 = Money.from({ amount: 100, currency: gbp });
+
+      expect(m1.lessThan(m2, spy)).toBe(true);
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should throw when the converter returns the wrong currency', () => {
+      const gbpMoney = Money.from({ amount: 50, currency: gbp });
+      const eurMoney = Money.from({ amount: 100, currency: eur });
+
+      expect(() => gbpMoney.compareTo(eurMoney, (money) => money)).toThrow(
+        CurrencyMismatchError,
+      );
+      expect(() => gbpMoney.equals(eurMoney, (money) => money)).toThrow(
+        CurrencyMismatchError,
+      );
     });
   });
 

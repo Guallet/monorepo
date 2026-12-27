@@ -135,12 +135,41 @@ money1.greaterThan(money2); // true
 money1.greaterThanOrEqual(money2); // true
 money1.lessThan(money2); // false
 money1.lessThanOrEqual(money2); // false
+money1.compareTo(money2); // 1 (-1 lower, 0 equal, 1 greater)
+
+// Sort values in the same currency
+[money1, money2].sort((a, b) => a.compareTo(b));
 
 // Convenience checks
 money1.isZero(); // false
 money1.isPositive(); // true
 money1.isNegative(); // false
 ```
+
+##### Comparing different currencies
+
+Every comparison method accepts an optional `MoneyConverter`. When the
+currencies differ, it converts the other value to the currency of the value you
+call the method on. It is not called when both currencies match.
+
+```typescript
+import { Money, type MoneyConverter } from '@guallet/money';
+
+const gbp = Money.fromCurrencyCode({ amount: 60, currencyCode: 'GBP' });
+const eur = Money.fromCurrencyCode({ amount: 100, currencyCode: 'EUR' });
+
+// Example rate: 1 EUR = 0.5 GBP. Look up the real rate for the pair here.
+const converter: MoneyConverter = (money, targetCurrency) =>
+  money.convertTo(targetCurrency, 0.5).round();
+
+gbp.greaterThan(eur, converter); // true (60 GBP > 50 GBP)
+gbp.compareTo(eur, converter); // 1
+```
+
+Without a converter, `equals` returns `false` for different currencies and the
+other methods throw `CurrencyMismatchError`. They also throw it if the converter
+returns a value in the wrong currency. Amounts are compared exactly, so round in
+the converter if you need equality at the currency's precision.
 
 #### Formatting
 
@@ -286,6 +315,7 @@ The package exposes explicit named exports (no barrel re-exports):
 import {
   Currency,
   Money,
+  MoneyConverter,
   MoneyFormatOptions,
   RoundingMode,
   ISO4217Currencies,

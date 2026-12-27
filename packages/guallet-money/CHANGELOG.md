@@ -2,6 +2,14 @@
 
 All notable changes to the @guallet/money package will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `compareTo()` for three-way comparison and sorting
+- Optional `MoneyConverter` parameter on every comparison method, to compare
+  money in different currencies
+
 ## [0.2.0] - 2026-02-08
 
 ### Added
