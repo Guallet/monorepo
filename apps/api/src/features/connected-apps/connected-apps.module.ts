@@ -6,6 +6,7 @@ import {
 } from 'src/auth/entities/oauth-token.entities';
 import { OAuthConsent } from 'src/auth/entities/oauth-consent.entity';
 import { OAuthClientResource } from 'src/auth/entities/oauth-client-resource.entity';
+import { OAuthAppUsage } from 'src/auth/entities/oauth-app-usage.entity';
 import { OAuthClient } from 'src/auth/entities/oauth-client.entity';
 import { ConnectedAppsController } from './connected-apps.controller';
 import { ConnectedAppsService } from './connected-apps.service';
@@ -15,6 +16,7 @@ import { ConnectedAppsService } from './connected-apps.service';
   imports: [
     TypeOrmModule.forFeature([
       OAuthAccessToken,
+      OAuthAppUsage,
       OAuthClient,
       OAuthClientResource,
       OAuthConsent,

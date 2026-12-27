@@ -20,7 +20,9 @@ webapp.
 ## Scopes
 
 Every endpoint that accepts a token needs particular scopes. A `write` scope
-doesn't include `read`, so ask for both when you need both.
+doesn't include `read`, so ask for both when you need both. With only the
+`write` scope, a write answers with just `{ "id": "…" }` instead of the full
+record.
 
 | Scope                | Gives access to                                      |
 | -------------------- | ---------------------------------------------------- |
@@ -40,7 +42,13 @@ doesn't include `read`, so ask for both when you need both.
 
 Routes that return transactions under another resource, such as
 `GET /accounts/:id/transactions`, also need `transactions:read`. The live
-OpenAPI document at `/docs` shows each endpoint's scopes.
+OpenAPI document at `/docs` shows each endpoint's scopes. The
+`create_balance_transaction` option on accounts writes a transaction, so it
+also needs `transactions:write`.
+
+`GET /users` needs both `profile` and `email`. An OAuth app that also has
+`openid` can read the user's email with `email` alone, from
+`/auth/oauth2/userinfo`.
 
 Some endpoints never accept a token, whatever its scopes. Among them are
 signing in, passwords, sessions, OAuth apps, connected apps, personal tokens,
@@ -147,6 +155,9 @@ curl https://api.guallet.example/accounts \
   -H "Authorization: Bearer ACCESS_TOKEN"
 ```
 
+Send plain bearer tokens. The API doesn't accept DPoP-bound tokens, so don't
+send a `DPoP` header when you request one.
+
 ### Refresh tokens
 
 ```bash
@@ -182,15 +193,52 @@ Token calls are counted per OAuth app and user, or per personal token:
 Over a limit, the API answers `429 Too Many Requests` with a `Retry-After`
 header in seconds. Wait that long before you retry.
 
+## Retrying writes safely
+
+A write can succeed even though you never got the response, for example after
+a timeout. To retry without writing twice, send an `Idempotency-Key` header
+with a new unique value, such as a UUID, for each write:
+
+```bash
+curl https://api.guallet.example/institutions \
+  -H "Authorization: Bearer ACCESS_TOKEN" \
+  -H "Idempotency-Key: 5f0c2c1e-8a53-4c0e-9d5b-0c7c3f1f8f0a" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "My bank"}'
+```
+
+If you repeat the request with the same key, method, URL and body within 24
+hours, you get the first response again, with `Idempotent-Replayed: true`, and
+nothing is written. All `POST`, `PUT`, `PATCH` and `DELETE` endpoints that
+accept tokens support it.
+
+- **Keys** are 1 to 255 printable ASCII characters without spaces. They belong
+  to one personal token, or to one app and user, so they can't clash with
+  another caller's.
+- **`409 Conflict` with `Retry-After`** means the first request is still
+  running. Wait that long and retry with the same key. A `409` without
+  `Retry-After` is the endpoint's own: the request conflicts with existing
+  data, and the message says how.
+- **`422 Unprocessable Entity`** with a message about the key means that you
+  already used it for a different request. Use a new key.
+- **Client errors** such as `400` and `404` are stored and replayed too. Fix
+  the request and send it with a new key.
+- **Errors that may not last** (`401`, `403`, `409`, `429` and `5xx`) aren't
+  stored. Retry with the same key and the request runs again.
+- A request that was cut off by a server crash holds its key for five minutes.
+  After that, a retry runs it again. If the crash came right after the write
+  was saved, that writes twice: check first if you got no answer for minutes.
+
 ## Errors
 
-| Status | Meaning                                                                                                                                                   |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401`  | The token is missing, invalid, expired, revoked, or for another resource. `WWW-Authenticate: Bearer error="invalid_token"`. Refresh it, or reconnect.     |
-| `403`  | The token lacks a scope. `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"` names the scopes needed. Or the endpoint doesn't accept tokens. |
-| `429`  | Rate limited. See `Retry-After`.                                                                                                                          |
-| `400`  | The request body or query is invalid. The response says which field.                                                                                      |
-| `404`  | Not found, or not the user's.                                                                                                                             |
+| Status | Meaning                                                                                                                                                                                                           |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401`  | The token is missing, invalid, expired, revoked, or for another resource. `WWW-Authenticate: Bearer error="invalid_token"`. Refresh it, or reconnect.                                                             |
+| `403`  | The token lacks a scope. `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"` names the scopes needed. Refreshing doesn't help: ask the user for access again. Or the endpoint doesn't accept tokens. |
+| `503`  | The API can't check tokens right now. Keep your tokens and retry shortly.                                                                                                                                         |
+| `429`  | Rate limited. See `Retry-After`.                                                                                                                                                                                  |
+| `400`  | The request body or query is invalid. The response says which field.                                                                                                                                              |
+| `404`  | Not found, or not the user's.                                                                                                                                                                                     |
 
-Writes don't support idempotency keys yet. Before you retry a write that timed
-out, check whether it was applied.
+See [Retrying writes safely](#retrying-writes-safely) for `409` and `422` on
+requests with an `Idempotency-Key`.

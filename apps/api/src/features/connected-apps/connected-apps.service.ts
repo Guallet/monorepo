@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource, In } from 'typeorm';
 import { OAuthClientResource } from 'src/auth/entities/oauth-client-resource.entity';
+import { OAuthAppUsage } from 'src/auth/entities/oauth-app-usage.entity';
 import { OAuthClient } from 'src/auth/entities/oauth-client.entity';
 import { OAuthConsent } from 'src/auth/entities/oauth-consent.entity';
 import {
@@ -24,6 +25,8 @@ export interface ConnectedAppRecord {
   resources: ConnectedAppResource[];
   grantedAt: Date;
   updatedAt: Date;
+  /** When the app last used the user's access; null if it never has. */
+  lastUsedAt: Date | null;
 }
 
 export interface OAuthAppInfoRecord {
@@ -77,6 +80,13 @@ export class ConnectedAppsService {
       consents.filter(({ resources }) => !resources?.length),
     );
 
+    const usage = await this.dataSource
+      .getRepository(OAuthAppUsage)
+      .findBy({ userId });
+    const lastUses = new Map(
+      usage.map(({ clientId, lastUsedAt }) => [clientId, lastUsedAt]),
+    );
+
     const apps = new Map<string, ConnectedAppRecord>();
     for (const consent of consents) {
       const { clientId } = consent;
@@ -94,13 +104,20 @@ export class ConnectedAppsService {
       app.updatedAt = maxDate(app.updatedAt, consent.updatedAt);
       apps.set(clientId, app);
     }
+    for (const app of apps.values()) {
+      const lastUsedAt = lastUses.get(app.clientId);
+      // A use from before the user connected the app again does not count.
+      app.lastUsedAt =
+        lastUsedAt && lastUsedAt >= app.grantedAt ? lastUsedAt : null;
+    }
     return [...apps.values()];
   }
 
   /**
-   * Disconnects an app: deletes the user's consents for it and its tokens.
-   * Access tokens stop working at once too, because the API, its userinfo
-   * endpoint and the MCP server check the consent on every request.
+   * Disconnects an app: deletes the user's consents for it, its tokens and
+   * when it was last used. Access tokens stop working at once too, because the
+   * API, its userinfo endpoint and the MCP server check the consent on every
+   * request.
    *
    * The tokens are deleted, not marked as revoked: the provider takes the use
    * of a revoked refresh token for theft and then deletes every token of that
@@ -117,6 +134,7 @@ export class ConnectedAppsService {
       }
       await manager.getRepository(OAuthAccessToken).delete(app);
       await manager.getRepository(OAuthRefreshToken).delete(app);
+      await manager.getRepository(OAuthAppUsage).delete(app);
     });
   }
 
@@ -187,6 +205,7 @@ export class ConnectedAppsService {
       resources: [],
       grantedAt: createdAt,
       updatedAt,
+      lastUsedAt: null,
     };
   }
 }

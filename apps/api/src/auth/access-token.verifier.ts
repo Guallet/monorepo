@@ -26,6 +26,8 @@ export interface VerifiedAccessToken {
 
 /** A user's current consent for an enabled client. */
 export interface LiveConsent {
+  /** Changes when the user disconnects the app and connects it again. */
+  id: string;
   email: string;
   scopes: string[];
 }
@@ -136,7 +138,13 @@ export class AccessTokenVerifier {
       // The column is nullable, and null means enabled.
       .andWhere('client.disabled IS NOT TRUE')
       .getOne();
-    return consent && { email: consent.user.email, scopes: consent.scopes };
+    return (
+      consent && {
+        id: consent.id,
+        email: consent.user.email,
+        scopes: consent.scopes,
+      }
+    );
   }
 
   private async verifySignature(token: string, audience: string) {

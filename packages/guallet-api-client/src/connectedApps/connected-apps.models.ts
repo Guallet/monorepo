@@ -14,6 +14,8 @@ export interface ConnectedAppDto {
   resources: ConnectedAppResource[];
   grantedAt: string;
   updatedAt: string;
+  /** When the app last used this access (to about five minutes); null if never. */
+  lastUsedAt: string | null;
 }
 
 /** What the consent page shows about an app asking for access. */

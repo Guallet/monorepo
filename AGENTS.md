@@ -114,6 +114,8 @@ Users register OAuth apps in the `developer-apps` feature, which writes
 clients through Better Auth's server-only admin endpoints with the marker from
 `apps/api/src/auth/oauth-server-calls.ts`; `clientPrivileges` refuses any other
 client write. `connected-apps` lists and revokes the apps a user authorised.
+Token writes accept an `Idempotency-Key` header (global interceptor in
+`apps/api/src/idempotency/`).
 The developer guide is `docs/developer-guide.md`.
 
 ### Webapp

@@ -17,6 +17,7 @@ import type { Request, Response } from 'express';
 import { AppConfig } from 'src/configuration';
 import { AccessTokenVerifier } from './access-token.verifier';
 import { ApiTokenRateLimiter, READ_METHODS } from './api-token-rate-limiter';
+import { OAuthAppUsageRecorder } from './oauth-app-usage.recorder';
 import type { ApiScope } from './api-scopes';
 import { API_SCOPES_KEY } from './api-scopes.decorator';
 import { isPersonalToken } from './personal-access-tokens';
@@ -87,6 +88,7 @@ export class ApiAuthGuard implements CanActivate {
     private readonly tokenVerifier: AccessTokenVerifier,
     private readonly personalTokenVerifier: PersonalTokenVerifier,
     private readonly rateLimiter: ApiTokenRateLimiter,
+    private readonly appUsage: OAuthAppUsageRecorder,
     configService: ConfigService<AppConfig>,
   ) {
     const auth = configService.get('auth', { infer: true });
@@ -261,6 +263,11 @@ export class ApiAuthGuard implements CanActivate {
         `The user no longer grants the scopes: ${withdrawn.join(', ')}`,
       );
     }
+    this.appUsage.record({
+      consentId: consent.id,
+      userId: verified.userId,
+      clientId: verified.clientId,
+    });
 
     return new UserPrincipal(verified.userId, consent.email, [], {
       type: 'oauth',

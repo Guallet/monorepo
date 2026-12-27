@@ -1,3 +1,4 @@
+import { OAuthAppUsageRecorder } from './oauth-app-usage.recorder';
 import {
   BadRequestException,
   ExecutionContext,
@@ -71,7 +72,7 @@ type Handler = keyof TestController;
 describe('ApiAuthGuard', () => {
   let session: { user: { id: string; email: string } } | null;
   let tokenScopes: string[];
-  let consent: { email: string; scopes: string[] } | null;
+  let consent: { id: string; email: string; scopes: string[] } | null;
   let senderConstrained: boolean;
   let getSession: ReturnType<typeof vi.fn>;
   let verifier: {
@@ -82,11 +83,16 @@ describe('ApiAuthGuard', () => {
   let patVerifier: { verify: ReturnType<typeof vi.fn> };
   let rateLimitResult: ApiTokenRateLimitResult;
   let rateLimiter: { consume: ReturnType<typeof vi.fn> };
+  let appUsage: { record: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     session = null;
     tokenScopes = ['openid', 'transactions:read', 'transactions:write'];
-    consent = { email: 'user@example.com', scopes: tokenScopes };
+    consent = {
+      id: 'consent-1',
+      email: 'user@example.com',
+      scopes: tokenScopes,
+    };
     senderConstrained = false;
     getSession = vi.fn(async () => session);
     verifier = {
@@ -116,6 +122,7 @@ describe('ApiAuthGuard', () => {
     };
     rateLimitResult = { allowed: true };
     rateLimiter = { consume: vi.fn(async () => rateLimitResult) };
+    appUsage = { record: vi.fn() };
   });
 
   const createGuard = (apiResourceUrl: string | null = API_RESOURCE) =>
@@ -125,6 +132,7 @@ describe('ApiAuthGuard', () => {
       verifier as unknown as AccessTokenVerifier,
       patVerifier as unknown as PersonalTokenVerifier,
       rateLimiter as unknown as ApiTokenRateLimiter,
+      appUsage as unknown as OAuthAppUsageRecorder,
       {
         get: () => ({
           baseUrl: 'https://api.example.com/base',
@@ -292,6 +300,11 @@ describe('ApiAuthGuard', () => {
       await expect(createGuard().canActivate(context)).resolves.toBe(true);
       expect(verifier.verify).toHaveBeenCalledWith(TOKEN, API_RESOURCE);
       expect(verifier.findConsent).toHaveBeenCalledWith('user-1', 'client-1');
+      expect(appUsage.record).toHaveBeenCalledWith({
+        consentId: 'consent-1',
+        userId: 'user-1',
+        clientId: 'client-1',
+      });
       expect(request.session).toBeNull();
       expect(request.principal).toMatchObject({
         id: 'user-1',
@@ -404,10 +417,15 @@ describe('ApiAuthGuard', () => {
         UnauthorizedException,
       );
       expect(request.principal).toBeUndefined();
+      expect(appUsage.record).not.toHaveBeenCalled();
     });
 
     it('answers insufficient scope when a newer consent is narrower', async () => {
-      consent = { email: 'user@example.com', scopes: ['accounts:read'] };
+      consent = {
+        id: 'consent-1',
+        email: 'user@example.com',
+        scopes: ['accounts:read'],
+      };
       const { responseHeaders, context } = createContext(
         'readTransactions',
         bearer(),
@@ -460,6 +478,8 @@ describe('ApiAuthGuard', () => {
       await expect(createGuard().canActivate(context)).resolves.toBe(true);
       expect(patVerifier.verify).toHaveBeenCalledWith(PAT);
       expect(verifier.verify).not.toHaveBeenCalled();
+      // Personal tokens keep their own `lastRequest`.
+      expect(appUsage.record).not.toHaveBeenCalled();
       expect(request.principal).toMatchObject({
         id: 'user-1',
         email: 'user@example.com',

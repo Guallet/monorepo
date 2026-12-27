@@ -645,6 +645,8 @@
           "createdBy": "Creada por {{name}}",
           "returnsTo": "Vuelve a {{hosts}}",
           "connectedOn": "Conectada el {{date}}",
+          "lastUsed": "Usada por última vez {{when}}",
+          "notUsed": "Aún sin usar",
           "disconnect": "Desconectar",
           "access_one": "{{count}} permiso",
           "access_many": "{{count}} permisos",

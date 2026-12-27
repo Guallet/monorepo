@@ -1,3 +1,6 @@
+import dayjs from 'dayjs';
+import 'dayjs/locale/es';
+import relativeTime from 'dayjs/plugin/relativeTime';
 import { ConnectedAppDto } from '@guallet/api-client';
 import {
   Anchor,
@@ -17,6 +20,15 @@ import { useTheme } from '@guallet/ui-react';
 import { isHttpsUrl } from '@/utils/httpsUrl';
 import { useLocale } from '@/i18n/useLocale';
 
+dayjs.extend(relativeTime);
+
+/** Never in the future, if this device's clock is behind the server's. */
+const lastUsed = (value: string) => {
+  const now = dayjs();
+  const time = dayjs(value);
+  return time.isAfter(now) ? now : time;
+};
+
 interface ConnectedAppRowProps extends StackProps {
   app: ConnectedAppDto;
   isLast: boolean;
@@ -30,7 +42,7 @@ export function ConnectedAppRow({
   ...props
 }: Readonly<ConnectedAppRowProps>) {
   const { t } = useTranslation();
-  const { locale } = useLocale();
+  const { locale, language } = useLocale();
   const { spacing } = useTheme();
   // Clients that registered themselves can send any address.
   const homepageUrl = isHttpsUrl(app.homepageUrl) ? app.homepageUrl : null;
@@ -96,6 +108,15 @@ export function ConnectedAppRow({
                 date: grantedOn,
                 defaultValue: 'Connected {{date}}',
               }),
+              app.lastUsedAt
+                ? t('screens.settings.connectedApps.row.lastUsed', {
+                    when: lastUsed(app.lastUsedAt).locale(language).fromNow(),
+                    defaultValue: 'Last used {{when}}',
+                  })
+                : t(
+                    'screens.settings.connectedApps.row.notUsed',
+                    'Not used yet',
+                  ),
             ]
               .filter(Boolean)
               .join(' · ')}

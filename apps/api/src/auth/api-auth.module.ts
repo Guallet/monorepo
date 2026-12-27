@@ -6,9 +6,11 @@ import { AccessTokenVerifier } from './access-token.verifier';
 import { ApiAuthGuard } from './api-auth.guard';
 import { ApiTokenRateLimiter } from './api-token-rate-limiter';
 import { ApiKey } from './entities/api-key.entity';
+import { OAuthAppUsage } from './entities/oauth-app-usage.entity';
 import { OAuthClient } from './entities/oauth-client.entity';
 import { OAuthConsent } from './entities/oauth-consent.entity';
 import { InsufficientScopeFilter } from './insufficient-scope.filter';
+import { OAuthAppUsageRecorder } from './oauth-app-usage.recorder';
 import { PersonalTokenVerifier } from './personal-token.verifier';
 import { WriteOnlyResponseInterceptor } from './write-only-response.interceptor';
 
@@ -19,16 +21,23 @@ import { WriteOnlyResponseInterceptor } from './write-only-response.interceptor'
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApiKey, OAuthClient, OAuthConsent, User]),
+    TypeOrmModule.forFeature([
+      ApiKey,
+      OAuthAppUsage,
+      OAuthClient,
+      OAuthConsent,
+      User,
+    ]),
   ],
   providers: [
     AccessTokenVerifier,
     PersonalTokenVerifier,
     ApiTokenRateLimiter,
+    OAuthAppUsageRecorder,
     { provide: APP_GUARD, useClass: ApiAuthGuard },
     { provide: APP_FILTER, useClass: InsufficientScopeFilter },
     { provide: APP_INTERCEPTOR, useClass: WriteOnlyResponseInterceptor },
   ],
-  exports: [AccessTokenVerifier],
+  exports: [AccessTokenVerifier, OAuthAppUsageRecorder],
 })
 export class ApiAuthModule {}

@@ -60,11 +60,21 @@ export class ConnectedAppDto {
   @ApiProperty({ format: 'date-time' })
   updatedAt: string;
 
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'When the app last used this access, accurate to about five minutes. Null if it has not used it since it was connected.',
+  })
+  lastUsedAt: string | null;
+
   static fromRecord(record: ConnectedAppRecord): ConnectedAppDto {
     return {
       ...record,
       grantedAt: record.grantedAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
+      lastUsedAt: record.lastUsedAt?.toISOString() ?? null,
     };
   }
 }

@@ -67,6 +67,7 @@ describe('AccessTokenVerifier.findConsent on PostgreSQL', () => {
   it('returns the email and only the scopes the consent holds', async () => {
     // A scope the user never approved is missing, so the guard answers 403.
     await expect(verifier.findConsent(userId, clientId)).resolves.toEqual({
+      id: expect.any(String) as string,
       email: `${userId}@example.test`,
       scopes: ['openid', 'accounts:read'],
     });

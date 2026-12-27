@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { DataSource } from 'typeorm';
+import { OAuthAppUsage } from 'src/auth/entities/oauth-app-usage.entity';
 import { OAuthConsent } from 'src/auth/entities/oauth-consent.entity';
 import {
   OAuthAccessToken,
@@ -41,6 +42,7 @@ const consentWith = (overrides: Record<string, unknown> = {}) => ({
 describe('ConnectedAppsService', () => {
   let builder: Record<string, ReturnType<typeof vi.fn>>;
   let findBy: ReturnType<typeof vi.fn>;
+  let usage: { clientId: string; lastUsedAt: Date }[];
   let deleted: unknown[][];
   let affected: number;
 
@@ -60,6 +62,7 @@ describe('ConnectedAppsService', () => {
       builder[method] = vi.fn(() => builder);
     }
     findBy = vi.fn(async () => []);
+    usage = [];
     deleted = [];
     affected = 1;
   });
@@ -68,7 +71,7 @@ describe('ConnectedAppsService', () => {
     const manager = {
       getRepository: (entity: unknown) => ({
         createQueryBuilder: () => builder,
-        findBy,
+        findBy: entity === OAuthAppUsage ? async () => usage : findBy,
         delete: async (criteria: unknown) => {
           deleted.push([entity, criteria]);
           return { affected };
@@ -108,6 +111,12 @@ describe('ConnectedAppsService', () => {
       }),
     ]);
 
+    usage = [
+      { clientId: 'client-1', lastUsedAt: new Date('2026-12-20T10:00:00Z') },
+      // From before the user connected the app again.
+      { clientId: 'client-2', lastUsedAt: new Date('2026-11-30T10:00:00Z') },
+    ];
+
     await expect(createService().findAll('user-1')).resolves.toEqual([
       {
         clientId: 'client-1',
@@ -119,8 +128,13 @@ describe('ConnectedAppsService', () => {
         resources: ['api', 'mcp'],
         grantedAt: new Date('2026-11-01T00:00:00Z'),
         updatedAt: new Date('2026-12-05T00:00:00Z'),
+        lastUsedAt: new Date('2026-12-20T10:00:00Z'),
       },
-      expect.objectContaining({ clientId: 'client-2', createdBy: null }),
+      expect.objectContaining({
+        clientId: 'client-2',
+        createdBy: null,
+        lastUsedAt: null,
+      }),
     ]);
     expect(findBy).not.toHaveBeenCalled();
   });
@@ -134,7 +148,7 @@ describe('ConnectedAppsService', () => {
     ]);
   });
 
-  it('deletes the user’s consents and tokens for the app', async () => {
+  it('deletes the user’s consents, tokens and usage for the app', async () => {
     await createService().revoke('user-1', 'client-1');
 
     const app = { userId: 'user-1', clientId: 'client-1' };
@@ -142,6 +156,7 @@ describe('ConnectedAppsService', () => {
       [OAuthConsent, app],
       [OAuthAccessToken, app],
       [OAuthRefreshToken, app],
+      [OAuthAppUsage, app],
     ]);
   });
 

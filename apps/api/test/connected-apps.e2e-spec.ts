@@ -3,12 +3,14 @@ import type { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { OAuthClientResource } from '../src/auth/entities/oauth-client-resource.entity';
+import { OAuthAppUsage } from '../src/auth/entities/oauth-app-usage.entity';
 import { OAuthClient } from '../src/auth/entities/oauth-client.entity';
 import { OAuthConsent } from '../src/auth/entities/oauth-consent.entity';
 import {
   OAuthAccessToken,
   OAuthRefreshToken,
 } from '../src/auth/entities/oauth-token.entities';
+import { OAuthAppUsageRecorder } from '../src/auth/oauth-app-usage.recorder';
 import type { AppConfig } from '../src/configuration';
 import { ConnectedAppsService } from '../src/features/connected-apps/connected-apps.service';
 import { User } from '../src/features/users/entities/user.entity';
@@ -36,6 +38,7 @@ describe('ConnectedAppsService on PostgreSQL', () => {
       password: process.env.DATABASE_PASSWORD,
       entities: [
         OAuthAccessToken,
+        OAuthAppUsage,
         OAuthClient,
         OAuthClientResource,
         OAuthConsent,
@@ -155,6 +158,33 @@ describe('ConnectedAppsService on PostgreSQL', () => {
     }
     await expect(service.revoke(userId, clientId)).rejects.toBeInstanceOf(
       NotFoundException,
+    );
+  });
+
+  it('shows one use after disconnecting and connecting again', async () => {
+    const usage = dataSource.getRepository(OAuthAppUsage);
+    const consents = dataSource.getRepository(OAuthConsent);
+    // Another instance holds its own recorder; both share the database.
+    const recorder = new OAuthAppUsageRecorder(usage);
+    const use = async (now: number) => {
+      const consent = await consents.findOneByOrFail({ userId, clientId });
+      recorder.record({ consentId: consent.id, userId, clientId }, now);
+    };
+    const lastUsedAt = async () =>
+      (await service.findAll(userId))[0]?.lastUsedAt?.getTime() ?? null;
+
+    const first = Date.now() + 1_000;
+    await use(first);
+    await vi.waitFor(async () => expect(await lastUsedAt()).toBe(first));
+
+    await service.revoke(userId, clientId);
+    await expect(usage.countBy({ userId, clientId })).resolves.toBe(0);
+    await connect(userId);
+    await expect(lastUsedAt()).resolves.toBeNull();
+
+    await use(first + 1_000);
+    await vi.waitFor(async () =>
+      expect(await lastUsedAt()).toBe(first + 1_000),
     );
   });
 });
