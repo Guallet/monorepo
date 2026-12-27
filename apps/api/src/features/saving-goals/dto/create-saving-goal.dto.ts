@@ -4,13 +4,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsNumber,
-  IsDateString,
   IsArray,
   IsUUID,
   IsInt,
   Min,
   ArrayNotEmpty,
 } from 'class-validator';
+import { IsStorableDate } from '../../../validation/is-storable-date';
 
 export class CreateSavingGoalDto {
   @ApiProperty({ description: 'The name of the saving goal' })
@@ -38,7 +38,7 @@ export class CreateSavingGoalDto {
     nullable: true,
   })
   @IsOptional()
-  @IsDateString({ strict: true })
+  @IsStorableDate()
   targetDate?: string;
 
   @ApiProperty({

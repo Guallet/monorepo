@@ -2,6 +2,8 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreateRegularPaymentDto } from '../features/regular-payments/dto/create-regular-payment.dto';
 import { UpdateRegularPaymentDto } from '../features/regular-payments/dto/update-regular-payment.dto';
+import { CreateSavingGoalDto } from '../features/saving-goals/dto/create-saving-goal.dto';
+import { UpdateSavingGoalDto } from '../features/saving-goals/dto/update-saving-goal.dto';
 import { CreateTransactionDto } from '../features/transactions/dto/create-transaction.dto';
 import { UpdateTransactionDto } from '../features/transactions/dto/update-transaction.dto';
 
@@ -10,6 +12,8 @@ describe.each([
   [UpdateTransactionDto, 'date'],
   [CreateRegularPaymentDto, 'startDate'],
   [UpdateRegularPaymentDto, 'startDate'],
+  [CreateSavingGoalDto, 'targetDate'],
+  [UpdateSavingGoalDto, 'targetDate'],
 ] as const)('%o %s', (dto, property) => {
   const messages = async (value: unknown) => {
     const errors = await validate(plainToInstance(dto, { [property]: value }));
