@@ -229,7 +229,7 @@ describe('CsvImportEngine', () => {
     });
 
     expect(result).toEqual({ processed: 2, failed: 0 });
-    expect(events.slice(0, 8)).toEqual([
+    expect(events).toEqual([
       'account:start:Checking',
       'account:end:Checking',
       'account:start:Savings',
@@ -238,6 +238,10 @@ describe('CsvImportEngine', () => {
       'category:end:Food',
       'category:start:Travel',
       'category:end:Travel',
+      'save:2',
+      'progress:100',
+      'commit',
+      'release',
     ]);
     const [saved] = save.mock.calls[0];
     expect(saved.map(({ categoryId }) => categoryId)).toEqual([
