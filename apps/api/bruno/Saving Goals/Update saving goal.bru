@@ -1,0 +1,23 @@
+meta {
+  name: Update saving goal
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/saving-goals/{{savingGoalId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "targetAmount": 5250.50,
+    "targetDate": "2028-06-30"
+  }
+}
+
+docs {
+  Changes only the fields you send. Send targetDate as null to remove the
+  date.
+}

@@ -1741,7 +1741,8 @@
           },
           "targetDate": {
             "error": "La fecha objetivo no puede estar en el pasado",
-            "label": "Conseguirlo antes de"
+            "label": "Conseguirlo antes de",
+            "clear": "Quitar la fecha"
           },
           "description": {
             "label": "Descripción",

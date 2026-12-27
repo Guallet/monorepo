@@ -1719,7 +1719,8 @@
           },
           "targetDate": {
             "error": "Target date cannot be in the past",
-            "label": "Reach it by"
+            "label": "Reach it by",
+            "clear": "Remove the date"
           },
           "description": {
             "label": "Description",

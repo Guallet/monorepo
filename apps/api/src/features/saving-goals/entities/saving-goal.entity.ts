@@ -12,11 +12,11 @@ export class SavingGoal extends BaseDbEntity {
   @Column({ nullable: true })
   description?: string;
 
-  @Column()
+  @Column({ type: 'decimal' })
   target_amount: number;
 
-  @Column({ nullable: true })
-  target_date?: Date;
+  @Column({ type: 'timestamp', nullable: true })
+  target_date?: Date | null;
 
   @Column({ nullable: true })
   priority?: number;
