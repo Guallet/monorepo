@@ -62,7 +62,7 @@ export class CsvImportEngine implements ImportEngine {
 
     const defaultCurrency = await this.getUserDefaultCurrency(userId);
 
-    const accountIdMap = await this.createAccounts(
+    const { accountIdMap, currencies } = await this.createAccounts(
       userId,
       accountMappings,
       defaultCurrency,
@@ -73,12 +73,12 @@ export class CsvImportEngine implements ImportEngine {
       categoryMappings ?? {},
     );
 
-    const validationResult = await this.validateAndPrepareTransactions(
+    const validationResult = this.validateAndPrepareTransactions(
       csvData,
       fieldMappings,
       accountIdMap,
       categoryIdMap,
-      defaultCurrency,
+      currencies,
     );
 
     let failedCount = validationResult.failedCount;
@@ -102,26 +102,16 @@ export class CsvImportEngine implements ImportEngine {
 
   // ── private helpers (extracted from CsvImportProcessor) ──────────────
 
-  private async validateAndPrepareTransactions(
+  private validateAndPrepareTransactions(
     csvData: CsvRowData[],
     fieldMappings: FieldMappings,
     accountIdMap: Map<string, string>,
     categoryIdMap: Map<string, string>,
-    defaultCurrency: string,
-  ): Promise<{
+    currencies: Map<string, string>,
+  ): {
     preparedTransactions: PreparedTransaction[];
     failedCount: number;
-  }> {
-    const accountIds = [...new Set(accountIdMap.values())];
-    const accounts = await Promise.all(
-      accountIds.map((id) => this.accountsService.findOneById(id)),
-    );
-    const currencies = new Map(
-      accountIds.map(
-        (id, index) =>
-          [id, accounts[index]?.currency || defaultCurrency] as const,
-      ),
-    );
+  } {
     const results = csvData.map((row) =>
       this.processRow(
         row,
@@ -253,12 +243,22 @@ export class CsvImportEngine implements ImportEngine {
     userId: string,
     accountMappings: Record<string, AccountMapping>,
     defaultCurrency: string,
-  ): Promise<Map<string, string>> {
+  ): Promise<{
+    accountIdMap: Map<string, string>;
+    currencies: Map<string, string>;
+  }> {
     const accountIdMap = new Map<string, string>();
+    const currencies = new Map<string, string>();
 
     for (const [key, mapping] of Object.entries(accountMappings)) {
       if (mapping.id) {
-        await this.accountsService.getUserAccount(userId, mapping.id);
+        if (!currencies.has(mapping.id)) {
+          const account = await this.accountsService.getUserAccount(
+            userId,
+            mapping.id,
+          );
+          currencies.set(mapping.id, account?.currency || defaultCurrency);
+        }
         accountIdMap.set(key, mapping.id);
         continue;
       }
@@ -279,13 +279,14 @@ export class CsvImportEngine implements ImportEngine {
           },
         });
         accountIdMap.set(key, account.id);
+        currencies.set(account.id, account.currency || defaultCurrency);
       } catch (error) {
         this.logger.error(`Error creating account ${mapping.name}`, error);
         throw error;
       }
     }
 
-    return accountIdMap;
+    return { accountIdMap, currencies };
   }
 
   private async createCategories(

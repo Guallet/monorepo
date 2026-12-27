@@ -93,14 +93,17 @@ describe('CsvImportEngine', () => {
       release: vi.fn(),
       manager: { getRepository: vi.fn().mockReturnValue({ save }) },
     };
-    const findOneById = vi.fn().mockResolvedValue({ currency: 'EUR' });
+    const findOneById = vi.fn();
+    const getUserAccount = vi
+      .fn()
+      .mockResolvedValue({ id: 'account-1', currency: 'EUR' });
     const engine = new CsvImportEngine(
       {
         createQueryRunner: vi.fn().mockReturnValue(queryRunner),
       } as unknown as DataSource,
       {
         findOneById,
-        getUserAccount: vi.fn().mockResolvedValue({ id: 'account-1' }),
+        getUserAccount,
       } as unknown as AccountsService,
       {} as CategoriesService,
       {
@@ -138,7 +141,11 @@ describe('CsvImportEngine', () => {
     );
 
     expect(result).toEqual({ processed: 151, failed: 0 });
-    expect(findOneById).toHaveBeenCalledExactlyOnceWith('account-1');
+    expect(getUserAccount).toHaveBeenCalledExactlyOnceWith(
+      'user-1',
+      'account-1',
+    );
+    expect(findOneById).not.toHaveBeenCalled();
     expect(events).toEqual([
       'save:150',
       'progress:99',
@@ -474,5 +481,134 @@ describe('CsvImportEngine', () => {
       'category:end:Travel',
     ]);
     expect(savedCategories).toEqual(['cat-Food', null]);
+  });
+
+  it('reuses mapped account currencies across repeated mappings and multiple currencies without calling findOneById', async () => {
+    const savedRows: { accountId: string; currency: string }[] = [];
+    const save = vi
+      .fn()
+      .mockImplementation(
+        async (entities: { accountId: string; currency: string }[]) => {
+          savedRows.push(
+            ...entities.map((entity) => ({
+              accountId: entity.accountId,
+              currency: entity.currency,
+            })),
+          );
+          return entities;
+        },
+      );
+    const queryRunner = {
+      connect: vi.fn(),
+      startTransaction: vi.fn(),
+      commitTransaction: vi.fn(),
+      rollbackTransaction: vi.fn(),
+      release: vi.fn(),
+      manager: { getRepository: vi.fn().mockReturnValue({ save }) },
+    };
+    const findOneById = vi.fn();
+    const getUserAccount = vi
+      .fn()
+      .mockImplementation(async (_userId: string, id: string) => {
+        if (id === 'acc-eur') return { id, currency: 'EUR' };
+        if (id === 'acc-usd') return { id, currency: 'USD' };
+        return { id, currency: '' };
+      });
+    const createAccount = vi
+      .fn()
+      .mockResolvedValue({ id: 'acc-created', currency: 'JPY' });
+    const engine = new CsvImportEngine(
+      {
+        createQueryRunner: vi.fn().mockReturnValue(queryRunner),
+      } as unknown as DataSource,
+      {
+        findOneById,
+        getUserAccount,
+        create: createAccount,
+      } as unknown as AccountsService,
+      {} as CategoriesService,
+      {
+        findUserData: vi.fn().mockResolvedValue({ default_currency: 'GBP' }),
+      } as unknown as UsersService,
+    );
+
+    const result = await engine.execute('user-1', {
+      format: 'csv',
+      csvData: [
+        {
+          Account: 'CheckingMain',
+          Date: '2024-01-05',
+          Amount: '10',
+          Description: 'EUR main',
+        },
+        {
+          Account: 'CheckingAlias',
+          Date: '2024-01-04',
+          Amount: '20',
+          Description: 'EUR alias',
+        },
+        {
+          Account: 'UsdCard',
+          Date: '2024-01-03',
+          Amount: '30',
+          Description: 'USD card',
+        },
+        {
+          Account: 'NoCurrency',
+          Date: '2024-01-02',
+          Amount: '40',
+          Description: 'Fallback currency',
+        },
+        {
+          Account: 'FreshAccount',
+          Date: '2024-01-01',
+          Amount: '50',
+          Description: 'Created account',
+        },
+      ],
+      fieldMappings: {
+        account: 'Account',
+        date: 'Date',
+        amount: 'Amount',
+        description: 'Description',
+        notes: '',
+        category: '',
+      },
+      accountMappings: {
+        CheckingMain: {
+          id: 'acc-eur',
+          name: 'Checking Main',
+          shouldCreate: false,
+        },
+        CheckingAlias: {
+          id: 'acc-eur',
+          name: 'Checking Alias',
+          shouldCreate: false,
+        },
+        UsdCard: { id: 'acc-usd', name: 'USD Card', shouldCreate: false },
+        NoCurrency: {
+          id: 'acc-fallback',
+          name: 'No Currency',
+          shouldCreate: false,
+        },
+        FreshAccount: { name: 'Fresh', shouldCreate: true },
+      },
+      categoryMappings: {},
+    });
+
+    expect(result).toEqual({ processed: 5, failed: 0 });
+    expect(findOneById).not.toHaveBeenCalled();
+    expect(getUserAccount).toHaveBeenCalledTimes(3);
+    expect(getUserAccount).toHaveBeenNthCalledWith(1, 'user-1', 'acc-eur');
+    expect(getUserAccount).toHaveBeenNthCalledWith(2, 'user-1', 'acc-usd');
+    expect(getUserAccount).toHaveBeenNthCalledWith(3, 'user-1', 'acc-fallback');
+    expect(createAccount).toHaveBeenCalledOnce();
+    expect(savedRows).toEqual([
+      { accountId: 'acc-eur', currency: 'EUR' },
+      { accountId: 'acc-eur', currency: 'EUR' },
+      { accountId: 'acc-usd', currency: 'USD' },
+      { accountId: 'acc-fallback', currency: 'GBP' },
+      { accountId: 'acc-created', currency: 'JPY' },
+    ]);
   });
 });
