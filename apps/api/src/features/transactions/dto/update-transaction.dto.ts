@@ -42,7 +42,7 @@ export class UpdateTransactionDto {
     required: false,
   })
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   date?: string;
 
   @ApiProperty({

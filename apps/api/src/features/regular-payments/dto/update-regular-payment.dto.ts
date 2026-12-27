@@ -60,7 +60,7 @@ export class UpdateRegularPaymentDto {
     nullable: true,
   })
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   startDate?: string | null;
 
   @ApiProperty({ required: false, enum: RecurringPaymentType })
