@@ -29,6 +29,7 @@ import {
   connectionStatusFromProvider,
   validDate,
 } from '../../models/bank-connection-state.model';
+import { updateSyncedAccount } from '../update-synced-account';
 
 @Injectable()
 export class NordigenService implements BankProviderAdapter {
@@ -290,7 +291,7 @@ export class NordigenService implements BankProviderAdapter {
         remote_account_id: remoteId,
       },
     });
-    let account = link
+    const account = link
       ? await this.accounts.findOne({
           where: { user_id: userId, id: link.guallet_account_id },
         })
@@ -301,17 +302,27 @@ export class NordigenService implements BankProviderAdapter {
     if (!currency)
       throw new BadRequestException('Account currency is unavailable');
     const saved = await this.accounts.manager.transaction(async (manager) => {
-      const savedAccount = await manager.save(Account, {
-        ...account,
-        user_id: userId,
-        name:
-          account?.name || details.name || details.ownerName || 'Bank account',
-        currency,
-        balance: balance?.amount ?? account?.balance ?? 0,
-        type: account?.type ?? getAccountTypeFrom(details.cashAccountType),
+      const source = {
         source: AccountSource.IMPORTED,
         source_name: 'Nordigen',
-      });
+      };
+      if (account) {
+        await updateSyncedAccount(manager, account, {
+          ...(balance && { balance: balance.amount }),
+          currency,
+          ...source,
+        });
+      }
+      const savedAccount =
+        account ??
+        (await manager.save(Account, {
+          user_id: userId,
+          name: details.name || details.ownerName || 'Bank account',
+          currency,
+          balance: balance?.amount ?? 0,
+          type: getAccountTypeFrom(details.cashAccountType),
+          ...source,
+        }));
       const savedLink = await manager.save(ConnectedAccount, {
         ...link,
         provider: 'nordigen',
@@ -323,7 +334,6 @@ export class NordigenService implements BankProviderAdapter {
       });
       return { account: savedAccount, link: savedLink };
     });
-    account = saved.account;
     link = saved.link;
     const occurrences = new Map<string, number>();
     const rows = remoteTransactions.map((transaction) => {
@@ -347,7 +357,7 @@ export class NordigenService implements BankProviderAdapter {
         id = `${hash}_${occurrence}`;
       }
       return {
-        accountId: account.id,
+        accountId: saved.account.id,
         externalId: `nordigen:${userId}:${remoteId}:${id}`,
         amount: Number(transaction.transactionAmount.amount),
         currency: transaction.transactionAmount.currency,
@@ -362,7 +372,7 @@ export class NordigenService implements BankProviderAdapter {
     });
     const newUncategorizedCount = await persistBankTransactions(
       this.transactions,
-      account.id,
+      saved.account.id,
       rows,
     );
     link.last_synced_at = new Date();

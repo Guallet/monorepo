@@ -132,6 +132,7 @@ describe('Nordigen account names', () => {
         id: 'local',
         ...value,
       }));
+      const update = vi.fn().mockResolvedValue({ affected: 1 });
       const accounts = {
         findOne: vi.fn().mockResolvedValue({
           id: 'local',
@@ -141,7 +142,7 @@ describe('Nordigen account names', () => {
         manager: {
           transaction: vi
             .fn()
-            .mockImplementation(async (callback) => callback({ save })),
+            .mockImplementation(async (callback) => callback({ save, update })),
         },
       };
       const service = new NordigenService(
@@ -156,9 +157,15 @@ describe('Nordigen account names', () => {
       expect(
         await service.importAccounts({ ...context, accountIds: ['remote'] }),
       ).toEqual(['local']);
-      expect(save.mock.calls[0][1].name).toBe(
-        existing ? 'My savings' : 'Bank name',
-      );
+      if (existing) {
+        expect(update.mock.calls[0][2]).toEqual({
+          currency: 'GBP',
+          source: 'imported',
+          source_name: 'Nordigen',
+        });
+      } else {
+        expect(save.mock.calls[0][1].name).toBe('Bank name');
+      }
     },
   );
 });

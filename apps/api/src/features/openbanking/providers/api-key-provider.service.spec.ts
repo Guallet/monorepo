@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Account } from 'src/features/accounts/entities/account.entity';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
 import { LunchFlowService } from './lunchflow/lunchflow.service';
 import { SynciService } from './synci/synci.service';
@@ -24,8 +25,8 @@ function setup() {
   };
   const accounts = {
     findOne: vi.fn(),
-    save: vi.fn(async (value: unknown) => value),
     manager: {
+      update: vi.fn().mockResolvedValue({ affected: 1 }),
       transaction: vi.fn((run: (m: unknown) => unknown) => run(manager)),
     },
   };
@@ -126,15 +127,26 @@ describe('ApiKeyProviderService', () => {
       guallet_account_id: 'local',
       is_linked: false,
     };
-    const local = { id: 'local', name: 'My rename', currency: 'EUR' };
+    const local = {
+      id: 'local',
+      user_id: 'user',
+      name: 'My rename',
+      currency: 'EUR',
+    };
     links.findOne.mockResolvedValue(mapping);
     accounts.findOne.mockResolvedValue(local);
     await lunchflow.importAccounts({ ...context, accountIds: ['7'] });
-    expect(local).toMatchObject({
-      name: 'My rename',
-      balance: 12.5,
-      source_name: 'Lunch Flow',
-    });
+    // Only what the bank owns is written, so the name can't change.
+    expect(accounts.manager.update).toHaveBeenCalledWith(
+      Account,
+      { id: 'local', user_id: 'user' },
+      {
+        balance: 12.5,
+        currency: 'EUR',
+        source: AccountSource.IMPORTED,
+        source_name: 'Lunch Flow',
+      },
+    );
     expect(mapping.is_linked).toBe(true);
   });
 

@@ -17,6 +17,7 @@ import {
   requireApiKey,
 } from './bank-provider.interface';
 import { retainUnavailableAccounts } from './retain-unavailable-accounts';
+import { updateSyncedAccount } from './update-synced-account';
 
 export type ApiKeyProviderAccount = {
   id: string | number;
@@ -215,8 +216,6 @@ export abstract class ApiKeyProviderService<
       if (!localAccount) {
         throw new NotFoundException('Linked Guallet account not found');
       }
-      localAccount.source = AccountSource.IMPORTED;
-      localAccount.source_name = this.providerName;
       mapping.is_linked = true;
       await this.persistRemoteData({ apiKey, account, mapping, localAccount });
       return mapping;
@@ -257,8 +256,7 @@ export abstract class ApiKeyProviderService<
   }
 
   /**
-   * Saves the provider balance and transactions for a linked account. The
-   * account name is left alone so a user's rename survives every sync.
+   * Saves the provider balance and transactions for a linked account.
    */
   private async persistRemoteData({
     apiKey,
@@ -279,10 +277,13 @@ export abstract class ApiKeyProviderService<
       balance ?? this.fetchBalance(apiKey, account),
       this.fetchTransactions(apiKey, account, lastSyncedAt),
     ]);
-    localAccount.balance = currentBalance.amount;
-    localAccount.currency =
-      currentBalance.currency || account.currency || localAccount.currency;
-    await this.accounts.save(localAccount);
+    await updateSyncedAccount(this.accounts.manager, localAccount, {
+      balance: currentBalance.amount,
+      currency:
+        currentBalance.currency || account.currency || localAccount.currency,
+      source: AccountSource.IMPORTED,
+      source_name: this.providerName,
+    });
 
     const importedCount = await persistPersonalProviderTransactions({
       repository: this.transactions,

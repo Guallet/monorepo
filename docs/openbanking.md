@@ -162,6 +162,9 @@ is safe. This deadline applies to completing the callback, not bank consent.
   revision; replacing or recreating credentials invalidates older queued work.
 - Identical in-flight operations are deduplicated. Imports finish all writes
   before releasing the lock. Account and provider-link creation is atomic.
+- A sync writes only the balance, currency and source of a linked account, in
+  one `UPDATE` (`updateSyncedAccount`). The bank's balance always wins; the name,
+  type, institution and properties belong to the user.
 - Disconnecting and unlinking preserve imported accounts and transactions.
   These actions do not require decrypting the old credentials.
 - The shared client is `client.openbanking`. React Query hooks own polling and

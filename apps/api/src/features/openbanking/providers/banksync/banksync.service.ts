@@ -28,6 +28,7 @@ import type {
 } from './types';
 import { ConnectedAccount } from '../../entities/connected-account.entity';
 import { connectionStatusFromProvider } from '../../models/bank-connection-state.model';
+import { updateSyncedAccount } from '../update-synced-account';
 
 const HISTORY_YEARS = 7;
 const SYNC_OVERLAP_DAYS = 7;
@@ -284,8 +285,6 @@ export class BankSyncService implements BankProviderAdapter {
       });
       if (!localAccount)
         throw new NotFoundException('Linked Guallet account not found');
-      localAccount.source = AccountSource.IMPORTED;
-      localAccount.source_name = 'BankSync';
       if (!mapping.is_linked) mapping.is_linked = true;
     } else {
       const currency = account.currency ?? reportedBalance?.currency ?? 'USD';
@@ -490,11 +489,11 @@ export class BankSyncService implements BankProviderAdapter {
     mapping.raw = account;
     mapping.remote_connection_id = bankId;
     await this.remoteAccounts.save(mapping);
-    if (balance) {
-      localAccount.balance = balance.amount;
-      localAccount.currency = balance.currency;
-    }
-    await this.accounts.save(localAccount);
+    await updateSyncedAccount(this.accounts.manager, localAccount, {
+      ...(balance && { balance: balance.amount, currency: balance.currency }),
+      source: AccountSource.IMPORTED,
+      source_name: 'BankSync',
+    });
 
     const transactionIds = new Set(
       transactions.map((transaction) => transaction.id),

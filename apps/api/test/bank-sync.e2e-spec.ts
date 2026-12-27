@@ -1,0 +1,207 @@
+import { randomUUID } from 'node:crypto';
+import { DataSource } from 'typeorm';
+import { Account } from '../src/features/accounts/entities/account.entity';
+import { AccountType } from '../src/features/accounts/entities/accountType.model';
+import { Budget } from '../src/features/budgets/entities/budget.entity';
+import { Category } from '../src/features/categories/entities/category.entity';
+import { Institution } from '../src/features/institutions/entities/institution.entity';
+import { ConnectedAccount } from '../src/features/openbanking/entities/connected-account.entity';
+import type {
+  BankProvider,
+  ProviderContext,
+} from '../src/features/openbanking/providers/bank-provider.interface';
+import { BankSyncService } from '../src/features/openbanking/providers/banksync/banksync.service';
+import { LunchFlowService } from '../src/features/openbanking/providers/lunchflow/lunchflow.service';
+import { NordigenService } from '../src/features/openbanking/providers/nordigen/nordigen.service';
+import { Transaction } from '../src/features/transactions/entities/transaction.entity';
+import { User } from '../src/features/users/entities/user.entity';
+
+const REMOTE = { id: 'remote', name: 'Bank name', currency: 'GBP' };
+const BANK_BALANCE = 100;
+
+/**
+ * Edits made to an account while its bank sync runs. Needs a migrated database
+ * (`DATABASE_*` variables).
+ */
+describe('Bank sync on PostgreSQL', () => {
+  let dataSource: DataSource;
+  let duringSync: () => Promise<unknown>;
+  const userId = randomUUID();
+
+  beforeAll(async () => {
+    dataSource = await new DataSource({
+      type: 'postgres',
+      host: process.env.DATABASE_HOST,
+      port: Number(process.env.DATABASE_PORT),
+      database: process.env.DATABASE_NAME,
+      username: process.env.DATABASE_USERNAME,
+      password: process.env.DATABASE_PASSWORD,
+      entities: [
+        Account,
+        Budget,
+        Category,
+        ConnectedAccount,
+        Institution,
+        Transaction,
+        User,
+      ],
+    }).initialize();
+    await dataSource.query(
+      `INSERT INTO "users" ("id", "email", "name") VALUES ($1, $2, 'Test')`,
+      [userId, `${userId}@example.test`],
+    );
+  });
+
+  afterEach(async () => {
+    await dataSource.getRepository(Account).delete({ user_id: userId });
+  });
+
+  afterAll(async () => {
+    await dataSource.query(`DELETE FROM "users" WHERE "id" = $1`, [userId]);
+    await dataSource.destroy();
+  });
+
+  const repositories = () =>
+    [
+      dataSource.getRepository(ConnectedAccount),
+      dataSource.getRepository(Account),
+      dataSource.getRepository(Transaction),
+    ] as const;
+
+  /** The bank answers only after `duringSync` is done. */
+  const getTransactions = async <T>(result: T) => {
+    await duringSync();
+    return result;
+  };
+
+  const providers: Record<
+    'lunchflow' | 'banksync' | 'nordigen',
+    {
+      remoteAccountId: string;
+      sync: () => Promise<{ accountsSynced: number }>;
+    }
+  > = {
+    lunchflow: {
+      remoteAccountId: 'remote',
+      sync: () =>
+        new LunchFlowService(...repositories(), {
+          getAccounts: async () => [REMOTE],
+          getBalance: async () => ({ amount: BANK_BALANCE, currency: 'GBP' }),
+          getTransactions: () => getTransactions([]),
+        } as never).sync(context()),
+    },
+    banksync: {
+      remoteAccountId: '["bank","remote"]',
+      sync: () =>
+        new BankSyncService(...repositories(), {
+          getBanks: async () => [{ id: 'bank', name: 'Bank' }],
+          getAccounts: async () => [{ ...REMOTE, balance: BANK_BALANCE }],
+          getTransactions: () =>
+            getTransactions({ transactions: [], removedIds: [] }),
+        } as never).sync(context()),
+    },
+    nordigen: {
+      remoteAccountId: 'remote',
+      sync: () => {
+        const [links, accounts, transactions] = repositories();
+        return new NordigenService(
+          {
+            getToken: async () => 'token',
+            getDetails: async () => ({ account: REMOTE }),
+            getBalances: async () => [
+              {
+                balanceType: 'closingBooked',
+                balanceAmount: {
+                  amount: String(BANK_BALANCE),
+                  currency: 'GBP',
+                },
+              },
+            ],
+            getTransactions: async () => [],
+          } as never,
+          { find: async () => [{ account_ids: ['remote'] }] } as never,
+          links,
+          // Nordigen reads the account last, so the edit comes right after it.
+          Object.assign(Object.create(accounts) as typeof accounts, {
+            findOne: async (options: never) => {
+              const account = await accounts.findOne(options);
+              await duringSync();
+              return account;
+            },
+          }),
+          transactions,
+        ).sync(context({ secretId: 'id', secretKey: 'key' }));
+      },
+    },
+  };
+
+  const context = (
+    credentials: ProviderContext['credentials'] = { apiKey: 'key' },
+  ): ProviderContext => ({
+    userId,
+    connectionId: 'connection',
+    credentials,
+  });
+
+  const link = async (provider: BankProvider, remoteAccountId: string) => {
+    const { id } = await dataSource.getRepository(Account).save({
+      user_id: userId,
+      name: 'Old name',
+      balance: BANK_BALANCE,
+      currency: 'GBP',
+    });
+    await dataSource.getRepository(ConnectedAccount).save({
+      user_id: userId,
+      provider,
+      remote_account_id: remoteAccountId,
+      guallet_account_id: id,
+    });
+    return id;
+  };
+
+  describe.each(['lunchflow', 'banksync', 'nordigen'] as const)(
+    '%s',
+    (provider) => {
+      const { remoteAccountId, sync } = providers[provider];
+
+      it('keeps edits and takes only the balance from the bank', async () => {
+        const accounts = dataSource.getRepository(Account);
+        const id = await link(provider, remoteAccountId);
+        const edit = { name: 'New name', type: AccountType.SAVINGS };
+        duringSync = () => accounts.update({ id }, { ...edit, balance: 150 });
+
+        expect(await sync()).toMatchObject({ accountsSynced: 1 });
+
+        const account = await accounts.findOneByOrFail({ id });
+        expect(account).toMatchObject(edit);
+        expect(Number(account.balance)).toBe(BANK_BALANCE);
+      });
+
+      it('waits for an update that is not committed yet', async () => {
+        const accounts = dataSource.getRepository(Account);
+        const id = await link(provider, remoteAccountId);
+        duringSync = async () => {};
+
+        let syncing: Promise<unknown> | undefined;
+        await dataSource.transaction(async (manager) => {
+          await manager.update(Account, { id }, { balance: 150 });
+          syncing = sync();
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        });
+        expect(await syncing).toMatchObject({ accountsSynced: 1 });
+
+        const { balance } = await accounts.findOneByOrFail({ id });
+        expect(Number(balance)).toBe(BANK_BALANCE);
+      });
+
+      it('does not re-create an account deleted meanwhile', async () => {
+        const accounts = dataSource.getRepository(Account);
+        const id = await link(provider, remoteAccountId);
+        duringSync = () => accounts.delete({ id });
+
+        expect(await sync()).toMatchObject({ accountsSynced: 0 });
+        expect(await accounts.countBy({ user_id: userId })).toBe(0);
+      });
+    },
+  );
+});
