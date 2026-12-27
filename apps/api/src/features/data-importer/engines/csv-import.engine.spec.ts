@@ -183,4 +183,296 @@ describe('CsvImportEngine', () => {
     expect(getUserAccount).toHaveBeenCalledWith('user-1', 'account-2');
     expect(findOneById).not.toHaveBeenCalled();
   });
+
+  it('skips starting a transaction for empty input', async () => {
+    const createQueryRunner = vi.fn();
+    const onProgress = vi.fn();
+    const engine = new CsvImportEngine(
+      { createQueryRunner } as unknown as DataSource,
+      {
+        findOneById: vi.fn().mockResolvedValue({ currency: 'EUR' }),
+        getUserAccount: vi.fn().mockResolvedValue({ id: 'account-1' }),
+      } as unknown as AccountsService,
+      {} as CategoriesService,
+      {
+        findUserData: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+    );
+
+    const result = await engine.execute(
+      'user-1',
+      {
+        format: 'csv',
+        csvData: [],
+        fieldMappings: {
+          account: 'Account',
+          date: 'Date',
+          amount: 'Amount',
+          description: 'Description',
+          notes: '',
+          category: '',
+        },
+        accountMappings: {
+          Everyday: { id: 'account-1', name: 'Everyday', shouldCreate: false },
+        },
+        categoryMappings: {},
+      },
+      onProgress,
+    );
+
+    expect(result).toEqual({ processed: 0, failed: 0 });
+    expect(createQueryRunner).not.toHaveBeenCalled();
+    expect(onProgress).not.toHaveBeenCalled();
+  });
+
+  it('saves an exact single batch and reports 100% progress', async () => {
+    const events: string[] = [];
+    const save = vi.fn().mockImplementation(async (entities: unknown[]) => {
+      events.push(`save:${entities.length}`);
+      return entities;
+    });
+    const queryRunner = {
+      connect: vi.fn(),
+      startTransaction: vi.fn(),
+      commitTransaction: vi.fn().mockImplementation(() => {
+        events.push('commit');
+      }),
+      rollbackTransaction: vi.fn(),
+      release: vi.fn(),
+      manager: { getRepository: vi.fn().mockReturnValue({ save }) },
+    };
+    const engine = new CsvImportEngine(
+      {
+        createQueryRunner: vi.fn().mockReturnValue(queryRunner),
+      } as unknown as DataSource,
+      {
+        findOneById: vi.fn().mockResolvedValue({ currency: 'EUR' }),
+        getUserAccount: vi.fn().mockResolvedValue({ id: 'account-1' }),
+      } as unknown as AccountsService,
+      {} as CategoriesService,
+      {
+        findUserData: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+    );
+    const onProgress = vi.fn().mockImplementation(async (percent: number) => {
+      events.push(`progress:${percent}`);
+    });
+
+    const result = await engine.execute(
+      'user-1',
+      {
+        format: 'csv',
+        csvData: Array.from({ length: 150 }, (_, index) => ({
+          Account: 'Everyday',
+          Date: '2024-01-01',
+          Amount: String(index + 1),
+          Description: `Transaction ${index + 1}`,
+        })),
+        fieldMappings: {
+          account: 'Account',
+          date: 'Date',
+          amount: 'Amount',
+          description: 'Description',
+          notes: '',
+          category: '',
+        },
+        accountMappings: {
+          Everyday: { id: 'account-1', name: 'Everyday', shouldCreate: false },
+        },
+        categoryMappings: {},
+      },
+      onProgress,
+    );
+
+    expect(result).toEqual({ processed: 150, failed: 0 });
+    expect(events).toEqual(['save:150', 'progress:100', 'commit']);
+    expect(queryRunner.rollbackTransaction).not.toHaveBeenCalled();
+    expect(queryRunner.release).toHaveBeenCalledOnce();
+  });
+
+  it('rolls back and counts all rows as failed when a later batch fails', async () => {
+    const events: string[] = [];
+    const save = vi
+      .fn()
+      .mockImplementationOnce(async (entities: unknown[]) => {
+        events.push(`save:${entities.length}`);
+        return entities;
+      })
+      .mockImplementationOnce(async (entities: unknown[]) => {
+        events.push(`save:${entities.length}:fail`);
+        throw new Error('Insert failed on second batch');
+      });
+    const queryRunner = {
+      connect: vi.fn(),
+      startTransaction: vi.fn(),
+      commitTransaction: vi.fn().mockImplementation(() => {
+        events.push('commit');
+      }),
+      rollbackTransaction: vi.fn().mockImplementation(() => {
+        events.push('rollback');
+      }),
+      release: vi.fn().mockImplementation(() => {
+        events.push('release');
+      }),
+      manager: { getRepository: vi.fn().mockReturnValue({ save }) },
+    };
+    const engine = new CsvImportEngine(
+      {
+        createQueryRunner: vi.fn().mockReturnValue(queryRunner),
+      } as unknown as DataSource,
+      {
+        findOneById: vi.fn().mockResolvedValue({ currency: 'EUR' }),
+        getUserAccount: vi.fn().mockResolvedValue({ id: 'account-1' }),
+      } as unknown as AccountsService,
+      {} as CategoriesService,
+      {
+        findUserData: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+    );
+    const onProgress = vi.fn().mockImplementation(async (percent: number) => {
+      events.push(`progress:${percent}`);
+    });
+
+    const result = await engine.execute(
+      'user-1',
+      {
+        format: 'csv',
+        csvData: [
+          ...Array.from({ length: 151 }, (_, index) => ({
+            Account: 'Everyday',
+            Date: '2024-01-01',
+            Amount: String(index + 1),
+            Description: `Transaction ${index + 1}`,
+          })),
+          {
+            Account: 'Everyday',
+            Date: 'not-a-date',
+            Amount: '10',
+            Description: 'Invalid row',
+          },
+        ],
+        fieldMappings: {
+          account: 'Account',
+          date: 'Date',
+          amount: 'Amount',
+          description: 'Description',
+          notes: '',
+          category: '',
+        },
+        accountMappings: {
+          Everyday: { id: 'account-1', name: 'Everyday', shouldCreate: false },
+        },
+        categoryMappings: {},
+      },
+      onProgress,
+    );
+
+    expect(result).toEqual({ processed: 0, failed: 152 });
+    expect(events).toEqual([
+      'save:150',
+      'progress:99',
+      'save:1:fail',
+      'rollback',
+      'release',
+    ]);
+    expect(queryRunner.commitTransaction).not.toHaveBeenCalled();
+  });
+
+  it('creates accounts and categories sequentially in mapping order and skips unrequested categories', async () => {
+    const events: string[] = [];
+    const savedCategories: (string | null)[] = [];
+    const save = vi
+      .fn()
+      .mockImplementation(async (entities: { categoryId: string | null }[]) => {
+        savedCategories.push(...entities.map((entity) => entity.categoryId));
+        return entities;
+      });
+    const queryRunner = {
+      connect: vi.fn(),
+      startTransaction: vi.fn(),
+      commitTransaction: vi.fn(),
+      rollbackTransaction: vi.fn(),
+      release: vi.fn(),
+      manager: { getRepository: vi.fn().mockReturnValue({ save }) },
+    };
+    const engine = new CsvImportEngine(
+      {
+        createQueryRunner: vi.fn().mockReturnValue(queryRunner),
+      } as unknown as DataSource,
+      {
+        findOneById: vi.fn().mockResolvedValue({ currency: 'EUR' }),
+        create: vi
+          .fn()
+          .mockImplementation(async ({ dto }: { dto: { name: string } }) => {
+            events.push(`account:start:${dto.name}`);
+            await Promise.resolve();
+            events.push(`account:end:${dto.name}`);
+            return { id: `acc-${dto.name}` };
+          }),
+      } as unknown as AccountsService,
+      {
+        create: vi
+          .fn()
+          .mockImplementation(async ({ dto }: { dto: { name: string } }) => {
+            events.push(`category:start:${dto.name}`);
+            await Promise.resolve();
+            events.push(`category:end:${dto.name}`);
+            return { id: `cat-${dto.name}` };
+          }),
+      } as unknown as CategoriesService,
+      {
+        findUserData: vi.fn().mockResolvedValue(null),
+      } as unknown as UsersService,
+    );
+
+    const result = await engine.execute('user-1', {
+      format: 'csv',
+      csvData: [
+        {
+          Account: 'Checking',
+          Date: '2024-01-02',
+          Amount: '10',
+          Description: 'Lunch',
+          Category: 'Food',
+        },
+        {
+          Account: 'Savings',
+          Date: '2024-01-01',
+          Amount: '20',
+          Description: 'Misc',
+          Category: 'Ignored',
+        },
+      ],
+      fieldMappings: {
+        account: 'Account',
+        date: 'Date',
+        amount: 'Amount',
+        description: 'Description',
+        notes: '',
+        category: 'Category',
+      },
+      accountMappings: {
+        Checking: { name: 'Checking', shouldCreate: true },
+        Savings: { name: 'Savings', shouldCreate: true },
+      },
+      categoryMappings: {
+        Food: { name: 'Food', shouldCreate: true },
+        Ignored: { name: 'Ignored', shouldCreate: false },
+        Travel: { name: 'Travel', shouldCreate: true },
+      },
+    });
+
+    expect(result).toEqual({ processed: 2, failed: 0 });
+    expect(events).toEqual([
+      'account:start:Checking',
+      'account:end:Checking',
+      'account:start:Savings',
+      'account:end:Savings',
+      'category:start:Food',
+      'category:end:Food',
+      'category:start:Travel',
+      'category:end:Travel',
+    ]);
+    expect(savedCategories).toEqual(['cat-Food', null]);
+  });
 });
