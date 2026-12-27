@@ -93,7 +93,7 @@ export class AccountDto {
       name: domain.name,
       currency: domain.currency,
       balance: {
-        amount: domain.balance,
+        amount: Number(domain.balance),
         currency: domain.currency,
       },
       type: domain.type,
