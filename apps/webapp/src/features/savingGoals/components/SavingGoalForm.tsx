@@ -14,6 +14,7 @@ import { notifications } from '@mantine/notifications';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { GoalDate, isSameGoalDate, targetDateUpdate } from '../models/goalDate';
+import { descriptionUpdate } from '../models/goalDescription';
 import { SavingGoalAccountPicker } from './SavingGoalAccountPicker';
 import { SavingGoalPreview } from './SavingGoalPreview';
 
@@ -172,8 +173,10 @@ export function SavingGoalForm({
           id: savingGoal.id,
           request: {
             name: values.name,
-            // Sent even when empty, which removes the description.
-            description: values.description.trim(),
+            ...descriptionUpdate(
+              values.description,
+              form.getInitialValues().description,
+            ),
             targetAmount: values.target_amount,
             ...targetDateUpdate(
               values.target_date,
