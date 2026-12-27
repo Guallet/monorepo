@@ -25,6 +25,9 @@ describe('balanceAdjustment', () => {
     ['JPY', 1000, 1250, 250],
     ['KWD', 1.001, 1.004, 0.003],
     ['BTC', 0.001, 0.0015, 0.0005],
+    // JavaScript writes these as 1e-8 and 1.5e-7.
+    ['BTC', '0', 0.00000001, 0.00000001],
+    ['BTC', 0.00000015, 0.00000005, -0.0000001],
   ])('keeps the precision of %s', (currency, previous, next, expected) => {
     expect(adjust(previous, next, currency)).toBe(expected);
   });

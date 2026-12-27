@@ -1,8 +1,12 @@
 /** More than any currency's smallest unit; anything beyond is float noise. */
 const MAX_DECIMALS = 8;
 
-const decimalsOf = (amount: number | string) =>
-  Math.min(String(amount).split('.')[1]?.length ?? 0, MAX_DECIMALS);
+function decimalsOf(amount: number | string): number {
+  // Small numbers are written with an exponent: 0.00000015 is '1.5e-7'.
+  const [digits, exponent = '0'] = String(amount).split('e');
+  const decimals = (digits.split('.')[1]?.length ?? 0) - Number(exponent);
+  return Math.min(Math.max(decimals, 0), MAX_DECIMALS);
+}
 
 /**
  * The transaction amount that explains a change of balance. Positive amounts are
