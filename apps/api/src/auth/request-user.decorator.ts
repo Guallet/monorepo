@@ -1,24 +1,22 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import type { AuthenticatedRequest } from './api-auth.guard';
 import { UserPrincipal } from './user-principal';
 
-// Used to extract the user data from the request
-// More info: https://docs.nestjs.com/custom-decorators
+/**
+ * The authenticated user, as set by `ApiAuthGuard` for a session or an OAuth
+ * access token. Services must scope every query by `user.id`.
+ *
+ * More info: https://docs.nestjs.com/custom-decorators
+ */
 export const RequestUser = createParamDecorator(
-  (data: string, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest();
+  (data: keyof UserPrincipal | undefined, ctx: ExecutionContext) => {
+    const request = ctx.switchToHttp().getRequest<AuthenticatedRequest>();
+    const principal = request.principal ?? null;
 
-    const user = request.session?.user;
-
-    // TODO: Map the roles properly when User entity is fixed
-    if (user) {
-      // oxlint-disable-next-line typescript/no-unsafe-argument
-      const principal = new UserPrincipal(user.id, user.email);
-
-      // oxlint-disable-next-line typescript/no-unsafe-return
-      return data ? principal[data] : principal;
-    } else {
+    if (!principal) {
       return null;
     }
+    return data ? principal[data] : principal;
   },
 );
 
