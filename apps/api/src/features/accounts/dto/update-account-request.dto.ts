@@ -83,7 +83,7 @@ export class UpdateAccountRequest {
   @ApiProperty({
     required: false,
     description:
-      'Whether to create a transaction for the balance change. Tokens also need the transactions:write scope for this',
+      'Whether to create a transaction for the balance change. None is created when the currency changes too. Tokens also need the transactions:write scope for this',
     default: false,
     nullable: true,
   })
