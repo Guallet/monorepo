@@ -3,10 +3,11 @@ import {
   PatternError,
   type PatternProblem,
   toRe2Syntax,
+  toRe2Text,
 } from './to-re2-syntax';
 
 /** A compiled "matches regex" pattern. */
-export type RulePattern = Pick<RE2JS, 'test'>;
+export type RulePattern = { test: (text: string) => boolean };
 
 /** Long enough for a list of merchants; bounds the work one pattern can do. */
 export const MAX_PATTERN_LENGTH = 2000;
@@ -18,34 +19,22 @@ export const MAX_PATTERN_REPEATS = 1000;
  * Compiles a user's pattern, or throws a `PatternError` that says why it can't
  * be used.
  *
- * Users write these patterns, so JavaScript's own engine must never match with
- * them: a pattern like `(a+)+$` can block the process there. It only parses
- * them, to check the syntax. RE2 does the matching, in time linear in the text.
+ * Users write these patterns, so never give one to JavaScript's `RegExp`: a
+ * pattern like `(a+)+$` can block the process there. RE2 matches in time linear
+ * in the text.
  */
 function compile(value: string): RulePattern {
   if (value.length > MAX_PATTERN_LENGTH) throw new PatternError('too_long');
-  if (!isJavaScriptSyntax(value)) throw new PatternError('invalid_syntax');
   const translated = toRe2Syntax(value);
   try {
-    return RE2JS.compile(
-      translated,
-      RE2JS.CASE_INSENSITIVE | RE2JS.LOOKBEHINDS,
-    );
+    const pattern = RE2JS.compile(translated, RE2JS.LOOKBEHINDS);
+    return { test: (text) => pattern.test(toRe2Text(text)) };
   } catch (error) {
     throw new PatternError(
       error instanceof RE2JSSyntaxException && /repeat/.test(error.message)
         ? 'repeat_limit'
         : 'unsupported',
     );
-  }
-}
-
-/** RE2 also accepts some syntax that JavaScript never did, such as `(?i)`. */
-function isJavaScriptSyntax(value: string): boolean {
-  try {
-    return Boolean(new RegExp(value, 'i'));
-  } catch {
-    return false;
   }
 }
 

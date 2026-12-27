@@ -45,6 +45,21 @@ describe('compileRulePattern', () => {
     [String.raw`x[^]y`, 'x\ny', 'xy'],
     [String.raw`[a-c\d-]`, '-', 'x'],
     [String.raw`\cA|\b1`, '1', 'A'],
+    [String.raw`[\1]|\012`, '\n', '1'],
+    // An emoji is two characters.
+    ['^..$', '😀', 'x'],
+    ['^.$', 'x', '😀'],
+    ['^😀+$', '😀', '😀😀'],
+    [String.raw`\ud83d`, '😀', '🥐'],
+    ['^[^x]{2}$', '😀', 'xx'],
+    // RE2 ignores case between the letters in each of these.
+    [String.raw`^[\u017f-\u0180]$`, 'ſ', 's'],
+    [String.raw`^[^\u017f-\u0180]$`, 's', 'ſ'],
+    ['^ſ$', 'ſ', 's'],
+    ['^k$', 'K', '\u212a'],
+    ['^ß$', 'ß', 'ẞ'],
+    ['^[à-þ]$', 'É', 'e'],
+    ['^σ$', 'ς', 's'],
   ])('reads %s as JavaScript does', (value, matching, other) => {
     for (const text of [matching, other]) {
       expect(new RegExp(value, 'i').test(text)).toBe(text === matching);
@@ -70,8 +85,8 @@ describe('compileRulePattern', () => {
     ['A{1001}', 'repeat_limit'],
     ['(a{1000}){1000}', 'repeat_limit'],
     ['a'.repeat(MAX_PATTERN_LENGTH + 1), 'too_long'],
-    [String.raw`\ud83d`, 'unsupported'],
-    [String.raw`[\1]`, 'unsupported'],
+    ['(?s:tesco)', 'unsupported'],
+    ['(?-i:tesco)', 'unsupported'],
   ])('refuses %s with the reason', (value, reason) => {
     expect(compileRulePattern(value)).toBeNull();
     expect(findPatternProblem(value)).toBe(reason);

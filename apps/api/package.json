@@ -38,6 +38,7 @@
     "@better-auth/expo": "1.7.32",
     "@better-auth/mcp": "1.7.32",
     "@better-auth/oauth-provider": "1.7.32",
+    "@eslint-community/regexpp": "4.12.4",
     "@nestjs/axios": "12.0.3",
     "@nestjs/bullmq": "12.1.0",
     "@nestjs/common": "^12.7.6",
