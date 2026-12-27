@@ -13,6 +13,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { CreateBudgetDto } from './dto/create-budget.dto';
 import { UpdateBudgetDto } from './dto/update-budget.dto';
+import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
 export class BudgetsService {
@@ -183,6 +184,8 @@ export class BudgetsService {
   }): Promise<Budget> {
     return this.withCategoryLock(userId, async (budgets, categories) => {
       const existingBudget = await budgets.findOne({
+        // The response lists the categories, changed or not.
+        relations: { categories: true },
         where: { id: budgetId, user_id: userId },
       });
 
@@ -263,6 +266,6 @@ export class BudgetsService {
       throw new NotFoundException();
     }
 
-    return await this.repository.remove(budget);
+    return removeEntity(this.repository, budget);
   }
 }

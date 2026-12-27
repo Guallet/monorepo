@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -34,6 +35,7 @@ export class RegularPaymentsController {
 
   @ApiOperation({ summary: 'findAll' })
   @ApiOkResponse({ type: () => RegularPaymentDto, isArray: true })
+  @ApiScopes('budgets:read')
   @Get()
   async findAll(
     @RequestUser() user: UserPrincipal,
@@ -47,6 +49,7 @@ export class RegularPaymentsController {
   @ApiOperation({ summary: 'findOne' })
   @ApiOkResponse({ type: () => RegularPaymentDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('budgets:read')
   @Get(':id')
   async findOne(
     @RequestUser() user: UserPrincipal,
@@ -62,6 +65,7 @@ export class RegularPaymentsController {
   @ApiOperation({ summary: 'create' })
   @ApiCreatedResponse({ type: () => RegularPaymentDto })
   @ApiBody({ type: () => CreateRegularPaymentDto })
+  @ApiScopes('budgets:write')
   @Post()
   async create(
     @RequestUser() user: UserPrincipal,
@@ -79,6 +83,7 @@ export class RegularPaymentsController {
   @ApiOkResponse({ type: () => RegularPaymentDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateRegularPaymentDto })
+  @ApiScopes('budgets:write')
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
@@ -96,6 +101,7 @@ export class RegularPaymentsController {
   @ApiOperation({ summary: 'remove' })
   @ApiOkResponse({ type: () => RegularPaymentDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('budgets:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,

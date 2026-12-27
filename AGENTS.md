@@ -65,7 +65,8 @@ API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
 `saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
-`email`, `classification`, `mcp`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
+`email`, `classification`, `mcp`, `personal-tokens`, `developer-apps`,
+`connected-apps`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
 is in `apps/api/src/database/`, and background jobs use BullMQ with Redis.
 
 The AI feature manages user-owned connections and agents for OpenAI, OpenRouter,
@@ -86,8 +87,9 @@ transaction until the user accepts one. Read `docs/transaction-classification.md
 before changing transaction ingestion, category or rule writes, or deletion.
 
 The MCP server (`apps/mcp`) gives AI clients read-only access to a user's
-data. The API is its OAuth 2.1 authorization server (Better Auth `jwt`, `mcp`
-and `cimd` plugins, enabled by `MCP_RESOURCE_URL`); the webapp hosts the
+data. The API is its OAuth 2.1 authorization server: Better Auth's `jwt` and
+OAuth provider plugins, enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`,
+plus the `mcp` and `cimd` plugins, enabled by `MCP_RESOURCE_URL` only. The webapp hosts the
 `/oauth/authorize` and `/oauth/consent` pages. The MCP app verifies access
 tokens itself and reads data from the API's `/internal/mcp/*` endpoints with a
 shared key plus the user's access token in an internal header. The API verifies
@@ -95,6 +97,26 @@ that token again, checks the user's consent for the client still exists, and
 takes the user id from it, so the key alone reads nothing. Those endpoints are
 internal, excluded from OpenAPI, and every query is scoped by that user id. Read `docs/mcp-server.md` before changing auth plugins, scopes or the
 internal endpoints.
+
+External apps can also call the API itself with OAuth access tokens
+(`API_RESOURCE_URL`); see `docs/external-apps.md`. `ApiAuthGuard`
+(`apps/api/src/auth/`) is the global guard and replaces the Better Auth module's
+own: it accepts session cookies everywhere and access tokens only on handlers
+marked `@ApiScopes(...)`. Users' own scripts can use personal access tokens
+(`gua_pat_` prefix, `personal-tokens` feature, Better Auth `api-key` plugin),
+which the same guard checks against the same scopes. Never add `@ApiScopes` to
+endpoints that manage authentication, OAuth clients, consents, credentials,
+personal tokens or the account itself. `api-scopes.contract.spec.ts` pins every
+route that accepts tokens: update it and the scope table in
+`docs/external-apps.md` together with the decorator. Token calls are rate
+limited per OAuth app and user or per personal token (`ApiTokenRateLimiter`).
+Users register OAuth apps in the `developer-apps` feature, which writes
+clients through Better Auth's server-only admin endpoints with the marker from
+`apps/api/src/auth/oauth-server-calls.ts`; `clientPrivileges` refuses any other
+client write. `connected-apps` lists and revokes the apps a user authorised.
+Token writes accept an `Idempotency-Key` header (global interceptor in
+`apps/api/src/idempotency/`).
+The developer guide is `docs/developer-guide.md`.
 
 ### Webapp
 
@@ -135,7 +157,9 @@ async myHandler(@RequestUser() user: UserPrincipal) {
 }
 ```
 
-- `@RequestUser()` reads from `request.session.user` (Better Auth session-based, not JWT)
+- `@RequestUser()` reads the principal `ApiAuthGuard` puts on the request: a
+  Better Auth session, or a token on endpoints marked `@ApiScopes(...)`.
+  `user.auth` says which.
 - **Every service query must be scoped by `user_id`** – never return cross-user data
 
 ## OpenAPI Contracts
@@ -173,7 +197,8 @@ cp mcp.env.sample apps/mcp/.env   # optional: MCP server
 The MCP server is optional. To enable it, set `MCP_RESOURCE_URL`,
 `MCP_INTERNAL_API_KEY` and `WEBAPP_URL` in the API's `.env`, and use the same
 resource URL and key in `apps/mcp/.env`. Without `MCP_RESOURCE_URL` the API
-serves no OAuth provider or `/internal/mcp/*` endpoints. See
+serves no `/internal/mcp/*` endpoints, and without it or `API_RESOURCE_URL` no
+OAuth provider. See
 [apps/mcp/README.md](apps/mcp/README.md).
 
 Local development uses PostgreSQL 18 and Redis 8 via Docker. Optional

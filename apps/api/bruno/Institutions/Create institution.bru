@@ -10,6 +10,10 @@ post {
   auth: none
 }
 
+headers {
+  ~Idempotency-Key: 5f0c2c1e-8a53-4c0e-9d5b-0c7c3f1f8f0a
+}
+
 body:json {
   {
     "name": "Local credit union",
@@ -25,4 +29,7 @@ vars:post-response {
 docs {
   image_src and country are optional. The returned id is stored in the
   manualInstitutionId variable.
+
+  With a token, enable the Idempotency-Key header to retry safely: a repeated
+  request gets the first response instead of creating another institution.
 }

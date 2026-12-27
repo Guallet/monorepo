@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Body,
   Controller,
@@ -11,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { RequestUser } from 'src/auth/request-user.decorator';
+import { assertHasScope } from 'src/auth/token-scopes';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { AccountsService } from './accounts.service';
 import {
@@ -45,6 +47,16 @@ import {
   AccountChartQuery,
 } from './dto/account-chart.query';
 
+/** The option writes a transaction, which `accounts:write` does not cover. */
+const assertMayCreateTransaction = (
+  user: UserPrincipal,
+  dto: CreateAccountRequest | UpdateAccountRequest,
+) => {
+  if (dto.create_balance_transaction) {
+    assertHasScope(user, 'transactions:write', 'create_balance_transaction');
+  }
+};
+
 @ApiTags('Accounts')
 @Controller('accounts')
 export class AccountsController {
@@ -58,6 +70,7 @@ export class AccountsController {
 
   @ApiOperation({ summary: 'getUserAccounts' })
   @ApiOkResponse({ type: () => AccountDto, isArray: true })
+  @ApiScopes('accounts:read')
   @Get()
   async getUserAccounts(
     @RequestUser() user: UserPrincipal,
@@ -70,11 +83,13 @@ export class AccountsController {
   @ApiCreatedResponse({ type: () => AccountDto })
   @ApiBody({ type: () => CreateAccountRequest })
   @ApiNotFoundResponse({ description: 'Institution not found.' })
+  @ApiScopes('accounts:write')
   @Post()
   async create(
     @Body() createAccountDto: CreateAccountRequest,
     @RequestUser() user: UserPrincipal,
   ): Promise<AccountDto> {
+    assertMayCreateTransaction(user, createAccountDto);
     const entity = await this.accountsService.create({
       user_id: user.id,
       dto: createAccountDto,
@@ -85,6 +100,7 @@ export class AccountsController {
   @ApiOperation({ summary: 'getAccountDetails' })
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('accounts:read')
   @Get(':id')
   async getAccountDetails(
     @RequestUser() user: UserPrincipal,
@@ -131,6 +147,7 @@ export class AccountsController {
   @ApiOperation({ summary: 'getAccountTransactions' })
   @ApiOkResponse({ type: () => TransactionDto, isArray: true })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('accounts:read', 'transactions:read')
   @Get(':id/transactions')
   // Get the transactions for the account in the current month
   async getAccountTransactions(
@@ -162,6 +179,7 @@ export class AccountsController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiQuery({ name: 'startDate', type: String, required: false })
   @ApiQuery({ name: 'endDate', type: String, required: false })
+  @ApiScopes('accounts:read')
   @Get(':id/charts')
   async getAccountChart(
     @RequestUser() user: UserPrincipal,
@@ -278,12 +296,14 @@ export class AccountsController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateAccountRequest })
   @ApiNotFoundResponse({ description: 'Account or institution not found.' })
+  @ApiScopes('accounts:write')
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
     @Param('id') id: string,
     @Body() dto: UpdateAccountRequest,
   ): Promise<AccountDto> {
+    assertMayCreateTransaction(user, dto);
     const updatedAccount = await this.accountsService.update({
       accountId: id,
       dto: dto,
@@ -295,6 +315,7 @@ export class AccountsController {
   @ApiOperation({ summary: 'remove' })
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('accounts:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,

@@ -42,9 +42,13 @@ sequenceDiagram
 ## Authorization
 
 - The API is the authorization server. Its issuer is
-  `BETTER_AUTH_BASE_URL/auth`. Setting `MCP_RESOURCE_URL` turns it on; leaving
-  it empty registers none of the OAuth plugins and the internal endpoints answer
-  `503`.
+  `BETTER_AUTH_BASE_URL/auth`. Setting `MCP_RESOURCE_URL` or
+  `API_RESOURCE_URL` turns it on. Without `MCP_RESOURCE_URL` the MCP plugins
+  (CIMD and dynamic registration) are not registered and the internal endpoints
+  answer `503`. The API resource for external apps is described in
+  [external-apps.md](external-apps.md).
+- Each resource has its own scope allowlist. Self-registered MCP clients are
+  only linked to the MCP resource, so they cannot obtain API tokens.
 - Access tokens are JWTs (`typ: at+jwt`, EdDSA) bound to the MCP resource as
   their audience. The MCP app verifies them against `/auth/jwks` and requires
   the `guallet:read` scope and the `azp` and `sub` claims, so ID tokens signed
@@ -54,7 +58,7 @@ sequenceDiagram
 - Clients identify themselves with a Client ID Metadata Document (preferred) or
   anonymous dynamic client registration for older clients. Registered clients
   only ever get `openid`, `profile`, `offline_access` and `guallet:read`.
-  Users cannot create or edit OAuth clients themselves.
+  Apps that users register themselves (Developer apps) are for the API only.
 - Refresh tokens rotate strictly: reusing an old one revokes the family.
 - Users always see the consent page with the client name **and the redirect
   host**, because anyone can choose a client name through registration.
@@ -69,7 +73,8 @@ the API with two headers:
 - `x-guallet-access-token`: the user's access token. It goes in its own header,
   not `Authorization`, so the API's session handling never sees it.
 
-`McpInternalGuard` requires both. It verifies the token again against the API's
+`McpInternalGuard` requires both. It verifies the token again with the shared
+`AccessTokenVerifier` against the API's
 own JWKS (issuer, audience = `MCP_RESOURCE_URL`, `typ: at+jwt`, expiry and the
 `guallet:read` scope) and checks that an `oauthConsent` row for the token's user
 and client still grants `guallet:read`. The user id comes from the token, and
@@ -136,9 +141,8 @@ enabled.
   asks the user to sign in again and then goes straight to consent. The shared
   sign-in screens do not send Better Auth the signed request, so Better Auth's
   own post-sign-in handling does not run.
-- Users cannot yet see or revoke connected apps in Settings. Revoking requires
-  deleting the user's rows in `oauthConsent` (which stops data access at once)
-  and `oauthRefreshToken`.
+- Users see and disconnect MCP clients in Settings → Connected apps. That
+  deletes the consent, which stops data access at once, and the tokens.
 - The `/internal/mcp/*` routes are served on the API's public port. They need
   both the internal key and a valid user token, but blocking `/internal/` at
   the reverse proxy is still recommended.
