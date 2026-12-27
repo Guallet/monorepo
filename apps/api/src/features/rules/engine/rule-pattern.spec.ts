@@ -1,5 +1,6 @@
 import {
   compileRulePattern,
+  findPatternProblem,
   MAX_PATTERN_LENGTH,
   patternOf,
 } from './rule-pattern';
@@ -26,15 +27,58 @@ describe('compileRulePattern', () => {
     expect(compileRulePattern(value)?.test('nothing here')).toBe(false);
   });
 
+  // All valid in both engines, but RE2 reads them differently.
   it.each([
-    ['a lookahead', 'uber(?= eats)'],
-    ['a negative lookahead', 'uber(?! eats)'],
-    ['a backreference', String.raw`(\d)\1`],
-    ['invalid syntax', '[invalid(regex'],
-    ['a huge repeat count', '(a{1000}){1000}'],
-    ['too long a pattern', 'a'.repeat(MAX_PATTERN_LENGTH + 1)],
-  ])('refuses %s', (_name, value) => {
+    [String.raw`\A`, 'an A', 'TESCO'],
+    [String.raw`\z`, 'zoo', 'TESCO'],
+    [String.raw`\a`, 'cafe', 'TESCO'],
+    [String.raw`\QTESCO\E`, 'QTESCOE', 'TESCO'],
+    [String.raw`\pL`, 'PLC', 'TESCO'],
+    [String.raw`\p{L}`, 'p{l}', 'TESCO'],
+    [String.raw`\x{4}`, 'xxxx', 'x'],
+    [String.raw`\u{2}`, 'uu', 'u'],
+    [String.raw`[[:alpha:]]`, 'a]', 'TESCO'],
+    [String.raw`[\A]`, 'a', 'TESCO'],
+    [String.raw`[\u0080-\uffff]`, 'é', 'TESKO'],
+    [String.raw`^\s$`, '\u00a0', 'x'],
+    [String.raw`^.$`, 'x', '\r'],
+    [String.raw`x[^]y`, 'x\ny', 'xy'],
+    [String.raw`[a-c\d-]`, '-', 'x'],
+    [String.raw`\cA|\b1`, '1', 'A'],
+  ])('reads %s as JavaScript does', (value, matching, other) => {
+    for (const text of [matching, other]) {
+      expect(new RegExp(value, 'i').test(text)).toBe(text === matching);
+      expect(compileRulePattern(value)?.test(text)).toBe(text === matching);
+    }
+  });
+
+  // Never matched before either: JavaScript doesn't accept them, but RE2 does.
+  it.each(['(?i)tesco', '(?P<name>tesco)', '(?U)tesco'])(
+    'keeps %s from matching',
+    (value) => {
+      expect(compileRulePattern(value)).toBeNull();
+      expect(findPatternProblem(value)).toBe('invalid_syntax');
+    },
+  );
+
+  it.each([
+    ['uber(?= eats)', 'lookahead'],
+    ['uber(?! eats)', 'lookahead'],
+    [String.raw`(\d)\1`, 'backreference'],
+    [String.raw`(?<digit>\d)\k<digit>`, 'backreference'],
+    ['[invalid(regex', 'invalid_syntax'],
+    ['A{1001}', 'repeat_limit'],
+    ['(a{1000}){1000}', 'repeat_limit'],
+    ['a'.repeat(MAX_PATTERN_LENGTH + 1), 'too_long'],
+    [String.raw`\ud83d`, 'unsupported'],
+    [String.raw`[\1]`, 'unsupported'],
+  ])('refuses %s with the reason', (value, reason) => {
     expect(compileRulePattern(value)).toBeNull();
+    expect(findPatternProblem(value)).toBe(reason);
+  });
+
+  it('has no problem with a pattern it can use', () => {
+    expect(findPatternProblem('tesco|sainsbury')).toBeNull();
   });
 });
 

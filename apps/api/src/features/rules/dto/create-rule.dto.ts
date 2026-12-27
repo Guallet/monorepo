@@ -32,7 +32,7 @@ export class CreateConditionDto {
 
   @ApiProperty({
     description:
-      'The value to compare against. For the "matches" operator, a case-insensitive regular expression of up to 2000 characters, without lookaheads or backreferences.',
+      'The value to compare against. For the "matches" operator, a case-insensitive regular expression of up to 2000 characters and 1000 repeats, without lookaheads or backreferences.',
     example: 'Sainsbury',
   })
   @IsString()

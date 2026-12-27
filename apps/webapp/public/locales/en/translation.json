@@ -1552,7 +1552,15 @@
           "value": {
             "label": "Value",
             "placeholder": "Enter value",
-            "regexHint": "Lookaheads and backreferences are not supported."
+            "regexHint": "Up to 2000 characters and 1000 repeats. Upper and lower case match alike. Lookaheads and backreferences are not supported.",
+            "patternProblem": {
+              "invalidSyntax": "This is not a valid regular expression.",
+              "tooLong": "Use 2000 characters or fewer.",
+              "lookahead": "Remove the lookahead: (?=…) and (?!…) are not supported.",
+              "backreference": "Remove the backreference, such as \\1: it is not supported.",
+              "repeatLimit": "Repeat 1000 times or fewer. Nested repeats are multiplied.",
+              "unsupported": "This pattern uses syntax that is not supported."
+            }
           },
           "addButton": {
             "label": "Add condition"
@@ -1563,6 +1571,10 @@
           "description": "Matching transactions will be moved into this category.",
           "label": "Category",
           "placeholder": "Select category to assign"
+        },
+        "patternErrorNotification": {
+          "title": "Check the conditions",
+          "message": "Some patterns can't be used. Fix the highlighted conditions and save again."
         },
         "footerHint": "Rules apply to new matching transactions.",
         "hint": {
@@ -1655,7 +1667,8 @@
           "dragHandle": "Drag to reorder",
           "priority": "Priority {{index}}",
           "active": "Active",
-          "disabled": "Disabled"
+          "disabled": "Disabled",
+          "patternProblem": "Fix pattern"
         },
         "emptyState": {
           "title": "No rules created yet.",
@@ -2334,8 +2347,8 @@
           },
           "balanceTransaction": {
             "label": "Create a transaction to sync the balance",
-            "description": "Records a transaction to match the new balance, keeping history accurate.",
-            "currencyChanged": "Not available when you change the currency."
+            "currencyChanged": "Not available when you change the currency.",
+            "description": "Records a transaction to match the new balance, keeping history accurate."
           }
         },
         "sections": {

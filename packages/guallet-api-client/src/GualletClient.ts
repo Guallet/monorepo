@@ -313,18 +313,21 @@ export class ApiError extends Error {
    * read here, for the callers that show it.
    */
   async readDetail(): Promise<string | undefined> {
+    // NestJS sends one message, or a list of them.
+    const { message } = await this.readBody<{ message?: unknown }>();
+    const detail = Array.isArray(message) ? message.join('. ') : message;
+    return typeof detail === 'string' && detail ? detail : undefined;
+  }
+
+  /** The JSON object the server answered with, or an empty one. */
+  async readBody<T extends object>(): Promise<Partial<T>> {
     if (!this.response || this.response.bodyUsed) {
-      return undefined;
+      return {};
     }
     try {
-      // NestJS sends one message, or a list of them.
-      const { message } = (await this.response.json()) as {
-        message?: unknown;
-      };
-      const detail = Array.isArray(message) ? message.join('. ') : message;
-      return typeof detail === 'string' && detail ? detail : undefined;
+      return ((await this.response.json()) as T | null) ?? {};
     } catch {
-      return undefined;
+      return {};
     }
   }
 }

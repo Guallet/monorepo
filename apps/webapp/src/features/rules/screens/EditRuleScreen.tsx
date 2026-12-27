@@ -3,6 +3,11 @@ import { FormScreen } from '@/components/Forms/FormScreen';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { RuleForm, RuleFormData } from '@/features/rules/components/RuleForm';
 import {
+  PatternProblems,
+  patternProblemsOf,
+  readPatternProblems,
+} from '@/features/rules/models/patternProblems';
+import {
   useFieldDefinitions,
   useRule,
   useRuleMutations,
@@ -29,6 +34,7 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isValid, setIsValid] = useState(false);
+  const [patternProblems, setPatternProblems] = useState<PatternProblems>();
 
   const initialData: RuleFormData = {
     name: rule?.name ?? '',
@@ -72,7 +78,24 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
         color: 'green',
       });
       navigate({ to: '/categories/rules' });
-    } catch {
+    } catch (error) {
+      console.error(error);
+      const problems = await readPatternProblems(error, data.conditions);
+      if (Object.keys(problems).length > 0) {
+        setPatternProblems(problems);
+        notifications.show({
+          title: t(
+            'screens.rules.form.patternErrorNotification.title',
+            'Check the conditions',
+          ),
+          message: t(
+            'screens.rules.form.patternErrorNotification.message',
+            "Some patterns can't be used. Fix the highlighted conditions and save again.",
+          ),
+          color: 'red',
+        });
+        return;
+      }
       notifications.show({
         title: t('screens.rules.edit.notifications.error.title'),
         message: t('screens.rules.edit.notifications.error.message'),
@@ -126,6 +149,9 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
           id={RULE_FORM_ID}
           initialData={initialData}
           fieldDefinitions={fieldDefinitions ?? []}
+          patternProblems={
+            patternProblems ?? patternProblemsOf(rule.conditions)
+          }
           onSubmit={handleSubmit}
           onValidityChange={setIsValid}
         />

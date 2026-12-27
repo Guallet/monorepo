@@ -282,6 +282,14 @@ export function RulesListScreen() {
                         ? t('screens.rules.list.rule.active', 'Active')
                         : t('screens.rules.list.rule.disabled', 'Disabled')}
                     </Badge>
+                    {rule.conditions.some((c) => c.patternProblem) && (
+                      <Badge size="sm" variant="light" color="orange">
+                        {t(
+                          'screens.rules.list.rule.patternProblem',
+                          'Fix pattern',
+                        )}
+                      </Badge>
+                    )}
                   </Group>
                   {rule.description && (
                     <Text size="sm" c="dimmed" lineClamp={1}>

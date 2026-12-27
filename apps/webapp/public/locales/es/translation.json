@@ -1573,7 +1573,15 @@
           "value": {
             "label": "Valor",
             "placeholder": "Ingresar valor",
-            "regexHint": "No se admiten búsquedas anticipadas (lookahead) ni retrorreferencias."
+            "regexHint": "Hasta 2000 caracteres y 1000 repeticiones. No distingue entre mayúsculas y minúsculas. No se admiten búsquedas anticipadas (lookahead) ni retrorreferencias.",
+            "patternProblem": {
+              "invalidSyntax": "No es una expresión regular válida.",
+              "tooLong": "Usa 2000 caracteres como máximo.",
+              "lookahead": "Quita la búsqueda anticipada: (?=…) y (?!…) no se admiten.",
+              "backreference": "Quita la retrorreferencia, como \\1: no se admite.",
+              "repeatLimit": "Repite 1000 veces como máximo. Las repeticiones anidadas se multiplican.",
+              "unsupported": "Este patrón usa una sintaxis que no se admite."
+            }
           },
           "addButton": {
             "label": "Añadir condición"
@@ -1584,6 +1592,10 @@
           "description": "Las transacciones que coincidan pasarán a esta categoría.",
           "label": "Categoría",
           "placeholder": "Seleccionar categoría a asignar"
+        },
+        "patternErrorNotification": {
+          "title": "Revisa las condiciones",
+          "message": "Algunos patrones no se pueden usar. Corrige las condiciones marcadas y guarda de nuevo."
         },
         "footerHint": "Las reglas se aplican a las nuevas transacciones que coincidan.",
         "hint": {
@@ -1677,7 +1689,8 @@
           "dragHandle": "Drag to reorder",
           "priority": "Priority {{index}}",
           "active": "Active",
-          "disabled": "Deshabilitada"
+          "disabled": "Deshabilitada",
+          "patternProblem": "Corregir patrón"
         },
         "emptyState": {
           "title": "Aún no se han creado reglas.",
@@ -2362,8 +2375,8 @@
           },
           "balanceTransaction": {
             "label": "Crear una transacción para ajustar el saldo",
-            "description": "Registra una transacción que cuadra el nuevo saldo, para que el historial siga siendo correcto.",
-            "currencyChanged": "No disponible si cambias la moneda."
+            "currencyChanged": "No disponible si cambias la moneda.",
+            "description": "Registra una transacción que cuadra el nuevo saldo, para que el historial siga siendo correcto."
           }
         },
         "sections": {

@@ -14,10 +14,12 @@ import { RulesService } from './rules.service';
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 import { RuleDto } from './dto/rule.dto';
+import { InvalidRulePatternsDto } from './dto/rule-pattern-error.dto';
 import { ReorderRulesDto, ReorderConditionsDto } from './dto/reorder-rules.dto';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import {
+  ApiBadRequestResponse,
   ApiTags,
   ApiOperation,
   ApiResponse,
@@ -44,6 +46,10 @@ export class RulesController {
   @Post()
   @ApiOperation({ summary: 'Create a new categorization rule' })
   @ApiResponse({ status: 201, type: RuleDto })
+  @ApiBadRequestResponse({
+    type: InvalidRulePatternsDto,
+    description: 'The rule is not valid',
+  })
   async create(
     @RequestUser() user: UserPrincipal,
     @Body() createRuleDto: CreateRuleDto,
@@ -138,6 +144,10 @@ export class RulesController {
   @Patch(':id')
   @ApiOperation({ summary: 'Update a categorization rule' })
   @ApiResponse({ status: 200, type: RuleDto })
+  @ApiBadRequestResponse({
+    type: InvalidRulePatternsDto,
+    description: 'The rule is not valid',
+  })
   async update(
     @RequestUser() user: UserPrincipal,
     @Param('id') id: string,

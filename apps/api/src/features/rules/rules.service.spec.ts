@@ -10,7 +10,6 @@ import {
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { Category } from '../categories/entities/category.entity';
 import { BadRequestException, Logger } from '@nestjs/common';
-import { INVALID_PATTERN_MESSAGE } from './constants';
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 
@@ -135,24 +134,38 @@ describe('RulesService', () => {
       );
     });
 
-    it.each(['(?=uber)', String.raw`(a)\1`, '[broken'])(
-      'refuses the unusable pattern %s',
-      async (value) => {
-        const dto: CreateRuleDto = {
-          name: 'New Rule',
-          resultCategoryId: 'cat-1',
-          conditions: [{ field: 'description', operator: 'matches', value }],
-        };
+    it('names every condition whose pattern can not be used', async () => {
+      const matches = (value: string) => ({
+        field: 'description',
+        operator: 'matches',
+        value,
+      });
+      const dto: CreateRuleDto = {
+        name: 'New Rule',
+        resultCategoryId: 'cat-1',
+        conditions: [matches('uber'), matches('(?=uber)'), matches('A{1001}')],
+      };
+      const response = {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: [
+          'Condition 2 uses a lookahead, which is not supported',
+          'Condition 3 repeats something more than 1000 times',
+        ],
+        patternErrors: [
+          { conditionIndex: 1, reason: 'lookahead' },
+          { conditionIndex: 2, reason: 'repeat_limit' },
+        ],
+      };
 
-        await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
-          INVALID_PATTERN_MESSAGE,
-        );
-        await expect(
-          service.update('user-1', 'rule-1', { conditions: dto.conditions }),
-        ).rejects.toThrow(INVALID_PATTERN_MESSAGE);
-        expect(mockRulesRepository.save).not.toHaveBeenCalled();
-      },
-    );
+      await expect(
+        service.create({ userId: 'user-1', dto }),
+      ).rejects.toMatchObject({ response });
+      await expect(
+        service.update('user-1', 'rule-1', { conditions: dto.conditions }),
+      ).rejects.toMatchObject({ response });
+      expect(mockRulesRepository.save).not.toHaveBeenCalled();
+    });
 
     it('does not read other operators as a pattern', async () => {
       mockRulesRepository.count.mockResolvedValue(0);

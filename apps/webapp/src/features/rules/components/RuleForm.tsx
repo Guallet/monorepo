@@ -28,6 +28,8 @@ import { CategoryPicker } from '@/features/categories/components/CategoryPicker/
 import { useCategory } from '@guallet/api-react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@guallet/ui-react';
+import { patternProblemMessage } from '@/features/rules/models/patternProblemMessage';
+import { PatternProblems } from '@/features/rules/models/patternProblems';
 
 export interface RuleFormData {
   name: string;
@@ -50,6 +52,8 @@ interface RuleFormProps {
   id: string;
   initialData?: RuleFormData;
   fieldDefinitions: FieldDefinitionDto[];
+  /** Shown on the condition until its value changes. */
+  patternProblems?: PatternProblems;
   onSubmit: (data: RuleFormData) => void;
   /** Reports whether the rule can be saved, to enable the Save buttons. */
   onValidityChange?: (isValid: boolean) => void;
@@ -62,6 +66,7 @@ export function RuleForm({
   id,
   initialData,
   fieldDefinitions,
+  patternProblems = {},
   onSubmit,
   onValidityChange,
 }: Readonly<RuleFormProps>) {
@@ -176,6 +181,14 @@ export function RuleForm({
       conditionLogic,
       conditions,
     });
+  };
+
+  const patternErrorOf = (condition: ConditionFormData) => {
+    const problem = patternProblems[condition.id];
+    return condition.operator === 'matches' &&
+      problem?.value === condition.value
+      ? patternProblemMessage(t, problem.reason)
+      : undefined;
   };
 
   const isFormValid =
@@ -412,10 +425,11 @@ export function RuleForm({
                           condition.operator === 'matches'
                             ? t(
                                 'screens.rules.form.conditions.value.regexHint',
-                                'Lookaheads and backreferences are not supported.',
+                                'Up to 2000 characters and 1000 repeats. Upper and lower case match alike. Lookaheads and backreferences are not supported.',
                               )
                             : undefined
                         }
+                        error={patternErrorOf(condition)}
                         inputWrapperOrder={[
                           'label',
                           'input',
