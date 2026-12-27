@@ -4,7 +4,7 @@ import { FormCard } from '@/components/Forms/FormCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { FormSection } from '@/components/Forms/FormSection';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
-import { AccountTypeDto, UpdateAccountRequest } from '@guallet/api-client';
+import { AccountTypeDto } from '@guallet/api-client';
 import { useAccount, useAccountMutations } from '@guallet/api-react';
 import { Currency } from '@guallet/money';
 import {
@@ -22,24 +22,18 @@ import { useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { InstitutionPicker } from '../components/AddAccountWizard/InstitutionPicker';
 import { getAccountTypeTitleSingular } from '../models/Account';
+import {
+  EditAccountFormData,
+  editAccountFormDataSchema,
+  toUpdateAccountRequest,
+} from '../models/editAccountForm';
 import { isSameCurrency } from '../models/isSameCurrency';
 
 interface EditAccountScreenProps {
   accountId: string;
 }
-
-const editAccountFormDataSchema = z.object({
-  name: z.string().min(1, { message: 'Account name is required' }),
-  currency: z.string().min(1),
-  account_type: z.enum(AccountTypeDto).default(AccountTypeDto.UNKNOWN),
-  balance: z.number().default(0),
-  balanceTransactionCheck: z.boolean().default(true),
-  institution_id: z.string().nullable(),
-});
-type EditAccountFormData = z.infer<typeof editAccountFormDataSchema>;
 
 export function EditAccountScreen({
   accountId,
@@ -73,14 +67,17 @@ export function EditAccountScreen({
   useEffect(() => {
     if (account && loadedAccountId.current !== account.id) {
       loadedAccountId.current = account.id;
-      form.setValues({
+      const loaded = {
         name: account.name,
         account_type: account.type,
         currency: account.currency,
         balance: account.balance.amount,
         balanceTransactionCheck: true,
         institution_id: account.institutionId ?? null,
-      });
+      };
+      // What the edits are compared with when saving.
+      form.setInitialValues(loaded);
+      form.setValues(loaded);
     }
   }, [account, form]);
 
@@ -90,20 +87,10 @@ export function EditAccountScreen({
   }));
 
   async function onFormSubmit(data: EditAccountFormData) {
-    const accountRequest: UpdateAccountRequest = {
-      name: data.name,
-      type: data.account_type,
-      currency: data.currency,
-      balance: data.balance,
-      create_balance_transaction:
-        data.balanceTransactionCheck && !isCurrencyChanged,
-      // null removes the institution from the account.
-      institution_id: data.institution_id,
-    };
     try {
       const updatedAccount = await updateAccountMutation.mutateAsync({
         id: accountId,
-        request: accountRequest,
+        request: toUpdateAccountRequest(data, form.getInitialValues()),
       });
       notifications.show({
         message: t(
