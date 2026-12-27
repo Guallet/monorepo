@@ -19,6 +19,8 @@ import { User } from '../src/features/users/entities/user.entity';
 const REMOTE = { id: 'remote', name: 'Bank name', currency: 'GBP' };
 const BANK_BALANCE = 100;
 
+const resolves = (value: unknown) => () => Promise.resolve(value);
+
 /**
  * Edits made to an account while its bank sync runs. Needs a migrated database
  * (`DATABASE_*` variables).
@@ -46,10 +48,11 @@ describe('Bank sync on PostgreSQL', () => {
         User,
       ],
     }).initialize();
-    await dataSource.query(
-      `INSERT INTO "users" ("id", "email", "name") VALUES ($1, $2, 'Test')`,
-      [userId, `${userId}@example.test`],
-    );
+    await dataSource.getRepository(User).insert({
+      id: userId,
+      email: `${userId}@example.test`,
+      name: 'Test',
+    });
   });
 
   afterEach(async () => {
@@ -57,7 +60,7 @@ describe('Bank sync on PostgreSQL', () => {
   });
 
   afterAll(async () => {
-    await dataSource.query(`DELETE FROM "users" WHERE "id" = $1`, [userId]);
+    await dataSource.getRepository(User).delete({ id: userId });
     await dataSource.destroy();
   });
 
@@ -85,20 +88,20 @@ describe('Bank sync on PostgreSQL', () => {
       remoteAccountId: 'remote',
       sync: () =>
         new LunchFlowService(...repositories(), {
-          getAccounts: async () => [REMOTE],
-          getBalance: async () => ({ amount: BANK_BALANCE, currency: 'GBP' }),
+          getAccounts: resolves([REMOTE]),
+          getBalance: resolves({ amount: BANK_BALANCE, currency: 'GBP' }),
           getTransactions: () => getTransactions([]),
-        } as never).sync(context()),
+        } as never).sync(context({ apiKey: 'key' })),
     },
     banksync: {
       remoteAccountId: '["bank","remote"]',
       sync: () =>
         new BankSyncService(...repositories(), {
-          getBanks: async () => [{ id: 'bank', name: 'Bank' }],
-          getAccounts: async () => [{ ...REMOTE, balance: BANK_BALANCE }],
+          getBanks: resolves([{ id: 'bank', name: 'Bank' }]),
+          getAccounts: resolves([{ ...REMOTE, balance: BANK_BALANCE }]),
           getTransactions: () =>
             getTransactions({ transactions: [], removedIds: [] }),
-        } as never).sync(context()),
+        } as never).sync(context({ apiKey: 'key' })),
     },
     nordigen: {
       remoteAccountId: 'remote',
@@ -106,9 +109,9 @@ describe('Bank sync on PostgreSQL', () => {
         const [links, accounts, transactions] = repositories();
         return new NordigenService(
           {
-            getToken: async () => 'token',
-            getDetails: async () => ({ account: REMOTE }),
-            getBalances: async () => [
+            getToken: resolves('token'),
+            getDetails: resolves({ account: REMOTE }),
+            getBalances: resolves([
               {
                 balanceType: 'closingBooked',
                 balanceAmount: {
@@ -116,10 +119,10 @@ describe('Bank sync on PostgreSQL', () => {
                   currency: 'GBP',
                 },
               },
-            ],
-            getTransactions: async () => [],
+            ]),
+            getTransactions: resolves([]),
           } as never,
-          { find: async () => [{ account_ids: ['remote'] }] } as never,
+          { find: resolves([{ account_ids: ['remote'] }]) } as never,
           links,
           // Nordigen reads the account last, so the edit comes right after it.
           Object.assign(Object.create(accounts) as typeof accounts, {
@@ -136,7 +139,7 @@ describe('Bank sync on PostgreSQL', () => {
   };
 
   const context = (
-    credentials: ProviderContext['credentials'] = { apiKey: 'key' },
+    credentials: ProviderContext['credentials'],
   ): ProviderContext => ({
     userId,
     connectionId: 'connection',
@@ -180,7 +183,7 @@ describe('Bank sync on PostgreSQL', () => {
       it('waits for an update that is not committed yet', async () => {
         const accounts = dataSource.getRepository(Account);
         const id = await link(provider, remoteAccountId);
-        duringSync = async () => {};
+        duringSync = resolves(undefined);
 
         let syncing: Promise<unknown> | undefined;
         await dataSource.transaction(async (manager) => {
