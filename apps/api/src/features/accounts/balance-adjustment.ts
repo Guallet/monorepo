@@ -1,11 +1,24 @@
 /** More than any currency's smallest unit; anything beyond is float noise. */
 const MAX_DECIMALS = 8;
 
-function decimalsOf(amount: number | string): number {
+/** An amount as an exact integer: '1.50' is 150 with 2 decimals. */
+function parse(amount: number | string) {
   // Small numbers are written with an exponent: 0.00000015 is '1.5e-7'.
   const [digits, exponent = '0'] = String(amount).split('e');
-  const decimals = (digits.split('.')[1]?.length ?? 0) - Number(exponent);
-  return Math.min(Math.max(decimals, 0), MAX_DECIMALS);
+  const [whole, fraction = ''] = digits.split('.');
+  return {
+    units: BigInt(whole + fraction),
+    decimals: fraction.length - Number(exponent),
+  };
+}
+
+/** `a - b` without the error of subtracting floats: 100.3 - 100.1 is 0.2. */
+function subtract(a: number | string, b: number | string): number {
+  const [left, right] = [parse(a), parse(b)];
+  const decimals = Math.max(left.decimals, right.decimals);
+  const scale = (value: typeof left) =>
+    value.units * 10n ** BigInt(decimals - value.decimals);
+  return Number(`${scale(left) - scale(right)}e${-decimals}`);
 }
 
 /**
@@ -23,13 +36,7 @@ export function balanceAdjustment(
 ): number {
   if (previous.currency.toUpperCase() !== next.currency.toUpperCase()) return 0;
 
-  // Subtracting floats leaves noise: 100.3 - 100.1 is 0.20000000000000284. The
-  // difference never has more decimals than the balances, in any currency.
-  const decimals = Math.max(
-    decimalsOf(previous.balance),
-    decimalsOf(next.balance),
-  );
-  const difference = next.balance - Number(previous.balance);
+  const difference = subtract(next.balance, previous.balance);
   // Adding 0 turns -0 into 0.
-  return Number(difference.toFixed(decimals)) + 0;
+  return Number(difference.toFixed(MAX_DECIMALS)) + 0;
 }

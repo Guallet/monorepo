@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { InstitutionPicker } from '../components/AddAccountWizard/InstitutionPicker';
 import { getAccountTypeTitleSingular } from '../models/Account';
+import { isSameCurrency } from '../models/isSameCurrency';
 
 interface EditAccountScreenProps {
   accountId: string;
@@ -64,7 +65,7 @@ export function EditAccountScreen({
   const currency = Currency.fromISOCode(values.currency);
   // Balances in two currencies have no difference to record.
   const isCurrencyChanged =
-    account != null && account.currency !== values.currency;
+    account != null && !isSameCurrency(account.currency, values.currency);
 
   // Copy the account into the form once it loads. useForm returns a new object
   // every render, so without this guard each render would undo the user's edits.

@@ -8,6 +8,7 @@ import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
 import type { InstitutionsService } from '../src/features/institutions/institutions.service';
 import { Transaction } from '../src/features/transactions/entities/transaction.entity';
+import { User } from '../src/features/users/entities/user.entity';
 
 /** Needs a migrated database (`DATABASE_*` variables). */
 describe('Account balance updates on PostgreSQL', () => {
@@ -22,12 +23,13 @@ describe('Account balance updates on PostgreSQL', () => {
       database: process.env.DATABASE_NAME,
       username: process.env.DATABASE_USERNAME,
       password: process.env.DATABASE_PASSWORD,
-      entities: [Account, Budget, Category, Institution, Transaction],
+      entities: [Account, Budget, Category, Institution, Transaction, User],
     }).initialize();
-    await dataSource.query(
-      `INSERT INTO "users" ("id", "email", "name") VALUES ($1, $2, 'Test')`,
-      [userId, `${userId}@example.test`],
-    );
+    await dataSource.getRepository(User).insert({
+      id: userId,
+      email: `${userId}@example.test`,
+      name: 'Test',
+    });
   });
 
   afterAll(async () => {
@@ -36,7 +38,7 @@ describe('Account balance updates on PostgreSQL', () => {
       await dataSource.getRepository(Transaction).delete({ accountId: id });
       await accounts.delete({ id });
     }
-    await dataSource.query(`DELETE FROM "users" WHERE "id" = $1`, [userId]);
+    await dataSource.getRepository(User).delete({ id: userId });
     await dataSource.destroy();
   });
 
