@@ -28,7 +28,7 @@ import type {
 } from './types';
 import { ConnectedAccount } from '../../entities/connected-account.entity';
 import { connectionStatusFromProvider } from '../../models/bank-connection-state.model';
-import { updateSyncedAccount } from '../update-synced-account';
+import { updateLink, updateSyncedAccount } from '../update-synced-account';
 
 const HISTORY_YEARS = 7;
 const SYNC_OVERLAP_DAYS = 7;
@@ -329,10 +329,9 @@ export class BankSyncService implements BankProviderAdapter {
       removedTransactionIds: transactionResult.removedIds,
       balance: reportedBalance,
     });
-    await this.remoteAccounts.update(
-      { id: mapping.id },
-      { last_synced_at: new Date() },
-    );
+    await updateLink(this.remoteAccounts, mapping.id, {
+      last_synced_at: new Date(),
+    });
     return mapping;
   }
 
@@ -424,10 +423,9 @@ export class BankSyncService implements BankProviderAdapter {
             removedTransactionIds: transactionResult.removedIds,
             balance: reportedBalance,
           });
-          await this.remoteAccounts.update(
-            { id: mapping.id },
-            { last_synced_at: new Date() },
-          );
+          await updateLink(this.remoteAccounts, mapping.id, {
+            last_synced_at: new Date(),
+          });
           return { importedCount };
         } catch {
           this.logger.warn(
@@ -490,11 +488,10 @@ export class BankSyncService implements BankProviderAdapter {
     const { bankId, accountId } = decodeBankSyncAccountId(
       mapping.remote_account_id,
     );
-    // Not the whole mapping: that would undo an unlink made meanwhile.
-    await this.remoteAccounts.update(
-      { id: mapping.id },
-      { raw: { ...account } as object, remote_connection_id: bankId },
-    );
+    await updateLink(this.remoteAccounts, mapping.id, {
+      raw: { ...account } as object,
+      remote_connection_id: bankId,
+    });
     await updateSyncedAccount(this.accounts, localAccount, {
       ...(balance && { balance: balance.amount, currency: balance.currency }),
       source: AccountSource.IMPORTED,

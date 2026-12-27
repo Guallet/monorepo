@@ -29,7 +29,7 @@ import {
   connectionStatusFromProvider,
   validDate,
 } from '../../models/bank-connection-state.model';
-import { updateSyncedAccount } from '../update-synced-account';
+import { updateLink, updateSyncedAccount } from '../update-synced-account';
 
 @Injectable()
 export class NordigenService implements BankProviderAdapter {
@@ -398,11 +398,7 @@ export class NordigenService implements BankProviderAdapter {
       saved.account.id,
       rows,
     );
-    // Only this column: saving the link would undo an unlink made meanwhile.
-    await this.links.update(
-      { id: saved.linkId },
-      { last_synced_at: new Date() },
-    );
+    await updateLink(this.links, saved.linkId, { last_synced_at: new Date() });
     return { accountId: saved.account.id, newUncategorizedCount };
   }
 }

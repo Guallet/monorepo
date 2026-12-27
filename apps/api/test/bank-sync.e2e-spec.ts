@@ -29,6 +29,7 @@ describe('Bank sync on PostgreSQL', () => {
   let dataSource: DataSource;
   let duringSync: () => Promise<unknown>;
   let duringFetch: () => Promise<unknown>;
+  let beforeCompletion: () => Promise<unknown>;
   const userId = randomUUID();
 
   beforeAll(async () => {
@@ -59,6 +60,7 @@ describe('Bank sync on PostgreSQL', () => {
   beforeEach(() => {
     duringSync = resolves(undefined);
     duringFetch = resolves(undefined);
+    beforeCompletion = resolves(undefined);
   });
 
   afterEach(async () => {
@@ -70,12 +72,21 @@ describe('Bank sync on PostgreSQL', () => {
     await dataSource.destroy();
   });
 
-  const repositories = () =>
-    [
-      dataSource.getRepository(ConnectedAccount),
+  const repositories = () => {
+    const links = dataSource.getRepository(ConnectedAccount);
+    return [
+      Object.assign(Object.create(links) as typeof links, {
+        update: async (
+          ...[where, columns]: Parameters<typeof links.update>
+        ) => {
+          if ('last_synced_at' in columns) await beforeCompletion();
+          return links.update(where, columns);
+        },
+      }),
       dataSource.getRepository(Account),
       dataSource.getRepository(Transaction),
     ] as const;
+  };
 
   /** The bank answers only after `duringSync` is done. */
   const getTransactions = async <T>(result: T) => {
@@ -197,7 +208,15 @@ describe('Bank sync on PostgreSQL', () => {
         await dataSource.transaction(async (manager) => {
           await manager.update(Account, { id }, { balance: 150 });
           syncing = sync();
-          await new Promise((resolve) => setTimeout(resolve, 200));
+          await vi.waitFor(async () => {
+            const waiting = await dataSource.query<unknown[]>(
+              `SELECT 1 FROM pg_stat_activity
+               WHERE datname = current_database()
+                 AND wait_event_type = 'Lock'
+                 AND query ILIKE 'UPDATE%balance%'`,
+            );
+            expect(waiting).toHaveLength(1);
+          }, 5000);
         });
         expect(await syncing).toMatchObject({ accountsSynced: 1 });
 
@@ -211,6 +230,18 @@ describe('Bank sync on PostgreSQL', () => {
         duringSync = () => accounts.delete({ id });
 
         expect(await sync()).toMatchObject({ accountsSynced: 0 });
+        expect(await accounts.countBy({ user_id: userId })).toBe(0);
+      });
+
+      it('reports an account deleted just before the sync completes', async () => {
+        const accounts = dataSource.getRepository(Account);
+        const id = await link(provider, remoteAccountId);
+        beforeCompletion = () => accounts.delete({ id });
+
+        expect(await sync()).toMatchObject({
+          accountsSynced: 0,
+          errors: [remoteAccountId],
+        });
         expect(await accounts.countBy({ user_id: userId })).toBe(0);
       });
 

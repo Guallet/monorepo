@@ -17,7 +17,7 @@ import {
   requireApiKey,
 } from './bank-provider.interface';
 import { retainUnavailableAccounts } from './retain-unavailable-accounts';
-import { updateSyncedAccount } from './update-synced-account';
+import { updateLink, updateSyncedAccount } from './update-synced-account';
 
 export type ApiKeyProviderAccount = {
   id: string | number;
@@ -217,7 +217,7 @@ export abstract class ApiKeyProviderService<
         throw new NotFoundException('Linked Guallet account not found');
       }
       await this.persistRemoteData({ apiKey, account, mapping, localAccount });
-      await this.remoteAccounts.update({ id: mapping.id }, { is_linked: true });
+      await updateLink(this.remoteAccounts, mapping.id, { is_linked: true });
       return mapping;
     }
 
@@ -295,15 +295,11 @@ export abstract class ApiKeyProviderService<
       transactions,
     });
 
-    // Not the whole mapping: that would undo an unlink made meanwhile.
-    await this.remoteAccounts.update(
-      { id: mapping.id },
-      {
-        raw: this.rawAccount(account) as object,
-        remote_connection_id: this.remoteConnectionId(account),
-        last_synced_at: new Date(),
-      },
-    );
+    await updateLink(this.remoteAccounts, mapping.id, {
+      raw: this.rawAccount(account) as object,
+      remote_connection_id: this.remoteConnectionId(account),
+      last_synced_at: new Date(),
+    });
     return importedCount;
   }
 

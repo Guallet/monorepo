@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Account } from 'src/features/accounts/entities/account.entity';
+import type { ConnectedAccount } from 'src/features/openbanking/entities/connected-account.entity';
 import type { Repository } from 'typeorm';
 
 /** The account columns a bank provider owns. The user owns the others. */
@@ -26,4 +27,19 @@ export async function updateSyncedAccount(
   );
   if (!affected) throw new NotFoundException('Linked account not found');
   Object.assign(account, columns);
+}
+
+/**
+ * Writes some columns of the link between a bank account and a Guallet account.
+ *
+ * Never save the entity instead: that would undo an unlink made meanwhile. The
+ * link is removed with its account, so without it the sync has failed.
+ */
+export async function updateLink(
+  links: Repository<ConnectedAccount>,
+  id: string,
+  columns: Parameters<Repository<ConnectedAccount>['update']>[1],
+): Promise<void> {
+  const { affected } = await links.update({ id }, columns);
+  if (!affected) throw new NotFoundException('Linked account not found');
 }
