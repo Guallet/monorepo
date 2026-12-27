@@ -2333,7 +2333,8 @@
           },
           "balanceTransaction": {
             "label": "Create a transaction to sync the balance",
-            "description": "Records a transaction to match the new balance, keeping history accurate."
+            "description": "Records a transaction to match the new balance, keeping history accurate.",
+            "currencyChanged": "Not available when you change the currency."
           }
         },
         "sections": {

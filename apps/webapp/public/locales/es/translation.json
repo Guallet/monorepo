@@ -2361,7 +2361,8 @@
           },
           "balanceTransaction": {
             "label": "Crear una transacción para ajustar el saldo",
-            "description": "Registra una transacción que cuadra el nuevo saldo, para que el historial siga siendo correcto."
+            "description": "Registra una transacción que cuadra el nuevo saldo, para que el historial siga siendo correcto.",
+            "currencyChanged": "No disponible si cambias la moneda."
           }
         },
         "sections": {

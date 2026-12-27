@@ -44,7 +44,8 @@ Routes that return transactions under another resource, such as
 `GET /accounts/:id/transactions`, also need `transactions:read`. The live
 OpenAPI document at `/docs` shows each endpoint's scopes. The
 `create_balance_transaction` option on accounts writes a transaction, so it
-also needs `transactions:write`.
+also needs `transactions:write`. An update that changes the currency as well
+records no transaction, because the two balances can't be compared.
 
 `GET /users` needs both `profile` and `email`. An OAuth app that also has
 `openid` can read the user's email with `email` alone, from

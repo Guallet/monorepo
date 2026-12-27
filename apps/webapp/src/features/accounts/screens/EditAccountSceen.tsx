@@ -62,6 +62,9 @@ export function EditAccountScreen({
   });
   const { values } = form;
   const currency = Currency.fromISOCode(values.currency);
+  // Balances in two currencies have no difference to record.
+  const isCurrencyChanged =
+    account != null && account.currency !== values.currency;
 
   // Copy the account into the form once it loads. useForm returns a new object
   // every render, so without this guard each render would undo the user's edits.
@@ -91,7 +94,8 @@ export function EditAccountScreen({
       type: data.account_type,
       currency: data.currency,
       balance: data.balance,
-      create_balance_transaction: data.balanceTransactionCheck,
+      create_balance_transaction:
+        data.balanceTransactionCheck && !isCurrencyChanged,
       // null removes the institution from the account.
       institution_id: data.institution_id,
     };
@@ -228,11 +232,19 @@ export function EditAccountScreen({
               'feature.accounts.edit.fields.balanceTransaction.label',
               'Create a transaction to sync the balance',
             )}
-            description={t(
-              'feature.accounts.edit.fields.balanceTransaction.description',
-              'Records a transaction to match the new balance, keeping history accurate.',
-            )}
-            checked={values.balanceTransactionCheck}
+            description={
+              isCurrencyChanged
+                ? t(
+                    'feature.accounts.edit.fields.balanceTransaction.currencyChanged',
+                    'Not available when you change the currency.',
+                  )
+                : t(
+                    'feature.accounts.edit.fields.balanceTransaction.description',
+                    'Records a transaction to match the new balance, keeping history accurate.',
+                  )
+            }
+            disabled={isCurrencyChanged}
+            checked={values.balanceTransactionCheck && !isCurrencyChanged}
             onChange={(e) =>
               form.setFieldValue(
                 'balanceTransactionCheck',

@@ -8,6 +8,7 @@ import { UpdateAccountRequest } from './dto/update-account-request.dto';
 import { AccountSource } from './entities/accountSource.model';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { InstitutionsService } from '../institutions/institutions.service';
+import { balanceAdjustment } from './balance-adjustment';
 import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
@@ -121,53 +122,40 @@ export class AccountsService {
   }): Promise<Account> {
     const { accountId, dto, userId } = args;
 
-    const dbEntity = await this.repository.findOne({
-      where: {
-        id: accountId,
+    // Before the transaction, so the account is not locked meanwhile.
+    if (dto.institution_id) {
+      await this.institutionsService.findOne({
+        id: dto.institution_id,
         user_id: userId,
-      },
-    });
-
-    if (!dbEntity) {
-      throw new NotFoundException();
+      });
     }
-
-    let institutionId = dbEntity.institutionId;
-    if (dto.institution_id !== undefined) {
-      institutionId = dto.institution_id;
-      if (dto.institution_id) {
-        const institution = await this.institutionsService.findOne({
-          id: dto.institution_id,
-          user_id: userId,
-        });
-        institutionId = institution.id;
-      }
-    }
-
-    const updatePayload: Partial<Account> = {
-      balance: dto.balance ?? dbEntity.balance,
-      id: accountId,
-      user_id: userId,
-      name: dto.name ?? dbEntity.name,
-      currency: dto.currency ?? dbEntity.currency,
-      type: dto.type ?? dbEntity.type,
-      institutionId,
-      // Omitted keeps the stored properties; an explicit null clears them.
-      properties:
-        dto.properties === undefined ? dbEntity.properties : dto.properties,
-    };
 
     return this.repository.manager.transaction(async (manager) => {
+      const accounts = manager.getRepository(Account);
+      // Locked, so two updates at once can't adjust from the same old balance.
+      const dbEntity = await accounts.findOne({
+        where: { id: accountId, user_id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!dbEntity) {
+        throw new NotFoundException();
+      }
+
+      const balance = dto.balance ?? dbEntity.balance;
+      const currency = dto.currency ?? dbEntity.currency;
+
       if (typeof dto.balance === 'number' && dto.create_balance_transaction) {
-        // Positive amounts are money in: a higher balance is a positive amount.
-        const balanceDifference = dto.balance - dbEntity.balance;
-        if (balanceDifference !== 0) {
+        const amount = balanceAdjustment(dbEntity, {
+          balance: dto.balance,
+          currency,
+        });
+        if (amount !== 0) {
           this.logger.debug(
             `Creating balance transaction for account ${accountId} due to balance update`,
           );
           await manager.getRepository(Transaction).save({
             accountId: accountId,
-            amount: balanceDifference,
+            amount,
             currency: dbEntity.currency,
             date: new Date(),
             description: 'Manual balance adjustment',
@@ -175,7 +163,22 @@ export class AccountsService {
           });
         }
       }
-      return manager.getRepository(Account).save(updatePayload);
+
+      return accounts.save({
+        balance,
+        id: accountId,
+        user_id: userId,
+        name: dto.name ?? dbEntity.name,
+        currency,
+        type: dto.type ?? dbEntity.type,
+        // Omitted keeps the stored value; an explicit null clears it.
+        institutionId:
+          dto.institution_id === undefined
+            ? dbEntity.institutionId
+            : dto.institution_id,
+        properties:
+          dto.properties === undefined ? dbEntity.properties : dto.properties,
+      });
     });
   }
 

@@ -621,6 +621,36 @@ describe('AccountsService', () => {
       );
     });
 
+    it('should not create an adjustment when the currency changes too', async () => {
+      const existingAccount = {
+        id: 'account-1',
+        user_id: 'user-123',
+        name: 'Account',
+        balance: 50,
+        currency: 'GBP',
+        type: AccountType.CURRENT_ACCOUNT,
+      };
+      mockAccountRepository.findOne.mockResolvedValue(existingAccount);
+      mockAccountRepository.save.mockResolvedValue(existingAccount);
+
+      await service.update({
+        accountId: 'account-1',
+        userId: 'user-123',
+        dto: {
+          name: 'Account',
+          type: AccountType.CURRENT_ACCOUNT,
+          currency: 'EUR',
+          balance: 60,
+          create_balance_transaction: true,
+        },
+      });
+
+      expect(mockTransactionRepository.save).not.toHaveBeenCalled();
+      expect(mockAccountRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ balance: 60, currency: 'EUR' }),
+      );
+    });
+
     it('should not create adjustment transaction when balance difference is zero', async () => {
       const userId = 'user-123';
       const accountId = 'account-1';
