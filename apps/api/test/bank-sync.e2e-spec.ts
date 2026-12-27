@@ -207,13 +207,16 @@ describe('Bank sync on PostgreSQL', () => {
         let syncing: Promise<unknown> | undefined;
         await dataSource.transaction(async (manager) => {
           await manager.update(Account, { id }, { balance: 150 });
+          const [{ pid }] = await manager.query<[{ pid: number }]>(
+            'SELECT pg_backend_pid() AS pid',
+          );
           syncing = sync();
           await vi.waitFor(async () => {
             const waiting = await dataSource.query<unknown[]>(
               `SELECT 1 FROM pg_stat_activity
-               WHERE datname = current_database()
-                 AND wait_event_type = 'Lock'
+               WHERE $1 = ANY(pg_blocking_pids(pid))
                  AND query ILIKE 'UPDATE%balance%'`,
+              [pid],
             );
             expect(waiting).toHaveLength(1);
           }, 5000);
