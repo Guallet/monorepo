@@ -1338,7 +1338,8 @@
           },
           "value": {
             "label": "Valor",
-            "placeholder": "Ingresar valor"
+            "placeholder": "Ingresar valor",
+            "regexHint": "No se admiten búsquedas anticipadas (lookahead) ni retrorreferencias."
           },
           "addButton": {
             "label": "Añadir condición"

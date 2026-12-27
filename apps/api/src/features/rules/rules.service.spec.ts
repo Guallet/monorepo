@@ -10,6 +10,7 @@ import {
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { Category } from '../categories/entities/category.entity';
 import { BadRequestException, Logger } from '@nestjs/common';
+import { INVALID_PATTERN_MESSAGE } from './constants';
 import { CreateRuleDto } from './dto/create-rule.dto';
 import { UpdateRuleDto } from './dto/update-rule.dto';
 
@@ -131,6 +132,42 @@ describe('RulesService', () => {
 
       await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
         'Too many rules. Maximum allowed: 1000',
+      );
+    });
+
+    it.each(['(?=uber)', String.raw`(a)\1`, '[broken'])(
+      'refuses the unusable pattern %s',
+      async (value) => {
+        const dto: CreateRuleDto = {
+          name: 'New Rule',
+          resultCategoryId: 'cat-1',
+          conditions: [{ field: 'description', operator: 'matches', value }],
+        };
+
+        await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
+          INVALID_PATTERN_MESSAGE,
+        );
+        await expect(
+          service.update('user-1', 'rule-1', { conditions: dto.conditions }),
+        ).rejects.toThrow(INVALID_PATTERN_MESSAGE);
+        expect(mockRulesRepository.save).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not read other operators as a pattern', async () => {
+      mockRulesRepository.count.mockResolvedValue(0);
+      mockCategoriesRepository.findOneBy.mockResolvedValueOnce(null);
+      const dto: CreateRuleDto = {
+        name: 'New Rule',
+        resultCategoryId: 'cat-1',
+        conditions: [
+          { field: 'description', operator: 'contains', value: '[card' },
+        ],
+      };
+
+      // It gets past the conditions, to the category check.
+      await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
+        'Category not found',
       );
     });
 

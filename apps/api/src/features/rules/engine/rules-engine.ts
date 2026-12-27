@@ -16,6 +16,7 @@ import {
   TransactionField,
   TransactionFieldType,
 } from './field-types';
+import { patternOf } from './rule-pattern';
 import {
   CategorizationRule,
   ConditionLogic,
@@ -63,6 +64,7 @@ export function evaluateCondition(
             : transaction.description) ?? '',
           operator as StringOperatorType,
           value,
+          () => patternOf(condition),
         );
       }
       return false;

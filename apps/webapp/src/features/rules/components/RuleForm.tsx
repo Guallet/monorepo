@@ -408,6 +408,20 @@ export function RuleForm({
                           'screens.rules.form.conditions.value.placeholder',
                           'Enter value',
                         )}
+                        description={
+                          condition.operator === 'matches'
+                            ? t(
+                                'screens.rules.form.conditions.value.regexHint',
+                                'Lookaheads and backreferences are not supported.',
+                              )
+                            : undefined
+                        }
+                        inputWrapperOrder={[
+                          'label',
+                          'input',
+                          'description',
+                          'error',
+                        ]}
                         value={condition.value}
                         onChange={(e) =>
                           handleConditionChange(

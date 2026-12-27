@@ -1319,7 +1319,8 @@
           },
           "value": {
             "label": "Value",
-            "placeholder": "Enter value"
+            "placeholder": "Enter value",
+            "regexHint": "Lookaheads and backreferences are not supported."
           },
           "addButton": {
             "label": "Add condition"
