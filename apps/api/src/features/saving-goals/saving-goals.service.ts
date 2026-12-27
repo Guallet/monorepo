@@ -4,6 +4,7 @@ import { UpdateSavingGoalDto } from './dto/update-saving-goal.dto';
 import { SavingGoal } from './entities/saving-goal.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
 export class SavingGoalsService {
@@ -83,7 +84,12 @@ export class SavingGoalsService {
       throw new NotFoundException('Saving goal not found');
     }
 
-    this.repository.merge(goal, request);
+    const { targetAmount, targetDate, ...fields } = request;
+    this.repository.merge(goal, fields);
+    goal.target_amount = targetAmount ?? goal.target_amount;
+    if (targetDate !== undefined) {
+      goal.target_date = targetDate ? new Date(targetDate) : null;
+    }
     return await this.repository.save(goal);
   }
 
@@ -98,6 +104,6 @@ export class SavingGoalsService {
     if (!goal) {
       throw new NotFoundException('Saving goal not found');
     }
-    return await this.repository.remove(goal);
+    return removeEntity(this.repository, goal);
   }
 }

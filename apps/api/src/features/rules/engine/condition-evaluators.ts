@@ -8,6 +8,7 @@ import {
   StringOperator,
   StringOperatorType,
 } from './field-types';
+import { compileRulePattern, RulePattern } from './rule-pattern';
 
 /**
  * Evaluate account field conditions
@@ -40,12 +41,15 @@ export function evaluateAccountCondition(
 }
 
 /**
- * Evaluate string field conditions
+ * Evaluate string field conditions.
+ *
+ * Pass `getPattern` to reuse a compiled pattern across transactions.
  */
 export function evaluateStringCondition(
   fieldValue: string | null | undefined,
   operator: StringOperatorType,
   value: string,
+  getPattern: () => RulePattern | null = () => compileRulePattern(value),
 ): boolean {
   if (fieldValue === null || fieldValue === undefined) {
     return false;
@@ -62,13 +66,8 @@ export function evaluateStringCondition(
     case StringOperator.CONTAINS:
       return normalizedFieldValue.includes(normalizedValue);
     case StringOperator.MATCHES:
-      try {
-        const regex = new RegExp(value, 'i');
-        return regex.test(fieldValue);
-      } catch {
-        // Invalid regex pattern
-        return false;
-      }
+      // A pattern that can't be used never matches.
+      return getPattern()?.test(fieldValue) ?? false;
     default:
       return false;
   }

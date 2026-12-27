@@ -13,6 +13,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { GoalDate, isSameGoalDate, targetDateUpdate } from '../models/goalDate';
 import { SavingGoalAccountPicker } from './SavingGoalAccountPicker';
 import { SavingGoalPreview } from './SavingGoalPreview';
 
@@ -27,8 +28,7 @@ interface FormValues {
   name: string;
   description: string;
   target_amount: number;
-  /** Mantine date inputs give `YYYY-MM-DD` strings. */
-  target_date: Date | string;
+  target_date: GoalDate;
   accounts: string[];
 }
 
@@ -60,8 +60,10 @@ export function SavingGoalForm({
       name: savingGoal?.name ?? '',
       description: savingGoal?.description ?? '',
       target_amount: savingGoal?.targetAmount ?? 0,
-      target_date: savingGoal?.targetDate
-        ? new Date(savingGoal.targetDate)
+      target_date: savingGoal
+        ? savingGoal.targetDate
+          ? new Date(savingGoal.targetDate)
+          : null
         : new Date(),
       accounts: savingGoal?.accounts ?? [],
     },
@@ -118,9 +120,15 @@ export function SavingGoalForm({
         return null;
       },
       target_date: (value) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return dayjs(value).toDate() < today
+        // An existing goal can have no date, or keep one that has passed.
+        if (
+          value === null ||
+          (isEditing &&
+            isSameGoalDate(value, form.getInitialValues().target_date))
+        ) {
+          return null;
+        }
+        return dayjs(value).isBefore(dayjs(), 'day')
           ? t(
               'screens.savingGoals.form.fields.targetDate.error',
               'Target date cannot be in the past',
@@ -166,7 +174,10 @@ export function SavingGoalForm({
             name: values.name,
             description: values.description || undefined,
             targetAmount: values.target_amount,
-            targetDate: dayjs(values.target_date).toDate(),
+            ...targetDateUpdate(
+              values.target_date,
+              form.getInitialValues().target_date,
+            ),
             accounts: values.accounts,
           },
         });
@@ -183,7 +194,9 @@ export function SavingGoalForm({
             name: values.name,
             description: values.description || undefined,
             targetAmount: values.target_amount,
-            targetDate: dayjs(values.target_date).toDate(),
+            targetDate: values.target_date
+              ? dayjs(values.target_date).toDate()
+              : undefined,
             accounts: values.accounts,
           },
         });
@@ -245,7 +258,7 @@ export function SavingGoalForm({
             target={target}
             currency={currency.code}
           />
-          {target > 0 && (
+          {target > 0 && (form.values.target_date || linkedTotal >= target) && (
             <FormHintCard
               variant="info"
               title={
@@ -306,11 +319,31 @@ export function SavingGoalForm({
               {...form.getInputProps('target_amount')}
             />
             <DateInput
-              required
-              label={t(
-                'screens.savingGoals.form.fields.targetDate.label',
-                'Reach it by',
-              )}
+              required={!isEditing}
+              clearable={isEditing}
+              clearButtonProps={{
+                'aria-label': t(
+                  'screens.savingGoals.form.fields.targetDate.clear',
+                  'Remove the date',
+                ),
+              }}
+              label={
+                <>
+                  {t(
+                    'screens.savingGoals.form.fields.targetDate.label',
+                    'Reach it by',
+                  )}
+                  {isEditing && (
+                    <Text span size="sm" c="dimmed" fw={400}>
+                      {' '}
+                      {t(
+                        'screens.savingGoals.form.fields.optional',
+                        '(optional)',
+                      )}
+                    </Text>
+                  )}
+                </>
+              }
               minDate={new Date()}
               style={{ flex: '0 1 220px' }}
               {...form.getInputProps('target_date')}

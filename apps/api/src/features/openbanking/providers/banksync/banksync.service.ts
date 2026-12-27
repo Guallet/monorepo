@@ -28,6 +28,7 @@ import type {
 } from './types';
 import { ConnectedAccount } from '../../entities/connected-account.entity';
 import { connectionStatusFromProvider } from '../../models/bank-connection-state.model';
+import { updateLink, updateSyncedAccount } from '../update-synced-account';
 
 const HISTORY_YEARS = 7;
 const SYNC_OVERLAP_DAYS = 7;
@@ -284,8 +285,6 @@ export class BankSyncService implements BankProviderAdapter {
       });
       if (!localAccount)
         throw new NotFoundException('Linked Guallet account not found');
-      localAccount.source = AccountSource.IMPORTED;
-      localAccount.source_name = 'BankSync';
       if (!mapping.is_linked) mapping.is_linked = true;
     } else {
       const currency = account.currency ?? reportedBalance?.currency ?? 'USD';
@@ -330,8 +329,9 @@ export class BankSyncService implements BankProviderAdapter {
       removedTransactionIds: transactionResult.removedIds,
       balance: reportedBalance,
     });
-    mapping.last_synced_at = new Date();
-    await this.remoteAccounts.save(mapping);
+    await updateLink(this.remoteAccounts, mapping.id, {
+      last_synced_at: new Date(),
+    });
     return mapping;
   }
 
@@ -423,8 +423,9 @@ export class BankSyncService implements BankProviderAdapter {
             removedTransactionIds: transactionResult.removedIds,
             balance: reportedBalance,
           });
-          mapping.last_synced_at = new Date();
-          await this.remoteAccounts.save(mapping);
+          await updateLink(this.remoteAccounts, mapping.id, {
+            last_synced_at: new Date(),
+          });
           return { importedCount };
         } catch {
           this.logger.warn(
@@ -487,14 +488,15 @@ export class BankSyncService implements BankProviderAdapter {
     const { bankId, accountId } = decodeBankSyncAccountId(
       mapping.remote_account_id,
     );
-    mapping.raw = account;
-    mapping.remote_connection_id = bankId;
-    await this.remoteAccounts.save(mapping);
-    if (balance) {
-      localAccount.balance = balance.amount;
-      localAccount.currency = balance.currency;
-    }
-    await this.accounts.save(localAccount);
+    await updateLink(this.remoteAccounts, mapping.id, {
+      raw: { ...account } as object,
+      remote_connection_id: bankId,
+    });
+    await updateSyncedAccount(this.accounts, localAccount, {
+      ...(balance && { balance: balance.amount, currency: balance.currency }),
+      source: AccountSource.IMPORTED,
+      source_name: 'BankSync',
+    });
 
     const transactionIds = new Set(
       transactions.map((transaction) => transaction.id),

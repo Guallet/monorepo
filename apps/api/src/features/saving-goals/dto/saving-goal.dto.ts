@@ -25,7 +25,7 @@ export class SavingGoalDto {
     format: 'date-time',
     nullable: true,
   })
-  targetDate?: Date;
+  targetDate?: Date | null;
 
   @ApiProperty({
     description: 'The account ids used as source for the saving goal',
@@ -78,7 +78,7 @@ export class SavingGoalDto {
   static fromDomain(domain: SavingGoal): SavingGoalDto {
     // TODO: compute currentAmount from linked account balances
     const currentAmount = 0;
-    const targetAmount = domain.target_amount;
+    const targetAmount = Number(domain.target_amount);
     const progressPercentage =
       targetAmount > 0 ? (currentAmount / targetAmount) * 100 : 0;
     const isCompleted = progressPercentage >= 100;

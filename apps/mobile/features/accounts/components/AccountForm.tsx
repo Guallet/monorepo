@@ -67,8 +67,12 @@ export function AccountForm({
                 name: value.name.trim(),
                 type: value.type,
                 currency: normalizedCurrency,
-                balance: parsedBalance,
-                create_balance_transaction: true,
+                // Only if the user edited it: a bank sync may have changed it
+                // since the form opened.
+                ...(form.getFieldMeta('balance')?.isDirty && {
+                  balance: parsedBalance,
+                  create_balance_transaction: true,
+                }),
                 institution_id: value.institutionId,
               },
             })

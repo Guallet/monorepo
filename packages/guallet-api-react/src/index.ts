@@ -23,3 +23,6 @@ export * from './data-exporter';
 export * from './openbanking';
 export * from './userScopedMutation';
 export * from './classification';
+export * from './personalTokens';
+export * from './developerApps';
+export * from './connectedApps';

@@ -31,6 +31,11 @@ import { EventEmitterModule, EventEmitter2 } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { OAuthDiscoveryController } from './auth/oauth-discovery.controller';
+import { ApiAuthModule } from './auth/api-auth.module';
+import { IdempotencyModule } from './idempotency/idempotency.module';
+import { PersonalTokensModule } from './features/personal-tokens/personal-tokens.module';
+import { DeveloperAppsModule } from './features/developer-apps/developer-apps.module';
+import { ConnectedAppsModule } from './features/connected-apps/connected-apps.module';
 import { ObserveModule } from './observe';
 import { OpenbankingModule } from './features/openbanking/openbanking.module';
 import { DataSource } from 'typeorm';
@@ -58,6 +63,8 @@ import { DataSource } from 'typeorm';
             redact: [
               'req.headers.authorization',
               'req.headers.cookie',
+              'req.headers["x-guallet-internal-key"]',
+              'req.headers["x-guallet-access-token"]',
               'req.body.apiKey',
               'req.body.headerValue',
               'req.body.clientId',
@@ -123,6 +130,10 @@ import { DataSource } from 'typeorm';
     }),
     // AUTHENTICATION VIA BETTER-AUTH
     AuthModule.forRootAsync({
+      // ApiAuthGuard (ApiAuthModule) replaces the library's global guard: it
+      // also accepts OAuth access tokens on endpoints marked @ApiScopes. The
+      // library reads this flag here, not from the factory's result.
+      disableGlobalAuthGuard: true,
       imports: [ConfigModule, EmailModule],
       // Wait for TypeORM migrations before Better Auth checks its schema.
       inject: [ConfigService, EventEmitter2, DataSource],
@@ -159,8 +170,15 @@ import { DataSource } from 'typeorm';
         };
       },
     }),
+    // AUTHENTICATION GUARD (sessions and OAuth access tokens)
+    ApiAuthModule,
+    // After ApiAuthModule, so that replayed responses are filtered by scope.
+    IdempotencyModule,
     // APP MODULES
     UsersModule,
+    PersonalTokensModule,
+    DeveloperAppsModule,
+    ConnectedAppsModule,
     InstitutionsModule,
     AccountsModule,
     CategoriesModule,

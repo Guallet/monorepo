@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   BadRequestException,
   Controller,
@@ -68,6 +69,7 @@ export class ReportsController {
   @ApiQuery({ name: 'categories', type: String, required: false })
   @ApiQuery({ name: 'startDate', type: String, required: false })
   @ApiQuery({ name: 'endDate', type: String, required: false })
+  @ApiScopes('reports:read')
   @Get('cashflow')
   async getCashflowReport(
     @RequestUser() user: UserPrincipal,
@@ -111,6 +113,7 @@ export class ReportsController {
     required: false,
     description: 'Comma-separated account IDs',
   })
+  @ApiScopes('reports:read')
   @Get('money-flow')
   async getMoneyFlowReport(
     @RequestUser() user: UserPrincipal,

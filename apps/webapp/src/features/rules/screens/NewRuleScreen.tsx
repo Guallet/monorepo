@@ -1,6 +1,7 @@
 import { FormHintCard } from '@/components/Forms/FormHintCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { RuleForm, RuleFormData } from '@/features/rules/components/RuleForm';
+import { usePatternProblems } from '@/features/rules/hooks/usePatternProblems';
 import { useFieldDefinitions, useRuleMutations } from '@guallet/api-react';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
@@ -16,6 +17,7 @@ export function NewRuleScreen() {
   const { fieldDefinitions } = useFieldDefinitions();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isValid, setIsValid] = useState(false);
+  const { patternProblems, showPatternProblems } = usePatternProblems();
   const { createRuleMutation } = useRuleMutations();
 
   const handleSubmit = async (data: RuleFormData) => {
@@ -46,6 +48,7 @@ export function NewRuleScreen() {
       navigate({ to: '/categories/rules' });
     } catch (error) {
       console.error(error);
+      if (await showPatternProblems(error, data.conditions)) return;
       notifications.show({
         title: t('screens.rules.create.notifications.error.title'),
         message: t('screens.rules.create.notifications.error.message'),
@@ -90,6 +93,7 @@ export function NewRuleScreen() {
       <RuleForm
         id={RULE_FORM_ID}
         fieldDefinitions={fieldDefinitions}
+        patternProblems={patternProblems}
         onSubmit={handleSubmit}
         onValidityChange={setIsValid}
       />

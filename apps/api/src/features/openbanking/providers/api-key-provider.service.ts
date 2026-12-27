@@ -17,6 +17,7 @@ import {
   requireApiKey,
 } from './bank-provider.interface';
 import { retainUnavailableAccounts } from './retain-unavailable-accounts';
+import { updateLink, updateSyncedAccount } from './update-synced-account';
 
 export type ApiKeyProviderAccount = {
   id: string | number;
@@ -215,10 +216,8 @@ export abstract class ApiKeyProviderService<
       if (!localAccount) {
         throw new NotFoundException('Linked Guallet account not found');
       }
-      localAccount.source = AccountSource.IMPORTED;
-      localAccount.source_name = this.providerName;
-      mapping.is_linked = true;
       await this.persistRemoteData({ apiKey, account, mapping, localAccount });
+      await updateLink(this.remoteAccounts, mapping.id, { is_linked: true });
       return mapping;
     }
 
@@ -257,8 +256,7 @@ export abstract class ApiKeyProviderService<
   }
 
   /**
-   * Saves the provider balance and transactions for a linked account. The
-   * account name is left alone so a user's rename survives every sync.
+   * Saves the provider balance and transactions for a linked account.
    */
   private async persistRemoteData({
     apiKey,
@@ -279,10 +277,13 @@ export abstract class ApiKeyProviderService<
       balance ?? this.fetchBalance(apiKey, account),
       this.fetchTransactions(apiKey, account, lastSyncedAt),
     ]);
-    localAccount.balance = currentBalance.amount;
-    localAccount.currency =
-      currentBalance.currency || account.currency || localAccount.currency;
-    await this.accounts.save(localAccount);
+    await updateSyncedAccount(this.accounts, localAccount, {
+      balance: currentBalance.amount,
+      currency:
+        currentBalance.currency || account.currency || localAccount.currency,
+      source: AccountSource.IMPORTED,
+      source_name: this.providerName,
+    });
 
     const importedCount = await persistPersonalProviderTransactions({
       repository: this.transactions,
@@ -294,10 +295,11 @@ export abstract class ApiKeyProviderService<
       transactions,
     });
 
-    mapping.raw = this.rawAccount(account);
-    mapping.remote_connection_id = this.remoteConnectionId(account);
-    mapping.last_synced_at = new Date();
-    await this.remoteAccounts.save(mapping);
+    await updateLink(this.remoteAccounts, mapping.id, {
+      raw: this.rawAccount(account) as object,
+      remote_connection_id: this.remoteConnectionId(account),
+      last_synced_at: new Date(),
+    });
     return importedCount;
   }
 

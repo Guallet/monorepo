@@ -2,6 +2,8 @@ import { FormHintCard } from '@/components/Forms/FormHintCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { RuleForm, RuleFormData } from '@/features/rules/components/RuleForm';
+import { usePatternProblems } from '@/features/rules/hooks/usePatternProblems';
+import { patternProblemsOf } from '@/features/rules/models/patternProblems';
 import {
   useFieldDefinitions,
   useRule,
@@ -29,6 +31,7 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isValid, setIsValid] = useState(false);
+  const { patternProblems, showPatternProblems } = usePatternProblems();
 
   const initialData: RuleFormData = {
     name: rule?.name ?? '',
@@ -72,7 +75,9 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
         color: 'green',
       });
       navigate({ to: '/categories/rules' });
-    } catch {
+    } catch (error) {
+      console.error(error);
+      if (await showPatternProblems(error, data.conditions)) return;
       notifications.show({
         title: t('screens.rules.edit.notifications.error.title'),
         message: t('screens.rules.edit.notifications.error.message'),
@@ -126,6 +131,9 @@ export function EditRuleScreen({ id }: Readonly<EditRuleScreenProps>) {
           id={RULE_FORM_ID}
           initialData={initialData}
           fieldDefinitions={fieldDefinitions ?? []}
+          patternProblems={
+            patternProblems ?? patternProblemsOf(rule.conditions)
+          }
           onSubmit={handleSubmit}
           onValidityChange={setIsValid}
         />
