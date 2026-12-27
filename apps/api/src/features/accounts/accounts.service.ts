@@ -151,7 +151,8 @@ export class AccountsService {
         `Creating balance transaction for account ${accountId} due to balance update`,
       );
 
-      const balanceDifference = dbEntity.balance - dto.balance;
+      // Positive amounts are money in, so a higher balance is a positive amount.
+      const balanceDifference = dto.balance - dbEntity.balance;
       if (balanceDifference !== 0) {
         this.logger.verbose(
           `Balance difference is ${balanceDifference}, creating transaction`,
