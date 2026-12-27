@@ -14,6 +14,11 @@ const rows = (length: number) =>
     Description: `Transaction ${index + 1}`,
   }));
 
+interface SavedTransaction {
+  categoryId: string | null;
+  description: string;
+}
+
 /**
  * An engine with mocked services. `events` records, in order, what happens to
  * the database transaction and when each progress update has finished.
@@ -24,7 +29,7 @@ function setup() {
     events.push(event);
   };
 
-  const save = vi.fn(async (entities: { categoryId: string | null }[]) => {
+  const save = vi.fn(async (entities: SavedTransaction[]) => {
     events.push(`save:${entities.length}`);
     return entities;
   });
@@ -35,7 +40,7 @@ function setup() {
   });
   const createQueryRunner = vi.fn(() => ({
     connect: vi.fn(),
-    startTransaction: vi.fn(),
+    startTransaction: vi.fn(record('start')),
     commitTransaction: vi.fn(record('commit')),
     rollbackTransaction: vi.fn(record('rollback')),
     release: vi.fn(record('release')),
@@ -151,18 +156,23 @@ describe('CsvImportEngine', () => {
       processed: 150,
       failed: 0,
     });
-    expect(events).toEqual(['save:150', 'progress:100', 'commit', 'release']);
+    expect(events).toEqual([
+      'start',
+      'save:150',
+      'progress:100',
+      'commit',
+      'release',
+    ]);
   });
 
   it('looks up account currency once and saves batches in order', async () => {
-    const { accounts, events, run } = setup();
+    const { accounts, events, run, save } = setup();
+    const csvData = rows(151);
 
-    expect(await run({ csvData: rows(151) })).toEqual({
-      processed: 151,
-      failed: 0,
-    });
+    expect(await run({ csvData })).toEqual({ processed: 151, failed: 0 });
     expect(accounts.findOneById).toHaveBeenCalledExactlyOnceWith('account-1');
     expect(events).toEqual([
+      'start',
       'save:150',
       'progress:99',
       'save:1',
@@ -170,6 +180,10 @@ describe('CsvImportEngine', () => {
       'commit',
       'release',
     ]);
+    const saved = save.mock.calls.flatMap(([entities]) => entities);
+    expect(saved.map(({ description }) => description)).toEqual(
+      csvData.map((row) => row.Description),
+    );
   });
 
   it('rolls back and counts all rows as failed when a later batch fails', async () => {
@@ -184,7 +198,13 @@ describe('CsvImportEngine', () => {
       failed: 152,
     });
     expect(save).toHaveBeenCalledTimes(2);
-    expect(events).toEqual(['save:150', 'progress:99', 'rollback', 'release']);
+    expect(events).toEqual([
+      'start',
+      'save:150',
+      'progress:99',
+      'rollback',
+      'release',
+    ]);
   });
 
   it('rolls back when a progress update fails', async () => {
@@ -195,7 +215,7 @@ describe('CsvImportEngine', () => {
       processed: 0,
       failed: 151,
     });
-    expect(events).toEqual(['save:150', 'rollback', 'release']);
+    expect(events).toEqual(['start', 'save:150', 'rollback', 'release']);
   });
 
   it('creates accounts and categories sequentially in mapping order and skips unrequested categories', async () => {
@@ -238,6 +258,7 @@ describe('CsvImportEngine', () => {
       'category:end:Food',
       'category:start:Travel',
       'category:end:Travel',
+      'start',
       'save:2',
       'progress:100',
       'commit',
