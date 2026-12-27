@@ -60,6 +60,14 @@ describe('SavingGoalDto.fromDomain', () => {
   });
 
   describe('remainingAmount', () => {
+    it('returns numbers for a decimal, which PostgreSQL sends as a string', () => {
+      const dto = SavingGoalDto.fromDomain(
+        makeGoal({ target_amount: '99.50' as unknown as number }),
+      );
+      expect(dto.targetAmount).toBe(99.5);
+      expect(dto.remainingAmount).toBe(99.5);
+    });
+
     it('equals targetAmount when currentAmount is 0', () => {
       const dto = SavingGoalDto.fromDomain(makeGoal({ target_amount: 1000 }));
       expect(dto.remainingAmount).toBe(1000);

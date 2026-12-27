@@ -187,24 +187,19 @@ describe('SavingGoalsService', () => {
         target_amount: 5000,
       };
 
-      const updatedGoal: Partial<SavingGoal> = {
-        ...existingGoal,
-        name: updateData.request.name,
-        target_amount: updateData.request.targetAmount,
-      };
-
       mockSavingGoalRepository.findOne.mockResolvedValue(existingGoal);
-      mockSavingGoalRepository.merge.mockReturnValue(updatedGoal);
-      mockSavingGoalRepository.save.mockResolvedValue(updatedGoal);
+      mockSavingGoalRepository.merge.mockImplementation(Object.assign);
+      mockSavingGoalRepository.save.mockImplementation((goal) => goal);
 
       const result = await service.update(updateData);
 
-      expect(result).toEqual(updatedGoal);
-      expect(mockSavingGoalRepository.merge).toHaveBeenCalledWith(
-        existingGoal,
-        updateData.request,
-      );
-      expect(mockSavingGoalRepository.save).toHaveBeenCalled();
+      expect(result).toEqual({
+        id: 'goal-1',
+        userId: 'user-123',
+        name: 'Updated Vacation',
+        target_amount: 6000,
+      });
+      expect(mockSavingGoalRepository.save).toHaveBeenCalledWith(result);
     });
 
     it('should throw NotFoundException when goal not found', async () => {

@@ -31,13 +31,15 @@ export class UpdateSavingGoalDto {
   targetAmount?: number;
 
   @ApiProperty({
-    description: 'The target date as an ISO 8601 date or date-time string',
+    type: String,
+    description:
+      'The target date as an ISO 8601 date or date-time string; null removes it',
     required: false,
     nullable: true,
   })
   @IsOptional()
   @IsDateString()
-  targetDate?: string;
+  targetDate?: string | null;
 
   @ApiProperty({
     required: false,

@@ -84,7 +84,12 @@ export class SavingGoalsService {
       throw new NotFoundException('Saving goal not found');
     }
 
-    this.repository.merge(goal, request);
+    const { targetAmount, targetDate, ...fields } = request;
+    this.repository.merge(goal, fields);
+    goal.target_amount = targetAmount ?? goal.target_amount;
+    if (targetDate !== undefined) {
+      goal.target_date = targetDate ? new Date(targetDate) : null;
+    }
     return await this.repository.save(goal);
   }
 
