@@ -30,6 +30,7 @@ import {
   TOO_MANY_CONDITIONS_MESSAGE,
   TOO_MANY_RULES_MESSAGE,
 } from './constants';
+import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
 export class RulesService {
@@ -307,8 +308,7 @@ export class RulesService {
     if (!rule) {
       throw new NotFoundException(`Rule with ID "${id}" not found`);
     }
-    await this.rulesRepository.remove(rule);
-    return rule;
+    return removeEntity(this.rulesRepository, rule);
   }
 
   /**
