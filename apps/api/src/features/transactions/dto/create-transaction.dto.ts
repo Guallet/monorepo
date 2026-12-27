@@ -4,10 +4,10 @@ import {
   IsNotEmpty,
   IsOptional,
   IsNumber,
-  IsDateString,
   IsUUID,
   Length,
 } from 'class-validator';
+import { IsStorableDate } from '../../../validation/is-storable-date';
 
 export class CreateTransactionDto {
   @ApiProperty({ format: 'uuid' })
@@ -38,7 +38,7 @@ export class CreateTransactionDto {
   @ApiProperty({
     description: 'The transaction date as an ISO 8601 date or date-time string',
   })
-  @IsDateString({ strict: true })
+  @IsStorableDate()
   date: string;
 
   @ApiProperty({ required: false, format: 'uuid' })

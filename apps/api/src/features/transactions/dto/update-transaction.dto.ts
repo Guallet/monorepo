@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsDateString,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -8,6 +7,7 @@ import {
   IsUUID,
   Length,
 } from 'class-validator';
+import { IsStorableDate } from '../../../validation/is-storable-date';
 
 export class UpdateTransactionDto {
   @ApiProperty({ required: false, format: 'uuid' })
@@ -42,7 +42,7 @@ export class UpdateTransactionDto {
     required: false,
   })
   @IsOptional()
-  @IsDateString({ strict: true })
+  @IsStorableDate()
   date?: string;
 
   @ApiProperty({

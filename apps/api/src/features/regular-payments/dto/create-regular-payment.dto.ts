@@ -7,9 +7,9 @@ import {
   IsPositive,
   IsString,
   IsUUID,
-  IsDateString,
   IsOptional,
 } from 'class-validator';
+import { IsStorableDate } from '../../../validation/is-storable-date';
 import {
   RecurrenceCadence,
   RecurringPaymentType,
@@ -53,7 +53,7 @@ export class CreateRegularPaymentDto {
     nullable: true,
   })
   @IsOptional()
-  @IsDateString({ strict: true })
+  @IsStorableDate()
   startDate?: string | null;
 
   @ApiProperty({ enum: RecurringPaymentType })

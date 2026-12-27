@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsDateString,
   IsEnum,
   IsISO4217CurrencyCode,
   IsNotEmpty,
@@ -10,6 +9,7 @@ import {
   IsString,
   IsUUID,
 } from 'class-validator';
+import { IsStorableDate } from '../../../validation/is-storable-date';
 import {
   RecurrenceCadence,
   RecurringPaymentType,
@@ -60,7 +60,7 @@ export class UpdateRegularPaymentDto {
     nullable: true,
   })
   @IsOptional()
-  @IsDateString({ strict: true })
+  @IsStorableDate()
   startDate?: string | null;
 
   @ApiProperty({ required: false, enum: RecurringPaymentType })

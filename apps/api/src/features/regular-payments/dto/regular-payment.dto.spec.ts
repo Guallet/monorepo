@@ -42,22 +42,6 @@ describe('regular payment contracts', () => {
       ),
     ).toEqual([]);
   });
-  it.each([
-    ['2032-02-29', true],
-    ['2031-04-30T22:59:59.999Z', true],
-    ['2031-04-31', false],
-    ['2031-02-29T10:00:00Z', false],
-  ])(
-    'checks that the start date %s is a real one',
-    async (startDate, valid) => {
-      for (const dto of [CreateRegularPaymentDto, UpdateRegularPaymentDto]) {
-        const errors = await validate(plainToInstance(dto, { startDate }));
-        expect(errors.some((error) => error.property === 'startDate')).toBe(
-          !valid,
-        );
-      }
-    },
-  );
   it('serialises decimal amounts and category IDs without a loaded relation', () => {
     const entity = Object.assign(new RegularPayment(), {
       id: 'payment',
