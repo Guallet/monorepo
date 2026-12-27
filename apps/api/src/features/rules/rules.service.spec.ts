@@ -134,6 +134,56 @@ describe('RulesService', () => {
       );
     });
 
+    it('names every condition whose pattern can not be used', async () => {
+      const matches = (value: string) => ({
+        field: 'description',
+        operator: 'matches',
+        value,
+      });
+      const dto: CreateRuleDto = {
+        name: 'New Rule',
+        resultCategoryId: 'cat-1',
+        conditions: [matches('uber'), matches('(?=uber)'), matches('A{1001}')],
+      };
+      const response = {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: [
+          'Condition 2 uses a lookahead, which is not supported',
+          'Condition 3 repeats something more than 1000 times',
+        ],
+        patternErrors: [
+          { conditionIndex: 1, reason: 'lookahead' },
+          { conditionIndex: 2, reason: 'repeat_limit' },
+        ],
+      };
+
+      await expect(
+        service.create({ userId: 'user-1', dto }),
+      ).rejects.toMatchObject({ response });
+      await expect(
+        service.update('user-1', 'rule-1', { conditions: dto.conditions }),
+      ).rejects.toMatchObject({ response });
+      expect(mockRulesRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('does not read other operators as a pattern', async () => {
+      mockRulesRepository.count.mockResolvedValue(0);
+      mockCategoriesRepository.findOneBy.mockResolvedValueOnce(null);
+      const dto: CreateRuleDto = {
+        name: 'New Rule',
+        resultCategoryId: 'cat-1',
+        conditions: [
+          { field: 'description', operator: 'contains', value: '[card' },
+        ],
+      };
+
+      // It gets past the conditions, to the category check.
+      await expect(service.create({ userId: 'user-1', dto })).rejects.toThrow(
+        'Category not found',
+      );
+    });
+
     it('validates the category while holding the category lock', async () => {
       mockRulesRepository.count.mockResolvedValue(0);
       mockCategoriesRepository.findOneBy.mockResolvedValueOnce(null);
