@@ -1,4 +1,4 @@
-import { Text, Button, Stack, Image } from '@mantine/core';
+import { Avatar, Text, Button, Stack } from '@mantine/core';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
@@ -49,17 +49,12 @@ function UserDetailsPage() {
       />
       <Stack>
         <Stack align="center">
-          <Image
+          <Avatar
             src={user?.profile_src}
             alt={user?.name}
-            w={200}
-            h="auto"
-            fit="contain"
-            // radius={100}
-            fallbackSrc={`https://dummyimage.com/200x200/8c8c8c/fff.png&text=${user?.name}`}
-            style={{
-              borderRadius: '50%',
-            }}
+            name={user?.name}
+            size={200}
+            radius="50%"
           />
           <Text>{user?.name}</Text>
           <Text>{user?.email}</Text>
