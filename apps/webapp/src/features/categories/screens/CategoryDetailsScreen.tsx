@@ -27,7 +27,7 @@ export function CategoriesScreen({
   // The API refuses to delete a category that still has subcategories.
   const hasSubcategories = (category?.subCategories.length ?? 0) > 0;
 
-  const onDeleteCategory = async () => {
+  const onDeleteCategory = () => {
     if (category) {
       deleteCategoryMutation.mutate(
         {
