@@ -26,6 +26,18 @@ describe('getBudgetTotals', () => {
     ]);
   });
 
+  it('adds codes in any case together', () => {
+    const totals = getBudgetTotals(
+      [
+        { currency: 'gbp', amount: 100, spent: 10 },
+        { currency: 'GBP', amount: 200, spent: 20 },
+      ],
+      'GBP',
+    );
+    expect(totals).toHaveLength(1);
+    expect(totals[0].budgeted.amount).toBe(300);
+  });
+
   it('leaves nothing over when the spending matches the budgets', () => {
     const [total] = getBudgetTotals(
       [{ currency: 'GBP', amount: 0.3, spent: 0.1 + 0.2 }],

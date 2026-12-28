@@ -23,7 +23,7 @@ export function NetWorthSummary({ accounts }: Readonly<NetWorthSummaryProps>) {
 
   const { totals, assets, liabilities, primary, currencies } = useMemo(() => {
     const balances = accounts.map((account) => ({
-      currency: account.currency,
+      currency: account.currency.toUpperCase(),
       amount: Number(account.balance.amount),
     }));
     const totals = sumByCurrency(balances);

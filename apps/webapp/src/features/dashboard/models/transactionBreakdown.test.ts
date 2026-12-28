@@ -29,6 +29,19 @@ describe('spendingByCategory', () => {
   });
 });
 
+describe('currency codes in lower case', () => {
+  const transactions = [transaction(-10, 'gbp'), transaction(-5, 'GBP')];
+
+  it('count towards the same currency', () => {
+    expect(spendingByCategory(transactions, 'GBP')).toEqual([
+      { categoryId: 'food', amount: 15 },
+    ]);
+    expect(monthlyInAndOut(transactions, 'GBP')).toMatchObject([
+      { income: 0, spending: 15 },
+    ]);
+  });
+});
+
 describe('monthlyInAndOut', () => {
   it('totals each month in the chosen currency, oldest first', () => {
     const february = new Date(2026, 1, 1);

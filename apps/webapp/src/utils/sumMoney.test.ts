@@ -30,6 +30,15 @@ describe('sumByCurrency', () => {
     ).toEqual({ GBP: 0.3, EUR: 5 });
   });
 
+  it('adds codes in any case together', () => {
+    expect(
+      sumByCurrency([
+        { currency: 'GBP', amount: 1 },
+        { currency: 'gbp', amount: 2 },
+      ]),
+    ).toEqual({ GBP: 3 });
+  });
+
   it('returns no totals for no balances', () => {
     expect(sumByCurrency([])).toEqual({});
   });
@@ -41,6 +50,13 @@ describe('sortCurrencies', () => {
       'GBP',
       'EUR',
       'USD',
+    ]);
+  });
+
+  it('ignores the case of the codes', () => {
+    expect(sortCurrencies(['eur', 'EUR', 'gbp'], 'Gbp')).toEqual([
+      'GBP',
+      'EUR',
     ]);
   });
 
@@ -63,5 +79,11 @@ describe('formatTotals', () => {
     expect(usd).toContain('USD');
     expect(gbp).toBe('£10.00');
     expect(cad).toContain('CAD');
+  });
+
+  it('keeps the symbol for totals in the same currency', () => {
+    expect(
+      formatTotals([sumMoney([10], 'GBP'), sumMoney([5], 'GBP')], 'en-GB'),
+    ).toEqual(['£10.00', '£5.00']);
   });
 });
