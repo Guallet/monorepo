@@ -32,7 +32,9 @@ export function CloseAccountModal({
     'screens.settings.closeAccountModal.confirmation.phrase',
     'close my account',
   );
-  const isConfirmed = confirmation === confirmationPhrase;
+  // Phone keyboards often capitalise the first letter or add a final space.
+  const isConfirmed =
+    confirmation.trim().toLowerCase() === confirmationPhrase.toLowerCase();
 
   function handleClose() {
     setConfirmation('');
