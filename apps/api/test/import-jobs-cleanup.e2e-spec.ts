@@ -31,6 +31,10 @@ describe('Import file cleanup on Redis', () => {
   const retention = { removeOnComplete: 100, removeOnFail: 50 };
   let queue: Queue<ImportJobData>;
   let cleanup: ImportJobsCleanupListener;
+  const usersService = {
+    findExistingIds: async () => new Set([otherUserId]),
+    findUserData: vi.fn().mockResolvedValue(null),
+  };
 
   const add = (owner: string, jobId?: string) =>
     queue.add(IMPORT_DATA_JOB, { userId: owner, dto }, { ...retention, jobId });
@@ -39,7 +43,10 @@ describe('Import file cleanup on Redis', () => {
   beforeEach(() => {
     // A queue of its own, so no running API picks up or loses these jobs.
     queue = new Queue(`import-data-test-${randomUUID()}`, { connection });
-    cleanup = new ImportJobsCleanupListener(queue);
+    cleanup = new ImportJobsCleanupListener(
+      queue,
+      usersService as unknown as UsersService,
+    );
   });
 
   afterEach(async () => {
@@ -47,14 +54,17 @@ describe('Import file cleanup on Redis', () => {
     await queue.close();
   });
 
-  it('removes every job of the user, also with a numeric id', async () => {
+  it.each([
+    ['on deletion', () => cleanup.handleUserDeleted({ userId })],
+    ['in the hourly cleanup', () => cleanup.removeOrphanedJobs()],
+  ])('removes every job of a deleted user %s', async (_, removeJobs) => {
     await add(userId);
     await add(otherUserId);
     for (const owner of [userId, otherUserId]) {
       for (let i = 0; i < 3; i++) await add(owner, `${owner}_${randomUUID()}`);
     }
 
-    await cleanup.handleUserDeleted({ userId });
+    await removeJobs();
 
     expect(await storedData()).toEqual(
       Array.from({ length: 4 }, () => ({ userId: otherUserId, dto })),
@@ -98,10 +108,9 @@ describe('Import file cleanup on Redis', () => {
       await release.promise;
       return enqueue(...args);
     });
-    const findUserData = vi.fn().mockResolvedValue(null);
     const controller = new DataImporterController(
       queue,
-      { findUserData } as unknown as UsersService,
+      usersService as unknown as UsersService,
       cleanup,
     );
 
@@ -114,7 +123,7 @@ describe('Import file cleanup on Redis', () => {
     release.resolve();
 
     await expect(upload).rejects.toThrow(UnauthorizedException);
-    expect(findUserData).toHaveBeenCalledExactlyOnceWith(userId);
+    expect(usersService.findUserData).toHaveBeenCalledExactlyOnceWith(userId);
     expect(await storedData()).toEqual([]);
   });
 });

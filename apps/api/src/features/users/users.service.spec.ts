@@ -30,6 +30,7 @@ describe('UsersService', () => {
 
   const mockUserRepository = {
     manager: mockManager,
+    find: vi.fn(),
     findOne: vi.fn(),
     save: vi.fn(),
     upsert: vi.fn(),
@@ -156,6 +157,17 @@ describe('UsersService', () => {
         ConflictException,
       );
     });
+  });
+
+  it('findExistingIds also counts soft-deleted users', async () => {
+    mockUserRepository.find.mockResolvedValue([{ id: 'user-1' }]);
+
+    expect(await service.findExistingIds(['user-1', 'user-2'])).toEqual(
+      new Set(['user-1']),
+    );
+    expect(mockUserRepository.find).toHaveBeenCalledWith(
+      expect.objectContaining({ withDeleted: true }),
+    );
   });
 
   describe('findUserData', () => {

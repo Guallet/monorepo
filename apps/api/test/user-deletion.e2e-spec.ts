@@ -288,6 +288,9 @@ describe('User deletion on PostgreSQL', () => {
 
     await service.removeUser(userId);
 
+    expect(await service.findExistingIds([userId, otherUserId])).toEqual(
+      new Set([otherUserId]),
+    );
     expect(new Set(Object.values(await records(userId)))).toEqual(new Set([0]));
     expect(await records(otherUserId)).toEqual(other);
     expect(clear).toHaveBeenCalledExactlyOnceWith({ userId });

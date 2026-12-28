@@ -98,6 +98,16 @@ export class UsersService {
     });
   }
 
+  /** The given ids that still belong to a user. */
+  async findExistingIds(userIds: string[]): Promise<Set<string>> {
+    const users = await this.repository.find({
+      select: { id: true },
+      where: { id: In(userIds) },
+      withDeleted: true,
+    });
+    return new Set(users.map(({ id }) => id));
+  }
+
   async findUserData(user_id: string): Promise<User | null> {
     return this.repository.findOne({
       where: {
