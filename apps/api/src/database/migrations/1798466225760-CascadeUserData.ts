@@ -1,5 +1,33 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
+/** Table and owner column. */
+const OWNED_TABLES = [
+  ['institutions', 'user_id'],
+  ['budgets', 'user_id'],
+  ['categories', 'user_id'],
+  ['accounts', 'user_id'],
+  ['ai_provider_connections', 'user_id'],
+  ['ai_agents', 'user_id'],
+  ['ai_chat_sessions', 'user_id'],
+  ['ai_chat_messages', 'user_id'],
+  ['notifications', 'user_id'],
+  ['regular_payments', 'user_id'],
+  ['categorization_rules', 'user_id'],
+  ['saving_goals', 'userId'],
+];
+
+/** Index name, table and column. */
+const INDEXES = [
+  ['IDX_26d8aec71ae9efbe468043cd2b', 'transactions', 'accountId'],
+  ['IDX_86e965e74f9cc66149cf6c90f6', 'transactions', 'categoryId'],
+  ['IDX_3326d727f0d4050f3048485000', 'classification_work', 'transaction_id'],
+  [
+    'IDX_7da549a4be8215f670f49616b5',
+    'transaction_suggestions',
+    'transaction_id',
+  ],
+];
+
 /**
  * Deletes a user's data with the user. The constraints are NOT VALID: they apply
  * to new rows and to every deletion, but don't check existing rows, which can
@@ -11,104 +39,26 @@ export class CascadeUserData1798466225760 implements MigrationInterface {
   name = 'CascadeUserData1798466225760';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `CREATE INDEX "IDX_26d8aec71ae9efbe468043cd2b" ON "transactions"  ("accountId") `,
-    );
-    await queryRunner.query(
-      `CREATE INDEX "IDX_86e965e74f9cc66149cf6c90f6" ON "transactions"  ("categoryId") `,
-    );
-    await queryRunner.query(
-      `CREATE INDEX "IDX_3326d727f0d4050f3048485000" ON "classification_work"  ("transaction_id") `,
-    );
-    await queryRunner.query(
-      `CREATE INDEX "IDX_7da549a4be8215f670f49616b5" ON "transaction_suggestions"  ("transaction_id") `,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "institutions" ADD CONSTRAINT "institutions_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "budgets" ADD CONSTRAINT "budgets_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "categories" ADD CONSTRAINT "categories_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "accounts" ADD CONSTRAINT "accounts_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_provider_connections" ADD CONSTRAINT "ai_provider_connections_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_agents" ADD CONSTRAINT "ai_agents_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_chat_sessions" ADD CONSTRAINT "ai_chat_sessions_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_chat_messages" ADD CONSTRAINT "ai_chat_messages_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "notifications" ADD CONSTRAINT "notifications_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "regular_payments" ADD CONSTRAINT "regular_payments_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "categorization_rules" ADD CONSTRAINT "categorization_rules_owner" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "saving_goals" ADD CONSTRAINT "saving_goals_owner" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
-    );
+    for (const [name, table, column] of INDEXES) {
+      await queryRunner.query(
+        `CREATE INDEX "${name}" ON "${table}" ("${column}")`,
+      );
+    }
+    for (const [table, column] of OWNED_TABLES) {
+      await queryRunner.query(
+        `ALTER TABLE "${table}" ADD CONSTRAINT "${table}_owner" FOREIGN KEY ("${column}") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE NO ACTION NOT VALID`,
+      );
+    }
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `ALTER TABLE "saving_goals" DROP CONSTRAINT "saving_goals_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "categorization_rules" DROP CONSTRAINT "categorization_rules_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "regular_payments" DROP CONSTRAINT "regular_payments_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "notifications" DROP CONSTRAINT "notifications_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_chat_messages" DROP CONSTRAINT "ai_chat_messages_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_chat_sessions" DROP CONSTRAINT "ai_chat_sessions_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_agents" DROP CONSTRAINT "ai_agents_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "ai_provider_connections" DROP CONSTRAINT "ai_provider_connections_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "accounts" DROP CONSTRAINT "accounts_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "categories" DROP CONSTRAINT "categories_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "budgets" DROP CONSTRAINT "budgets_owner"`,
-    );
-    await queryRunner.query(
-      `ALTER TABLE "institutions" DROP CONSTRAINT "institutions_owner"`,
-    );
-    await queryRunner.query(
-      `DROP INDEX "public"."IDX_7da549a4be8215f670f49616b5"`,
-    );
-    await queryRunner.query(
-      `DROP INDEX "public"."IDX_3326d727f0d4050f3048485000"`,
-    );
-    await queryRunner.query(
-      `DROP INDEX "public"."IDX_86e965e74f9cc66149cf6c90f6"`,
-    );
-    await queryRunner.query(
-      `DROP INDEX "public"."IDX_26d8aec71ae9efbe468043cd2b"`,
-    );
+    for (const [table] of OWNED_TABLES) {
+      await queryRunner.query(
+        `ALTER TABLE "${table}" DROP CONSTRAINT "${table}_owner"`,
+      );
+    }
+    for (const [name] of INDEXES) {
+      await queryRunner.query(`DROP INDEX "public"."${name}"`);
+    }
   }
 }
