@@ -1,3 +1,6 @@
+import { Currency, Money } from '@guallet/money';
+import { sumMoney } from '@/utils/sumMoney';
+
 export type IncomeFrequency = 'annual' | 'monthly' | 'weekly';
 export type PensionType = 'none' | 'salaryScrifice' | 'reliefAtSource';
 export type PensionMode = 'percentage' | 'fixed';
@@ -29,6 +32,7 @@ export interface TaxBandResult {
 export interface SalaryResult {
   grossAnnual: number;
   personalAllowance: number;
+  /** What comes out of the pay, without any relief HMRC adds. */
   pensionDeduction: number;
   taxableIncome: number;
   incomeTaxBands: TaxBandResult[];
@@ -40,16 +44,19 @@ export interface SalaryResult {
   takeHomeAnnual: number;
   takeHomeMonthly: number;
   takeHomeWeekly: number;
+  /** What HMRC adds to the pension with relief at source. */
   pensionTaxRelief: number;
 }
 
-// 2025/26 constants
+// 2026/27 rates, from
+// https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027
 const PERSONAL_ALLOWANCE = 12_570;
 const PA_TAPER_THRESHOLD = 100_000;
 const PA_ZERO_AT = 125_140;
 const NI_PRIMARY_THRESHOLD = 12_570;
 const NI_UPPER_EARNINGS_LIMIT = 50_270;
 
+/** Limits apply to taxable income, after the personal allowance. */
 interface RateBand {
   min: number;
   max: number | null;
@@ -59,17 +66,17 @@ interface RateBand {
 
 const ENGLAND_TAX_BANDS: RateBand[] = [
   { min: 0, max: 37_700, rate: 20, label: 'Basic rate (20%)' },
-  { min: 37_700, max: 112_570, rate: 40, label: 'Higher rate (40%)' },
-  { min: 112_570, max: null, rate: 45, label: 'Additional rate (45%)' },
+  { min: 37_700, max: 125_140, rate: 40, label: 'Higher rate (40%)' },
+  { min: 125_140, max: null, rate: 45, label: 'Additional rate (45%)' },
 ];
 
 const SCOTLAND_TAX_BANDS: RateBand[] = [
-  { min: 0, max: 2_306, rate: 19, label: 'Starter rate (19%)' },
-  { min: 2_306, max: 13_991, rate: 20, label: 'Basic rate (20%)' },
-  { min: 13_991, max: 31_092, rate: 21, label: 'Intermediate rate (21%)' },
+  { min: 0, max: 3_967, rate: 19, label: 'Starter rate (19%)' },
+  { min: 3_967, max: 16_956, rate: 20, label: 'Basic rate (20%)' },
+  { min: 16_956, max: 31_092, rate: 21, label: 'Intermediate rate (21%)' },
   { min: 31_092, max: 62_430, rate: 42, label: 'Higher rate (42%)' },
-  { min: 62_430, max: 112_570, rate: 45, label: 'Advanced rate (45%)' },
-  { min: 112_570, max: null, rate: 48, label: 'Top rate (48%)' },
+  { min: 62_430, max: 125_140, rate: 45, label: 'Advanced rate (45%)' },
+  { min: 125_140, max: null, rate: 48, label: 'Top rate (48%)' },
 ];
 
 const NI_BANDS: RateBand[] = [
@@ -96,15 +103,22 @@ const STUDENT_LOAN_PLANS: Record<
   Exclude<StudentLoanPlan, 'none'>,
   StudentLoanConfig
 > = {
-  plan1: { threshold: 24_990, rate: 0.09 },
-  plan2: { threshold: 27_295, rate: 0.09 },
-  plan4: { threshold: 31_395, rate: 0.09 },
+  plan1: { threshold: 26_900, rate: 0.09 },
+  plan2: { threshold: 29_385, rate: 0.09 },
+  plan4: { threshold: 33_795, rate: 0.09 },
   plan5: { threshold: 25_000, rate: 0.09 },
   postgrad: { threshold: 21_000, rate: 0.06 },
 };
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+const GBP = Currency.fromISOCode('GBP');
+
+function gbp(amount: number): Money {
+  return Money.from({ amount, currency: GBP });
+}
+
+/** The part of an amount above a threshold, or zero */
+function amountAbove(amount: number, threshold: number): number {
+  return Math.max(0, gbp(amount).subtract(gbp(threshold)).amount);
 }
 
 export function normalizeToAnnual(
@@ -123,13 +137,14 @@ function computePersonalAllowance(grossAnnual: number): number {
   return Math.max(0, PERSONAL_ALLOWANCE - reduction);
 }
 
-function computePensionDeduction(
+/** The full contribution, including any relief HMRC adds. */
+function computePensionContribution(
   values: SalaryValues,
   grossAnnual: number,
 ): number {
   if (values.pensionType === 'none' || values.pensionValue <= 0) return 0;
   if (values.pensionMode === 'percentage') {
-    return round2(grossAnnual * (values.pensionValue / 100));
+    return gbp(grossAnnual).percent(values.pensionValue).round().amount;
   }
   // fixed is already annual (user enters monthly value? No — per plan it's annual)
   return Math.min(values.pensionValue, grossAnnual);
@@ -142,11 +157,11 @@ function applyTaxBands(
   return bands
     .map((band) => {
       const bandMax = band.max ?? Infinity;
-      const taxableAmount = Math.max(
-        0,
-        Math.min(taxableIncome, bandMax) - band.min,
+      const taxableAmount = amountAbove(
+        Math.min(taxableIncome, bandMax),
+        band.min,
       );
-      const taxDue = round2((taxableAmount * band.rate) / 100);
+      const taxDue = gbp(taxableAmount).percent(band.rate).round().amount;
       return { label: band.label, rate: band.rate, taxableAmount, taxDue };
     })
     .filter((b) => b.taxableAmount > 0);
@@ -155,65 +170,68 @@ function applyTaxBands(
 function applyNIBands(grossAnnual: number): TaxBandResult[] {
   return NI_BANDS.map((band) => {
     const bandMax = band.max ?? Infinity;
-    const taxableAmount = Math.max(
-      0,
-      Math.min(grossAnnual, bandMax) - band.min,
-    );
-    const taxDue = round2((taxableAmount * band.rate) / 100);
+    const taxableAmount = amountAbove(Math.min(grossAnnual, bandMax), band.min);
+    const taxDue = gbp(taxableAmount).percent(band.rate).round().amount;
     return { label: band.label, rate: band.rate, taxableAmount, taxDue };
   }).filter((b) => b.taxableAmount > 0);
 }
 
 export function calculateSalary(values: SalaryValues): SalaryResult {
-  const grossAnnual = Math.max(
-    0,
-    normalizeToAnnual(values.grossIncome, values.incomeFrequency),
-  );
+  const grossAnnual = gbp(
+    Math.max(0, normalizeToAnnual(values.grossIncome, values.incomeFrequency)),
+  ).round().amount;
 
-  const pensionDeduction = computePensionDeduction(values, grossAnnual);
+  const pensionContribution = computePensionContribution(values, grossAnnual);
+
+  // Relief at source: the employee pays the contribution less basic rate tax,
+  // and the pension provider claims the rest from HMRC. The rate is 20% in
+  // Scotland too. See
+  // https://www.gov.uk/hmrc-internal-manuals/pensions-tax-manual/ptm044220
+  const pensionTaxRelief =
+    values.pensionType === 'reliefAtSource'
+      ? gbp(pensionContribution).percent(20).round().amount
+      : 0;
+  const pensionDeduction = amountAbove(pensionContribution, pensionTaxRelief);
 
   // Salary sacrifice: pension reduces the gross before tax & NI
   const isSacrifice = values.pensionType === 'salaryScrifice';
   const grossForTax = isSacrifice
-    ? Math.max(0, grossAnnual - pensionDeduction)
+    ? amountAbove(grossAnnual, pensionDeduction)
     : grossAnnual;
   const grossForNI = isSacrifice
-    ? Math.max(0, grossAnnual - pensionDeduction)
+    ? amountAbove(grossAnnual, pensionDeduction)
     : grossAnnual;
 
   const personalAllowance = computePersonalAllowance(grossForTax);
-  const taxableIncome = Math.max(0, grossForTax - personalAllowance);
+  const taxableIncome = amountAbove(grossForTax, personalAllowance);
 
   const taxBands = values.isScotland ? SCOTLAND_TAX_BANDS : ENGLAND_TAX_BANDS;
   const incomeTaxBands = applyTaxBands(taxableIncome, taxBands);
-  const totalIncomeTax = round2(
-    incomeTaxBands.reduce((sum, b) => sum + b.taxDue, 0),
-  );
+  const totalIncomeTax = sumMoney(
+    incomeTaxBands.map((b) => b.taxDue),
+    'GBP',
+  ).amount;
 
   const niBands = applyNIBands(grossForNI);
-  const totalNI = round2(niBands.reduce((sum, b) => sum + b.taxDue, 0));
+  const totalNI = sumMoney(
+    niBands.map((b) => b.taxDue),
+    'GBP',
+  ).amount;
 
   let studentLoanDeduction = 0;
   if (values.studentLoanPlan !== 'none') {
     const plan = STUDENT_LOAN_PLANS[values.studentLoanPlan];
-    studentLoanDeduction = round2(
-      Math.max(0, grossAnnual - plan.threshold) * plan.rate,
-    );
+    studentLoanDeduction = gbp(amountAbove(grossAnnual, plan.threshold))
+      .multiply(plan.rate)
+      .round().amount;
   }
 
-  // Relief at source: basic rate top-up HMRC adds automatically
-  const pensionTaxRelief =
-    values.pensionType === 'reliefAtSource'
-      ? round2(pensionDeduction * 0.2)
-      : 0;
+  const totalDeductions = sumMoney(
+    [totalIncomeTax, totalNI, studentLoanDeduction, pensionDeduction],
+    'GBP',
+  ).round();
 
-  const totalDeductions = round2(
-    totalIncomeTax + totalNI + studentLoanDeduction + pensionDeduction,
-  );
-
-  const takeHomeAnnual = round2(grossAnnual - totalDeductions);
-  const takeHomeMonthly = round2(takeHomeAnnual / 12);
-  const takeHomeWeekly = round2(takeHomeAnnual / 52);
+  const takeHomeAnnual = gbp(grossAnnual).subtract(totalDeductions).round();
 
   return {
     grossAnnual,
@@ -225,10 +243,10 @@ export function calculateSalary(values: SalaryValues): SalaryResult {
     niBands,
     totalNI,
     studentLoanDeduction,
-    totalDeductions,
-    takeHomeAnnual,
-    takeHomeMonthly,
-    takeHomeWeekly,
+    totalDeductions: totalDeductions.amount,
+    takeHomeAnnual: takeHomeAnnual.amount,
+    takeHomeMonthly: takeHomeAnnual.divide(12).round().amount,
+    takeHomeWeekly: takeHomeAnnual.divide(52).round().amount,
     pensionTaxRelief,
   };
 }

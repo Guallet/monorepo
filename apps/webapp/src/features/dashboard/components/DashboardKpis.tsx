@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { useLocale } from '@/i18n/useLocale';
 import { StatCard, StatTrend } from './StatCard';
+import { sumMoney } from '@/utils/sumMoney';
 
 interface DashboardKpisProps {
   startDate: string | null;
@@ -84,10 +85,6 @@ export function DashboardKpis({
     bothLoaded && before > 0 ? (now - before) / before : null;
 
   const accountsInCurrency = accounts.filter((a) => a.currency === currency);
-  const netWorth = accountsInCurrency.reduce(
-    (sum, a) => sum + Number(a.balance.amount),
-    0,
-  );
   const otherCurrencies = new Set(
     accounts.filter((a) => a.currency !== currency).map((a) => a.currency),
   ).size;
@@ -128,7 +125,14 @@ export function DashboardKpis({
     <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="lg">
       <StatCard
         label={t('screens.dashboard.kpis.netWorth', 'Net worth')}
-        value={accountsFailed ? unavailable : money(netWorth)}
+        value={
+          accountsFailed
+            ? unavailable
+            : sumMoney(
+                accountsInCurrency.map((a) => Number(a.balance.amount)),
+                currency,
+              ).format()
+        }
         isLoading={accountsLoading}
         note={
           accountsFailed

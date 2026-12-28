@@ -1,7 +1,7 @@
 import { BudgetDto } from '@guallet/api-client';
-import { Money } from '@guallet/money';
 import { useTheme } from '@guallet/ui-react';
 import {
+  Box,
   Card,
   Divider,
   Group,
@@ -10,8 +10,9 @@ import {
   Stack,
   Text,
 } from '@mantine/core';
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { getBudgetTotals } from '../models/budgetTotals';
 
 interface BudgetListHeaderProps {
   budgets: BudgetDto[];
@@ -21,31 +22,9 @@ export function BudgetListHeader({ budgets }: Readonly<BudgetListHeaderProps>) {
   const { colors, spacing } = useTheme();
   const { t } = useTranslation();
 
-  const { totalBudget, totalSpent, remaining, overallPercent, singleCurrency } =
-    useMemo(() => {
-      const currencies = new Set(budgets.map((b) => b.currency));
-      const currency = currencies.size === 1 ? [...currencies][0] : null;
-
-      const totalBudget = budgets.reduce(
-        (acc, b) => acc + Number(b.amount ?? 0),
-        0,
-      );
-      const totalSpent = budgets.reduce(
-        (acc, b) => acc + Number(b.spent ?? 0),
-        0,
-      );
-      const remaining = totalBudget - totalSpent;
-      const overallPercent =
-        totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
-
-      return {
-        totalBudget,
-        totalSpent,
-        remaining,
-        overallPercent,
-        singleCurrency: currency,
-      };
-    }, [budgets]);
+  const defaultCurrency = useDefaultCurrency();
+  const totals = getBudgetTotals(budgets, defaultCurrency);
+  const hasSingleCurrency = totals.length === 1;
 
   const getProgressColor = (percent: number): string => {
     if (percent >= 100) return colors.status.error;
@@ -53,15 +32,11 @@ export function BudgetListHeader({ budgets }: Readonly<BudgetListHeaderProps>) {
     return colors.support.primary;
   };
 
-  const progressColor = getProgressColor(overallPercent);
-
-  function formatAmount(amount: number): string {
-    if (!singleCurrency) return '—';
-    return Money.fromCurrencyCode({
-      amount,
-      currencyCode: singleCurrency,
-    }).format();
-  }
+  const budgetCount = t('screens.budgets.header.budgetCount', {
+    count: budgets.length,
+    defaultValue_one: '{{count}} budget',
+    defaultValue_other: '{{count}} budgets',
+  });
 
   return (
     <Card withBorder shadow="sm" radius="lg" padding="lg">
@@ -77,77 +52,92 @@ export function BudgetListHeader({ budgets }: Readonly<BudgetListHeaderProps>) {
         {t('screens.budgets.header.title', 'Budget overview')}
       </Text>
 
-      {/* Overall progress bar */}
-      <Progress
-        value={Math.min(overallPercent, 100)}
-        size="md"
-        radius="xl"
-        color={progressColor}
-        mb={spacing.xs}
-      />
-
-      <Group justify="space-between" mb={spacing.md}>
-        <Text size="xs" c="dimmed">
-          {t('screens.budgets.header.budgetCount', {
-            count: budgets.length,
-            defaultValue_one: '{{count}} budget',
-            defaultValue_other: '{{count}} budgets',
-          })}
+      {!hasSingleCurrency && (
+        <Text size="xs" c="dimmed" mb={spacing.sm}>
+          {budgetCount}
         </Text>
-        <Text
-          size="xs"
-          fw={500}
-          style={{ color: progressColor, fontVariantNumeric: 'tabular-nums' }}
-        >
-          {Math.min(overallPercent, 100).toFixed(0)}%{' '}
-          {t('screens.budgets.header.used', 'used')}
-        </Text>
-      </Group>
+      )}
 
-      <Divider mb={spacing.md} />
+      <Stack gap="xl">
+        {totals.map(({ currency, budgeted, spent, remaining, percent }) => {
+          const progressColor = getProgressColor(percent);
+          return (
+            <Box key={currency}>
+              {/* Overall progress bar */}
+              <Progress
+                value={Math.min(percent, 100)}
+                size="md"
+                radius="xl"
+                color={progressColor}
+                mb={spacing.xs}
+              />
 
-      {/* Three stat columns */}
-      <SimpleGrid cols={3}>
-        <Stack gap={2}>
-          <Text size="xs" c="dimmed">
-            {t('screens.budgets.header.budgeted', 'Budgeted')}
-          </Text>
-          <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {formatAmount(totalBudget)}
-          </Text>
-        </Stack>
+              <Group justify="space-between" mb={spacing.md}>
+                <Text size="xs" c="dimmed">
+                  {hasSingleCurrency ? budgetCount : currency}
+                </Text>
+                <Text
+                  size="xs"
+                  fw={500}
+                  style={{
+                    color: progressColor,
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {Math.min(percent, 100).toFixed(0)}%{' '}
+                  {t('screens.budgets.header.used', 'used')}
+                </Text>
+              </Group>
 
-        <Stack gap={2} align="center">
-          <Text size="xs" c="dimmed">
-            {t('screens.budgets.header.spent', 'Spent')}
-          </Text>
-          <Text
-            fw={700}
-            style={{
-              fontVariantNumeric: 'tabular-nums',
-              color: colors.status.error,
-            }}
-          >
-            {formatAmount(totalSpent)}
-          </Text>
-        </Stack>
+              <Divider mb={spacing.md} />
 
-        <Stack gap={2} align="flex-end">
-          <Text size="xs" c="dimmed">
-            {t('screens.budgets.header.remaining', 'Remaining')}
-          </Text>
-          <Text
-            fw={700}
-            style={{
-              fontVariantNumeric: 'tabular-nums',
-              color:
-                remaining >= 0 ? colors.support.primary : colors.status.error,
-            }}
-          >
-            {formatAmount(Math.abs(remaining))}
-          </Text>
-        </Stack>
-      </SimpleGrid>
+              {/* Three stat columns */}
+              <SimpleGrid cols={3}>
+                <Stack gap={2}>
+                  <Text size="xs" c="dimmed">
+                    {t('screens.budgets.header.budgeted', 'Budgeted')}
+                  </Text>
+                  <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {budgeted.format()}
+                  </Text>
+                </Stack>
+
+                <Stack gap={2} align="center">
+                  <Text size="xs" c="dimmed">
+                    {t('screens.budgets.header.spent', 'Spent')}
+                  </Text>
+                  <Text
+                    fw={700}
+                    style={{
+                      fontVariantNumeric: 'tabular-nums',
+                      color: colors.status.error,
+                    }}
+                  >
+                    {spent.format()}
+                  </Text>
+                </Stack>
+
+                <Stack gap={2} align="flex-end">
+                  <Text size="xs" c="dimmed">
+                    {t('screens.budgets.header.remaining', 'Remaining')}
+                  </Text>
+                  <Text
+                    fw={700}
+                    style={{
+                      fontVariantNumeric: 'tabular-nums',
+                      color: remaining.isNegative()
+                        ? colors.status.error
+                        : colors.support.primary,
+                    }}
+                  >
+                    {remaining.abs().format()}
+                  </Text>
+                </Stack>
+              </SimpleGrid>
+            </Box>
+          );
+        })}
+      </Stack>
     </Card>
   );
 }

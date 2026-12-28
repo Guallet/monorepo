@@ -1193,7 +1193,8 @@
           "more_one": "{{count}} more goal",
           "more_other": "{{count}} more goals",
           "empty": "No saving goals yet."
-        }
+        },
+        "currency": "Currency"
       },
       "greeting": {
         "morning": "Good morning",
@@ -1419,7 +1420,8 @@
             "modeFixed": "£ / year",
             "typeLabel": "Pension contribution",
             "placeholderPercent": "e.g. 5",
-            "placeholderFixed": "e.g. 3000"
+            "placeholderFixed": "e.g. 3000",
+            "reliefAtSourceHint": "Enter the full contribution, including the tax relief HMRC adds."
           },
           "studentLoan": {
             "none": "None",
@@ -1434,8 +1436,8 @@
           "scotland": "I pay Scottish income tax"
         },
         "title": "Salary calculator",
-        "disclaimer": "Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
-        "reliefAtSourceNote": "Relief at source: HMRC will add {{amount}} basic-rate tax relief directly into your pension pot.",
+        "disclaimer": "Based on 2026/27 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
+        "reliefAtSourceNote": "Relief at source: you pay {{paid}} and HMRC adds {{amount}} basic-rate tax relief to your pension pot.",
         "tabs": {
           "overview": "Overview",
           "breakdown": "Tax breakdown"
@@ -1873,7 +1875,8 @@
         "addButton": {
           "label": "Add New"
         },
-        "estimatedMonthly": "Estimated monthly:",
+        "estimatedMonthlyPayments": "Estimated monthly payments:",
+        "estimatedMonthlyIncome": "Estimated monthly income:",
         "emptyState": {
           "title": "No subscriptions yet",
           "description": "Start tracking your recurring payments and subscriptions",

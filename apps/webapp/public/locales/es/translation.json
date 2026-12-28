@@ -1211,7 +1211,8 @@
           "more_many": "{{count}} metas más",
           "more_other": "{{count}} metas más",
           "empty": "Aún no hay metas de ahorro."
-        }
+        },
+        "currency": "Moneda"
       },
       "greeting": {
         "morning": "Buenos días",
@@ -1439,7 +1440,8 @@
             "modeFixed": "£ / year",
             "typeLabel": "Pension contribution",
             "placeholderPercent": "e.g. 5",
-            "placeholderFixed": "e.g. 3000"
+            "placeholderFixed": "e.g. 3000",
+            "reliefAtSourceHint": "Introduce la aportación total, incluida la desgravación fiscal que añade HMRC."
           },
           "studentLoan": {
             "none": "None",
@@ -1454,8 +1456,8 @@
           "scotland": "I pay Scottish income tax"
         },
         "title": "Salary calculator",
-        "disclaimer": "Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
-        "reliefAtSourceNote": "Relief at source: HMRC will add {{amount}} basic-rate tax relief directly into your pension pot.",
+        "disclaimer": "Basado en los tipos impositivos del Reino Unido de 2026/27. Supone un empleo con PAYE. Es solo una guía: consulta a HMRC o a un asesor fiscal para obtener cifras definitivas.",
+        "reliefAtSourceNote": "Desgravación en origen: tú pagas {{paid}} y HMRC añade {{amount}} de desgravación al tipo básico a tu fondo de pensiones.",
         "tabs": {
           "overview": "Overview",
           "breakdown": "Tax breakdown"
@@ -1897,7 +1899,8 @@
         "addButton": {
           "label": "Agregar nuevo"
         },
-        "estimatedMonthly": "Estimación mensual:",
+        "estimatedMonthlyPayments": "Pagos mensuales estimados:",
+        "estimatedMonthlyIncome": "Ingresos mensuales estimados:",
         "emptyState": {
           "title": "Aún no hay suscripciones",
           "description": "Comienza a registrar tus pagos y suscripciones recurrentes",

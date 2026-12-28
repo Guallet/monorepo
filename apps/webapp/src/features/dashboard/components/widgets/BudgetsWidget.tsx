@@ -5,7 +5,7 @@ import { WidgetEmpty } from './WidgetEmpty';
 import { Center, Group, Loader, Progress, Stack, Text } from '@mantine/core';
 import { IconChartFunnel } from '@tabler/icons-react';
 import { useRouter } from '@tanstack/react-router';
-import { Money } from '@guallet/money';
+import { getBudgetProgress } from '@/features/budgets/models/budgetProgress';
 
 const MAX_ITEMS = 5;
 
@@ -16,13 +16,12 @@ export function BudgetsWidget() {
 
   const sortedBudgets = (budgets ?? [])
     .map((budget) => {
-      const spent = Number(budget.spent ?? 0);
-      const total = Number(budget.amount ?? 0);
-      const usage = total > 0 ? (spent / total) * 100 : 0;
+      const { budgeted, spent, percent: usage } = getBudgetProgress(budget);
       return {
-        ...budget,
+        id: budget.id,
+        name: budget.name,
+        budgeted,
         spent,
-        total,
         usage,
         isOverBudget: usage > 100,
         isNearLimit: usage > 90 && usage <= 100,
@@ -31,8 +30,6 @@ export function BudgetsWidget() {
     .sort((a, b) => b.usage - a.usage);
 
   const displayBudgets = sortedBudgets.slice(0, MAX_ITEMS);
-  const format = (amount: number, currencyCode: string) =>
-    Money.fromCurrencyCode({ amount, currencyCode }).format();
 
   return (
     <WidgetCard
@@ -66,11 +63,11 @@ export function BudgetsWidget() {
                     fw={600}
                     c={budget.isOverBudget ? 'error.6' : undefined}
                   >
-                    {format(budget.spent, budget.currency)}
+                    {budget.spent.format()}
                   </Text>
                   <Text span c="dimmed">
                     {' / '}
-                    {format(budget.total, budget.currency)}
+                    {budget.budgeted.format()}
                   </Text>
                 </Text>
               </Group>

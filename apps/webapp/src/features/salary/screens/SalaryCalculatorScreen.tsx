@@ -99,7 +99,7 @@ export function SalaryCalculatorScreen() {
           <Text size="sm">
             {t(
               'screens.tools.salary.disclaimer',
-              'Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.',
+              'Based on 2026/27 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.',
             )}
           </Text>
         </Alert>
@@ -111,8 +111,11 @@ export function SalaryCalculatorScreen() {
             <Text size="sm">
               {t(
                 'screens.tools.salary.reliefAtSourceNote',
-                'Relief at source: HMRC will add {{amount}} basic-rate tax relief directly into your pension pot.',
-                { amount: fmtCurrency(result.pensionTaxRelief) },
+                'Relief at source: you pay {{paid}} and HMRC adds {{amount}} basic-rate tax relief to your pension pot.',
+                {
+                  paid: fmtCurrency(result.pensionDeduction),
+                  amount: fmtCurrency(result.pensionTaxRelief),
+                },
               )}
             </Text>
           </Alert>
