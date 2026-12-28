@@ -32,6 +32,13 @@ describe('monthlyTotals', () => {
     ]);
   });
 
+  it('adds codes in any case together, once', () => {
+    const totals = monthlyTotals([item(5, 'usd'), item(10, 'USD')], 'GBP');
+    expect(
+      totals.map(({ amount, currency }) => [currency.code, amount]),
+    ).toEqual([['USD', 15]]);
+  });
+
   it('has no totals without items', () => {
     expect(monthlyTotals([], 'GBP')).toEqual([]);
   });

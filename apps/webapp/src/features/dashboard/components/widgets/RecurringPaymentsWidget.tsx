@@ -8,7 +8,7 @@ import { RecurrenceCadence } from '@guallet/api-client';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useRouter } from '@tanstack/react-router';
 import { useTheme } from '@guallet/ui-react';
-import { formatTotals } from '@/utils/sumMoney';
+import { formatTotals, isSameCurrency } from '@/utils/sumMoney';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import {
   isIncome,
@@ -40,7 +40,7 @@ export function RecurringPaymentsWidget() {
   // can't be compared.
   const recurringPayments = totals.flatMap(({ currency }) =>
     payments
-      .filter((item) => item.currency === currency.code)
+      .filter((item) => isSameCurrency(item.currency, currency.code))
       .sort((a, b) => monthlyAmount(b).compareTo(monthlyAmount(a))),
   );
 

@@ -1,5 +1,5 @@
 import type { BudgetDto } from '@guallet/api-client';
-import { sortCurrencies, sumMoney } from '@/utils/sumMoney';
+import { isSameCurrency, sortCurrencies, sumMoney } from '@/utils/sumMoney';
 import { getBudgetProgress, type BudgetProgress } from './budgetProgress';
 
 export interface BudgetTotals extends BudgetProgress {
@@ -15,7 +15,9 @@ export function getBudgetTotals(
     budgets.map((budget) => budget.currency),
     preferredCurrency,
   ).map((currency) => {
-    const matching = budgets.filter((budget) => budget.currency === currency);
+    const matching = budgets.filter((budget) =>
+      isSameCurrency(budget.currency, currency),
+    );
     const amount = sumMoney(
       matching.map((budget) => Number(budget.amount ?? 0)),
       currency,

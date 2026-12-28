@@ -261,17 +261,18 @@ export function SubscriptionListScreen() {
   }, [subscriptions, isLoading]);
 
   const { monthlyPayments, monthlyIncome } = useMemo(() => {
-    const format = (totals: Money[]) => formatTotals(totals).join(' · ');
+    const payments = monthlyTotals(
+      subscriptions.filter((item) => !isIncome(item)),
+      defaultCurrency,
+    );
+    const income = monthlyTotals(
+      subscriptions.filter(isIncome),
+      defaultCurrency,
+    );
+    const formatted = formatTotals([...payments, ...income]);
     return {
-      monthlyPayments: format(
-        monthlyTotals(
-          subscriptions.filter((item) => !isIncome(item)),
-          defaultCurrency,
-        ),
-      ),
-      monthlyIncome: format(
-        monthlyTotals(subscriptions.filter(isIncome), defaultCurrency),
-      ),
+      monthlyPayments: formatted.slice(0, payments.length).join(' · '),
+      monthlyIncome: formatted.slice(payments.length).join(' · '),
     };
   }, [subscriptions, defaultCurrency]);
 

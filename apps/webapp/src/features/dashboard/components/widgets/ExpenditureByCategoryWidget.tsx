@@ -64,10 +64,15 @@ export function ExpenditureByCategoryWidget({
       };
     });
 
-  const totalSpending = sumMoney(
-    categorySpending.map(({ amount }) => amount),
-    currency,
-  ).amount;
+  // Without spending, the currency is the default one, which may not be
+  // supported by Money.
+  const totalSpending =
+    categorySpending.length > 0
+      ? sumMoney(
+          categorySpending.map(({ amount }) => amount),
+          currency,
+        ).amount
+      : 0;
 
   const categoryColors = [
     colors.accent.primary,

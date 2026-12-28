@@ -1,5 +1,5 @@
 import type { Transaction } from '@guallet/api-react';
-import { sumMoney } from '@/utils/sumMoney';
+import { isSameCurrency, sumMoney } from '@/utils/sumMoney';
 
 type Item = Pick<Transaction, 'amount' | 'categoryId' | 'currency' | 'date'>;
 
@@ -16,7 +16,7 @@ export function spendingByCategory(
   for (const transaction of transactions) {
     const { categoryId } = transaction;
     if (
-      transaction.currency !== currency ||
+      !isSameCurrency(transaction.currency, currency) ||
       !isCategorisedSpending(transaction) ||
       !categoryId
     ) {
@@ -39,7 +39,7 @@ export function monthlyInAndOut(
 ): { date: Date; income: number; spending: number }[] {
   const months = new Map<string, { date: Date; amounts: number[] }>();
   for (const transaction of transactions) {
-    if (transaction.currency !== currency) continue;
+    if (!isSameCurrency(transaction.currency, currency)) continue;
     const date = new Date(transaction.date);
     const key = `${date.getFullYear()}-${date.getMonth()}`;
     const month = months.get(key) ?? { date, amounts: [] };

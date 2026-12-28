@@ -4,7 +4,7 @@ import {
   type SubscriptionDto,
 } from '@guallet/api-client';
 import { Money } from '@guallet/money';
-import { sortCurrencies, sumMoney } from '@/utils/sumMoney';
+import { isSameCurrency, sortCurrencies, sumMoney } from '@/utils/sumMoney';
 
 const PAYMENTS_PER_YEAR: Record<RecurrenceCadence, number> = {
   [RecurrenceCadence.WEEKLY]: 52,
@@ -45,7 +45,7 @@ export function monthlyTotals(
   ).map((currency) =>
     sumMoney(
       items
-        .filter((item) => item.currency === currency)
+        .filter((item) => isSameCurrency(item.currency, currency))
         .map((item) => monthlyAmount(item).amount),
       currency,
     ),
