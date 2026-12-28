@@ -91,17 +91,25 @@ describe('Language of new users', () => {
     'stays empty when it is missing or unsupported (%s)',
     async (header) => {
       const account = setup();
-      await account.post('/sign-up/email', signUp, header);
+      const response = await account.post('/sign-up/email', signUp, header);
+      const user = await account.readUser();
 
-      expect((await account.readUser())?.language ?? null).toBeNull();
+      expect(response.status).toBe(200);
+      expect(user).toBeDefined();
+      expect(user?.language ?? null).toBeNull();
     },
   );
 
   it('cannot be set through the request body', async () => {
     const account = setup();
-    await account.post('/sign-up/email', { ...signUp, language: 'xx' }, 'es');
+    const response = await account.post(
+      '/sign-up/email',
+      { ...signUp, language: 'en' },
+      'es',
+    );
 
-    expect((await account.readUser())?.language).not.toBe('xx');
+    expect(response.status).toBe(400);
+    expect(await account.readUser()).toBeUndefined();
   });
 
   it('is the app language with an email code', async () => {
