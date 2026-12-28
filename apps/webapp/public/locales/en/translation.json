@@ -2123,6 +2123,11 @@
           }
         }
       }
+    },
+    "userDeleted": {
+      "loading": "Deleting your data...",
+      "message": "Your account and all your data have been deleted",
+      "homeLink": "Go to home page"
     }
   },
   "feature": {
