@@ -83,7 +83,7 @@ describe('Currency codes on PostgreSQL', () => {
     accountId = account.id;
     await dataSource
       .getRepository(Budget)
-      .save({ user_id: userId, name: 'Food', amount: 10, currency: 'gbp' });
+      .save({ user_id: userId, name: 'Food', amount: 10, currency: 'GBP' });
     await dataSource.getRepository(RegularPayment).save({
       user_id: userId,
       name: 'Rent',

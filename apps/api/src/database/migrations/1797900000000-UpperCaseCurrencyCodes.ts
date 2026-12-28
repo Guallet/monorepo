@@ -2,7 +2,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
  * Saves existing currency codes in upper case, as the API now does for new
- * ones. Reverting changes nothing, as the original case isn't kept.
+ * ones.
  */
 export class UpperCaseCurrencyCodes1797900000000 implements MigrationInterface {
   name = 'UpperCaseCurrencyCodes1797900000000';
@@ -25,7 +25,9 @@ export class UpperCaseCurrencyCodes1797900000000 implements MigrationInterface {
     );
   }
 
-  public async down(): Promise<void> {}
+  public async down(): Promise<void> {
+    // The original case isn't kept, so there is nothing to restore.
+  }
 
   private async upperCase(
     queryRunner: QueryRunner,

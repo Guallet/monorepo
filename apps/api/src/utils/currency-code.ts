@@ -17,8 +17,8 @@ export const currencyCodeTransformer: ValueTransformer = {
 };
 
 /**
- * For currency codes in request bodies. The column would save them in upper
- * case anyway; this makes the response to the request match what was saved.
+ * For currency codes in request bodies, so the response matches what is saved.
+ * Budgets rely on this alone: their codes only come from requests.
  */
 export const UpperCaseCurrency = () =>
   Transform(({ value }: { value: unknown }) => upperCaseCodes(value));
