@@ -1,5 +1,11 @@
-import { AccountDto, AmountFormat, CategoryDto } from '@guallet/api-client';
+import {
+  AccountDto,
+  AmountFormat,
+  CategoryDto,
+  CsvRowData,
+} from '@guallet/api-client';
 import { CsvInfoType, FieldMappings } from '../models';
+import { getAccountKeys } from '../models/csvAccount';
 import { create } from 'zustand';
 
 type CsvRow = Record<string, unknown>;
@@ -98,22 +104,11 @@ export const useCsvFields = () => {
   return csvInfo.properties;
 };
 
+/** The keys of the accounts in the CSV. See `getAccountKey`. */
 export const useCsvAccounts = (): string[] => {
   const csvInfo = useCsvInfo();
   const csvMappings = useCsvMappings();
-  const rows = csvInfo.data as CsvRow[];
-
-  const accounts = rows
-    .map((row: CsvRow) => row[csvMappings.account] as CsvFieldValue)
-    // Remove Undefined and empty accounts
-    .filter(isDefined)
-    // Force the conversion to string
-    .map((value: CsvFieldValue) => String(value))
-    // Remove empty name accounts. I don't think this is required
-    .filter((value: string) => value.length > 0);
-
-  // Remove duplicates
-  return [...new Set(accounts)];
+  return getAccountKeys(csvInfo.data as CsvRowData[], csvMappings.account);
 };
 
 export const useCsvCategories = (): string[] => {

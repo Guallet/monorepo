@@ -19,6 +19,7 @@ import {
 } from '../constants/import-defaults';
 import { parseImportAmount } from '../utils/import-amount';
 import { parseDate } from '../utils/date.utils';
+import { RejectedRows } from '../utils/rejected-rows';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
@@ -128,6 +129,7 @@ export class CsvImportEngine implements ImportEngine {
           ] as const,
       ),
     );
+    const rejected = new RejectedRows();
     const results = csvData.map((row) =>
       this.processRow(
         row,
@@ -136,13 +138,17 @@ export class CsvImportEngine implements ImportEngine {
         categoryIdMap,
         currencies,
         amountFormat,
+        rejected,
       ),
     );
+    if (rejected.total > 0) {
+      this.logger.warn(rejected.toString());
+    }
     return {
       preparedTransactions: results.filter(
         (result): result is PreparedTransaction => result !== null,
       ),
-      failedCount: results.filter((result) => result === null).length,
+      failedCount: rejected.total,
     };
   }
 
@@ -153,6 +159,7 @@ export class CsvImportEngine implements ImportEngine {
     categoryIdMap: Map<string, string>,
     currencies: Map<string, Currency>,
     amountFormat: AmountFormat | undefined,
+    rejected: RejectedRows,
   ): PreparedTransaction | null {
     const accountKey = (row[fieldMappings.account] as string) || 'default';
     const categoryKey = row[fieldMappings.category] as string | undefined;
@@ -161,14 +168,14 @@ export class CsvImportEngine implements ImportEngine {
     const categoryId = categoryKey ? categoryIdMap.get(categoryKey) : undefined;
 
     if (!accountId) {
-      this.logger.error(`No account found for key: ${accountKey}`);
+      rejected.add('unmapped_account');
       return null;
     }
 
     const dateValue = row[fieldMappings.date] as string;
     const parsedDate = parseDate(dateValue);
     if (!parsedDate) {
-      this.logger.error(`Invalid date: ${dateValue}`);
+      rejected.add('invalid_date');
       return null;
     }
 
@@ -181,7 +188,7 @@ export class CsvImportEngine implements ImportEngine {
         amountFormat,
       );
     } catch (error) {
-      this.logger.error(error instanceof Error ? error.message : error);
+      rejected.addAmountError(error);
       return null;
     }
 

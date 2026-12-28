@@ -9,11 +9,16 @@ import { DEFAULT_CURRENCY } from '../constants/import-defaults';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
 import { parseImportAmount } from '../utils/import-amount';
+import {
+  type JsonNumber,
+  parseJsonKeepingAmounts,
+} from '../utils/json-amounts';
+import { RejectedRows } from '../utils/rejected-rows';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
 
 interface JsonTransaction {
   date: string;
-  amount: number | string;
+  amount: JsonNumber | string;
   description?: string;
   notes?: string;
   account?: string;
@@ -45,7 +50,7 @@ export class JsonImportEngine implements ImportEngine {
 
     let parsed: JsonTransaction[];
     try {
-      parsed = JSON.parse(jsonContent) as JsonTransaction[];
+      parsed = parseJsonKeepingAmounts(jsonContent) as JsonTransaction[];
     } catch {
       throw new Error('Invalid JSON content: could not parse');
     }
@@ -57,31 +62,32 @@ export class JsonImportEngine implements ImportEngine {
     }
 
     const defaultCurrency = await this.getUserDefaultCurrency(userId);
-    const accountId = await this.resolveDefaultAccount(userId, defaultCurrency);
+    const account = await this.resolveDefaultAccount(userId, defaultCurrency);
 
-    let failedCount = 0;
+    const rejected = new RejectedRows();
     const validEntities: Partial<Transaction>[] = [];
 
     for (const tx of parsed) {
       const date = new Date(tx.date);
       if (Number.isNaN(date.getTime())) {
-        failedCount++;
+        rejected.add('invalid_date');
         continue;
       }
 
       let amount: number;
       let currency: Currency;
       try {
-        currency = Currency.fromISOCode(String(tx.currency || defaultCurrency));
+        currency = Currency.fromISOCode(
+          String(tx.currency || account.currency),
+        );
         amount = parseImportAmount(tx.amount, currency, dto.amountFormat);
       } catch (error) {
-        this.logger.error(error instanceof Error ? error.message : error);
-        failedCount++;
+        rejected.addAmountError(error);
         continue;
       }
 
       validEntities.push({
-        accountId,
+        accountId: account.id,
         description: tx.description || 'Imported transaction',
         notes: tx.notes || '',
         amount,
@@ -91,24 +97,31 @@ export class JsonImportEngine implements ImportEngine {
       });
     }
 
+    if (rejected.total > 0) {
+      this.logger.warn(rejected.toString());
+    }
+
     if (validEntities.length > 0) {
       const repository = this.dataSource.getRepository(Transaction);
       await repository.save(validEntities);
     }
 
-    return { processed: validEntities.length, failed: failedCount };
+    return { processed: validEntities.length, failed: rejected.total };
   }
 
   private async resolveDefaultAccount(
     userId: string,
     defaultCurrency: string,
-  ): Promise<string> {
+  ): Promise<{ id: string; currency: string }> {
     const accountName = 'JSON Imported Account';
     const accounts = await this.accountsService.findAllUserAccounts(userId);
     const existing = accounts.find((a) => a.name === accountName);
 
     if (existing) {
-      return existing.id;
+      return {
+        id: existing.id,
+        currency: existing.currency || defaultCurrency,
+      };
     }
 
     const account = await this.accountsService.create({
@@ -122,7 +135,7 @@ export class JsonImportEngine implements ImportEngine {
       },
     });
 
-    return account.id;
+    return { id: account.id, currency: defaultCurrency };
   }
 
   private async getUserDefaultCurrency(userId: string): Promise<string> {

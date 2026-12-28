@@ -20,9 +20,8 @@ import {
 import { useAccounts } from '@guallet/api-react';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { DEFAULT_ACCOUNT_KEY } from '../models/csvAccount';
 import { CsvStepper } from '../components/CsvStepper';
-
-export const DEFAULT_ACCOUNT_NAME = 'account';
 
 export function CsvAccountsScreen() {
   const { t } = useTranslation();
@@ -94,7 +93,7 @@ export function CsvAccountsScreen() {
               </Text>
               <Badge color="blue">
                 {t('screens.importer.csv.accounts.count', {
-                  count: csvAccounts.length || 1,
+                  count: csvAccounts.length,
                   defaultValue_one: '{{count}} account',
                   defaultValue_other: '{{count}} accounts',
                 })}
@@ -116,89 +115,60 @@ export function CsvAccountsScreen() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {csvAccounts.length === 0 ? (
-                  <Table.Tr>
-                    <Table.Td>
-                      <Text fw={500}>
-                        {t(
-                          'screens.importer.csv.accounts.default',
-                          'Default account',
-                        )}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {t(
-                          'screens.importer.csv.accounts.allTransactions',
-                          'All transactions',
-                        )}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>
-                      <Select
-                        searchable
-                        placeholder={t(
-                          'screens.importer.csv.accounts.placeholder',
-                          'Select or create an account',
-                        )}
-                        data={availableAccounts.map((x) => ({
-                          value: x?.id ?? '',
-                          label:
-                            x?.name ??
-                            t(
-                              'screens.importer.csv.accounts.createNew',
-                              'Create new account',
-                            ),
-                        }))}
-                        onChange={(value) => {
-                          const updatedMappings = { ...mappings };
-                          updatedMappings[DEFAULT_ACCOUNT_NAME] =
-                            remoteAccounts.find((x) => x.id === value);
-                          setAccountMappings(updatedMappings);
-                        }}
-                      />
-                    </Table.Td>
-                  </Table.Tr>
-                ) : (
-                  csvAccounts.map((x) => {
-                    return (
-                      <Table.Tr key={x ?? 'source'}>
-                        <Table.Td>
-                          <Text fw={500}>
-                            {x ??
-                              t(
-                                'screens.importer.csv.accounts.unspecified',
-                                'Unspecified',
-                              )}
+                {csvAccounts.map((x) => {
+                  return (
+                    <Table.Tr key={x}>
+                      <Table.Td>
+                        <Text fw={500}>
+                          {x === DEFAULT_ACCOUNT_KEY
+                            ? t(
+                                'screens.importer.csv.accounts.default',
+                                'Default account',
+                              )
+                            : x}
+                        </Text>
+                        {x === DEFAULT_ACCOUNT_KEY && (
+                          <Text size="xs" c="dimmed">
+                            {csvAccounts.length === 1
+                              ? t(
+                                  'screens.importer.csv.accounts.allTransactions',
+                                  'All transactions',
+                                )
+                              : t(
+                                  'screens.importer.csv.accounts.withoutAccount',
+                                  'Transactions without an account',
+                                )}
                           </Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Select
-                            searchable
-                            placeholder={t(
-                              'screens.importer.csv.accounts.placeholder',
-                              'Select or create an account',
-                            )}
-                            data={availableAccounts.map((acc) => ({
-                              value: acc?.id ?? '',
-                              label:
-                                acc?.name ??
-                                t(
-                                  'screens.importer.csv.accounts.createNew',
-                                  'Create new account',
-                                ),
-                            }))}
-                            onChange={(value) => {
-                              const updatedMappings = { ...mappings };
-                              updatedMappings[x] = remoteAccounts.find(
-                                (acc) => acc.id === value,
-                              );
-                              setAccountMappings(updatedMappings);
-                            }}
-                          />
-                        </Table.Td>
-                      </Table.Tr>
-                    );
-                  })
-                )}
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        <Select
+                          searchable
+                          placeholder={t(
+                            'screens.importer.csv.accounts.placeholder',
+                            'Select or create an account',
+                          )}
+                          data={availableAccounts.map((acc) => ({
+                            value: acc?.id ?? '',
+                            label:
+                              acc?.name ??
+                              t(
+                                'screens.importer.csv.accounts.createNew',
+                                'Create new account',
+                              ),
+                          }))}
+                          onChange={(value) => {
+                            const updatedMappings = { ...mappings };
+                            updatedMappings[x] = remoteAccounts.find(
+                              (acc) => acc.id === value,
+                            );
+                            setAccountMappings(updatedMappings);
+                          }}
+                        />
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
               </Table.Tbody>
             </Table>
           </Stack>

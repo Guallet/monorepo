@@ -1,6 +1,7 @@
 import { type AmountFormat, type Currency, Money } from 'src/utils/Money';
+import { JsonNumber } from './json-amounts';
 
-/** JavaScript always writes numbers with a point and without grouping. */
+/** JavaScript and JSON always write numbers with a point and without grouping. */
 const NUMBER_FORMAT: AmountFormat = '1,234.56';
 
 /**
@@ -14,9 +15,12 @@ export function parseImportAmount(
   currency: Currency,
   format?: AmountFormat,
 ): number {
-  if (typeof value === 'number') {
-    return Money.parse({ text: String(value), currency, format: NUMBER_FORMAT })
-      .amount;
+  if (typeof value === 'number' || value instanceof JsonNumber) {
+    return Money.parse({
+      text: value instanceof JsonNumber ? value.source : String(value),
+      currency,
+      format: NUMBER_FORMAT,
+    }).amount;
   }
   return Money.parse({
     text: typeof value === 'string' ? value : '',

@@ -1439,10 +1439,11 @@
           "mapTo": "Asignar a la cuenta",
           "default": "Cuenta predeterminada",
           "allTransactions": "Todas las transacciones",
+          "withoutAccount": "Transacciones sin cuenta",
           "placeholder": "Selecciona o crea una cuenta",
           "createNew": "Crear cuenta nueva",
-          "unspecified": "Sin especificar",
-          "continueButton": "Continuar a categorías"
+          "continueButton": "Continuar a categorías",
+          "importedAccount": "Cuenta importada"
         },
         "categories": {
           "title": "Asignar categorías",

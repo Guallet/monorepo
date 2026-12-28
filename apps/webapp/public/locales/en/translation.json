@@ -1418,10 +1418,11 @@
           "mapTo": "Map to account",
           "default": "Default account",
           "allTransactions": "All transactions",
+          "withoutAccount": "Transactions without an account",
           "placeholder": "Select or create an account",
           "createNew": "Create new account",
-          "unspecified": "Unspecified",
-          "continueButton": "Continue to categories"
+          "continueButton": "Continue to categories",
+          "importedAccount": "Imported account"
         },
         "categories": {
           "title": "Map categories",

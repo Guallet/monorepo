@@ -4,6 +4,7 @@ import type { AccountsService } from '../../accounts/accounts.service';
 import type { CategoriesService } from '../../categories/categories.service';
 import type { UsersService } from '../../users/users.service';
 import type { DataImportRequestDto } from '../dto/data-import-request.dto';
+import { captureLogs } from '../../../../test/capture-logs';
 import { CsvImportEngine } from './csv-import.engine';
 
 const rows = (length: number) =>
@@ -323,6 +324,50 @@ describe('CsvImportEngine', () => {
       '1.234,56',
     );
     expect(amounts).toEqual(expected);
+  });
+
+  it('saves rows without an account column in the default account', async () => {
+    const { run, save } = setup();
+
+    const result = await run({
+      csvData: [{ Date: '2024-01-01', Amount: '1', Description: 'Coffee' }],
+      fieldMappings: {
+        account: '',
+        date: 'Date',
+        amount: 'Amount',
+        description: 'Description',
+        notes: '',
+        category: '',
+      },
+      accountMappings: {
+        default: { id: 'account-1', name: 'Everyday', shouldCreate: false },
+      },
+    });
+
+    expect(result).toEqual({ processed: 1, failed: 0 });
+    expect(save).toHaveBeenCalledWith([
+      expect.objectContaining({ accountId: 'account-1', amount: 1 }),
+    ]);
+  });
+
+  it('does not log uploaded values', async () => {
+    const { run } = setup();
+    const logged = captureLogs();
+    const [row] = rows(1);
+
+    await run({
+      csvData: [
+        { ...row, Account: 'SECRET-account' },
+        { ...row, Date: 'SECRET-date' },
+        { ...row, Amount: 'SECRET-amount' },
+        { ...row, Amount: '1,234' },
+      ],
+    });
+
+    expect(logged()).toContain(
+      'Rejected 4 rows: unmapped_account=1, invalid_date=1, invalid_amount=1, ambiguous_amount=1',
+    );
+    expect(logged()).not.toMatch(/SECRET|1,234/);
   });
 
   it('fails when the account currency is unknown', async () => {

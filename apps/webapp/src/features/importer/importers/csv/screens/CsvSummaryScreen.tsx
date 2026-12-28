@@ -2,11 +2,14 @@ import {
   AccountDto,
   CategoryDto,
   CsvRowData,
-  AccountMapping,
   CategoryMapping,
 } from '@guallet/api-client';
 import { FieldMappings } from '../models';
-import { DEFAULT_ACCOUNT_NAME } from './CsvAccountsScreen';
+import {
+  buildAccountMappings,
+  DEFAULT_ACCOUNT_KEY,
+  getAccountKey,
+} from '../models/csvAccount';
 import { formatDate, parseDate } from '@/utils/dateUtils';
 import type { AmountFormat } from '@guallet/money';
 import { readCsvAmount } from '../models/csvAmount';
@@ -77,21 +80,11 @@ export function CsvSummaryScreen() {
       setIsBusy(true);
 
       // Prepare account mappings for API
-      const apiAccountMappings: Record<string, AccountMapping> = {};
-      for (const [key, account] of Object.entries(accountMappings)) {
-        if (account) {
-          apiAccountMappings[key] = {
-            id: account.id,
-            name: account.name || key,
-            shouldCreate: !account.id, // If no ID, we need to create it
-          };
-        } else {
-          apiAccountMappings[key] = {
-            name: key,
-            shouldCreate: true,
-          };
-        }
-      }
+      const apiAccountMappings = buildAccountMappings(
+        accounts,
+        accountMappings,
+        t('screens.importer.csv.accounts.importedAccount', 'Imported account'),
+      );
 
       // Prepare category mappings for API
       const apiCategoryMappings: Record<string, CategoryMapping> = {};
@@ -256,7 +249,7 @@ export function CsvSummaryScreen() {
                       <Text fw={500}>
                         {t('screens.importer.csv.summary.accounts', 'Accounts')}
                       </Text>
-                      <Badge>{accounts.length || 1}</Badge>
+                      <Badge>{accounts.length}</Badge>
                     </Group>
                   </Accordion.Control>
                   <Accordion.Panel>
@@ -369,40 +362,6 @@ function AccountsImportedContent() {
   const { accounts: remoteAccounts } = useAccounts();
   const accountMappings = useAccountMappings();
 
-  if (accounts.length === 0) {
-    const destinationAccount = remoteAccounts.find(
-      (x) => x.id == accountMappings[DEFAULT_ACCOUNT_NAME]?.id,
-    );
-
-    return (
-      <Table striped highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>
-              {t('screens.importer.csv.accounts.csvAccount', 'CSV account')}
-            </Table.Th>
-            <Table.Th>
-              {t('screens.importer.csv.summary.mapsTo', 'Maps to')}
-            </Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          <Table.Tr>
-            <Table.Td>
-              {t('screens.importer.csv.accounts.default', 'Default account')}
-            </Table.Td>
-            <Table.Td>
-              <Badge color="teal" variant="light">
-                {destinationAccount?.name ??
-                  t('screens.importer.csv.summary.newAccount', 'New account')}
-              </Badge>
-            </Table.Td>
-          </Table.Tr>
-        </Table.Tbody>
-      </Table>
-    );
-  }
-
   return (
     <Table striped highlightOnHover>
       <Table.Thead>
@@ -422,7 +381,14 @@ function AccountsImportedContent() {
           );
           return (
             <Table.Tr key={account}>
-              <Table.Td>{account}</Table.Td>
+              <Table.Td>
+                {account === DEFAULT_ACCOUNT_KEY
+                  ? t(
+                      'screens.importer.csv.accounts.default',
+                      'Default account',
+                    )
+                  : account}
+              </Table.Td>
               <Table.Td>
                 <Badge color="teal" variant="light">
                   {destinationAccount?.name ??
@@ -616,8 +582,7 @@ function getDestinationAccount(
   mappings: FieldMappings,
   accountMappings: Record<string, AccountDto | null | undefined>,
 ): AccountDto | null | undefined {
-  const accountKey = String(row[mappings.account] ?? DEFAULT_ACCOUNT_NAME);
-  return accountMappings[accountKey] ?? accountMappings[DEFAULT_ACCOUNT_NAME];
+  return accountMappings[getAccountKey(row, mappings.account)];
 }
 
 function mapTransaction(
