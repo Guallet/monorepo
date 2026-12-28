@@ -15,7 +15,9 @@ export function useSaveInitialLanguage(languageTags: readonly string[]) {
   const { updateUserSettingsMutation } = useUserSettingsMutations();
   const { mutate } = updateUserSettingsMutation;
 
-  const language = languageTags.map(toSupportedLanguage).find(Boolean);
+  const language = languageTags
+    .map((tag) => toSupportedLanguage(tag))
+    .find(Boolean);
   // Undefined means an older API that can't save it.
   const isMissing = settings?.language === null;
 
