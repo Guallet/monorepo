@@ -222,7 +222,7 @@ describe('User deletion on PostgreSQL', () => {
       await count(entity as EntityTarget<{ user_id: string }>, { user_id: id });
     }
     await count(Transaction, { id: In(transactionIds[id]) });
-    await count(RuleCondition, { rule: { id: In(ruleIds[id]) } });
+    await count(RuleCondition, { ruleId: In(ruleIds[id]) });
     return counts;
   };
 

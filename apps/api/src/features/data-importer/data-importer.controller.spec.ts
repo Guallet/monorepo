@@ -76,6 +76,20 @@ describe('DataImporterController', () => {
   });
 
   describe('importData', () => {
+    it('should remove the job when the user lookup fails', async () => {
+      importQueue.add.mockResolvedValue({ id: 'user-123_job' } as Job);
+      usersService.findUserData.mockRejectedValue(new Error('database down'));
+
+      await expect(
+        controller.importData(mockUser, { format: 'ofe', ofeContent: 'file' }),
+      ).rejects.toThrow('database down');
+
+      expect(importJobsCleanup.removeJob).toHaveBeenCalledExactlyOnceWith(
+        'user-123_job',
+        'user-123',
+      );
+    });
+
     it('should remove the job when the user was deleted meanwhile', async () => {
       importQueue.add.mockResolvedValue({ id: 'user-123_job' } as Job);
       usersService.findUserData.mockResolvedValue(null);

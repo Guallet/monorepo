@@ -18,6 +18,7 @@ import {
   ApiBody,
   ApiParam,
 } from '@nestjs/swagger';
+import type { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { ImportJobsCleanupListener } from './import-jobs-cleanup.listener';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -84,8 +85,15 @@ export class DataImporterController {
 
     // The user can be deleted while this request runs. If the job was queued
     // after their import jobs were removed, nothing else would remove its file.
-    if (!(await this.usersService.findUserData(user.id))) {
-      await this.importJobsCleanup.removeJob(String(job.id), user.id);
+    let owner: User | null = null;
+    try {
+      owner = await this.usersService.findUserData(user.id);
+    } finally {
+      if (!owner) {
+        await this.importJobsCleanup.removeJob(String(job.id), user.id);
+      }
+    }
+    if (!owner) {
       throw new UnauthorizedException();
     }
 
