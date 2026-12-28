@@ -2,6 +2,7 @@ import { Money } from '@guallet/money';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { Card, Table, Text, useMantineTheme } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { YearPickerInput } from '@mantine/dates';
 import { createFileRoute } from '@tanstack/react-router';
@@ -115,6 +116,7 @@ interface CashFlowTableProps {
 }
 
 function CashFlowTable({ reportData }: CashFlowTableProps) {
+  const { t } = useTranslation();
   const theme = useMantineTheme();
   const currency = useDefaultCurrency();
 
@@ -132,7 +134,7 @@ function CashFlowTable({ reportData }: CashFlowTableProps) {
         color: 'white',
       }}
     >
-      <Table.Td>Total</Table.Td>
+      <Table.Td>{t('screens.reports.cashflow.total', 'Total')}</Table.Td>
       <Table.Td>
         {getArraySum(
           rootCategoriesData.map((x) => x.values[0]),
@@ -232,22 +234,22 @@ function getArraySum(array: string[], currency: string): string {
 }
 
 function CashFlowHeadRow() {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
+  const formatter = new Intl.DateTimeFormat(locale, { month: 'short' });
+  const months = Array.from({ length: 12 }, (_, month) =>
+    formatter.format(new Date(2026, month, 1)),
+  );
+
   return (
     <Table.Thead>
       <Table.Tr>
-        <Table.Th>Category</Table.Th>
-        <Table.Th>Jan</Table.Th>
-        <Table.Th>Feb</Table.Th>
-        <Table.Th>Mar</Table.Th>
-        <Table.Th>Apr</Table.Th>
-        <Table.Th>May</Table.Th>
-        <Table.Th>Jun</Table.Th>
-        <Table.Th>Jul</Table.Th>
-        <Table.Th>Aug</Table.Th>
-        <Table.Th>Sep</Table.Th>
-        <Table.Th>Oct</Table.Th>
-        <Table.Th>Nov</Table.Th>
-        <Table.Th>Dec</Table.Th>
+        <Table.Th>
+          {t('screens.reports.cashflow.category', 'Category')}
+        </Table.Th>
+        {months.map((month) => (
+          <Table.Th key={month}>{month}</Table.Th>
+        ))}
       </Table.Tr>
     </Table.Thead>
   );

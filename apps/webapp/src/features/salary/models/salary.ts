@@ -22,8 +22,32 @@ export interface SalaryValues {
   studentLoanPlan: StudentLoanPlan;
 }
 
+export type TaxBandName =
+  | 'basic'
+  | 'higher'
+  | 'additional'
+  | 'starter'
+  | 'intermediate'
+  | 'advanced'
+  | 'top'
+  | 'niStandard'
+  | 'niUpper';
+
+/** English names. Those of each language are under `screens.tools.salary.breakdown.bands.*`. */
+export const TAX_BAND_LABELS: Record<TaxBandName, string> = {
+  basic: 'Basic rate ({{rate}})',
+  higher: 'Higher rate ({{rate}})',
+  additional: 'Additional rate ({{rate}})',
+  starter: 'Starter rate ({{rate}})',
+  intermediate: 'Intermediate rate ({{rate}})',
+  advanced: 'Advanced rate ({{rate}})',
+  top: 'Top rate ({{rate}})',
+  niStandard: 'NI Standard rate ({{rate}})',
+  niUpper: 'NI Upper earnings ({{rate}})',
+};
+
 export interface TaxBandResult {
-  label: string;
+  band: TaxBandName;
   rate: number;
   taxableAmount: number;
   taxDue: number;
@@ -61,22 +85,22 @@ interface RateBand {
   min: number;
   max: number | null;
   rate: number;
-  label: string;
+  band: TaxBandName;
 }
 
 const ENGLAND_TAX_BANDS: RateBand[] = [
-  { min: 0, max: 37_700, rate: 20, label: 'Basic rate (20%)' },
-  { min: 37_700, max: 125_140, rate: 40, label: 'Higher rate (40%)' },
-  { min: 125_140, max: null, rate: 45, label: 'Additional rate (45%)' },
+  { min: 0, max: 37_700, rate: 20, band: 'basic' },
+  { min: 37_700, max: 125_140, rate: 40, band: 'higher' },
+  { min: 125_140, max: null, rate: 45, band: 'additional' },
 ];
 
 const SCOTLAND_TAX_BANDS: RateBand[] = [
-  { min: 0, max: 3_967, rate: 19, label: 'Starter rate (19%)' },
-  { min: 3_967, max: 16_956, rate: 20, label: 'Basic rate (20%)' },
-  { min: 16_956, max: 31_092, rate: 21, label: 'Intermediate rate (21%)' },
-  { min: 31_092, max: 62_430, rate: 42, label: 'Higher rate (42%)' },
-  { min: 62_430, max: 125_140, rate: 45, label: 'Advanced rate (45%)' },
-  { min: 125_140, max: null, rate: 48, label: 'Top rate (48%)' },
+  { min: 0, max: 3_967, rate: 19, band: 'starter' },
+  { min: 3_967, max: 16_956, rate: 20, band: 'basic' },
+  { min: 16_956, max: 31_092, rate: 21, band: 'intermediate' },
+  { min: 31_092, max: 62_430, rate: 42, band: 'higher' },
+  { min: 62_430, max: 125_140, rate: 45, band: 'advanced' },
+  { min: 125_140, max: null, rate: 48, band: 'top' },
 ];
 
 const NI_BANDS: RateBand[] = [
@@ -84,13 +108,13 @@ const NI_BANDS: RateBand[] = [
     min: NI_PRIMARY_THRESHOLD,
     max: NI_UPPER_EARNINGS_LIMIT,
     rate: 8,
-    label: 'Standard rate (8%)',
+    band: 'niStandard',
   },
   {
     min: NI_UPPER_EARNINGS_LIMIT,
     max: null,
     rate: 2,
-    label: 'Upper earnings (2%)',
+    band: 'niUpper',
   },
 ];
 
@@ -162,7 +186,7 @@ function applyTaxBands(
         band.min,
       );
       const taxDue = gbp(taxableAmount).percent(band.rate).round().amount;
-      return { label: band.label, rate: band.rate, taxableAmount, taxDue };
+      return { band: band.band, rate: band.rate, taxableAmount, taxDue };
     })
     .filter((b) => b.taxableAmount > 0);
 }
@@ -172,7 +196,7 @@ function applyNIBands(grossAnnual: number): TaxBandResult[] {
     const bandMax = band.max ?? Infinity;
     const taxableAmount = amountAbove(Math.min(grossAnnual, bandMax), band.min);
     const taxDue = gbp(taxableAmount).percent(band.rate).round().amount;
-    return { label: band.label, rate: band.rate, taxableAmount, taxDue };
+    return { band: band.band, rate: band.rate, taxableAmount, taxDue };
   }).filter((b) => b.taxableAmount > 0);
 }
 

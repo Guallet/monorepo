@@ -4,6 +4,7 @@ import { AppCategory } from '@guallet/api-react';
 import { Group, ActionIcon, Stack, Divider, Button } from '@mantine/core';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AppCategoryRow } from '../AppCategoryRow/AppCategoryRow';
 import { CategoryRow } from '../CategoryRow/CategoryRow';
 
@@ -18,6 +19,7 @@ export function AppCategorySection({
   onCategorySelected,
   onAddSubcategoryClick,
 }: Readonly<AppCategorySectionProps>) {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
@@ -26,6 +28,10 @@ export function AppCategorySection({
         {isExpanded ? (
           <ActionIcon
             variant="transparent"
+            aria-label={t(
+              'feature.categories.section.collapse',
+              'Hide subcategories',
+            )}
             onClick={() => {
               setIsExpanded(false);
             }}
@@ -35,6 +41,10 @@ export function AppCategorySection({
         ) : (
           <ActionIcon
             variant="transparent"
+            aria-label={t(
+              'feature.categories.section.expand',
+              'Show subcategories',
+            )}
             onClick={() => {
               setIsExpanded(true);
             }}
@@ -55,7 +65,13 @@ export function AppCategorySection({
       {isExpanded && (
         <Stack>
           {category.subCategories.length > 0 && (
-            <Divider label="Sub-categories" labelPosition="center" />
+            <Divider
+              label={t(
+                'screens.categories.details.subcategories',
+                'Subcategories',
+              )}
+              labelPosition="center"
+            />
           )}
           {category.subCategories.map((subCategory) => (
             <CategoryRow
@@ -76,7 +92,7 @@ export function AppCategorySection({
               }
             }}
           >
-            Add sub-category
+            {t('screens.categories.details.addSubcategory', 'Add subcategory')}
           </Button>
         </Stack>
       )}

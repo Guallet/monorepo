@@ -5,6 +5,7 @@ import { FormSection } from '@/components/Forms/FormSection';
 import { IconPicker } from '@/components/IconPicker/IconPicker';
 import { CategoryPicker } from '@/features/categories/components/CategoryPicker/CategoryPicker';
 import { useLocale } from '@/i18n/useLocale';
+import { getCurrencyName } from '@/utils/currencyName';
 import { CategoryDto } from '@guallet/api-client';
 import { Currency } from '@guallet/money';
 import { Group, Pill, Select, TextInput } from '@mantine/core';
@@ -33,7 +34,7 @@ export function BudgetFormFields({
   currencies,
 }: Readonly<BudgetFormFieldsProps>) {
   const { t } = useTranslation();
-  const { locale } = useLocale();
+  const { locale, language } = useLocale();
 
   const currencyOptions = useMemo(
     () =>
@@ -41,9 +42,9 @@ export function BudgetFormFields({
         .map((code) => Currency.fromISOCode(code, locale))
         .map((currency) => ({
           value: currency.code,
-          label: `${currency.code} · ${currency.name}`,
+          label: `${currency.code} · ${getCurrencyName(currency, language)}`,
         })),
-    [currencies, locale],
+    [currencies, locale, language],
   );
 
   const currency = Currency.fromISOCode(form.values.currency, locale);

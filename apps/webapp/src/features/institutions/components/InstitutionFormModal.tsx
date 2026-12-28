@@ -5,6 +5,7 @@ import { Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
@@ -18,20 +19,40 @@ interface InstitutionFormModalProps {
   institution: InstitutionDto | null;
 }
 
-const institutionFormSchema = z.object({
-  name: z.string().trim().min(1, { message: 'Name is required' }),
-  image_src: z.union([
-    z.literal(''),
-    z.url({ protocol: /^https?$/, message: 'Enter an http(s) URL' }),
-  ]),
-  country: z.union([
-    z.literal(''),
-    z
+const createInstitutionFormSchema = (t: TFunction) =>
+  z.object({
+    name: z
       .string()
-      .regex(/^[A-Za-z]{2}$/, { message: 'Use a two-letter country code' }),
-  ]),
-});
-type InstitutionFormData = z.infer<typeof institutionFormSchema>;
+      .trim()
+      .min(1, {
+        message: t(
+          'feature.institutions.form.validation.name',
+          'Name is required',
+        ),
+      }),
+    image_src: z.union([
+      z.literal(''),
+      z.url({
+        protocol: /^https?$/,
+        message: t(
+          'feature.institutions.form.validation.url',
+          'Enter an http(s) URL',
+        ),
+      }),
+    ]),
+    country: z.union([
+      z.literal(''),
+      z.string().regex(/^[A-Za-z]{2}$/, {
+        message: t(
+          'feature.institutions.form.validation.country',
+          'Use a two-letter country code',
+        ),
+      }),
+    ]),
+  });
+type InstitutionFormData = z.infer<
+  ReturnType<typeof createInstitutionFormSchema>
+>;
 
 export function InstitutionFormModal({
   opened,
@@ -52,7 +73,7 @@ export function InstitutionFormModal({
       image_src: institution?.image_src ?? '',
       country: '',
     },
-    validate: zod4Resolver(institutionFormSchema),
+    validate: zod4Resolver(createInstitutionFormSchema(t)),
   });
 
   async function onSubmit(values: InstitutionFormData) {

@@ -60,7 +60,7 @@ export function UserDetailsScreen() {
             navigate({ to: '/user/edit' });
           }}
         >
-          Edit Profile
+          {t('screens.user.edit.title', 'Edit profile')}
         </Button>
         <Button
           onClick={() => {

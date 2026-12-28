@@ -39,6 +39,10 @@ export function SuggestionSourceBadge({
     );
   }
 
+  const fallbackName = t(
+    'classification.badge.serviceFallback',
+    'your service',
+  );
   const score =
     confidence === null || confidence === undefined
       ? null
@@ -52,9 +56,7 @@ export function SuggestionSourceBadge({
         'classification.badge.serviceTooltip',
         'Suggested by {{name}}. The score is the service’s own estimate, not measured accuracy.',
         {
-          name:
-            serviceName ??
-            t('classification.badge.serviceFallback', 'your service'),
+          name: serviceName ?? fallbackName,
         },
       )}
     >

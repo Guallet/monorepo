@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { useSavingGoals, useAccounts } from '@guallet/api-react';
 import { WidgetCard } from './WidgetCard';
 import { Money } from '@guallet/money';
@@ -13,6 +14,7 @@ const MAX_ITEMS = 5;
 
 export function SavingGoalsWidget() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { savingGoals, isLoading: goalsLoading } = useSavingGoals();
   const { accounts, isLoading: accountsLoading } = useAccounts();
   const router = useRouter();
@@ -83,7 +85,7 @@ export function SavingGoalsWidget() {
                     className="gu-money"
                     c={isComplete ? 'green.8' : 'dimmed'}
                   >
-                    {new Intl.NumberFormat(undefined, {
+                    {new Intl.NumberFormat(locale, {
                       style: 'percent',
                       maximumFractionDigits: 0,
                     }).format(goal.progressPercentage / 100)}

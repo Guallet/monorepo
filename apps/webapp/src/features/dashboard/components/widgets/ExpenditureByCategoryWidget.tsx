@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { Money } from '@guallet/money';
 import { sumMoney } from '@/utils/sumMoney';
 import { WidgetCard } from './WidgetCard';
@@ -32,6 +33,7 @@ export function ExpenditureByCategoryWidget({
   endDate,
 }: Readonly<ExpenditureByCategoryWidgetProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { transactions, isLoading: transactionsLoading } =
     useTransactionsWithFilter({
       page: 1,
@@ -139,7 +141,7 @@ export function ExpenditureByCategoryWidget({
                   </Group>
                   <Group gap="sm" wrap="nowrap">
                     <Text size="xs" c="dimmed" className="gu-money">
-                      {new Intl.NumberFormat(undefined, {
+                      {new Intl.NumberFormat(locale, {
                         style: 'percent',
                         maximumFractionDigits: 0,
                       }).format(percentage)}

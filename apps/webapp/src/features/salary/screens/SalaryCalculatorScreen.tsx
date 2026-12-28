@@ -13,6 +13,8 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
 import { SalaryBreakdownTable } from '../components/SalaryBreakdownTable';
 import { SalaryForm } from '../components/SalaryForm';
 import { calculateSalary, type SalaryValues } from '../models/salary';
@@ -82,6 +84,7 @@ const DEFAULT_VALUES: SalaryValues = {
 
 export function SalaryCalculatorScreen() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
 
   const [values, setValues] = useState<SalaryValues>(DEFAULT_VALUES);
@@ -180,7 +183,17 @@ export function SalaryCalculatorScreen() {
                     value={fmtCurrency(result.totalIncomeTax)}
                     sublabel={
                       result.grossAnnual > 0
-                        ? `${((result.totalIncomeTax / result.grossAnnual) * 100).toFixed(1)}% effective rate`
+                        ? t(
+                            'screens.tools.salary.metrics.effectiveRate',
+                            '{{rate}} effective rate',
+                            {
+                              rate: formatPercentage(
+                                (result.totalIncomeTax / result.grossAnnual) *
+                                  100,
+                                locale,
+                              ),
+                            },
+                          )
                         : undefined
                     }
                   />

@@ -44,16 +44,26 @@ export function SavingGoalsListScreen() {
       {
         onSuccess: () => {
           notifications.show({
-            title: 'Success',
-            message: `Saving goal "${goalToDelete.name}" has been deleted`,
+            title: t(
+              'screens.savingGoals.list.delete.success.title',
+              'Saving goal deleted',
+            ),
+            message: t(
+              'screens.savingGoals.list.delete.success.message',
+              '"{{name}}" has been deleted.',
+              { name: goalToDelete.name },
+            ),
             color: 'green',
           });
         },
         onError: (error) => {
           console.error('Failed to delete saving goal:', error);
           notifications.show({
-            title: 'Error',
-            message: 'Failed to delete saving goal',
+            title: t('screens.savingGoals.list.delete.error.title', 'Error'),
+            message: t(
+              'screens.savingGoals.list.delete.error.message',
+              'Failed to delete saving goal',
+            ),
             color: 'red',
           });
         },
@@ -75,13 +85,13 @@ export function SavingGoalsListScreen() {
   return (
     <BaseScreen
       isLoading={isLoading}
-      title={t('screens.savingGoals.list.title', 'Saving Goals')}
+      title={t('screens.savingGoals.list.title', 'Saving goals')}
       actions={
         <Button
           leftSection={<IconPlus size={16} />}
           onClick={() => navigate({ to: '/saving-goals/new' })}
         >
-          {t('screens.savingGoals.list.addButton', 'New Saving Goal')}
+          {t('screens.savingGoals.list.addButton', 'New saving goal')}
         </Button>
       }
     >
@@ -90,17 +100,25 @@ export function SavingGoalsListScreen() {
           <Stack align="center" gap="lg" py="xl">
             <IconPigMoney size={48} opacity={0.5} />
             <Text size="lg" c="dimmed" ta="center">
-              No saving goals yet
+              {t(
+                'screens.savingGoals.list.emptyState.title',
+                'No saving goals yet',
+              )}
             </Text>
             <Text size="sm" c="dimmed" ta="center">
-              Create your first saving goal to start tracking your progress
-              towards your financial targets.
+              {t(
+                'screens.savingGoals.list.emptyState.description',
+                'Create your first saving goal to start tracking your progress towards your financial targets.',
+              )}
             </Text>
             <Button
               leftSection={<IconPlus size={16} />}
               onClick={() => navigate({ to: '/saving-goals/new' })}
             >
-              Create Your First Goal
+              {t(
+                'screens.savingGoals.list.emptyState.button',
+                'Create your first goal',
+              )}
             </Button>
           </Stack>
         ) : (
@@ -125,20 +143,26 @@ export function SavingGoalsListScreen() {
       <Modal
         opened={deleteModalOpened}
         onClose={closeDeleteModal}
-        title="Delete Saving Goal"
+        title={t(
+          'screens.savingGoals.list.delete.confirm.title',
+          'Delete saving goal',
+        )}
         centered
       >
         <Stack gap="md">
           <Text>
-            Are you sure you want to delete the saving goal "
-            {goalToDelete?.name}"? This action cannot be undone.
+            {t(
+              'screens.savingGoals.list.delete.confirm.message',
+              'Are you sure you want to delete the saving goal "{{name}}"? This action cannot be undone.',
+              { name: goalToDelete?.name },
+            )}
           </Text>
           <Group justify="flex-end">
             <Button variant="outline" onClick={closeDeleteModal}>
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button color="red" onClick={confirmDelete}>
-              Delete
+              {t('screens.savingGoals.list.delete.confirm.button', 'Delete')}
             </Button>
           </Group>
         </Stack>

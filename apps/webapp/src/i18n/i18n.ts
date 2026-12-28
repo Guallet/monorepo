@@ -1,8 +1,17 @@
 import { BuildConfig } from '@/build.config';
+import dayjs from 'dayjs';
+import 'dayjs/locale/es';
 import i18next from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import HttpBackend from 'i18next-http-backend';
 import { initReactI18next } from 'react-i18next';
+
+// For screen readers and for the dates Day.js and Mantine format.
+i18next.on('languageChanged', () => {
+  const language = i18next.resolvedLanguage ?? i18next.language;
+  document.documentElement.lang = language;
+  dayjs.locale(language.split('-')[0]);
+});
 
 const initPromise = i18next
   .use(LanguageDetector)

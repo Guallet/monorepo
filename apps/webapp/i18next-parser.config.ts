@@ -3,7 +3,14 @@ export default {
   output: 'public/locales/$LOCALE/$NAMESPACE.json', // Output path for the translation files
   defaultNamespace: 'translation',
   createOldCatalogs: false, // Save previous translations to the \_old files
-  keepRemoved: [/feature.accounts.accountType.*/], // Keep removed keys in the translation files
+  // Keep the keys that the code builds from a value, which the parser can't
+  // find. A pattern has to match the group's own key too. `src/i18n/locales.test.ts` checks that they exist.
+  keepRemoved: [
+    /feature\.accounts\.accountType/,
+    /components\.dateRangePicker\.presets/,
+    /components\.iconPicker\.icons/,
+    /screens\.tools\.salary\.breakdown\.bands/,
+  ],
   lexers: {
     js: ['JsxLexer'], // Use JsxLexer for JavaScript files
     ts: ['JsxLexer'], // Use JsxLexer for TypeScript files

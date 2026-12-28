@@ -8,26 +8,13 @@ import { notifications } from '@mantine/notifications';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { CreateTransactionRequest } from '@guallet/api-client';
 import {
   TransactionFormData,
   TransactionFormFields,
 } from '../components/TransactionFormFields';
+import { createTransactionFormSchema } from '../models/transactionForm';
 import { TransactionPreview } from '../components/TransactionPreview';
-
-const formSchema = z.object({
-  type: z.enum(['expense', 'income']),
-  accountId: z.string().min(2, { error: 'Account ID is invalid' }),
-  description: z
-    .string()
-    .min(2, { error: 'Description should have at least 2 letters' }),
-  notes: z.string().optional().nullable(),
-  amount: z.number().gte(0, { error: 'Amount must be zero or greater' }),
-  currency: z.string().nullable(),
-  date: z.date(),
-  categoryId: z.string().optional().nullable(),
-});
 
 export function AddTransactionScreen() {
   const { t } = useTranslation();
@@ -36,7 +23,7 @@ export function AddTransactionScreen() {
   const defaultCurrency = useDefaultCurrency();
 
   const form = useForm<TransactionFormData>({
-    validate: zod4Resolver(formSchema),
+    validate: zod4Resolver(createTransactionFormSchema(t)),
     initialValues: {
       type: 'expense',
       accountId: '',

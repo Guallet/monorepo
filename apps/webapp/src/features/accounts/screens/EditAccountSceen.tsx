@@ -26,7 +26,7 @@ import { InstitutionPicker } from '../components/AddAccountWizard/InstitutionPic
 import { getAccountTypeTitleSingular } from '../models/Account';
 import {
   EditAccountFormData,
-  editAccountFormDataSchema,
+  createEditAccountFormDataSchema,
   toUpdateAccountRequest,
 } from '../models/editAccountForm';
 import { isSameCurrency } from '../models/isSameCurrency';
@@ -53,7 +53,7 @@ export function EditAccountScreen({
       balanceTransactionCheck: true,
       institution_id: account?.institutionId ?? null,
     },
-    validate: zod4Resolver(editAccountFormDataSchema),
+    validate: zod4Resolver(createEditAccountFormDataSchema(t)),
   });
   const { values } = form;
   const currency = Currency.fromISOCode(values.currency);

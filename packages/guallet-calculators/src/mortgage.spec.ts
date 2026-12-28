@@ -137,9 +137,12 @@ describe('mortgage calculations shared by web and mobile', () => {
 
     expect(comparison[0]).toEqual({
       period: 'Start',
+      yearNumber: 0,
       baseline: values.principal,
       repayment: values.principal,
     });
+    expect(comparison[1].yearNumber).toBe(1);
+    expect(annual[0].yearNumber).toBe(1);
     expect(comparison.at(-1)?.baseline).toBe(0);
     expect(comparison.at(-1)?.repayment).toBe(0);
     expect(annual[0].principal + annual[0].extra).toBeCloseTo(

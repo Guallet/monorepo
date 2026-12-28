@@ -3,6 +3,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
 import { useState } from 'react';
 import { useAuth } from '@guallet/auth';
+import { useTranslation } from 'react-i18next';
+import { authErrorMessage } from '@/features/auth/authErrors';
 
 export const Route = createFileRoute('/login/validateotp')({
   validateSearch: z.object({
@@ -13,6 +15,7 @@ export const Route = createFileRoute('/login/validateotp')({
 });
 
 function ValidateOtpPage() {
+  const { t } = useTranslation();
   const { email, redirectTo } = Route.useSearch();
   const navigate = useNavigate();
   const { verifyOtpCode, getOtpCode } = useAuth();
@@ -29,7 +32,16 @@ function ValidateOtpPage() {
 
     if (verifyError) {
       console.error('Error verifying OTP', verifyError);
-      setError(verifyError.message ?? 'Invalid code. Please try again.');
+      setError(
+        authErrorMessage(
+          t,
+          verifyError.code,
+          t(
+            'screens.validateOtp.error.verify',
+            'We could not check the code. Please try again.',
+          ),
+        ),
+      );
       return;
     }
 
@@ -51,7 +63,14 @@ function ValidateOtpPage() {
     if (resendError) {
       console.error('Error resending OTP', resendError);
       setError(
-        resendError.message ?? 'Failed to resend code. Please try again.',
+        authErrorMessage(
+          t,
+          resendError.code,
+          t(
+            'screens.validateOtp.error.resend',
+            'Failed to resend code. Please try again.',
+          ),
+        ),
       );
     }
   };

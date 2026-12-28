@@ -9,10 +9,15 @@ export function DataImporterHomeScreen() {
   return (
     <BaseScreen title={t('screens.importer.home.title', 'Import data')}>
       <Stack>
-        <Text>Select your importer</Text>
+        <Text>
+          {t('screens.importer.home.selectImporter', 'Select your importer')}
+        </Text>
         <ImporterCard
-          name="CSV Importer"
-          description="Import your transactions from a CSV file"
+          name={t('screens.importer.home.csv.name', 'CSV importer')}
+          description={t(
+            'screens.importer.home.csv.description',
+            'Import your transactions from a CSV file',
+          )}
           onClick={() => {
             navigate({ to: '/importer/csv' });
           }}
@@ -32,12 +37,13 @@ function ImporterCard({
   description,
   onClick,
 }: Readonly<ImporterCardProps>) {
+  const { t } = useTranslation();
   return (
     <Card shadow="sm" padding="lg" radius="md" withBorder>
       <Text fw={500}>{name}</Text>
       {description && <Text>{description}</Text>}
       <Button color="blue" fullWidth mt="md" radius="md" onClick={onClick}>
-        Import
+        {t('screens.importer.home.importButton', 'Import')}
       </Button>
     </Card>
   );

@@ -57,13 +57,16 @@ export function CreateBudgetScreen() {
           });
           navigate({ to: '/budgets' });
         },
-        onError: (error) => {
+        onError: () => {
           notifications.show({
             title: t(
               'screens.budgets.create.notifications.error.title',
               'Could not create budget',
             ),
-            message: error.message,
+            message: t(
+              'screens.budgets.create.notifications.error.message',
+              'Something went wrong. Please try again.',
+            ),
             color: 'red',
           });
         },

@@ -27,6 +27,8 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
 import { MortgageCalculatorForm } from '../components/MortgageCalculatorForm';
 import { MortgageCharts } from '../components/MortgageCharts';
 import {
@@ -194,6 +196,7 @@ function AmortizationTable({
 
 export function MortgageToolScreen() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
   const defaultCurrency = useDefaultCurrency();
   const currency = Currency.fromISOCode(defaultCurrency);
@@ -267,7 +270,7 @@ export function MortgageToolScreen() {
     >
       <Stack p="md" gap={spacing.md}>
         <MortgageCalculatorForm
-          currency={currencySymbol}
+          currency={defaultCurrency}
           values={values}
           onChange={handleValueChange}
         />
@@ -342,19 +345,24 @@ export function MortgageToolScreen() {
                 <Grid.Col span={{ base: 12, md: 6, xl: 3 }}>
                   <MetricCard
                     icon={<IconHomeDollar size={20} />}
-                    label={t(
+                    label={
                       loanToValue == null
-                        ? 'screens.tools.mortgage.metrics.totalRepayable'
-                        : 'screens.tools.mortgage.metrics.loanToValue',
-                      loanToValue == null ? 'Total repayable' : 'Loan-to-value',
-                    )}
+                        ? t(
+                            'screens.tools.mortgage.metrics.totalRepayable',
+                            'Total repayable',
+                          )
+                        : t(
+                            'screens.tools.mortgage.metrics.loanToValue',
+                            'Loan-to-value',
+                          )
+                    }
                     value={
                       loanToValue == null
                         ? formatCurrency(
                             baselineScenario.summary.totalPaid,
                             defaultCurrency,
                           )
-                        : `${loanToValue.toFixed(1)}%`
+                        : formatPercentage(loanToValue, locale)
                     }
                   />
                 </Grid.Col>
