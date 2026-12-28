@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MortgageCalculatorValues } from '../models/mortgage';
 
 interface MortgageCalculatorFormProps {
+  /** ISO 4217 code. */
   currency: string;
   values: MortgageCalculatorValues;
   onChange: <K extends keyof MortgageCalculatorValues>(
@@ -20,7 +21,7 @@ export function MortgageCalculatorForm({
 }: Readonly<MortgageCalculatorFormProps>) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
-  const decimalPlaces = Currency.fromISOCode(currency).decimalPlaces;
+  const { decimalPlaces, symbol } = Currency.fromISOCode(currency);
   const alignedFieldStyles = {
     root: { height: '100%' },
     description: { minHeight: spacing.xl },
@@ -51,7 +52,7 @@ export function MortgageCalculatorForm({
                 step={1000}
                 thousandSeparator=","
                 decimalScale={decimalPlaces}
-                leftSection={currency}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>
@@ -77,7 +78,7 @@ export function MortgageCalculatorForm({
                 step={1000}
                 thousandSeparator=","
                 decimalScale={decimalPlaces}
-                leftSection={currency}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>
@@ -151,7 +152,7 @@ export function MortgageCalculatorForm({
                 step={50}
                 thousandSeparator=","
                 decimalScale={decimalPlaces}
-                leftSection={currency}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>
@@ -174,7 +175,7 @@ export function MortgageCalculatorForm({
                 step={500}
                 thousandSeparator=","
                 decimalScale={decimalPlaces}
-                leftSection={currency}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>

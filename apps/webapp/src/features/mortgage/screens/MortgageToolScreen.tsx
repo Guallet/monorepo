@@ -267,7 +267,7 @@ export function MortgageToolScreen() {
     >
       <Stack p="md" gap={spacing.md}>
         <MortgageCalculatorForm
-          currency={currencySymbol}
+          currency={defaultCurrency}
           values={values}
           onChange={handleValueChange}
         />
