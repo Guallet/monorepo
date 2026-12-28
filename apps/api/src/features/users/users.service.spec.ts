@@ -244,7 +244,14 @@ describe('UsersService', () => {
       mockUserRepository.remove.mockResolvedValue(mockUser);
       mockLimits.clear.mockRejectedValueOnce(new Error('Redis is down'));
 
-      await expect(service.removeUser('user-123')).resolves.toEqual(mockUser);
+      await service.removeUser('user-123');
+
+      expect(mockUserRepository.remove).toHaveBeenCalledExactlyOnceWith(
+        mockUser,
+      );
+      expect(mockLimits.clear).toHaveBeenCalledExactlyOnceWith({
+        userId: 'user-123',
+      });
     });
 
     it('should throw NotFoundException when user not found', async () => {

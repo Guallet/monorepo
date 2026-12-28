@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import type { ClassificationLimits } from '../src/features/classification/classification-limits.service';
+import { ClassificationState } from '../src/features/classification/entities/classification-state.entity';
+import { DecisionConnection } from '../src/features/classification/entities/decision-connection.entity';
 import { AuthAccount } from '../src/features/users/entities/auth-account.entity';
 import { AuthSession } from '../src/features/users/entities/auth-session.entity';
 import { User } from '../src/features/users/entities/user.entity';
@@ -37,27 +39,32 @@ describe('User deletion on PostgreSQL', () => {
       })),
     );
     // A trigger adds the user's classification state.
-    await dataSource.query(
-      `INSERT INTO "decision_connections" ("user_id", "display_name", "base_url")
-       VALUES ($1, 'Test', 'https://example.test')`,
-      [id],
-    );
+    await dataSource.getRepository(DecisionConnection).insert({
+      user_id: id,
+      display_name: 'Test',
+      base_url: 'https://example.test',
+    });
   };
 
-  const count = async (table: string, column: string, id: string) => {
-    const [row] = await dataSource.query(
-      `SELECT count(*)::int AS count FROM "${table}" WHERE "${column}" = $1`,
-      [id],
-    );
-    return row.count as number;
+  /** Counts soft-deleted rows too: deletion must really remove them. */
+  const records = async (id: string) => {
+    const owned = { where: { user_id: id }, withDeleted: true };
+    return {
+      users: await dataSource
+        .getRepository(User)
+        .count({ where: { id }, withDeleted: true }),
+      sessions: await dataSource
+        .getRepository(AuthSession)
+        .countBy({ userId: id }),
+      authAccounts: await dataSource
+        .getRepository(AuthAccount)
+        .countBy({ userId: id }),
+      connections: await dataSource
+        .getRepository(DecisionConnection)
+        .count(owned),
+      states: await dataSource.getRepository(ClassificationState).count(owned),
+    };
   };
-  const records = async (id: string) => ({
-    users: await count('users', 'id', id),
-    sessions: await count('session', 'userId', id),
-    authAccounts: await count('auth_accounts', 'userId', id),
-    connections: await count('decision_connections', 'user_id', id),
-    states: await count('classification_state', 'user_id', id),
-  });
 
   beforeAll(async () => {
     dataSource = await new DataSource({
@@ -67,15 +74,24 @@ describe('User deletion on PostgreSQL', () => {
       database: process.env.DATABASE_NAME,
       username: process.env.DATABASE_USERNAME,
       password: process.env.DATABASE_PASSWORD,
-      entities: [AuthAccount, AuthSession, User],
+      entities: [
+        AuthAccount,
+        AuthSession,
+        ClassificationState,
+        DecisionConnection,
+        User,
+      ],
     }).initialize();
     await insertUser(userId);
     await insertUser(otherUserId);
   });
 
   afterAll(async () => {
-    await dataSource.getRepository(User).delete([userId, otherUserId]);
-    await dataSource.destroy();
+    try {
+      await dataSource.getRepository(User).delete([userId, otherUserId]);
+    } finally {
+      await dataSource.destroy();
+    }
   });
 
   it('removes the records of that user only, even without Redis', async () => {
