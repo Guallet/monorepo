@@ -2149,7 +2149,6 @@
       }
     },
     "userDeleted": {
-      "loading": "Eliminando tus datos...",
       "message": "Tu cuenta y todos tus datos se han eliminado",
       "homeLink": "Ir a la página de inicio"
     }

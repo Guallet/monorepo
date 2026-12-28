@@ -1,7 +1,7 @@
 import { useAuth } from '@guallet/auth';
-import { Loader, Stack, Text } from '@mantine/core';
+import { Stack, Text } from '@mantine/core';
 import { Link, createLazyFileRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createLazyFileRoute('/userdeleted')({
@@ -11,25 +11,10 @@ export const Route = createLazyFileRoute('/userdeleted')({
 function DeleteAccountConfirmationPage() {
   const { t } = useTranslation();
   const { logout } = useAuth();
-  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    logout()
-      .then(() => {})
-      .catch(() => {})
-      .finally(() => {
-        setIsLoading(false);
-      });
+    void logout().catch(() => {});
   }, [logout]);
-
-  if (isLoading) {
-    return (
-      <Stack>
-        <Loader />
-        <Text>{t('screens.userDeleted.loading', 'Deleting your data...')}</Text>
-      </Stack>
-    );
-  }
 
   return (
     <Stack>
