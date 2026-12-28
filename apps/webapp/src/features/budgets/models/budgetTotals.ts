@@ -1,14 +1,9 @@
 import type { BudgetDto } from '@guallet/api-client';
-import type { Money } from '@guallet/money';
 import { sortCurrencies, sumMoney } from '@/utils/sumMoney';
+import { getBudgetProgress, type BudgetProgress } from './budgetProgress';
 
-export interface BudgetTotals {
+export interface BudgetTotals extends BudgetProgress {
   currency: string;
-  budgeted: Money;
-  spent: Money;
-  remaining: Money;
-  /** How much of the budgets is spent. Over 100 when overspent. */
-  percent: number;
 }
 
 /** Budget totals, one for each currency. */
@@ -21,20 +16,14 @@ export function getBudgetTotals(
     preferredCurrency,
   ).map((currency) => {
     const matching = budgets.filter((budget) => budget.currency === currency);
-    const budgeted = sumMoney(
+    const amount = sumMoney(
       matching.map((budget) => Number(budget.amount ?? 0)),
       currency,
-    );
+    ).amount;
     const spent = sumMoney(
-      matching.map((budget) => Number(budget.spent ?? 0)),
+      matching.map((budget) => getBudgetProgress(budget).spent.amount),
       currency,
-    );
-    return {
-      currency,
-      budgeted,
-      spent,
-      remaining: budgeted.subtract(spent),
-      percent: budgeted.isPositive() ? spent.ratio(budgeted) * 100 : 0,
-    };
+    ).amount;
+    return { currency, ...getBudgetProgress({ amount, spent, currency }) };
   });
 }

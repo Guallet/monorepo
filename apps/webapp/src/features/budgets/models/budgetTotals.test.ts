@@ -26,6 +26,15 @@ describe('getBudgetTotals', () => {
     ]);
   });
 
+  it('leaves nothing over when the spending matches the budgets', () => {
+    const [total] = getBudgetTotals(
+      [{ currency: 'GBP', amount: 0.3, spent: 0.1 + 0.2 }],
+      'GBP',
+    );
+    expect(total.remaining.amount).toBe(0);
+    expect(total.percent).toBe(100);
+  });
+
   it('uses 0% when nothing is budgeted', () => {
     const [total] = getBudgetTotals(
       [{ currency: 'GBP', amount: 0, spent: 10 }],
