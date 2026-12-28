@@ -51,10 +51,6 @@ export function BudgetCard({
   const spent = Number(budget.spent ?? 0);
   const amount = Number(budget.amount ?? 0);
 
-  const percent = amount > 0 ? (spent / amount) * 100 : 0;
-  const isOverBudget = percent >= 100;
-  const progressColor = spendingColor(percent, colors);
-
   const spentMoney = Money.fromCurrencyCode({
     amount: spent,
     currencyCode: budget.currency,
@@ -63,10 +59,13 @@ export function BudgetCard({
     amount: amount,
     currencyCode: budget.currency,
   });
-  const remainingMoney = Money.fromCurrencyCode({
-    amount: Math.abs(amount - spent),
-    currencyCode: budget.currency,
-  });
+  const remainingMoney = budgetMoney.subtract(spentMoney).abs();
+
+  const percent = budgetMoney.isPositive()
+    ? spentMoney.ratio(budgetMoney) * 100
+    : 0;
+  const isOverBudget = percent >= 100;
+  const progressColor = spendingColor(percent, colors);
 
   const statusLabel = isOverBudget
     ? t('screens.budgets.card.overBudget', 'over budget')

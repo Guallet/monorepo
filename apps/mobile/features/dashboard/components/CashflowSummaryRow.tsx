@@ -1,5 +1,6 @@
 import type { MoneyFormatOptions } from '@guallet/money';
 import { formatMoney } from '@/utils/formatMoney';
+import { sumAmounts } from '@/utils/sumAmounts';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTransactionsWithFilter } from '@guallet/api-react';
@@ -53,7 +54,7 @@ export function CashflowSummaryRow({
         ? null
         : cashflow.map(({ currency, income, expense }) => ({
             currency,
-            amount: income - expense,
+            amount: sumAmounts([income, -expense], currency),
           })),
     );
   }, [cashflow, isLoading, onMonthDeltaChange]);
