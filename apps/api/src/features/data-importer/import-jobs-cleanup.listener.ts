@@ -27,7 +27,7 @@ export class ImportJobsCleanupListener {
         -1,
       );
       for (const jobId of jobIds) {
-        if (jobId.startsWith(`${userId}_`)) {
+        if (await this.isOwner(jobId, userId)) {
           await this.removeJob(jobId, userId);
         }
       }
@@ -39,7 +39,7 @@ export class ImportJobsCleanupListener {
     }
   }
 
-  private async removeJob(jobId: string, userId: string): Promise<void> {
+  async removeJob(jobId: string, userId: string): Promise<void> {
     if (await this.importQueue.remove(jobId)) {
       return;
     }
@@ -47,5 +47,17 @@ export class ImportJobsCleanupListener {
     // its user is gone.
     const job = await this.importQueue.getJob(jobId);
     await job?.updateData({ userId, dto: { format: job.data.dto.format } });
+  }
+
+  private async isOwner(jobId: string, userId: string): Promise<boolean> {
+    if (jobId.startsWith(`${userId}_`)) {
+      return true;
+    }
+    // Jobs queued before the owner was part of the id have a numeric one.
+    if (!/^\d+$/.test(jobId)) {
+      return false;
+    }
+    const job = await this.importQueue.getJob(jobId);
+    return job?.data.userId === userId;
   }
 }

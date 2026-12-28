@@ -3,8 +3,14 @@
 /* oxlint-disable typescript/no-unsafe-argument */
 import { Test, TestingModule } from '@nestjs/testing';
 import type { Mocked } from 'vitest';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { DataImporterController } from './data-importer.controller';
+import { ImportJobsCleanupListener } from './import-jobs-cleanup.listener';
+import { UsersService } from '../users/users.service';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { DataImportRequestDto } from './dto/data-import-request.dto';
 import { getQueueToken } from '@nestjs/bullmq';
@@ -28,6 +34,9 @@ describe('DataImporterController', () => {
     [],
   );
 
+  const usersService = { findUserData: vi.fn() };
+  const importJobsCleanup = { removeJob: vi.fn() };
+
   beforeEach(async () => {
     const mockQueue = {
       add: vi.fn(),
@@ -43,6 +52,14 @@ describe('DataImporterController', () => {
           provide: getQueueToken(IMPORT_DATA_QUEUE),
           useValue: mockQueue,
         },
+        {
+          provide: UsersService,
+          useValue: usersService,
+        },
+        {
+          provide: ImportJobsCleanupListener,
+          useValue: importJobsCleanup,
+        },
       ],
     }).compile();
 
@@ -50,6 +67,7 @@ describe('DataImporterController', () => {
     importQueue = module.get(getQueueToken(IMPORT_DATA_QUEUE));
 
     vi.clearAllMocks();
+    usersService.findUserData.mockResolvedValue({ id: mockUser.id });
     redis.hmget.mockResolvedValue([null, null, null]);
   });
 
@@ -58,6 +76,23 @@ describe('DataImporterController', () => {
   });
 
   describe('importData', () => {
+    it('should remove the job when the user was deleted meanwhile', async () => {
+      importQueue.add.mockResolvedValue({ id: 'user-123_job' } as Job);
+      usersService.findUserData.mockResolvedValue(null);
+
+      await expect(
+        controller.importData(mockUser, { format: 'ofe', ofeContent: 'file' }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(importJobsCleanup.removeJob).toHaveBeenCalledExactlyOnceWith(
+        'user-123_job',
+        'user-123',
+      );
+      expect(importQueue.add.mock.invocationCallOrder[0]).toBeLessThan(
+        usersService.findUserData.mock.invocationCallOrder[0],
+      );
+    });
+
     it('should enqueue CSV import job and return accepted response', async () => {
       const dto: DataImportRequestDto = {
         format: 'csv',

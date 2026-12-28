@@ -25,6 +25,19 @@ describe('ImportJobsCleanupListener', () => {
     expect(queue.getJob).not.toHaveBeenCalled();
   });
 
+  it('checks the owner of jobs with a numeric id', async () => {
+    queue.getRanges.mockResolvedValue(['7', '8', '9']);
+    queue.getJob
+      .mockResolvedValueOnce({ data: { userId: 'user-2' } })
+      .mockResolvedValueOnce({ data: { userId: 'user-1' } })
+      .mockResolvedValueOnce(undefined);
+    queue.remove.mockResolvedValue(1);
+
+    await listener.handleUserDeleted({ userId: 'user-1' });
+
+    expect(queue.remove).toHaveBeenCalledExactlyOnceWith('8');
+  });
+
   it('clears the file of a running job, which cannot be removed', async () => {
     const updateData = vi.fn();
     queue.getRanges.mockResolvedValue(['user-1_a']);

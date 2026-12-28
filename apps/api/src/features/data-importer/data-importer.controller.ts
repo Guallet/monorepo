@@ -9,6 +9,7 @@ import {
   Logger,
   HttpCode,
   HttpStatus,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,6 +18,8 @@ import {
   ApiBody,
   ApiParam,
 } from '@nestjs/swagger';
+import { UsersService } from '../users/users.service';
+import { ImportJobsCleanupListener } from './import-jobs-cleanup.listener';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
@@ -40,6 +43,8 @@ export class DataImporterController {
   constructor(
     @InjectQueue(IMPORT_DATA_QUEUE)
     private readonly importQueue: Queue<ImportJobData>,
+    private readonly usersService: UsersService,
+    private readonly importJobsCleanup: ImportJobsCleanupListener,
   ) {}
 
   @ApiOperation({ summary: 'importData' })
@@ -76,6 +81,13 @@ export class DataImporterController {
         removeOnFail: 50,
       },
     );
+
+    // The user can be deleted while this request runs. If the job was queued
+    // after their import jobs were removed, nothing else would remove its file.
+    if (!(await this.usersService.findUserData(user.id))) {
+      await this.importJobsCleanup.removeJob(String(job.id), user.id);
+      throw new UnauthorizedException();
+    }
 
     this.logger.log(
       `${format.toUpperCase()} import job ${job.id} queued for user ${user.id}`,
