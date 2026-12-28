@@ -1,5 +1,9 @@
 import { betterAuth } from 'better-auth';
-import { APIError, createAuthMiddleware, freshSessionMiddleware } from 'better-auth/api';
+import {
+  APIError,
+  createAuthMiddleware,
+  freshSessionMiddleware,
+} from 'better-auth/api';
 import { Pool } from 'pg';
 import {
   AuthConfig,
