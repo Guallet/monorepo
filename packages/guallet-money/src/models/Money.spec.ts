@@ -78,6 +78,20 @@ describe('Money', () => {
       expect(m1.amount).toBe(100); // immutable
     });
 
+    it('should add and subtract whole minor units exactly', () => {
+      const money = (amount: number) => Money.from({ amount, currency: gbp });
+
+      expect(money(0.1).add(money(0.2)).amount).toBe(0.3);
+      expect(money(100.1).subtract(money(100)).amount).toBe(0.1);
+    });
+
+    it('should not round fractions when adding and subtracting', () => {
+      const money = (amount: number) => Money.from({ amount, currency: gbp });
+
+      expect(money(0.125).add(money(0.25)).amount).toBe(0.375);
+      expect(money(1).subtract(money(0.125)).amount).toBe(0.875);
+    });
+
     it('should subtract money', () => {
       const m1 = Money.from({ amount: 100, currency: gbp });
       const m2 = Money.from({ amount: 30, currency: gbp });
@@ -264,7 +278,19 @@ describe('Money', () => {
       expect(() => allocate(100, weights)).toThrow(InvalidAmountError);
     });
 
+    it('should keep the pennies of very large amounts', () => {
+      const amount = 40_000_000_000_000.02;
+      expect(allocate(amount, [1])).toEqual([amount]);
+      expect(allocate(amount, [1, 1])).toEqual([
+        20_000_000_000_000.01, 20_000_000_000_000.01,
+      ]);
+    });
+
     it('should throw InvalidAmountError when the amount is too large', () => {
+      // Numbers this large are more than a penny apart
+      expect(() => allocate(80_000_000_000_000.02, [1])).toThrow(
+        InvalidAmountError,
+      );
       expect(() => allocate(1e15, [1, 1])).toThrow(InvalidAmountError);
     });
   });
@@ -449,18 +475,36 @@ describe('Money', () => {
     });
 
     it('should ignore floating point noise from a subtraction', () => {
-      const result = Money.from({ amount: 100.1, currency: gbp }).subtract(
-        Money.from({ amount: 100, currency: gbp }),
-      );
-      expect(result.amount).not.toBe(0.1);
+      // 0.09999999999999432
+      const result = Money.from({ amount: 100.1 - 100, currency: gbp });
       expect(result.round('DOWN').amount).toBe(0.1);
     });
 
-    it('should ignore floating point noise from earlier operations', () => {
-      const total = Money.from({ amount: 1.1, currency: gbp }).add(
-        Money.from({ amount: 2.2, currency: gbp }),
+    it('should keep ties exact after adding or subtracting', () => {
+      const [a, b] = [5000.03, 5000].map((amount) =>
+        Money.from({ amount, currency: gbp }),
       );
-      expect(total.amount).not.toBe(3.3);
+
+      expect(a.subtract(b).divide(2).round().amount).toBe(0.02);
+      expect(b.subtract(a).divide(2).round().amount).toBe(-0.02);
+      expect(a.add(b.negate()).divide(2).round().amount).toBe(0.02);
+      expect(Money.average([a, b.negate()]).round().amount).toBe(0.02);
+      expect(Money.average([a.negate(), b]).round().amount).toBe(-0.02);
+    });
+
+    it('should keep the pennies of very large amounts', () => {
+      const money = Money.from({
+        amount: 40_000_000_000_000.02,
+        currency: gbp,
+      });
+      expect(money.round().amount).toBe(40_000_000_000_000.02);
+      expect(money.round('UP').amount).toBe(40_000_000_000_000.02);
+      expect(money.round('DOWN').amount).toBe(40_000_000_000_000.02);
+    });
+
+    it('should ignore floating point noise from earlier operations', () => {
+      // 3.3000000000000003
+      const total = Money.from({ amount: 1.1 + 2.2, currency: gbp });
       expect(total.round('UP').amount).toBe(3.3);
     });
 

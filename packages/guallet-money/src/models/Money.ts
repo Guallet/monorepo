@@ -17,10 +17,16 @@ function roundNumber(
   places: number,
   mode: RoundingMode,
 ): number {
+  // Already at the requested precision, so no mode should move it. Checked on the
+  // decimal text, as scaling very large amounts can lose a unit.
+  if (Number(amount.toFixed(Math.min(places, 100))) === amount) {
+    return amount;
+  }
+
   const factor = Math.pow(10, places);
   const scaled = amount * factor;
 
-  // Amounts carry floating point noise: 1.1 * 100 is 110.00000000000001. Treat
+  // Amounts carry floating point noise: 1.1 + 2.2 is 3.3000000000000003. Treat
   // the amount as being at a target if it is the closest number to it, or only a
   // few representable steps away. The limits, in minor units, are a floor for the
   // noise that subtracting similar amounts leaves, and a cap that keeps real
@@ -30,7 +36,6 @@ function roundNumber(
   const isAt = (target: number) =>
     target / factor === amount || Math.abs(scaled - target) <= tolerance;
 
-  // Already at the requested precision, so no mode should move it
   const nearest = Math.round(scaled);
   if (isAt(nearest)) {
     return nearest / factor;
@@ -69,6 +74,38 @@ function roundNumber(
     default:
       return Math.round(scaled) / factor;
   }
+}
+
+/**
+ * Converts an amount to whole minor units (e.g. pennies). Returns undefined if
+ * it has a fraction of one, or is too large to tell one unit from the next.
+ */
+function toMinorUnits(amount: number, currency: Currency): number | undefined {
+  const factor = Math.pow(10, currency.decimalPlaces);
+  // From the decimal text, as multiplying very large amounts can lose a unit
+  const units = Number(amount.toFixed(currency.decimalPlaces).replace('.', ''));
+  const isExact =
+    Number.isSafeInteger(units) &&
+    units / factor === amount &&
+    (units + 1) / factor !== amount &&
+    (units - 1) / factor !== amount;
+  return isExact ? units : undefined;
+}
+
+/**
+ * Adds amounts in the same currency. Uses whole minor units when all of them
+ * allow it, so the result is exact: 0.1 + 0.2 is 0.3, not 0.30000000000000004.
+ */
+function sumAmounts(amounts: readonly number[], currency: Currency): number {
+  let total = 0;
+  for (const amount of amounts) {
+    const units = toMinorUnits(amount, currency);
+    if (units === undefined || !Number.isSafeInteger(total + units)) {
+      return sumNumbers(amounts);
+    }
+    total += units;
+  }
+  return total / Math.pow(10, currency.decimalPlaces);
 }
 
 /**
@@ -208,7 +245,10 @@ export class Money {
     const [first] = values;
     values.forEach((value) => first.assertSameCurrency(value));
     return new Money(
-      sumNumbers(values.map((value) => value.amount)),
+      sumAmounts(
+        values.map((value) => value.amount),
+        first.currency,
+      ),
       first.currency,
     );
   }
@@ -305,7 +345,10 @@ export class Money {
    */
   add(other: Money): Money {
     this.assertSameCurrency(other);
-    return new Money(this.amount + other.amount, this.currency);
+    return new Money(
+      sumAmounts([this.amount, other.amount], this.currency),
+      this.currency,
+    );
   }
 
   /**
@@ -313,7 +356,10 @@ export class Money {
    */
   subtract(other: Money): Money {
     this.assertSameCurrency(other);
-    return new Money(this.amount - other.amount, this.currency);
+    return new Money(
+      sumAmounts([this.amount, -other.amount], this.currency),
+      this.currency,
+    );
   }
 
   /**
@@ -389,8 +435,8 @@ export class Money {
     }
 
     const factor = Math.pow(10, this.currency.decimalPlaces);
-    const units = Math.round(this.round().amount * factor);
-    if (!Number.isSafeInteger(units)) {
+    const units = toMinorUnits(this.round().amount, this.currency);
+    if (units === undefined) {
       throw new InvalidAmountError(
         `Invalid amount: ${this.amount}. Amount is too large to allocate exactly.`,
       );

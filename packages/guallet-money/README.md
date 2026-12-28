@@ -118,6 +118,9 @@ gbp(120).ratio(gbp(100)); // 1.2
 `percent` takes whole percentages (10 for 10%) but `ratio` returns a fraction
 (0.1 for 10%). Multiply a ratio by 100 to show it as a percentage.
 
+`add`, `subtract` and `Money.sum` are exact for amounts in whole pennies (or the
+smallest unit of the currency): £0.10 plus £0.20 is exactly £0.30.
+
 #### Splitting Money
 
 `allocate(weights)` splits a value into shares that always add up to the
@@ -140,6 +143,20 @@ gbp(100).allocate([2, 1]); // £66.67, £33.33
 - The value is rounded to the currency's decimal places before splitting.
 - Weights must be zero or positive, with at least one above zero, or
   `InvalidAmountError` is thrown.
+
+If you already have the original numbers, use them as the weights instead of
+calculating ratios first. Ratios such as 5/6 can't be stored exactly, which can
+move a penny:
+
+```typescript
+const total = gbp(6);
+
+// Good: the exact proportions
+total.allocate([5, 1]); // £5.00, £1.00
+
+// Avoid: 5/6 and 1/6 are approximate
+total.allocate([gbp(5).ratio(total), gbp(1).ratio(total)]); // £5.01, £0.99
+```
 
 #### List Operations
 

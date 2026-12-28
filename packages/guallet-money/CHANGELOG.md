@@ -20,8 +20,11 @@ All notable changes to the @guallet/money package will be documented in this fil
 
 - `round()` with `UP`, `DOWN` or `TOWARDS_ZERO` no longer changes amounts that
   are already at the requested precision, e.g. £1.10 rounded `UP` gave £1.11
+- `add()` and `subtract()` are exact for amounts in whole minor units, e.g.
+  £0.10 + £0.20 gave £0.30000000000000004
 - `round()` detects ties in large calculated amounts, e.g. 30% of £1,000,000.55
   now rounds to £300,000.17 instead of £300,000.16
+- `round()` keeps the pennies of very large amounts, e.g. £40,000,000,000,000.02
 
 ## [0.2.0] - 2026-02-08
 
