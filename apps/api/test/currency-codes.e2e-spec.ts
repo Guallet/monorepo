@@ -88,7 +88,7 @@ describe('Currency codes on PostgreSQL', () => {
       user_id: userId,
       name: 'Rent',
       amount: 10,
-      currency: 'gbp',
+      currency: 'GBP',
       type: Object.values(RecurringPaymentType)[0],
       cadence: Object.values(RecurrenceCadence)[0],
     });

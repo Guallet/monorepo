@@ -8,7 +8,6 @@ import { CreateBudgetDto } from 'src/features/budgets/dto/create-budget.dto';
 import { UpdateBudgetDto } from 'src/features/budgets/dto/update-budget.dto';
 import { CreateRegularPaymentDto } from 'src/features/regular-payments/dto/create-regular-payment.dto';
 import { UpdateRegularPaymentDto } from 'src/features/regular-payments/dto/update-regular-payment.dto';
-import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
 import { CreateTransactionDto } from 'src/features/transactions/dto/create-transaction.dto';
 import { UpdateTransactionDto } from 'src/features/transactions/dto/update-transaction.dto';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
@@ -27,7 +26,6 @@ describe('currency codes', () => {
 
   it.each([
     [Account, 'currency'],
-    [RegularPayment, 'currency'],
     [Transaction, 'currency'],
     [User, 'default_currency'],
     [User, 'preferred_currencies'],
