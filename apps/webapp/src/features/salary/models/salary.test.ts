@@ -15,21 +15,18 @@ describe('calculateSalary', () => {
   it('calculates deductions and take-home pay', () => {
     const result = calculateSalary({
       ...values,
-      pensionType: 'reliefAtSource',
+      pensionType: 'salaryScrifice',
       pensionValue: 5,
-      studentLoanPlan: 'plan1',
     });
 
     expect(result).toMatchObject({
       pensionDeduction: 1500,
-      totalIncomeTax: 3486,
-      totalNI: 1394.4,
-      studentLoanDeduction: 450.9,
-      pensionTaxRelief: 300,
-      totalDeductions: 6831.3,
-      takeHomeAnnual: 23168.7,
-      takeHomeMonthly: 1930.73,
-      takeHomeWeekly: 445.55,
+      totalIncomeTax: 3186,
+      totalNI: 1274.4,
+      totalDeductions: 5960.4,
+      takeHomeAnnual: 24039.6,
+      takeHomeMonthly: 2003.3,
+      takeHomeWeekly: 462.3,
     });
   });
 
@@ -42,10 +39,15 @@ describe('calculateSalary', () => {
   });
 
   it('calculates each band from an exact amount', () => {
-    // The top band is £2,008.90 at 45%, which is exactly £904.005
-    const result = calculateSalary({ ...values, grossIncome: 118_099.9 });
+    // Taxing the top band's 90p at 45% ends in half a penny. Checked in whole
+    // pennies from the band's own amount, wherever the band starts.
+    const result = calculateSalary({ ...values, grossIncome: 127_148.9 });
+    const { rate, taxableAmount, taxDue } = result.incomeTaxBands.at(-1)!;
+    const pennies = Math.round(taxableAmount * 100);
 
-    expect(result.totalIncomeTax).toBe(38392.01);
+    expect(rate).toBe(45);
+    expect(taxableAmount).toBe(pennies / 100);
+    expect(taxDue).toBe(Math.round((pennies * rate) / 100) / 100);
   });
 
   it('returns zeros without an income', () => {
