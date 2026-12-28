@@ -22,6 +22,15 @@ export class InvalidAmountError extends TypeError {
   }
 }
 
+/** The text can be read as different amounts: "1,234" is 1234 or 1.234 */
+export class AmbiguousAmountError extends InvalidAmountError {
+  constructor(message?: string) {
+    super(message);
+    this.name = 'AmbiguousAmountError';
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
 export class CurrencyMismatchError extends MoneyError {
   constructor(message?: string) {
     super(message);

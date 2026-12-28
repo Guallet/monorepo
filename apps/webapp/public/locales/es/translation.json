@@ -1465,9 +1465,15 @@
           "errors": {
             "title": "Problemas de validación",
             "date": "El campo FECHA seleccionado no tiene un formato de fecha válido",
-            "amount": "El campo IMPORTE seleccionado no es un número"
+            "amount": "El campo IMPORTE seleccionado no es un número",
+            "ambiguousAmount": "Algunos importes se pueden leer de más de una forma. Elige el formato de importe de tu archivo."
           },
           "mappings": "Asignación de campos",
+          "amountFormat": {
+            "label": "Formato de importe",
+            "description": "Cómo escribe tu archivo los decimales y los miles",
+            "detect": "Detectar automáticamente"
+          },
           "continueButton": "Continuar a cuentas"
         },
         "transactionCount_one": "{{count}} transacción",
@@ -1513,7 +1519,8 @@
           "mapsTo": "Se asigna a",
           "newAccount": "Cuenta nueva",
           "samplePreview": "Vista previa",
-          "uncategorised": "Sin categoría"
+          "uncategorised": "Sin categoría",
+          "invalidAmount": "Importe no válido"
         }
       },
       "status": {

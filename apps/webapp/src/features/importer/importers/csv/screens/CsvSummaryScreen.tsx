@@ -8,7 +8,8 @@ import {
 import { FieldMappings } from '../models';
 import { DEFAULT_ACCOUNT_NAME } from './CsvAccountsScreen';
 import { formatDate, parseDate } from '@/utils/dateUtils';
-import { parseNumber } from '@/utils/numberUtils';
+import type { AmountFormat } from '@guallet/money';
+import { readCsvAmount } from '../models/csvAmount';
 import {
   Stack,
   Title,
@@ -31,6 +32,7 @@ import { useTranslation } from 'react-i18next';
 import {
   useCsvInfo,
   useCsvMappings,
+  useAmountFormat,
   useCsvActions,
   useAccountMappings,
   useCategoriesMappings,
@@ -57,6 +59,7 @@ export function CsvSummaryScreen() {
   const csvData = useCsvInfo();
   const transactions = csvData.data;
   const fieldMappings = useCsvMappings();
+  const amountFormat = useAmountFormat();
 
   // Data
   const accountMappings = useAccountMappings();
@@ -111,6 +114,7 @@ export function CsvSummaryScreen() {
         format: 'csv',
         csvData: csvData.data as CsvRowData[],
         fieldMappings,
+        amountFormat: amountFormat ?? undefined,
         accountMappings: apiAccountMappings,
         categoryMappings: apiCategoryMappings,
       });
@@ -436,6 +440,7 @@ function TransactionsContent() {
   const { t } = useTranslation();
   const csvData = useCsvInfo();
   const fieldMappings = useCsvMappings();
+  const amountFormat = useAmountFormat();
 
   const transactions = csvData.data as CsvRowData[];
   const SAMPLE_ARRAY_SIZE = 10;
@@ -502,6 +507,7 @@ function TransactionsContent() {
             const entry = mapTransaction(
               transaction,
               fieldMappings,
+              amountFormat,
               accountMappings,
               categoriesMappings,
             );
@@ -529,8 +535,16 @@ function TransactionsContent() {
                   <Text size="sm">{formatDate(entry.date)}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Text size="sm" fw={500}>
-                    {entry.amount}
+                  <Text
+                    size="sm"
+                    fw={500}
+                    c={entry.amount === null ? 'red' : undefined}
+                  >
+                    {entry.amount ??
+                      t(
+                        'screens.importer.csv.summary.invalidAmount',
+                        'Invalid amount',
+                      )}
                   </Text>
                 </Table.Td>
                 <Table.Td>
@@ -557,7 +571,8 @@ function TransactionsContent() {
 
 export interface CSVTransaction {
   date: Date;
-  amount: number;
+  /** Null if it can't be imported. */
+  amount: number | null;
   description: string;
   notes: string | null;
 
@@ -570,6 +585,7 @@ export interface CSVTransaction {
 function mapTransaction(
   row: CsvRowData,
   mappings: FieldMappings,
+  amountFormat: AmountFormat | null,
   accountMappings: Record<string, AccountDto | null | undefined>,
   categoryMappings: Record<string, CategoryDto | null | undefined>,
 ): CSVTransaction {
@@ -591,7 +607,11 @@ function mapTransaction(
   return {
     date:
       parseDate(String(dateValue ?? new Date().toISOString())) ?? new Date(),
-    amount: parseNumber(amountValue) || 0,
+    amount: readCsvAmount(
+      amountValue,
+      amountFormat,
+      destinationAccount?.currency,
+    ),
     description: String(descriptionValue ?? ''),
     notes: notesValue == null ? null : String(notesValue),
 

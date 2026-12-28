@@ -1,4 +1,4 @@
-import { AccountDto, CategoryDto } from '@guallet/api-client';
+import { AccountDto, AmountFormat, CategoryDto } from '@guallet/api-client';
 import { CsvInfoType, FieldMappings } from '../models';
 import { create } from 'zustand';
 
@@ -20,6 +20,8 @@ function isDefined<T>(value: T | undefined): value is T {
 interface CsvState {
   csvInfo: CsvInfoType;
   csvMappings: FieldMappings;
+  /** Null when the amounts are read without a format. */
+  amountFormat: AmountFormat | null;
   accountMappings: AccountMappings;
   categoriesMappings: CategoriesMappings;
 }
@@ -27,6 +29,7 @@ interface CsvState {
 interface CsvActions {
   setCsvInfo: (info: CsvInfoType) => void;
   setCsvMappings: (mappings: FieldMappings) => void;
+  setAmountFormat: (amountFormat: AmountFormat | null) => void;
   setAccountMappings: (mappings: AccountMappings) => void;
   setCategoriesMappings: (mappings: CategoriesMappings) => void;
   reset: () => void;
@@ -45,6 +48,7 @@ const initialState: CsvState = {
     notes: '',
     category: '',
   },
+  amountFormat: null,
   accountMappings: {},
   categoriesMappings: {},
 };
@@ -61,6 +65,8 @@ const useCsvStore = create<CsvStoreState>(
     actions: {
       setCsvInfo: (csvInfo: CsvInfoType) => set({ csvInfo }),
       setCsvMappings: (csvMappings: FieldMappings) => set({ csvMappings }),
+      setAmountFormat: (amountFormat: AmountFormat | null) =>
+        set({ amountFormat }),
       setAccountMappings: (accountMappings: AccountMappings) =>
         set({ accountMappings }),
       setCategoriesMappings: (categoriesMappings: CategoriesMappings) =>
@@ -75,6 +81,8 @@ export const useCsvInfo = () =>
   useCsvStore((state: CsvStoreState) => state.csvInfo);
 export const useCsvMappings = () =>
   useCsvStore((state: CsvStoreState) => state.csvMappings);
+export const useAmountFormat = () =>
+  useCsvStore((state: CsvStoreState) => state.amountFormat);
 export const useAccountMappings = () =>
   useCsvStore((state: CsvStoreState) => state.accountMappings);
 export const useCategoriesMappings = () =>

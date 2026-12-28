@@ -1,3 +1,4 @@
+import { Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AccountsService } from '../../accounts/accounts.service';
@@ -7,6 +8,7 @@ import { DataImportRequestDto } from '../dto/data-import-request.dto';
 import { DEFAULT_CURRENCY } from '../constants/import-defaults';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
+import { parseOfxAmount } from '../utils/import-amount';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
 
 interface ParsedOfeTransaction {
@@ -38,9 +40,11 @@ export class OfeImportEngine implements ImportEngine {
       throw new Error('OFE import requires ofeContent');
     }
 
-    const defaultCurrency = await this.getUserDefaultCurrency(userId);
+    const currency = Currency.fromISOCode(
+      await this.getUserDefaultCurrency(userId),
+    );
     const accountId = await this.resolveAccountId(userId, ofeContent);
-    const parsedTransactions = this.parseOfeTransactions(ofeContent);
+    const parsedTransactions = this.parseOfeTransactions(ofeContent, currency);
 
     let failedCount = 0;
     const validTransactions = parsedTransactions.filter((tx) => {
@@ -59,7 +63,7 @@ export class OfeImportEngine implements ImportEngine {
           description: tx.description,
           notes: tx.notes,
           amount: tx.amount,
-          currency: defaultCurrency,
+          currency: currency.code,
           date: tx.date,
           categoryId: null,
         })),
@@ -71,7 +75,10 @@ export class OfeImportEngine implements ImportEngine {
 
   // ── OFE parsing (extracted from OfeImportProcessor) ──────────────────
 
-  private parseOfeTransactions(ofeContent: string): ParsedOfeTransaction[] {
+  private parseOfeTransactions(
+    ofeContent: string,
+    currency: Currency,
+  ): ParsedOfeTransaction[] {
     const statementRegex = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
     const matches = ofeContent.matchAll(statementRegex);
 
@@ -86,13 +93,22 @@ export class OfeImportEngine implements ImportEngine {
 
       const description = name || memo || trnType || 'Imported transaction';
       const notes = memo || '';
-      const amount = Number.parseFloat(amountRaw ?? '');
+      const amount = this.parseOfeAmount(amountRaw, currency);
       const date = this.parseOfeDate(dateRaw);
 
       transactions.push({ date, amount, description, notes });
     }
 
     return transactions;
+  }
+
+  private parseOfeAmount(rawAmount: string | null, currency: Currency): number {
+    try {
+      return parseOfxAmount(rawAmount, currency);
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : error);
+      return Number.NaN;
+    }
   }
 
   private parseOfeDate(rawDate: string | null): Date {

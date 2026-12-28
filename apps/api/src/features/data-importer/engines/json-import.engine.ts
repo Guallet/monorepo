@@ -1,3 +1,4 @@
+import { Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Transaction } from '../../transactions/entities/transaction.entity';
@@ -7,6 +8,7 @@ import { DataImportRequestDto } from '../dto/data-import-request.dto';
 import { DEFAULT_CURRENCY } from '../constants/import-defaults';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
+import { parseImportAmount } from '../utils/import-amount';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
 
 interface JsonTransaction {
@@ -62,12 +64,18 @@ export class JsonImportEngine implements ImportEngine {
 
     for (const tx of parsed) {
       const date = new Date(tx.date);
-      const amount =
-        typeof tx.amount === 'string'
-          ? Number.parseFloat(tx.amount)
-          : tx.amount;
+      if (Number.isNaN(date.getTime())) {
+        failedCount++;
+        continue;
+      }
 
-      if (Number.isNaN(date.getTime()) || !Number.isFinite(amount)) {
+      let amount: number;
+      let currency: Currency;
+      try {
+        currency = Currency.fromISOCode(String(tx.currency || defaultCurrency));
+        amount = parseImportAmount(tx.amount, currency, dto.amountFormat);
+      } catch (error) {
+        this.logger.error(error instanceof Error ? error.message : error);
         failedCount++;
         continue;
       }
@@ -77,7 +85,7 @@ export class JsonImportEngine implements ImportEngine {
         description: tx.description || 'Imported transaction',
         notes: tx.notes || '',
         amount,
-        currency: String(tx.currency || defaultCurrency).toUpperCase(),
+        currency: currency.code,
         date,
         categoryId: null,
       });

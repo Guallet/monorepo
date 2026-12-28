@@ -1443,9 +1443,15 @@
           "errors": {
             "title": "Validation issues",
             "date": "The selected DATE field doesn't follow a valid date pattern",
-            "amount": "The selected AMOUNT field is not a number"
+            "amount": "The selected AMOUNT field is not a number",
+            "ambiguousAmount": "Some amounts can be read in more than one way. Choose the amount format of your file."
           },
           "mappings": "Field mappings",
+          "amountFormat": {
+            "label": "Amount format",
+            "description": "How your file writes decimals and thousands",
+            "detect": "Detect automatically"
+          },
           "continueButton": "Continue to accounts"
         },
         "transactionCount_one": "{{count}} transaction",
@@ -1487,7 +1493,8 @@
           "mapsTo": "Maps to",
           "newAccount": "New account",
           "samplePreview": "Sample preview",
-          "uncategorised": "Uncategorised"
+          "uncategorised": "Uncategorised",
+          "invalidAmount": "Invalid amount"
         }
       },
       "status": {

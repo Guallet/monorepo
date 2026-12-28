@@ -1,8 +1,10 @@
 import Papa from 'papaparse';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import { AmbiguousAmountError, parseAmount } from '@guallet/money';
 import type {
   AccountMapping,
+  AmountFormat,
   CategoryMapping,
   CsvRowData,
   DataImportRequest,
@@ -37,6 +39,8 @@ export interface CsvDraft {
   rows: CsvRowData[];
   columns: string[];
   fields: FieldMappings;
+  /** Missing when the amounts are read without a format. */
+  amountFormat?: AmountFormat;
   accounts: Record<string, AccountMapping>;
   categories: Record<string, CategoryMapping | null>;
 }
@@ -66,6 +70,31 @@ export function parseCsv(content: string, fileName: string): CsvDraft {
   };
 }
 
+/** Reads an amount like the API does. Throws if it can't be imported. */
+function parseRowAmount(draft: CsvDraft, row: CsvRowData): number {
+  return parseAmount(String(row[draft.fields.amount] ?? ''), {
+    format: draft.amountFormat,
+  });
+}
+
+/** The amount of a row, or null if it can't be imported. */
+export function rowAmount(draft: CsvDraft, row: CsvRowData): number | null {
+  try {
+    return parseRowAmount(draft, row);
+  } catch {
+    return null;
+  }
+}
+
+function hasAmbiguousAmount(draft: CsvDraft, row: CsvRowData): boolean {
+  try {
+    parseRowAmount(draft, row);
+    return false;
+  } catch (error) {
+    return error instanceof AmbiguousAmountError;
+  }
+}
+
 export function validateFields(draft: CsvDraft): string | null {
   const { fields, columns } = draft;
   if (!fields.date || !fields.amount || !fields.description) {
@@ -77,6 +106,9 @@ export function validateFields(draft: CsvDraft): string | null {
   }
   if (chosen.some((column) => !columns.includes(column))) {
     return 'A mapped column is missing from the CSV.';
+  }
+  if (draft.rows.some((row) => hasAmbiguousAmount(draft, row))) {
+    return 'Some amounts can be read in more than one way. Choose the amount format of your file.';
   }
   if (fields.account) {
     const values = new Set(
@@ -130,10 +162,7 @@ export function rowErrors(draft: CsvDraft, row: CsvRowData): string[] {
   const fields = draft.fields;
   const errors: string[] = [];
   if (!validDate(String(row[fields.date] ?? ''))) errors.push('Invalid date');
-  const amount = String(row[fields.amount] ?? '').trim();
-  if (!amount || !Number.isFinite(Number(amount.replace(',', '.')))) {
-    errors.push('Invalid amount');
-  }
+  if (rowAmount(draft, row) === null) errors.push('Invalid amount');
   if (!String(row[fields.description] ?? '').trim()) {
     errors.push('Missing description');
   }
@@ -193,6 +222,7 @@ export function buildImportRequest(draft: CsvDraft): DataImportRequest {
     format: 'csv',
     csvData: rows,
     fieldMappings: draft.fields,
+    amountFormat: draft.amountFormat,
     accountMappings,
     categoryMappings,
   };

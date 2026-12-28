@@ -17,6 +17,7 @@ import {
 } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import { useAuth } from '@guallet/auth';
+import { AMOUNT_FORMATS, type AmountFormat } from '@guallet/money';
 import type {
   AccountMapping,
   CategoryMapping,
@@ -32,6 +33,7 @@ import {
   buildImportRequest,
   distinctValues,
   parseCsv,
+  rowAmount,
   rowErrors,
   validateImportRequestSize,
   validateFields,
@@ -71,12 +73,14 @@ function TextLine({
   );
 }
 
-function PreviewAmount({ value }: Readonly<{ value: string }>) {
+function PreviewAmount({
+  value,
+  amount,
+}: Readonly<{ value: string; amount: number | null }>) {
   const { colors, typography } = useTheme();
-  const number = Number(value.replace(',', '.'));
   let color = colors.text.primary;
-  if (number < 0) color = colors.status.error;
-  if (number > 0) color = colors.status.success;
+  if (amount !== null && amount < 0) color = colors.status.error;
+  if (amount !== null && amount > 0) color = colors.status.success;
   return (
     <Text
       style={{
@@ -199,6 +203,11 @@ export function SelectFileScreen() {
   );
 }
 
+const AMOUNT_FORMAT_OPTIONS: Choice[] = [
+  { value: '', label: 'Detect automatically' },
+  ...AMOUNT_FORMATS.map((format) => ({ value: format, label: format })),
+];
+
 const FIELD_LABELS: { key: keyof FieldMappings; label: string }[] = [
   { key: 'date', label: 'Date · required' },
   { key: 'amount', label: 'Amount · required' },
@@ -219,6 +228,7 @@ export function MapColumnsScreen() {
       account: draft?.fields.account ?? '',
       category: draft?.fields.category ?? '',
       notes: draft?.fields.notes ?? '',
+      amountFormat: (draft?.amountFormat ?? '') as AmountFormat | '',
     },
     validationLogic: revalidateLogic(),
     validators: {
@@ -230,10 +240,15 @@ export function MapColumnsScreen() {
           account: z.string(),
           category: z.string(),
           notes: z.string(),
+          amountFormat: z.enum(['', ...AMOUNT_FORMATS]),
         })
-        .superRefine((fields, context) => {
+        .superRefine(({ amountFormat, ...fields }, context) => {
           if (!draft) return;
-          const problem = validateFields({ ...draft, fields });
+          const problem = validateFields({
+            ...draft,
+            fields,
+            amountFormat: amountFormat || undefined,
+          });
           if (problem) {
             context.addIssue({
               code: 'custom',
@@ -243,11 +258,12 @@ export function MapColumnsScreen() {
           }
         }),
     },
-    onSubmit: ({ value }) => {
+    onSubmit: ({ value: { amountFormat, ...fields } }) => {
       if (!draft) return;
       updateDraft((current) => ({
         ...current,
-        fields: value,
+        fields,
+        amountFormat: amountFormat || undefined,
         accounts: Object.create(null),
         categories: Object.create(null),
       }));
@@ -258,7 +274,7 @@ export function MapColumnsScreen() {
   const fieldMeta = useStore(form.store, (state) => state.fieldMeta);
   useEffect(() => {
     if (!draft) return;
-    form.reset(draft.fields);
+    form.reset({ ...draft.fields, amountFormat: draft.amountFormat ?? '' });
   }, [draft, form]);
   if (!draft) return <MissingDraft />;
   const options: Choice[] = [
@@ -301,6 +317,17 @@ export function MapColumnsScreen() {
             onChange={(value) => form.setFieldValue(key, value)}
           />
         ))}
+        <ChoiceField
+          label="Amount format"
+          value={values.amountFormat}
+          options={AMOUNT_FORMAT_OPTIONS}
+          onChange={(value) =>
+            form.setFieldValue(
+              'amountFormat',
+              AMOUNT_FORMATS.find((format) => format === value) ?? '',
+            )
+          }
+        />
       </ImportCard>
     </FlowScreen>
   );
@@ -726,7 +753,7 @@ export function PreviewImportScreen() {
                 <TextLine strong>{description}</TextLine>
                 <TextLine>{errors.length ? errors.join(', ') : date}</TextLine>
               </View>
-              <PreviewAmount value={amount} />
+              <PreviewAmount value={amount} amount={rowAmount(draft, row)} />
             </View>
           );
         })}

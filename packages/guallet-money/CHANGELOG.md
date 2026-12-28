@@ -6,6 +6,9 @@ All notable changes to the @guallet/money package will be documented in this fil
 
 ### Added
 
+- `parseAmount()` to read amounts written as text, with an explicit format for
+  decimals and thousands and the precision of the currency
+- `AmbiguousAmountError`, for text such as `1,234` when no format is given
 - `Money.sum()`, `Money.min()`, `Money.max()`, `Money.average()` and
   `Money.median()` for lists of amounts in the same currency
 - `allocate()` to split an amount by weights without losing minor units

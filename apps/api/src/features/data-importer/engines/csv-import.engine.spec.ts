@@ -15,6 +15,8 @@ const rows = (length: number) =>
   }));
 
 interface SavedTransaction {
+  amount: number;
+  currency: string;
   categoryId: string | null;
   description: string;
 }
@@ -269,5 +271,63 @@ describe('CsvImportEngine', () => {
       'category-Food',
       null,
     ]);
+  });
+
+  /** Imports one row per amount and returns the saved amounts. */
+  async function importAmounts(
+    amounts: (string | number)[],
+    currency: string,
+    amountFormat?: DataImportRequestDto['amountFormat'],
+  ) {
+    const { accounts, run, save } = setup();
+    accounts.findOneById.mockResolvedValue({ currency });
+    const [row] = rows(1);
+    const result = await run({
+      amountFormat,
+      csvData: amounts.map((Amount) => ({ ...row, Amount })),
+    });
+    const saved = save.mock.calls.flatMap(([entities]) => entities);
+    return { result, amounts: saved.map(({ amount }) => amount) };
+  }
+
+  it('never saves amounts that are not finite decimals or are ambiguous', async () => {
+    expect(
+      await importAmounts(
+        ['1e999', '1e3', '0x10', 'Infinity', 'NaN', '', '1,234', '-115,53'],
+        'EUR',
+      ),
+    ).toEqual({ result: { processed: 1, failed: 7 }, amounts: [-115.53] });
+  });
+
+  it('reads amounts in the format of the import', async () => {
+    const amounts = ['1,234', '-1,234.5', '1.234,56'];
+
+    expect(await importAmounts(amounts, 'EUR', '1,234.56')).toEqual({
+      result: { processed: 2, failed: 1 },
+      amounts: [1234, -1234.5],
+    });
+    expect(await importAmounts(amounts, 'KWD', '1.234,56')).toEqual({
+      result: { processed: 2, failed: 1 },
+      amounts: [1.234, 1234.56],
+    });
+  });
+
+  it.each([
+    ['JPY', [100, 100]],
+    ['EUR', [100, 100, 1.5, -1.25]],
+    ['KWD', [100, 100, 1.5, -1.25, 1.125]],
+  ])('rejects more decimals than %s has', async (currency, expected) => {
+    const { amounts } = await importAmounts(
+      ['100', '100,00', '1,5', '-1,25', '1,125', '1,0625'],
+      currency,
+      '1.234,56',
+    );
+    expect(amounts).toEqual(expected);
+  });
+
+  it('fails when the account currency is unknown', async () => {
+    await expect(importAmounts(['1'], 'ABC')).rejects.toThrow(
+      'Invalid currency code',
+    );
   });
 });
