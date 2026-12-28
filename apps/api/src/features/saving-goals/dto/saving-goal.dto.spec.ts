@@ -66,6 +66,18 @@ describe('SavingGoalDto.fromDomain', () => {
       });
     });
 
+    it('completes a large goal that is reached exactly', () => {
+      const dto = toDto({ ...goal, target_amount: 100000000.2 } as SavingGoal, [
+        account('a', '100000000.10'),
+        account('b', '0.10'),
+      ]);
+      expect(dto).toMatchObject({
+        currentAmount: 100000000.2,
+        remainingAmount: 0,
+        isCompleted: true,
+      });
+    });
+
     it('is never overdue once completed, and stops at 100%', () => {
       const dto = toDto(
         makeGoal({ accounts: ['a'], target_date: new Date('2020-01-01') }),

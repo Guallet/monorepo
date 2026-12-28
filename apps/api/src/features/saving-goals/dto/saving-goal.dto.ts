@@ -1,16 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { Account } from 'src/features/accounts/entities/account.entity';
+import { addExact, subtractExact } from 'src/utils/exact-decimal';
 import { SavingGoal } from '../entities/saving-goal.entity';
 
 type LinkedAccount = Pick<Account, 'balance' | 'currency' | 'id'>;
-
-/** More than any currency's smallest unit; anything beyond is float noise. */
-const MAX_DECIMALS = 8;
-
-function withoutFloatNoise(amount: number): number {
-  // Adding 0 turns -0 into 0.
-  return Number(amount.toFixed(MAX_DECIMALS)) + 0;
-}
 
 /**
  * The balance of a goal's accounts. New goals can only link accounts in one
@@ -23,12 +16,9 @@ function getCurrentAmount(
   userAccounts: readonly LinkedAccount[],
 ): number {
   const linked = userAccounts.filter(({ id }) => goal.accounts.includes(id));
-  return withoutFloatNoise(
-    linked
-      .filter(({ currency }) => currency === linked[0].currency)
-      // PostgreSQL decimals arrive as strings.
-      .reduce((total, { balance }) => total + Number(balance), 0),
-  );
+  return linked
+    .filter(({ currency }) => currency === linked[0].currency)
+    .reduce((total, { balance }) => addExact(total, balance), 0);
 }
 
 export class SavingGoalDto {
@@ -140,10 +130,7 @@ export class SavingGoalDto {
       progressPercentage: progressPercentage,
       isCompleted: isCompleted,
       isOverdue: isOverdue,
-      remainingAmount: Math.max(
-        0,
-        withoutFloatNoise(targetAmount - currentAmount),
-      ),
+      remainingAmount: Math.max(0, subtractExact(targetAmount, currentAmount)),
       daysRemaining: daysRemaining,
     };
   }
