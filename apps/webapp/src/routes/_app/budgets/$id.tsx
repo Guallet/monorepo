@@ -1,7 +1,5 @@
-import {
-  BudgetNotFound,
-  BudgetError,
-} from '@/features/budgets/components/BudgetRouteFallbacks';
+import { BudgetNotFound } from '@/features/budgets/components/BudgetNotFound';
+import { BudgetError } from '@/features/budgets/components/BudgetError';
 import { BudgetDetailsScreen } from '@/features/budgets/screens/BudgetDetailsScreen';
 import { createFileRoute } from '@tanstack/react-router';
 

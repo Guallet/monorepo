@@ -582,6 +582,37 @@
         "categoryCount_other": "{{count}} categorías",
         "spentOf": "{{spent}} de {{budget}} gastados"
       },
+      "details": {
+        "loadError": "Error al cargar el presupuesto",
+        "notFound": "Presupuesto no encontrado",
+        "title": "Presupuesto",
+        "editButton": {
+          "tooltip": "Editar"
+        },
+        "deleteButton": {
+          "tooltip": "Eliminar"
+        },
+        "delete": {
+          "dialog": {
+            "title": "Eliminar presupuesto",
+            "message": "¿Estás seguro de que deseas eliminar el presupuesto?"
+          },
+          "notifications": {
+            "title": "Presupuesto eliminado",
+            "message": "El presupuesto ha sido eliminado.",
+            "error": {
+              "title": "Error al eliminar el presupuesto",
+              "message": "Ocurrió un error al eliminar el presupuesto."
+            }
+          }
+        },
+        "transactions": {
+          "title": "Transacciones",
+          "emptyView": {
+            "body": "No se encontraron transacciones para el mes seleccionado"
+          }
+        }
+      },
       "create": {
         "form": {
           "name": {
@@ -653,37 +684,6 @@
         "spentOf": "{{spent}} de {{amount}}",
         "over": "{{amount}} por encima este mes",
         "left": "Quedan {{amount}} este mes"
-      },
-      "details": {
-        "notFound": "Presupuesto no encontrado",
-        "loadError": "Error al cargar el presupuesto",
-        "title": "Presupuesto",
-        "editButton": {
-          "tooltip": "Editar"
-        },
-        "deleteButton": {
-          "tooltip": "Eliminar"
-        },
-        "delete": {
-          "dialog": {
-            "title": "Eliminar presupuesto",
-            "message": "¿Estás seguro de que deseas eliminar el presupuesto?"
-          },
-          "notifications": {
-            "title": "Presupuesto eliminado",
-            "message": "El presupuesto ha sido eliminado.",
-            "error": {
-              "title": "Error al eliminar el presupuesto",
-              "message": "Ocurrió un error al eliminar el presupuesto."
-            }
-          }
-        },
-        "transactions": {
-          "title": "Transacciones",
-          "emptyView": {
-            "body": "No se encontraron transacciones para el mes seleccionado"
-          }
-        }
       },
       "list": {
         "title": "Presupuestos",
@@ -1006,8 +1006,8 @@
       },
       "ai": {
         "agent": {
-          "notFound": "Agente no encontrado",
           "loadError": "Error al cargar el agente",
+          "notFound": "Agente no encontrado",
           "title": "Agente",
           "configTitle": "Configuración del agente",
           "configDescription": "Edita el proveedor, el modelo, el nombre y el prompt de este agente."
@@ -2186,6 +2186,37 @@
       }
     },
     "subscriptions": {
+      "details": {
+        "loadError": "Error al cargar la suscripción",
+        "notFound": "Suscripción no encontrada",
+        "delete": {
+          "success": {
+            "title": "Suscripción eliminada",
+            "message": "La suscripción se ha eliminado"
+          },
+          "error": {
+            "title": "Error",
+            "message": "No se pudo eliminar la suscripción"
+          },
+          "confirm": {
+            "title": "Eliminar suscripción",
+            "message": "¿Seguro que quieres eliminar esta suscripción?"
+          }
+        },
+        "title": "Suscripción",
+        "deleteButton": "Eliminar",
+        "section": "Detalles",
+        "amount": "Importe",
+        "frequency": "Frecuencia",
+        "startDate": "Fecha de inicio",
+        "currency": "Moneda",
+        "type": "Tipo",
+        "costSummary": "Resumen de costes",
+        "monthlyEstimate": "Estimación mensual",
+        "yearlyEstimate": "Estimación anual",
+        "editButton": "Editar",
+        "backButton": "Volver a la lista"
+      },
       "form": {
         "type": {
           "subscription": "Suscripción",
@@ -2223,37 +2254,6 @@
           "amount": "El importe debe ser positivo",
           "startDate": "La fecha de inicio es obligatoria"
         }
-      },
-      "details": {
-        "notFound": "Suscripción no encontrada",
-        "loadError": "Error al cargar la suscripción",
-        "delete": {
-          "success": {
-            "title": "Suscripción eliminada",
-            "message": "La suscripción se ha eliminado"
-          },
-          "error": {
-            "title": "Error",
-            "message": "No se pudo eliminar la suscripción"
-          },
-          "confirm": {
-            "title": "Eliminar suscripción",
-            "message": "¿Seguro que quieres eliminar esta suscripción?"
-          }
-        },
-        "title": "Suscripción",
-        "deleteButton": "Eliminar",
-        "section": "Detalles",
-        "amount": "Importe",
-        "frequency": "Frecuencia",
-        "startDate": "Fecha de inicio",
-        "currency": "Moneda",
-        "type": "Tipo",
-        "costSummary": "Resumen de costes",
-        "monthlyEstimate": "Estimación mensual",
-        "yearlyEstimate": "Estimación anual",
-        "editButton": "Editar",
-        "backButton": "Volver a la lista"
       },
       "create": {
         "errors": {
@@ -2600,8 +2600,8 @@
           "viewAll": "Ver todas",
           "empty": "No hay transacciones en este periodo"
         },
-        "notFound": "Cuenta no encontrada",
         "loadError": "Error al cargar la cuenta",
+        "notFound": "Cuenta no encontrada",
         "title": "Cuenta",
         "editButton": "Editar"
       },
