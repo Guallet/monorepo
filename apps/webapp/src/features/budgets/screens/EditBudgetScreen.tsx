@@ -101,13 +101,16 @@ function EditBudgetForm({ budget, categories }: Readonly<EditBudgetFormProps>) {
           });
           goBack();
         },
-        onError: (error) => {
+        onError: () => {
           notifications.show({
             title: t(
               'screens.budgets.edit.notifications.error.title',
               'Could not update budget',
             ),
-            message: error.message,
+            message: t(
+              'screens.budgets.edit.notifications.error.message',
+              'Something went wrong. Please try again.',
+            ),
             color: 'red',
           });
         },

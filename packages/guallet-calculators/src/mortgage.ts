@@ -39,6 +39,7 @@ export interface MortgageScenarioResult {
 
 export interface MortgageYearlyBreakdownRow {
   year: string;
+  yearNumber: number;
   interest: number;
   principal: number;
   extra: number;
@@ -47,6 +48,8 @@ export interface MortgageYearlyBreakdownRow {
 
 export interface MortgageBalanceComparisonRow {
   period: string;
+  /** Zero is the start of the mortgage. */
+  yearNumber: number;
   baseline: number;
   repayment: number;
 }
@@ -294,6 +297,7 @@ export function buildYearlyBreakdown(
 
     grouped.set(row.yearNumber, {
       year: `Y${row.yearNumber}`,
+      yearNumber: row.yearNumber,
       interest: row.interestPaid,
       principal: row.principalPaid,
       extra: row.extraPaid,
@@ -318,6 +322,7 @@ export function buildBalanceComparison(
   const data: MortgageBalanceComparisonRow[] = [
     {
       period: 'Start',
+      yearNumber: 0,
       baseline: roundCurrency(principal, currency),
       repayment: roundCurrency(principal, currency),
     },
@@ -327,6 +332,7 @@ export function buildBalanceComparison(
     const month = year * 12;
     data.push({
       period: `Year ${year}`,
+      yearNumber: year,
       baseline: getBalanceAtMonth(
         baseline.schedule,
         month,

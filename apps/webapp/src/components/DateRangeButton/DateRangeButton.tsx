@@ -12,7 +12,9 @@ import { IconCalendar, IconChevronDown } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@guallet/ui-react';
+import { useLocale } from '@/i18n/useLocale';
 import { DateListPicker, DateRangeSelectionItem } from './DateListPicker';
+import { getRangeLabel } from './rangeLabels';
 import { CalendarDateRangePicker } from './CalendarDateRangePicker';
 
 interface Props {
@@ -20,9 +22,9 @@ interface Props {
   onRangeSelected: (range: { startDate: Date; endDate: Date } | null) => void;
 }
 
-function formatDateRange(start: Date, end: Date): string {
+function formatDateRange(start: Date, end: Date, locale: string): string {
   const fmt = (d: Date) =>
-    d.toLocaleDateString('en-GB', {
+    d.toLocaleDateString(locale, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -35,6 +37,7 @@ export function DateRangeButton({
   onRangeSelected,
 }: Readonly<Props>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { colors, spacing, borderRadius } = useTheme();
 
   const [draft, setDraft] = useState<{
@@ -86,8 +89,12 @@ export function DateRangeButton({
     if (!selectedRange) {
       return t('components.dateRangePicker.selectRange', 'Select range');
     }
-    if (committedPreset) return committedPreset.label;
-    return formatDateRange(selectedRange.startDate, selectedRange.endDate);
+    if (committedPreset) return getRangeLabel(t, committedPreset.value);
+    return formatDateRange(
+      selectedRange.startDate,
+      selectedRange.endDate,
+      locale,
+    );
   }
 
   const canApply = !!(draft?.startDate && draft?.endDate);

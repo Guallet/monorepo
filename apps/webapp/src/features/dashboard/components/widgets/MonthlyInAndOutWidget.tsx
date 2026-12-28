@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { WidgetCard } from './WidgetCard';
 import { useWidgetCurrency } from './useWidgetCurrency';
 import { monthlyInAndOut } from '../../models/transactionBreakdown';
@@ -19,6 +20,7 @@ export function MonthlyInAndOutWidget({
   endDate,
 }: Readonly<MonthlyInAndOutWidgetProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { transactions, isLoading } = useTransactionsWithFilter({
     page: 1,
     pageSize: 1000,
@@ -33,7 +35,7 @@ export function MonthlyInAndOutWidget({
   const data = monthlyInAndOut(transactions, currency)
     .slice(-6)
     .map(({ date, income, spending }) => ({
-      month: date.toLocaleDateString('en-GB', {
+      month: date.toLocaleDateString(locale, {
         month: 'short',
         year: '2-digit',
       }),

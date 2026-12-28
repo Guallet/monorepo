@@ -55,7 +55,10 @@ export function RulesListScreen() {
 
   const getCategoryName = (categoryId: string): string => {
     const category = categories.find((c: Category) => c.id === categoryId);
-    return category?.name ?? 'Unknown Category';
+    return (
+      category?.name ??
+      t('screens.rules.list.rule.unknownCategory', 'Unknown category')
+    );
   };
 
   const handleDragStart = (e: DragEvent, rule: RuleDto) => {
@@ -124,6 +127,9 @@ export function RulesListScreen() {
   };
 
   const handleToggleActive = async (rule: RuleDto) => {
+    const action = rule.isActive
+      ? t('common.disabled', 'disabled')
+      : t('common.enabled', 'enabled');
     try {
       await updateRuleMutation.mutateAsync({
         id: rule.id,
@@ -132,9 +138,7 @@ export function RulesListScreen() {
       notifications.show({
         title: t('screens.rules.list.notifications.toggle.success.title'),
         message: t('screens.rules.list.notifications.toggle.success.message', {
-          action: rule.isActive
-            ? t('common.disabled', 'disabled')
-            : t('common.enabled', 'enabled'),
+          action,
         }),
         color: 'green',
       });
@@ -148,11 +152,15 @@ export function RulesListScreen() {
   };
 
   const getPluralizedConditions = (count: number, logic: string) => {
-    const conditionText = t('screens.rules.list.rule.conditions', { count });
+    const conditionText = t('screens.rules.list.rule.conditionCount', {
+      count: count,
+      defaultValue_one: '{{count}} condition',
+      defaultValue_other: '{{count}} conditions',
+    });
     const logicText =
       logic === 'or'
-        ? t('screens.rules.list.rule.conditions.logic.any')
-        : t('screens.rules.list.rule.conditions.logic.all');
+        ? t('screens.rules.list.rule.conditions.logic.any', 'ANY')
+        : t('screens.rules.list.rule.conditions.logic.all', 'ALL');
     return `${conditionText} (${logicText})`;
   };
 

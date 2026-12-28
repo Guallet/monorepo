@@ -4,6 +4,8 @@ import { Input, InputWrapperProps, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconSelector } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { getCurrencyName } from '@/utils/currencyName';
 import { CurrencyPickerModal } from './CurrencyPickerModal';
 
 interface CurrencyPickerProps extends InputWrapperProps {
@@ -21,6 +23,7 @@ export function CurrencyPicker({
   ...props
 }: Readonly<CurrencyPickerProps>) {
   const { t } = useTranslation();
+  const { language } = useLocale();
   const [opened, { open, close }] = useDisclosure(false);
 
   const currency = value ? Currency.fromISOCode(value) : null;
@@ -63,7 +66,7 @@ export function CurrencyPicker({
             </Input.Placeholder>
           ) : (
             <Text span size="sm" truncate display="block">
-              {`${currency.code} · ${currency.name}`}
+              {`${currency.code} · ${getCurrencyName(currency, language)}`}
             </Text>
           )}
         </Input>

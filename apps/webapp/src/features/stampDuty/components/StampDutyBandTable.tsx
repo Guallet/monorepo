@@ -2,7 +2,9 @@ import type { MoneyFormatOptions } from '@guallet/money';
 import { Money } from '@guallet/money';
 import { Card, ScrollArea, Stack, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import type { StampDutyResult } from '../models/stampDuty';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
+import type { StampDutyBandResult, StampDutyResult } from '../models/stampDuty';
 
 interface StampDutyBandTableProps {
   result: StampDutyResult;
@@ -24,6 +26,15 @@ export function StampDutyBandTable({
   currency,
 }: Readonly<StampDutyBandTableProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
+  const formatRate = (rate: number) =>
+    formatPercentage(rate, locale, { min: 0, max: 2 });
+  const getBandLabel = ({ min, max }: StampDutyBandResult) =>
+    max === null
+      ? t('screens.tools.stampDuty.bandTable.topBand', 'Over {{amount}}', {
+          amount: formatCurrency(min, currency),
+        })
+      : `${formatCurrency(min, currency)} – ${formatCurrency(max, currency)}`;
 
   return (
     <Card withBorder shadow="sm" radius="lg" p="lg">
@@ -56,11 +67,11 @@ export function StampDutyBandTable({
             <Table.Tbody>
               {result.bands.map((band) => (
                 <Table.Tr
-                  key={band.label}
+                  key={band.min}
                   style={{ opacity: band.taxableAmount === 0 ? 0.45 : 1 }}
                 >
-                  <Table.Td>{band.label}</Table.Td>
-                  <Table.Td>{band.rate}%</Table.Td>
+                  <Table.Td>{getBandLabel(band)}</Table.Td>
+                  <Table.Td>{formatRate(band.rate)}</Table.Td>
                   <Table.Td>
                     {formatCurrency(band.taxableAmount, currency)}
                   </Table.Td>
@@ -73,7 +84,7 @@ export function StampDutyBandTable({
                 <Table.Th>
                   {t('screens.tools.stampDuty.bandTable.total', 'Total')}
                 </Table.Th>
-                <Table.Th>{result.effectiveRate}%</Table.Th>
+                <Table.Th>{formatRate(result.effectiveRate)}</Table.Th>
                 <Table.Th>—</Table.Th>
                 <Table.Th>{formatCurrency(result.totalDue, currency)}</Table.Th>
               </Table.Tr>

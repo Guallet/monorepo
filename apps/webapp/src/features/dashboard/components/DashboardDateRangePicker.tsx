@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import quarterOfYear from 'dayjs/plugin/quarterOfYear';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 
 dayjs.extend(quarterOfYear);
 
@@ -24,6 +25,7 @@ export function DashboardDateRangePicker({
   ...props
 }: Readonly<DashboardDateRangePickerProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const [opened, setOpened] = useState(false);
   const today = dayjs();
 
@@ -38,9 +40,16 @@ export function DashboardDateRangePicker({
       start.isSame(today.startOf('month'), 'day') &&
       (end.isSame(today, 'day') || end.isSame(today.endOf('month'), 'day'))
     ) {
-      return today.format('MMMM YYYY');
+      return new Intl.DateTimeFormat(locale, {
+        month: 'long',
+        year: 'numeric',
+      }).format(today.toDate());
     }
-    return `${start.format('D MMM')} – ${end.format('D MMM YYYY')}`;
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).formatRange(start.toDate(), end.toDate());
   })();
 
   const range = (start: dayjs.Dayjs, end: dayjs.Dayjs): DateRange => [

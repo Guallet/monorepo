@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { SubscriptionFormFields } from '../components/SubscriptionFormFields';
 import {
   SubscriptionFormValues,
-  subscriptionFormSchema,
+  createSubscriptionFormSchema,
   toApiDate,
 } from '../models/subscriptionForm';
 
@@ -42,7 +42,7 @@ export function EditSubscriptionScreen({
       startDate: null,
       imageUrl: '',
     },
-    validate: zod4Resolver(subscriptionFormSchema),
+    validate: zod4Resolver(createSubscriptionFormSchema(t)),
   });
 
   useEffect(() => {

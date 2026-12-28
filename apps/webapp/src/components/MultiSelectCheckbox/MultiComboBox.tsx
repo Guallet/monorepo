@@ -7,6 +7,7 @@ import {
   Button,
   Divider,
 } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 
 interface IProps {
   data: { value: string; label: string }[];
@@ -25,6 +26,7 @@ export function MultiSelectCheckbox({
   emptyMessage,
   allItemsSelectedMessage,
 }: IProps) {
+  const { t } = useTranslation();
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
     onDropdownOpen: () => combobox.updateSelectedOptionIndex('active'),
@@ -69,7 +71,11 @@ export function MultiSelectCheckbox({
                 ? allItemsSelectedMessage
                 : value.length === 1
                   ? data.find((item) => item.value === value[0])?.label
-                  : `${value.length} accounts selected`
+                  : t('components.multiSelect.selectedCount', {
+                      count: value.length,
+                      defaultValue_one: '{{count}} selected',
+                      defaultValue_other: '{{count}} selected',
+                    })
               : emptyMessage
           }
           placeholder={placeholder}
@@ -82,10 +88,10 @@ export function MultiSelectCheckbox({
             variant="transparent"
             onClick={() => onChange(data.map((x) => x.value))}
           >
-            Select all
+            {t('common.selectAll', 'Select all')}
           </Button>
           <Button variant="subtle" onClick={() => onChange([])}>
-            Clear all
+            {t('common.clearAll', 'Clear all')}
           </Button>
         </Group>
         <Divider />

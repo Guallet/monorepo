@@ -1,4 +1,4 @@
-import { Button, ScrollArea, Stack } from '@mantine/core';
+import { ScrollArea, Stack } from '@mantine/core';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -29,18 +29,13 @@ function ReportsPage() {
               year: new Date().getUTCFullYear(),
             }}
           >
-            {t('screens.reports.cashflow.title', 'Cashflow')}
+            {t('screens.reports.cashflow.title', 'Cash flow')}
           </Link>
           <Link to="/reports/money-flow">
             {t('screens.reports.moneyFlow.title', 'Money flow')}
           </Link>
         </Stack>
       </ScrollArea>
-
-      {/* Footer. Always at the bottom */}
-      <Stack>
-        <Button>Button at the Bottom</Button>
-      </Stack>
     </Stack>
   );
 }

@@ -13,6 +13,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { GoalDate, isSameGoalDate, targetDateUpdate } from '../models/goalDate';
 import { descriptionUpdate } from '../models/goalDescription';
 import { SavingGoalAccountPicker } from './SavingGoalAccountPicker';
@@ -49,6 +50,7 @@ export function SavingGoalForm({
   onCancel,
 }: Readonly<SavingGoalFormProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const defaultCurrency = useDefaultCurrency();
   const { accounts } = useAccounts();
   const { createSavingGoalMutation, updateSavingGoalMutation } =
@@ -289,7 +291,7 @@ export function SavingGoalForm({
                     'That gets you to the target by {{date}}, {{count}} months from now.',
                   date: dayjs(form.values.target_date)
                     .toDate()
-                    .toLocaleDateString(undefined, {
+                    .toLocaleDateString(locale, {
                       day: 'numeric',
                       month: 'long',
                       year: 'numeric',

@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { WidgetCard } from './WidgetCard';
 import { useTransactionsWithFilter } from '@guallet/api-react';
 import { Loader, Center } from '@mantine/core';
@@ -20,6 +21,7 @@ export function BalanceTrendWidget({
   endDate,
 }: Readonly<BalanceTrendWidgetProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const currency = useDefaultCurrency();
   const { transactions, isLoading } = useTransactionsWithFilter({
     page: 1,
@@ -40,7 +42,7 @@ export function BalanceTrendWidget({
     >((acc, transaction) => {
       const previousBalance = acc.at(-1)?.balance ?? 0;
       acc.push({
-        date: new Date(transaction.date).toLocaleDateString('en-GB', {
+        date: new Date(transaction.date).toLocaleDateString(locale, {
           day: '2-digit',
           month: 'short',
         }),
@@ -73,7 +75,7 @@ export function BalanceTrendWidget({
         : aggregatedData;
 
     return sampled;
-  }, [transactions, currency]);
+  }, [transactions, currency, locale]);
 
   if (isLoading) {
     return (
@@ -122,7 +124,7 @@ export function BalanceTrendWidget({
           domain: ['dataMin - 100', 'dataMax + 100'],
           // Whole units keep the axis short; the tooltip shows the full amount.
           tickFormatter: (value: number) =>
-            new Intl.NumberFormat(undefined, {
+            new Intl.NumberFormat(locale, {
               maximumFractionDigits: 0,
             }).format(value),
         }}

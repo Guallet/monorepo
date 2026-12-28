@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useAuth } from '@guallet/auth';
+import { useTranslation } from 'react-i18next';
+import { authErrorMessage } from '@/features/auth/authErrors';
 import { ForgotPasswordScreen } from '@/features/auth/screens/ForgotPasswordScreen';
 
 export const Route = createFileRoute('/login/forgot-password')({
@@ -8,6 +10,7 @@ export const Route = createFileRoute('/login/forgot-password')({
 });
 
 function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { resetPassword } = useAuth();
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +30,14 @@ function ForgotPasswordPage() {
     if (resetError) {
       console.error('Error sending password reset email', resetError);
       setError(
-        resetError.message ?? 'Failed to send reset email. Please try again.',
+        authErrorMessage(
+          t,
+          resetError.code,
+          t(
+            'screens.forgotPassword.error.message',
+            'Failed to send reset email. Please try again.',
+          ),
+        ),
       );
       return;
     }

@@ -1,8 +1,11 @@
 import type { MoneyFormatOptions } from '@guallet/money';
 import { Money } from '@guallet/money';
 import { Card, ScrollArea, Stack, Table, Text } from '@mantine/core';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { SalaryResult } from '../models/salary';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
+import type { SalaryResult, TaxBandResult } from '../models/salary';
 
 interface SalaryBreakdownTableProps {
   result: SalaryResult;
@@ -14,6 +17,70 @@ function fmtCurrency(value: number, options?: MoneyFormatOptions): string {
     locale: 'en-GB',
     ...options,
   });
+}
+
+function getBandLabel(
+  t: TFunction,
+  { band, rate: value }: TaxBandResult,
+  locale: string,
+): string {
+  const rate = formatPercentage(value, locale, { min: 0, max: 2 });
+  switch (band) {
+    case 'basic':
+      return t(
+        'screens.tools.salary.breakdown.bands.basic',
+        'Basic rate ({{rate}})',
+        { rate },
+      );
+    case 'higher':
+      return t(
+        'screens.tools.salary.breakdown.bands.higher',
+        'Higher rate ({{rate}})',
+        { rate },
+      );
+    case 'additional':
+      return t(
+        'screens.tools.salary.breakdown.bands.additional',
+        'Additional rate ({{rate}})',
+        { rate },
+      );
+    case 'starter':
+      return t(
+        'screens.tools.salary.breakdown.bands.starter',
+        'Starter rate ({{rate}})',
+        { rate },
+      );
+    case 'intermediate':
+      return t(
+        'screens.tools.salary.breakdown.bands.intermediate',
+        'Intermediate rate ({{rate}})',
+        { rate },
+      );
+    case 'advanced':
+      return t(
+        'screens.tools.salary.breakdown.bands.advanced',
+        'Advanced rate ({{rate}})',
+        { rate },
+      );
+    case 'top':
+      return t(
+        'screens.tools.salary.breakdown.bands.top',
+        'Top rate ({{rate}})',
+        { rate },
+      );
+    case 'niStandard':
+      return t(
+        'screens.tools.salary.breakdown.bands.niStandard',
+        'NI Standard rate ({{rate}})',
+        { rate },
+      );
+    case 'niUpper':
+      return t(
+        'screens.tools.salary.breakdown.bands.niUpper',
+        'NI Upper earnings ({{rate}})',
+        { rate },
+      );
+  }
 }
 
 interface BreakdownRow {
@@ -31,6 +98,7 @@ export function SalaryBreakdownTable({
   showTaxBands,
 }: Readonly<SalaryBreakdownTableProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
 
   const rows: BreakdownRow[] = [];
 
@@ -58,7 +126,7 @@ export function SalaryBreakdownTable({
   if (showTaxBands) {
     result.incomeTaxBands.forEach((band) => {
       rows.push({
-        label: `  ${band.label}`,
+        label: `  ${getBandLabel(t, band, locale)}`,
         annual: -band.taxDue,
         monthly: -band.taxDue / 12,
         weekly: -band.taxDue / 52,
@@ -86,7 +154,7 @@ export function SalaryBreakdownTable({
   if (showTaxBands) {
     result.niBands.forEach((band) => {
       rows.push({
-        label: `  NI ${band.label}`,
+        label: `  ${getBandLabel(t, band, locale)}`,
         annual: -band.taxDue,
         monthly: -band.taxDue / 12,
         weekly: -band.taxDue / 52,

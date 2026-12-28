@@ -27,12 +27,10 @@ export function DeleteDialogConfirmation({
 }: Readonly<DeleteDialogConfirmationProps>) {
   const { t } = useTranslation();
 
-  const cancelButtonLabel = cancelLabel
-    ? t(cancelLabel)
-    : t('components.dialogs.delete.cancelButton.label', 'Cancel');
-  const deleteButtonLabel = deleteLabel
-    ? t(deleteLabel)
-    : t('components.dialogs.delete.deleteButton.label', 'Delete');
+  const cancelButtonLabel =
+    cancelLabel ?? t('components.dialogs.delete.cancelButton.label', 'Cancel');
+  const deleteButtonLabel =
+    deleteLabel ?? t('components.dialogs.delete.deleteButton.label', 'Delete');
 
   return (
     <ResponsiveModal opened={isOpen} onClose={onClose} title={title} size="sm">
