@@ -277,6 +277,37 @@ export function AuthProvider({
     [authClient],
   );
 
+  const requestEmailChange = useCallback(
+    async (newEmail: string, callbackURL: string): Promise<AuthResult> => {
+      try {
+        const { error } = await authClient.changeEmail({
+          newEmail,
+          callbackURL,
+        });
+        if (!error) return { success: true, error: null };
+        return {
+          success: false,
+          error: {
+            code: error.code ?? 'email_change_error',
+            message: error.message || 'Failed to request email change',
+          },
+        };
+      } catch (error) {
+        return {
+          success: false,
+          error: {
+            code: 'email_change_error',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Failed to request email change',
+          },
+        };
+      }
+    },
+    [authClient],
+  );
+
   const logout = useCallback(async (): Promise<AuthResult> => {
     try {
       await authClient.signOut();
@@ -306,6 +337,7 @@ export function AuthProvider({
       logout,
       getOtpCode,
       verifyOtpCode,
+      requestEmailChange,
       resetPassword,
       confirmPasswordReset,
     }),
@@ -319,6 +351,7 @@ export function AuthProvider({
       logout,
       getOtpCode,
       verifyOtpCode,
+      requestEmailChange,
       resetPassword,
       confirmPasswordReset,
     ],

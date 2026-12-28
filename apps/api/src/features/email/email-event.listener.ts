@@ -20,6 +20,11 @@ export class EmailEventListener {
     await this.emailService.sendAuthOtpEmail(payload);
   }
 
+  @OnEvent('auth.email.verification', { suppressErrors: false })
+  async handleVerification(payload: { to: string; url: string }) {
+    await this.emailService.sendVerificationEmail(payload);
+  }
+
   @OnEvent('auth.email.magic-link')
   async handleMagicLink(payload: { to: string; url: string }) {
     await this.emailService.sendAuthMagicLinkEmail(payload);

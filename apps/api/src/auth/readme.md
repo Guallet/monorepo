@@ -2,6 +2,20 @@
 
 This uses [Better Auth](https://www.better-auth.com/).
 
+## Changing a sign-in email
+
+Use `PATCH /users` for the name and profile image. The endpoint rejects
+`email`. Web and mobile clients can call
+`useAuth().requestEmailChange(newEmail, callbackURL)` with a trusted return
+URL. This calls Better Auth's `POST /auth/change-email`.
+
+A session aged 15 minutes or more returns `SESSION_NOT_FRESH`. Ask the user
+to sign in again and retry. A successful request leaves the current address
+in place. Prompt the user to check the new inbox for a link that expires in
+10 minutes. Better Auth redirects to the callback with `error=TOKEN_EXPIRED`
+for an expired link. Refresh the session after confirmation to read the
+updated address. Better Auth preserves the account's prior verification flag.
+
 ## Database migrations
 
 The initial TypeORM migration in `src/database/migrations/` creates the

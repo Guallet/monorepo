@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { createAuthMiddleware, freshSessionMiddleware } from 'better-auth/api';
 import { Pool } from 'pg';
 import {
   AuthConfig,
@@ -71,6 +72,10 @@ export const createAuth = ({
     database: database,
     user: {
       modelName: 'users',
+      changeEmail: {
+        enabled: true,
+        updateEmailWithoutVerification: false,
+      },
       fields: {
         id: 'id',
         email: 'email',
@@ -88,6 +93,7 @@ export const createAuth = ({
     secret: authConfig.secret,
     session: {
       modelName: 'session',
+      freshAge: 60 * 15,
       expiresIn: 60 * 60 * 24 * 7, // 7 days
       updateAge: 60 * 60 * 24, // 1 day
     },
@@ -111,6 +117,23 @@ export const createAuth = ({
             secure: true,
           },
         },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // The built-in change-email endpoint checks validity but not freshness.
+        if (ctx.path === '/change-email') {
+          await freshSessionMiddleware(ctx);
+        }
+      }),
+    },
+    emailVerification: {
+      expiresIn: 60 * 10,
+      sendVerificationEmail: async ({ user, url }) => {
+        await eventEmitter?.emitAsync('auth.email.verification', {
+          to: user.email,
+          url,
+        });
       },
     },
     // LIFECYCLE HOOKS

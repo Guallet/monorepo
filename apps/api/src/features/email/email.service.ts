@@ -357,6 +357,21 @@ export class EmailService implements OnModuleInit {
     });
   }
 
+  async sendVerificationEmail({
+    to,
+    url,
+  }: {
+    to: string;
+    url: string;
+  }): Promise<void> {
+    await this.sendEmail({
+      to,
+      subject: 'Confirm your Guallet email address',
+      template: 'auth-verification',
+      context: { url },
+    });
+  }
+
   async sendAuthMagicLinkEmail({
     to,
     url,
