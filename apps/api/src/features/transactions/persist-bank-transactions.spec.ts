@@ -34,6 +34,16 @@ describe('persistBankTransactions', () => {
       'categoryId',
     );
   });
+  it('saves currency codes in upper case', async () => {
+    const repository = {
+      find: vi.fn().mockResolvedValue([]),
+      upsert: vi.fn().mockResolvedValue({}),
+    };
+    await persistBankTransactions(repository as never, 'local-account', [
+      { ...row('new'), currency: 'gbp' },
+    ]);
+    expect(repository.upsert.mock.calls[0][0][0].currency).toBe('GBP');
+  });
   it('does not count existing uncategorized transactions again on retries', async () => {
     const repository = {
       find: vi.fn().mockResolvedValue([{ externalId: 'existing' }]),

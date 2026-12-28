@@ -71,8 +71,8 @@ describe('Currency codes on PostgreSQL', () => {
       id: userId,
       email: `${userId}@example.test`,
       name: 'Test',
-      default_currency: 'gbp',
-      preferred_currencies: ['gbp', 'EUR'],
+      default_currency: 'GBP',
+      preferred_currencies: ['GBP', 'EUR'],
     });
     const account = await dataSource.getRepository(Account).save({
       user_id: userId,

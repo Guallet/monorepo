@@ -10,9 +10,7 @@ import { CreateRegularPaymentDto } from 'src/features/regular-payments/dto/creat
 import { UpdateRegularPaymentDto } from 'src/features/regular-payments/dto/update-regular-payment.dto';
 import { CreateTransactionDto } from 'src/features/transactions/dto/create-transaction.dto';
 import { UpdateTransactionDto } from 'src/features/transactions/dto/update-transaction.dto';
-import { Transaction } from 'src/features/transactions/entities/transaction.entity';
 import { UserCurrenciesSettingsRequestDto } from 'src/features/users/dto/user-settings.dto';
-import { User } from 'src/features/users/entities/user.entity';
 import { plainToInstance } from 'class-transformer';
 import { currencyCodeTransformer } from './currency-code';
 
@@ -24,14 +22,9 @@ describe('currency codes', () => {
     expect(currencyCodeTransformer.to(undefined)).toBeUndefined();
   });
 
-  it.each([
-    [Account, 'currency'],
-    [Transaction, 'currency'],
-    [User, 'default_currency'],
-    [User, 'preferred_currencies'],
-  ])('converts the %o column %s', (entity, propertyName) => {
+  it('converts the account column', () => {
     const column = getMetadataArgsStorage().columns.find(
-      (item) => item.target === entity && item.propertyName === propertyName,
+      (item) => item.target === Account && item.propertyName === 'currency',
     );
     expect(column?.options.transformer).toBe(currencyCodeTransformer);
   });

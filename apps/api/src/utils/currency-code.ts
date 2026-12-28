@@ -8,8 +8,8 @@ function upperCaseCodes(value: unknown): unknown {
 }
 
 /**
- * For columns that hold currency codes: always saves them in upper case,
- * whether they come from a request, an import or a bank provider.
+ * For the currency of an account, which bank syncs write as well as requests:
+ * always saves the code in upper case.
  */
 export const currencyCodeTransformer: ValueTransformer = {
   to: upperCaseCodes,
@@ -17,9 +17,9 @@ export const currencyCodeTransformer: ValueTransformer = {
 };
 
 /**
- * For currency codes in request bodies, so the response matches what is saved.
- * Budgets and regular payments rely on this alone: their codes only come from
- * requests.
+ * For currency codes in request bodies. Except for accounts, the columns are
+ * plain strings and rely on this. Bank syncs and imports convert the codes of
+ * their transactions themselves.
  */
 export const UpperCaseCurrency = () =>
   Transform(({ value }: { value: unknown }) => upperCaseCodes(value));
