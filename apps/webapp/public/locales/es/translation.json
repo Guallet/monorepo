@@ -1519,6 +1519,9 @@
           "mapsTo": "Se asigna a",
           "newAccount": "Cuenta nueva",
           "samplePreview": "Vista previa",
+          "invalidAmounts_one": "No se importará {{count}} transacción: su importe no es válido o tiene demasiados decimales para la moneda de su cuenta.",
+          "invalidAmounts_many": "No se importarán {{count}} transacciones: sus importes no son válidos o tienen demasiados decimales para la moneda de su cuenta.",
+          "invalidAmounts_other": "No se importarán {{count}} transacciones: sus importes no son válidos o tienen demasiados decimales para la moneda de su cuenta.",
           "uncategorised": "Sin categoría",
           "invalidAmount": "Importe no válido"
         }

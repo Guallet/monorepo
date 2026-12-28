@@ -1493,6 +1493,8 @@
           "mapsTo": "Maps to",
           "newAccount": "New account",
           "samplePreview": "Sample preview",
+          "invalidAmounts_one": "{{count}} transaction won't be imported: its amount is not valid or has too many decimals for the currency of its account.",
+          "invalidAmounts_other": "{{count}} transactions won't be imported: their amounts are not valid or have too many decimals for the currency of their account.",
           "uncategorised": "Uncategorised",
           "invalidAmount": "Invalid amount"
         }

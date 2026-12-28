@@ -43,6 +43,7 @@ import {
   useAccounts,
   useCategories,
   useGualletClient,
+  useUserSettings,
 } from '@guallet/api-react';
 import { CsvStepper } from '../components/CsvStepper';
 import { watchImportJob } from '@/features/importer/pendingImportJobs';
@@ -453,6 +454,20 @@ function TransactionsContent() {
   const { categories: remoteCategories } = useCategories();
   const categoriesMappings = useCategoriesMappings();
 
+  // The API creates the new accounts in the default currency of the user.
+  const { settings } = useUserSettings();
+  const newAccountCurrency = settings?.currencies.default_currency ?? undefined;
+
+  const invalidAmounts = transactions.filter(
+    (row) =>
+      readCsvAmount(
+        row[fieldMappings.amount],
+        amountFormat,
+        getDestinationAccount(row, fieldMappings, accountMappings)?.currency ??
+          newAccountCurrency,
+      ) === null,
+  ).length;
+
   const sampleTransactions = useMemo(() => {
     // Fisher-Yates shuffle algorithm (deterministic with index)
     const arr = [...transactions];
@@ -478,6 +493,18 @@ function TransactionsContent() {
           })}
         </Text>
       </Group>
+
+      {invalidAmounts > 0 && (
+        <Alert color="yellow">
+          {t('screens.importer.csv.summary.invalidAmounts', {
+            count: invalidAmounts,
+            defaultValue_one:
+              "{{count}} transaction won't be imported: its amount is not valid or has too many decimals for the currency of its account.",
+            defaultValue_other:
+              "{{count}} transactions won't be imported: their amounts are not valid or have too many decimals for the currency of their account.",
+          })}
+        </Alert>
+      )}
 
       <Table striped highlightOnHover withTableBorder>
         <Table.Thead>
@@ -508,6 +535,7 @@ function TransactionsContent() {
               transaction,
               fieldMappings,
               amountFormat,
+              newAccountCurrency,
               accountMappings,
               categoriesMappings,
             );
@@ -582,10 +610,21 @@ export interface CSVTransaction {
   destinationCategoryId: string | null;
 }
 
+/** The account a row goes to, or null or undefined if it is a new one. */
+function getDestinationAccount(
+  row: CsvRowData,
+  mappings: FieldMappings,
+  accountMappings: Record<string, AccountDto | null | undefined>,
+): AccountDto | null | undefined {
+  const accountKey = String(row[mappings.account] ?? DEFAULT_ACCOUNT_NAME);
+  return accountMappings[accountKey] ?? accountMappings[DEFAULT_ACCOUNT_NAME];
+}
+
 function mapTransaction(
   row: CsvRowData,
   mappings: FieldMappings,
   amountFormat: AmountFormat | null,
+  newAccountCurrency: string | undefined,
   accountMappings: Record<string, AccountDto | null | undefined>,
   categoryMappings: Record<string, CategoryDto | null | undefined>,
 ): CSVTransaction {
@@ -596,12 +635,13 @@ function mapTransaction(
   const notesValue = row[mappings.notes];
   const categoryValue = row[mappings.category];
 
-  const accountKey =
-    accountValue == null ? DEFAULT_ACCOUNT_NAME : String(accountValue);
   const categoryKey = categoryValue == null ? '' : String(categoryValue);
 
-  const destinationAccount =
-    accountMappings[accountKey] ?? accountMappings[DEFAULT_ACCOUNT_NAME];
+  const destinationAccount = getDestinationAccount(
+    row,
+    mappings,
+    accountMappings,
+  );
   const destinationCategory = categoryMappings[categoryKey];
 
   return {
@@ -610,7 +650,7 @@ function mapTransaction(
     amount: readCsvAmount(
       amountValue,
       amountFormat,
-      destinationAccount?.currency,
+      destinationAccount?.currency ?? newAccountCurrency,
     ),
     description: String(descriptionValue ?? ''),
     notes: notesValue == null ? null : String(notesValue),
