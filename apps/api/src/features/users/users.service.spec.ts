@@ -19,13 +19,15 @@ describe('UsersService', () => {
     upsert: vi.fn(),
   };
 
+  const mockLimits = { clear: vi.fn() };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         {
           provide: ClassificationLimits,
-          useValue: { clear: vi.fn().mockResolvedValue(undefined) },
+          useValue: mockLimits,
         },
         {
           provide: getRepositoryToken(User),
@@ -219,7 +221,7 @@ describe('UsersService', () => {
   });
 
   describe('removeUser', () => {
-    it('should remove a user', async () => {
+    it('should remove a user and their classification limits', async () => {
       const userId = 'user-123';
       const mockUser: Partial<User> = {
         id: userId,
@@ -229,12 +231,20 @@ describe('UsersService', () => {
       mockUserRepository.findOne.mockResolvedValue(mockUser);
       mockUserRepository.remove.mockResolvedValue(mockUser);
 
-      const result = await service.removeUser(userId, {
-        deleteFromAuthService: true,
-      });
+      const result = await service.removeUser(userId);
 
       expect(result).toEqual(mockUser);
       expect(mockUserRepository.remove).toHaveBeenCalledWith(mockUser);
+      expect(mockLimits.clear).toHaveBeenCalledExactlyOnceWith({ userId });
+    });
+
+    it('should remove a user when the limits cannot be cleared', async () => {
+      const mockUser: Partial<User> = { id: 'user-123' };
+      mockUserRepository.findOne.mockResolvedValue(mockUser);
+      mockUserRepository.remove.mockResolvedValue(mockUser);
+      mockLimits.clear.mockRejectedValueOnce(new Error('Redis is down'));
+
+      await expect(service.removeUser('user-123')).resolves.toEqual(mockUser);
     });
 
     it('should throw NotFoundException when user not found', async () => {
@@ -242,9 +252,10 @@ describe('UsersService', () => {
 
       mockUserRepository.findOne.mockResolvedValue(null);
 
-      await expect(
-        service.removeUser(userId, { deleteFromAuthService: false }),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.removeUser(userId)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockLimits.clear).not.toHaveBeenCalled();
     });
   });
 

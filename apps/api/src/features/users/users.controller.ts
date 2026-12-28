@@ -84,9 +84,7 @@ export class UsersController {
   async deleteUser(
     @RequestUser() user: UserPrincipal,
   ): Promise<{ message: string }> {
-    await this.usersService.removeUser(user.id, {
-      deleteFromAuthService: true,
-    });
+    await this.usersService.removeUser(user.id);
     return { message: 'User deleted successfully' };
   }
 

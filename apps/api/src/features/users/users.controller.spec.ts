@@ -1,11 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
-import { NotFoundException } from '@nestjs/common';
+import { type INestApplication, NotFoundException } from '@nestjs/common';
+import type { Server } from 'node:http';
+import request from 'supertest';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { User } from './entities/user.entity';
 
 describe('UsersController', () => {
+  let module: TestingModule;
   let controller: UsersController;
 
   const mockUsersService = {
@@ -23,7 +26,7 @@ describe('UsersController', () => {
   );
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       controllers: [UsersController],
       providers: [
         {
@@ -128,9 +131,39 @@ describe('UsersController', () => {
       const result = await controller.deleteUser(mockUser);
 
       expect(result).toEqual({ message: 'User deleted successfully' });
-      expect(mockUsersService.removeUser).toHaveBeenCalledWith(mockUser.id, {
-        deleteFromAuthService: true,
+      expect(mockUsersService.removeUser).toHaveBeenCalledExactlyOnceWith(
+        mockUser.id,
+      );
+    });
+
+    it('should respond with 204 and no body', async () => {
+      mockUsersService.removeUser.mockResolvedValue({ id: mockUser.id });
+      const app = module.createNestApplication<INestApplication<Server>>({
+        logger: false,
       });
+      // Stands in for ApiAuthGuard.
+      app.use(
+        (
+          req: { principal?: UserPrincipal },
+          _res: unknown,
+          next: () => void,
+        ) => {
+          req.principal = mockUser;
+          next();
+        },
+      );
+      await app.listen(0, '127.0.0.1');
+      try {
+        const response = await request(app.getHttpServer())
+          .delete('/users')
+          .expect(204);
+        expect(response.text).toBe('');
+      } finally {
+        await app.close();
+      }
+      expect(mockUsersService.removeUser).toHaveBeenCalledExactlyOnceWith(
+        mockUser.id,
+      );
     });
   });
 
