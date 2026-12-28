@@ -1,3 +1,4 @@
+import { type AmountFormat, Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Transaction } from '../../transactions/entities/transaction.entity';
@@ -16,8 +17,9 @@ import {
   DEFAULT_CATEGORY_ICON,
   DEFAULT_CATEGORY_COLOR,
 } from '../constants/import-defaults';
-import { parseNumber } from '../utils/number.utils';
+import { parseImportAmount } from '../utils/import-amount';
 import { parseDate } from '../utils/date.utils';
+import { RejectedRows } from '../utils/rejected-rows';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
@@ -79,6 +81,7 @@ export class CsvImportEngine implements ImportEngine {
       accountIdMap,
       categoryIdMap,
       defaultCurrency,
+      dto.amountFormat,
     );
 
     let failedCount = validationResult.failedCount;
@@ -108,6 +111,7 @@ export class CsvImportEngine implements ImportEngine {
     accountIdMap: Map<string, string>,
     categoryIdMap: Map<string, string>,
     defaultCurrency: string,
+    amountFormat: AmountFormat | undefined,
   ): Promise<{
     preparedTransactions: PreparedTransaction[];
     failedCount: number;
@@ -119,9 +123,13 @@ export class CsvImportEngine implements ImportEngine {
     const currencies = new Map(
       accountIds.map(
         (id, index) =>
-          [id, accounts[index]?.currency || defaultCurrency] as const,
+          [
+            id,
+            Currency.fromISOCode(accounts[index]?.currency || defaultCurrency),
+          ] as const,
       ),
     );
+    const rejected = new RejectedRows();
     const results = csvData.map((row) =>
       this.processRow(
         row,
@@ -129,13 +137,18 @@ export class CsvImportEngine implements ImportEngine {
         accountIdMap,
         categoryIdMap,
         currencies,
+        amountFormat,
+        rejected,
       ),
     );
+    if (rejected.total > 0) {
+      this.logger.warn(rejected.toString());
+    }
     return {
       preparedTransactions: results.filter(
         (result): result is PreparedTransaction => result !== null,
       ),
-      failedCount: results.filter((result) => result === null).length,
+      failedCount: rejected.total,
     };
   }
 
@@ -144,7 +157,9 @@ export class CsvImportEngine implements ImportEngine {
     fieldMappings: FieldMappings,
     accountIdMap: Map<string, string>,
     categoryIdMap: Map<string, string>,
-    currencies: Map<string, string>,
+    currencies: Map<string, Currency>,
+    amountFormat: AmountFormat | undefined,
+    rejected: RejectedRows,
   ): PreparedTransaction | null {
     const accountKey = (row[fieldMappings.account] as string) || 'default';
     const categoryKey = row[fieldMappings.category] as string | undefined;
@@ -153,21 +168,27 @@ export class CsvImportEngine implements ImportEngine {
     const categoryId = categoryKey ? categoryIdMap.get(categoryKey) : undefined;
 
     if (!accountId) {
-      this.logger.error(`No account found for key: ${accountKey}`);
+      rejected.add('unmapped_account');
       return null;
     }
 
     const dateValue = row[fieldMappings.date] as string;
     const parsedDate = parseDate(dateValue);
     if (!parsedDate) {
-      this.logger.error(`Invalid date: ${dateValue}`);
+      rejected.add('invalid_date');
       return null;
     }
 
-    const amountValue = row[fieldMappings.amount] as string;
-    const parsedAmount = parseNumber(amountValue);
-    if (Number.isNaN(parsedAmount)) {
-      this.logger.error(`Invalid amount: ${amountValue}`);
+    const currency = currencies.get(accountId)!;
+    let amount: number;
+    try {
+      amount = parseImportAmount(
+        row[fieldMappings.amount],
+        currency,
+        amountFormat,
+      );
+    } catch (error) {
+      rejected.addAmountError(error);
       return null;
     }
 
@@ -175,8 +196,8 @@ export class CsvImportEngine implements ImportEngine {
       accountId,
       description: (row[fieldMappings.description] as string) || '',
       notes: (row[fieldMappings.notes] as string) || undefined,
-      amount: parsedAmount,
-      currency: currencies.get(accountId)!,
+      amount,
+      currency: currency.code,
       date: parsedDate,
       categoryId: categoryId || null,
     };

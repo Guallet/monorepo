@@ -1439,10 +1439,11 @@
           "mapTo": "Asignar a la cuenta",
           "default": "Cuenta predeterminada",
           "allTransactions": "Todas las transacciones",
+          "withoutAccount": "Transacciones sin cuenta",
           "placeholder": "Selecciona o crea una cuenta",
           "createNew": "Crear cuenta nueva",
-          "unspecified": "Sin especificar",
-          "continueButton": "Continuar a categorías"
+          "continueButton": "Continuar a categorías",
+          "importedAccount": "Cuenta importada"
         },
         "categories": {
           "title": "Asignar categorías",
@@ -1465,9 +1466,15 @@
           "errors": {
             "title": "Problemas de validación",
             "date": "El campo FECHA seleccionado no tiene un formato de fecha válido",
-            "amount": "El campo IMPORTE seleccionado no es un número"
+            "amount": "El campo IMPORTE seleccionado no es un número",
+            "ambiguousAmount": "Algunos importes se pueden leer de más de una forma. Elige el formato de importe de tu archivo."
           },
           "mappings": "Asignación de campos",
+          "amountFormat": {
+            "label": "Formato de importe",
+            "description": "Cómo escribe tu archivo los decimales y los miles",
+            "detect": "Detectar automáticamente"
+          },
           "continueButton": "Continuar a cuentas"
         },
         "transactionCount_one": "{{count}} transacción",
@@ -1513,7 +1520,11 @@
           "mapsTo": "Se asigna a",
           "newAccount": "Cuenta nueva",
           "samplePreview": "Vista previa",
-          "uncategorised": "Sin categoría"
+          "invalidAmounts_one": "No se importará {{count}} transacción: su importe no es válido o tiene demasiados decimales para la moneda de su cuenta.",
+          "invalidAmounts_many": "No se importarán {{count}} transacciones: sus importes no son válidos o tienen demasiados decimales para la moneda de su cuenta.",
+          "invalidAmounts_other": "No se importarán {{count}} transacciones: sus importes no son válidos o tienen demasiados decimales para la moneda de su cuenta.",
+          "uncategorised": "Sin categoría",
+          "invalidAmount": "Importe no válido"
         }
       },
       "status": {

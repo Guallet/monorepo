@@ -4,6 +4,7 @@ import type { AccountsService } from '../../accounts/accounts.service';
 import type { CategoriesService } from '../../categories/categories.service';
 import type { UsersService } from '../../users/users.service';
 import type { DataImportRequestDto } from '../dto/data-import-request.dto';
+import { captureLogs } from '../../../../test/capture-logs';
 import { CsvImportEngine } from './csv-import.engine';
 
 const rows = (length: number) =>
@@ -15,6 +16,8 @@ const rows = (length: number) =>
   }));
 
 interface SavedTransaction {
+  amount: number;
+  currency: string;
   categoryId: string | null;
   description: string;
 }
@@ -269,5 +272,107 @@ describe('CsvImportEngine', () => {
       'category-Food',
       null,
     ]);
+  });
+
+  /** Imports one row per amount and returns the saved amounts. */
+  async function importAmounts(
+    amounts: (string | number)[],
+    currency: string,
+    amountFormat?: DataImportRequestDto['amountFormat'],
+  ) {
+    const { accounts, run, save } = setup();
+    accounts.findOneById.mockResolvedValue({ currency });
+    const [row] = rows(1);
+    const result = await run({
+      amountFormat,
+      csvData: amounts.map((Amount) => ({ ...row, Amount })),
+    });
+    const saved = save.mock.calls.flatMap(([entities]) => entities);
+    return { result, amounts: saved.map(({ amount }) => amount) };
+  }
+
+  it('never saves amounts that are not finite decimals or are ambiguous', async () => {
+    expect(
+      await importAmounts(
+        ['1e999', '1e3', '0x10', 'Infinity', 'NaN', '', '1,234', '-115,53'],
+        'EUR',
+      ),
+    ).toEqual({ result: { processed: 1, failed: 7 }, amounts: [-115.53] });
+  });
+
+  it('reads amounts in the format of the import', async () => {
+    const amounts = ['1,234', '-1,234.5', '1.234,56'];
+
+    expect(await importAmounts(amounts, 'EUR', '1,234.56')).toEqual({
+      result: { processed: 2, failed: 1 },
+      amounts: [1234, -1234.5],
+    });
+    expect(await importAmounts(amounts, 'KWD', '1.234,56')).toEqual({
+      result: { processed: 2, failed: 1 },
+      amounts: [1.234, 1234.56],
+    });
+  });
+
+  it.each([
+    ['JPY', [100, 100]],
+    ['EUR', [100, 100, 1.5, -1.25]],
+    ['KWD', [100, 100, 1.5, -1.25, 1.125]],
+  ])('rejects more decimals than %s has', async (currency, expected) => {
+    const { amounts } = await importAmounts(
+      ['100', '100,00', '1,5', '-1,25', '1,125', '1,0625'],
+      currency,
+      '1.234,56',
+    );
+    expect(amounts).toEqual(expected);
+  });
+
+  it('saves rows without an account column in the default account', async () => {
+    const { run, save } = setup();
+
+    const result = await run({
+      csvData: [{ Date: '2024-01-01', Amount: '1', Description: 'Coffee' }],
+      fieldMappings: {
+        account: '',
+        date: 'Date',
+        amount: 'Amount',
+        description: 'Description',
+        notes: '',
+        category: '',
+      },
+      accountMappings: {
+        default: { id: 'account-1', name: 'Everyday', shouldCreate: false },
+      },
+    });
+
+    expect(result).toEqual({ processed: 1, failed: 0 });
+    expect(save).toHaveBeenCalledWith([
+      expect.objectContaining({ accountId: 'account-1', amount: 1 }),
+    ]);
+  });
+
+  it('does not log uploaded values', async () => {
+    const { run } = setup();
+    const logged = captureLogs();
+    const [row] = rows(1);
+
+    await run({
+      csvData: [
+        { ...row, Account: 'SECRET-account' },
+        { ...row, Date: 'SECRET-date' },
+        { ...row, Amount: 'SECRET-amount' },
+        { ...row, Amount: '1,234' },
+      ],
+    });
+
+    expect(logged()).toContain(
+      'Rejected 4 rows: unmapped_account=1, invalid_date=1, invalid_amount=1, ambiguous_amount=1',
+    );
+    expect(logged()).not.toMatch(/SECRET|1,234/);
+  });
+
+  it('fails when the account currency is unknown', async () => {
+    await expect(importAmounts(['1'], 'ABC')).rejects.toThrow(
+      'Invalid currency code',
+    );
   });
 });

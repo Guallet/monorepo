@@ -1,0 +1,15 @@
+meta {
+  name: Get import status
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/data/import/{{importJobId}}
+  body: none
+  auth: none
+}
+
+docs {
+  processedCount and failedCount are set when status is completed.
+}

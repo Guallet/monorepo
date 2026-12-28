@@ -350,6 +350,10 @@ negative is red) and use tabular numerals for amounts.
 with `Money.format()` instead of ad hoc `Intl.NumberFormat`, `toFixed`, or
 string concatenation. Get minor-unit precision from `Currency.decimalPlaces`
 when validating inputs or rounding calculations; do not assume two decimals.
+The API can't load that package: use `Currency` and `Money` from
+`apps/api/src/utils/Money.ts` there, and keep both in step. Parse amounts written
+as text with `parseAmount()` or, in the API, `Money.parse()`; never with
+`Number()` or `parseFloat()`.
 
 ## Documentation
 

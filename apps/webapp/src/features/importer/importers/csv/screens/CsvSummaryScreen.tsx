@@ -2,13 +2,17 @@ import {
   AccountDto,
   CategoryDto,
   CsvRowData,
-  AccountMapping,
   CategoryMapping,
 } from '@guallet/api-client';
 import { FieldMappings } from '../models';
-import { DEFAULT_ACCOUNT_NAME } from './CsvAccountsScreen';
+import {
+  buildAccountMappings,
+  DEFAULT_ACCOUNT_KEY,
+  getAccountKey,
+} from '../models/csvAccount';
 import { formatDate, parseDate } from '@/utils/dateUtils';
-import { parseNumber } from '@/utils/numberUtils';
+import type { AmountFormat } from '@guallet/money';
+import { readCsvAmount } from '../models/csvAmount';
 import {
   Stack,
   Title,
@@ -31,6 +35,7 @@ import { useTranslation } from 'react-i18next';
 import {
   useCsvInfo,
   useCsvMappings,
+  useAmountFormat,
   useCsvActions,
   useAccountMappings,
   useCategoriesMappings,
@@ -41,6 +46,7 @@ import {
   useAccounts,
   useCategories,
   useGualletClient,
+  useUserSettings,
 } from '@guallet/api-react';
 import { CsvStepper } from '../components/CsvStepper';
 import { watchImportJob } from '@/features/importer/pendingImportJobs';
@@ -57,6 +63,7 @@ export function CsvSummaryScreen() {
   const csvData = useCsvInfo();
   const transactions = csvData.data;
   const fieldMappings = useCsvMappings();
+  const amountFormat = useAmountFormat();
 
   // Data
   const accountMappings = useAccountMappings();
@@ -73,21 +80,11 @@ export function CsvSummaryScreen() {
       setIsBusy(true);
 
       // Prepare account mappings for API
-      const apiAccountMappings: Record<string, AccountMapping> = {};
-      for (const [key, account] of Object.entries(accountMappings)) {
-        if (account) {
-          apiAccountMappings[key] = {
-            id: account.id,
-            name: account.name || key,
-            shouldCreate: !account.id, // If no ID, we need to create it
-          };
-        } else {
-          apiAccountMappings[key] = {
-            name: key,
-            shouldCreate: true,
-          };
-        }
-      }
+      const apiAccountMappings = buildAccountMappings(
+        accounts,
+        accountMappings,
+        t('screens.importer.csv.accounts.importedAccount', 'Imported account'),
+      );
 
       // Prepare category mappings for API
       const apiCategoryMappings: Record<string, CategoryMapping> = {};
@@ -111,6 +108,7 @@ export function CsvSummaryScreen() {
         format: 'csv',
         csvData: csvData.data as CsvRowData[],
         fieldMappings,
+        amountFormat: amountFormat ?? undefined,
         accountMappings: apiAccountMappings,
         categoryMappings: apiCategoryMappings,
       });
@@ -251,7 +249,7 @@ export function CsvSummaryScreen() {
                       <Text fw={500}>
                         {t('screens.importer.csv.summary.accounts', 'Accounts')}
                       </Text>
-                      <Badge>{accounts.length || 1}</Badge>
+                      <Badge>{accounts.length}</Badge>
                     </Group>
                   </Accordion.Control>
                   <Accordion.Panel>
@@ -364,40 +362,6 @@ function AccountsImportedContent() {
   const { accounts: remoteAccounts } = useAccounts();
   const accountMappings = useAccountMappings();
 
-  if (accounts.length === 0) {
-    const destinationAccount = remoteAccounts.find(
-      (x) => x.id == accountMappings[DEFAULT_ACCOUNT_NAME]?.id,
-    );
-
-    return (
-      <Table striped highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>
-              {t('screens.importer.csv.accounts.csvAccount', 'CSV account')}
-            </Table.Th>
-            <Table.Th>
-              {t('screens.importer.csv.summary.mapsTo', 'Maps to')}
-            </Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          <Table.Tr>
-            <Table.Td>
-              {t('screens.importer.csv.accounts.default', 'Default account')}
-            </Table.Td>
-            <Table.Td>
-              <Badge color="teal" variant="light">
-                {destinationAccount?.name ??
-                  t('screens.importer.csv.summary.newAccount', 'New account')}
-              </Badge>
-            </Table.Td>
-          </Table.Tr>
-        </Table.Tbody>
-      </Table>
-    );
-  }
-
   return (
     <Table striped highlightOnHover>
       <Table.Thead>
@@ -417,7 +381,14 @@ function AccountsImportedContent() {
           );
           return (
             <Table.Tr key={account}>
-              <Table.Td>{account}</Table.Td>
+              <Table.Td>
+                {account === DEFAULT_ACCOUNT_KEY
+                  ? t(
+                      'screens.importer.csv.accounts.default',
+                      'Default account',
+                    )
+                  : account}
+              </Table.Td>
               <Table.Td>
                 <Badge color="teal" variant="light">
                   {destinationAccount?.name ??
@@ -436,6 +407,7 @@ function TransactionsContent() {
   const { t } = useTranslation();
   const csvData = useCsvInfo();
   const fieldMappings = useCsvMappings();
+  const amountFormat = useAmountFormat();
 
   const transactions = csvData.data as CsvRowData[];
   const SAMPLE_ARRAY_SIZE = 10;
@@ -447,6 +419,20 @@ function TransactionsContent() {
   // Category data
   const { categories: remoteCategories } = useCategories();
   const categoriesMappings = useCategoriesMappings();
+
+  // The API creates the new accounts in the default currency of the user.
+  const { settings } = useUserSettings();
+  const newAccountCurrency = settings?.currencies.default_currency ?? undefined;
+
+  const invalidAmounts = transactions.filter(
+    (row) =>
+      readCsvAmount(
+        row[fieldMappings.amount],
+        amountFormat,
+        getDestinationAccount(row, fieldMappings, accountMappings)?.currency ??
+          newAccountCurrency,
+      ) === null,
+  ).length;
 
   const sampleTransactions = useMemo(() => {
     // Fisher-Yates shuffle algorithm (deterministic with index)
@@ -473,6 +459,18 @@ function TransactionsContent() {
           })}
         </Text>
       </Group>
+
+      {invalidAmounts > 0 && (
+        <Alert color="yellow">
+          {t('screens.importer.csv.summary.invalidAmounts', {
+            count: invalidAmounts,
+            defaultValue_one:
+              "{{count}} transaction won't be imported: its amount is not valid or has too many decimals for the currency of its account.",
+            defaultValue_other:
+              "{{count}} transactions won't be imported: their amounts are not valid or have too many decimals for the currency of their account.",
+          })}
+        </Alert>
+      )}
 
       <Table striped highlightOnHover withTableBorder>
         <Table.Thead>
@@ -502,6 +500,8 @@ function TransactionsContent() {
             const entry = mapTransaction(
               transaction,
               fieldMappings,
+              amountFormat,
+              newAccountCurrency,
               accountMappings,
               categoriesMappings,
             );
@@ -529,8 +529,16 @@ function TransactionsContent() {
                   <Text size="sm">{formatDate(entry.date)}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Text size="sm" fw={500}>
-                    {entry.amount}
+                  <Text
+                    size="sm"
+                    fw={500}
+                    c={entry.amount === null ? 'red' : undefined}
+                  >
+                    {entry.amount ??
+                      t(
+                        'screens.importer.csv.summary.invalidAmount',
+                        'Invalid amount',
+                      )}
                   </Text>
                 </Table.Td>
                 <Table.Td>
@@ -557,7 +565,8 @@ function TransactionsContent() {
 
 export interface CSVTransaction {
   date: Date;
-  amount: number;
+  /** Null if it can't be imported. */
+  amount: number | null;
   description: string;
   notes: string | null;
 
@@ -567,9 +576,20 @@ export interface CSVTransaction {
   destinationCategoryId: string | null;
 }
 
+/** The account a row goes to, or null or undefined if it is a new one. */
+function getDestinationAccount(
+  row: CsvRowData,
+  mappings: FieldMappings,
+  accountMappings: Record<string, AccountDto | null | undefined>,
+): AccountDto | null | undefined {
+  return accountMappings[getAccountKey(row, mappings.account)];
+}
+
 function mapTransaction(
   row: CsvRowData,
   mappings: FieldMappings,
+  amountFormat: AmountFormat | null,
+  newAccountCurrency: string | undefined,
   accountMappings: Record<string, AccountDto | null | undefined>,
   categoryMappings: Record<string, CategoryDto | null | undefined>,
 ): CSVTransaction {
@@ -580,18 +600,23 @@ function mapTransaction(
   const notesValue = row[mappings.notes];
   const categoryValue = row[mappings.category];
 
-  const accountKey =
-    accountValue == null ? DEFAULT_ACCOUNT_NAME : String(accountValue);
   const categoryKey = categoryValue == null ? '' : String(categoryValue);
 
-  const destinationAccount =
-    accountMappings[accountKey] ?? accountMappings[DEFAULT_ACCOUNT_NAME];
+  const destinationAccount = getDestinationAccount(
+    row,
+    mappings,
+    accountMappings,
+  );
   const destinationCategory = categoryMappings[categoryKey];
 
   return {
     date:
       parseDate(String(dateValue ?? new Date().toISOString())) ?? new Date(),
-    amount: parseNumber(amountValue) || 0,
+    amount: readCsvAmount(
+      amountValue,
+      amountFormat,
+      destinationAccount?.currency ?? newAccountCurrency,
+    ),
     description: String(descriptionValue ?? ''),
     notes: notesValue == null ? null : String(notesValue),
 

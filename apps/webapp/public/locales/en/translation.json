@@ -1418,10 +1418,11 @@
           "mapTo": "Map to account",
           "default": "Default account",
           "allTransactions": "All transactions",
+          "withoutAccount": "Transactions without an account",
           "placeholder": "Select or create an account",
           "createNew": "Create new account",
-          "unspecified": "Unspecified",
-          "continueButton": "Continue to categories"
+          "continueButton": "Continue to categories",
+          "importedAccount": "Imported account"
         },
         "categories": {
           "title": "Map categories",
@@ -1443,9 +1444,15 @@
           "errors": {
             "title": "Validation issues",
             "date": "The selected DATE field doesn't follow a valid date pattern",
-            "amount": "The selected AMOUNT field is not a number"
+            "amount": "The selected AMOUNT field is not a number",
+            "ambiguousAmount": "Some amounts can be read in more than one way. Choose the amount format of your file."
           },
           "mappings": "Field mappings",
+          "amountFormat": {
+            "label": "Amount format",
+            "description": "How your file writes decimals and thousands",
+            "detect": "Detect automatically"
+          },
           "continueButton": "Continue to accounts"
         },
         "transactionCount_one": "{{count}} transaction",
@@ -1487,7 +1494,10 @@
           "mapsTo": "Maps to",
           "newAccount": "New account",
           "samplePreview": "Sample preview",
-          "uncategorised": "Uncategorised"
+          "invalidAmounts_one": "{{count}} transaction won't be imported: its amount is not valid or has too many decimals for the currency of its account.",
+          "invalidAmounts_other": "{{count}} transactions won't be imported: their amounts are not valid or have too many decimals for the currency of their account.",
+          "uncategorised": "Uncategorised",
+          "invalidAmount": "Invalid amount"
         }
       },
       "status": {

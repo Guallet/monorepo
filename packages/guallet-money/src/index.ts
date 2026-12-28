@@ -6,6 +6,8 @@ export type {
   MoneyFormatOptions,
   RoundingMode,
 } from './models/Money';
+export { AMOUNT_FORMATS, parseAmount } from './utils/parseAmount';
+export type { AmountFormat, ParseAmountOptions } from './utils/parseAmount';
 export {
   CURRENCIES as ISO4217Currencies,
   CURRENCIES_ARRAY as ISO4217CurrenciesArray,
@@ -16,6 +18,7 @@ export {
   MoneyError,
   InvalidCurrencyError,
   InvalidAmountError,
+  AmbiguousAmountError,
   CurrencyMismatchError,
   DivideByZeroError,
   InvalidExchangeRateError,

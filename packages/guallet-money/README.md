@@ -89,6 +89,28 @@ Money.zero(currency); // €0.00
 The amount must be a finite number, or `InvalidAmountError` is thrown. An
 unknown currency code throws `InvalidCurrencyError`.
 
+#### Parsing amounts
+
+`parseAmount` reads an amount written as text, such as a cell of a CSV file:
+
+```typescript
+parseAmount('1.234,56', { format: '1.234,56' }); // 1234.56
+parseAmount('-115,53'); // -115.53, the only way to read it
+
+const currency = Currency.fromISOCode('JPY');
+parseAmount('100.5', { currency }); // throws InvalidAmountError
+```
+
+- `format` says how decimals and thousands are written. It is one of
+  `AMOUNT_FORMATS`: `1,234.56`, `1.234,56`, `1 234,56`, `1 234.56` or
+  `1'234.56`.
+- Without a format, text that can be read as different amounts throws
+  `AmbiguousAmountError`: `1,234` is 1234 or 1.234.
+- With a `currency`, amounts with more decimals than it has are rejected, not
+  rounded.
+- Anything else throws `InvalidAmountError`, including exponents (`1e3`),
+  hexadecimal (`0x10`) and currency symbols.
+
 #### Arithmetic
 
 None of these methods round the result. Call [`round()`](#rounding) when you need
@@ -361,6 +383,7 @@ The library throws descriptive, domain-specific errors so you can handle cases p
 import {
   InvalidCurrencyError,
   InvalidAmountError,
+  AmbiguousAmountError,
   CurrencyMismatchError,
   DivideByZeroError,
   InvalidExchangeRateError,
@@ -426,12 +449,17 @@ import {
   type MoneyConverter,
   type MoneyFormatOptions,
   type RoundingMode,
+  AMOUNT_FORMATS,
+  parseAmount,
+  type AmountFormat,
+  type ParseAmountOptions,
   ISO4217Currencies,
   ISO4217CurrenciesArray,
   // Errors
   MoneyError,
   InvalidCurrencyError,
   InvalidAmountError,
+  AmbiguousAmountError,
   CurrencyMismatchError,
   DivideByZeroError,
   InvalidExchangeRateError,
