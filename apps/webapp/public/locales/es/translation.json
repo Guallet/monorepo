@@ -900,6 +900,7 @@
         },
         "confirmation": {
           "prefix": "Escribe",
+          "phrase": "cerrar mi cuenta",
           "suffix": "para continuar"
         },
         "keepAccountButton": {

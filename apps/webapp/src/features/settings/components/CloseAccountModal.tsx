@@ -12,8 +12,6 @@ import { useState } from 'react';
 import { useTheme } from '@guallet/ui-react';
 import { IconAlertTriangle, IconTrash } from '@tabler/icons-react';
 
-const CONFIRMATION_TEXT = 'close my account';
-
 interface CloseAccountModalProps {
   opened: boolean;
   isLoading: boolean;
@@ -30,7 +28,11 @@ export function CloseAccountModal({
   const { t } = useTranslation();
   const { borderRadius, colors, spacing, typography } = useTheme();
   const [confirmation, setConfirmation] = useState('');
-  const isConfirmed = confirmation === CONFIRMATION_TEXT;
+  const confirmationPhrase = t(
+    'screens.settings.closeAccountModal.confirmation.phrase',
+    'close my account',
+  );
+  const isConfirmed = confirmation === confirmationPhrase;
 
   function handleClose() {
     setConfirmation('');
@@ -118,7 +120,7 @@ export function CloseAccountModal({
                 fontFamily: typography.fontFamilyMono,
               }}
             >
-              {CONFIRMATION_TEXT}
+              {confirmationPhrase}
             </Text>{' '}
             {t(
               'screens.settings.closeAccountModal.confirmation.suffix',
@@ -130,7 +132,7 @@ export function CloseAccountModal({
             onChange={(event) => {
               setConfirmation(event.currentTarget.value);
             }}
-            placeholder={CONFIRMATION_TEXT}
+            placeholder={confirmationPhrase}
             size="md"
             autoFocus
             disabled={isLoading}
