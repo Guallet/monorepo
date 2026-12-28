@@ -112,19 +112,6 @@ describe('Money', () => {
       expect(Money.sum([values[0]]).amount).toBe(100);
     });
 
-    it('should throw CurrencyMismatchError when summing different currencies', () => {
-      const gbpMoney = Money.from({ amount: 100, currency: gbp });
-      const eurMoney = Money.from({ amount: 100, currency: eur });
-
-      expect(() => Money.sum([gbpMoney, gbpMoney, eurMoney])).toThrow(
-        CurrencyMismatchError,
-      );
-    });
-
-    it('should throw MoneyError when summing an empty list', () => {
-      expect(() => Money.sum([])).toThrow(MoneyError);
-    });
-
     it('should calculate a percentage', () => {
       const balance = Money.from({ amount: 250, currency: gbp });
       const result = balance.percent(10);
@@ -178,6 +165,60 @@ describe('Money', () => {
         InvalidAmountError,
       );
     });
+  });
+
+  describe('List operations', () => {
+    const list = (...amounts: number[]) =>
+      amounts.map((amount) => Money.from({ amount, currency: gbp }));
+
+    it('should find the lowest and highest values', () => {
+      const values = list(20, -5, 100, 9);
+
+      expect(Money.min(values)).toBe(values[1]);
+      expect(Money.max(values)).toBe(values[2]);
+    });
+
+    it('should calculate the average', () => {
+      const result = Money.average(list(10, 20, 60));
+
+      expect(result.amount).toBe(30);
+      expect(result.currency).toBe(gbp);
+      expect(Money.average(list(1, 2)).amount).toBe(1.5);
+    });
+
+    it('should calculate the median', () => {
+      // Sorted as text, the middle value would be 3
+      expect(Money.median(list(100, 9, 20, 3, 4)).amount).toBe(9);
+      expect(Money.median(list(100, 9, 20, 30)).amount).toBe(25);
+    });
+
+    it('should not reorder the list when calculating the median', () => {
+      const values = list(100, 9, 20);
+      Money.median(values);
+
+      expect(values.map((value) => value.amount)).toEqual([100, 9, 20]);
+    });
+
+    describe.each(['sum', 'min', 'max', 'average', 'median'] as const)(
+      '%s',
+      (operation) => {
+        it('should return the value of a single item list', () => {
+          expect(Money[operation](list(42)).amount).toBe(42);
+        });
+
+        it('should throw CurrencyMismatchError for different currencies', () => {
+          const eurMoney = Money.from({ amount: 15, currency: eur });
+
+          expect(() => Money[operation]([...list(10, 20), eurMoney])).toThrow(
+            CurrencyMismatchError,
+          );
+        });
+
+        it('should throw MoneyError for an empty list', () => {
+          expect(() => Money[operation]([])).toThrow(MoneyError);
+        });
+      },
+    );
   });
 
   describe('Helper Methods', () => {

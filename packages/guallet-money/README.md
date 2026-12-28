@@ -79,10 +79,6 @@ const sum = base.add(
 );
 // Result: £150.00
 
-// Sum a list (requires same currency; throws MoneyError if the list is empty)
-const total = Money.sum([base, sum]);
-// Result: £250.00
-
 // Subtraction (requires same currency)
 const diff = base.subtract(
   Money.fromCurrencyCode({ amount: 30, currencyCode: 'GBP' }),
@@ -135,6 +131,25 @@ m.round(2, 'HALF_EVEN'); // 1.00
 
 // Note: For strict financial correctness consider storing amounts in minor units (e.g., cents)
 // or using a Decimal library for high-precision accounting logic.
+```
+
+#### List Operations
+
+These need a list with at least one value, all in the same currency. They throw
+`MoneyError` for an empty list and `CurrencyMismatchError` for mixed currencies.
+
+```typescript
+const values = [10, 20, 30, 100].map((amount) =>
+  Money.fromCurrencyCode({ amount, currencyCode: 'GBP' }),
+);
+
+Money.sum(values); // £160.00
+Money.min(values); // £10.00
+Money.max(values); // £100.00
+
+// Not rounded; call round() if you need currency precision
+Money.average(values); // £40.00
+Money.median(values); // £25.00 (mean of the two middle values)
 ```
 
 #### Comparison Methods

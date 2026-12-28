@@ -164,13 +164,50 @@ export class Money {
    * Throws a MoneyError for an empty list, which has no currency.
    */
   static sum(values: readonly Money[]): Money {
-    const [first, ...rest] = values;
-    if (!first) {
-      throw new MoneyError(
-        'Cannot sum an empty list. Use Money.zero(currency) instead.',
-      );
-    }
-    return rest.reduce((total, value) => total.add(value), first);
+    Money.assertNotEmpty(values);
+    return values.reduce((total, value) => total.add(value));
+  }
+
+  /**
+   * Returns the lowest of a list of money values (must all be the same
+   * currency). Throws a MoneyError for an empty list.
+   */
+  static min(values: readonly Money[]): Money {
+    Money.assertNotEmpty(values);
+    return values.reduce((min, value) => (value.lessThan(min) ? value : min));
+  }
+
+  /**
+   * Returns the highest of a list of money values (must all be the same
+   * currency). Throws a MoneyError for an empty list.
+   */
+  static max(values: readonly Money[]): Money {
+    Money.assertNotEmpty(values);
+    return values.reduce((max, value) =>
+      value.greaterThan(max) ? value : max,
+    );
+  }
+
+  /**
+   * Returns the mean of a list of money values (must all be the same
+   * currency). The result is not rounded. Throws a MoneyError for an empty list.
+   */
+  static average(values: readonly Money[]): Money {
+    return Money.sum(values).divide(values.length);
+  }
+
+  /**
+   * Returns the middle value of a list of money values (must all be the same
+   * currency), or the mean of the two middle ones when the list has an even
+   * length. The result is not rounded. Throws a MoneyError for an empty list.
+   */
+  static median(values: readonly Money[]): Money {
+    Money.assertNotEmpty(values);
+    const sorted = [...values].sort((a, b) => a.compareTo(b));
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 1
+      ? sorted[middle]
+      : Money.average([sorted[middle - 1], sorted[middle]]);
   }
 
   /**
@@ -443,6 +480,15 @@ export class Money {
     // Also rejects a converter that returns the wrong currency
     this.assertSameCurrency(comparable);
     return comparable;
+  }
+
+  /**
+   * Asserts that a list has values, as an empty one has no currency
+   */
+  private static assertNotEmpty(values: readonly Money[]): void {
+    if (values.length === 0) {
+      throw new MoneyError('Expected at least one money value, got none');
+    }
   }
 
   /**
