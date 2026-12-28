@@ -227,7 +227,7 @@ export abstract class ApiKeyProviderService<
         user_id: userId,
         name: account.name,
         balance: balance.amount,
-        currency: balance.currency || account.currency || 'GBP',
+        currency: (balance.currency || account.currency || 'GBP').toUpperCase(),
         type: AccountType.UNKNOWN,
         source: AccountSource.IMPORTED,
         source_name: this.providerName,

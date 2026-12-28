@@ -18,7 +18,6 @@ import {
 } from './account-properties.model';
 import { AccountSource } from './accountSource.model';
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
-import { currencyCodeTransformer } from 'src/utils/currency-code';
 
 @Entity('accounts')
 export class Account extends BaseDbEntity {
@@ -34,7 +33,7 @@ export class Account extends BaseDbEntity {
   @Column({ type: 'decimal' })
   balance: number;
 
-  @Column({ transformer: currencyCodeTransformer })
+  @Column()
   // @Field()
   currency: string;
 

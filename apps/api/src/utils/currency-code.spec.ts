@@ -1,9 +1,7 @@
 import 'reflect-metadata';
 import { ArgumentMetadata, ValidationPipe } from '@nestjs/common';
-import { getMetadataArgsStorage } from 'typeorm';
 import { CreateAccountRequest } from 'src/features/accounts/dto/create-account-request.dto';
 import { UpdateAccountRequest } from 'src/features/accounts/dto/update-account-request.dto';
-import { Account } from 'src/features/accounts/entities/account.entity';
 import { CreateBudgetDto } from 'src/features/budgets/dto/create-budget.dto';
 import { UpdateBudgetDto } from 'src/features/budgets/dto/update-budget.dto';
 import { CreateRegularPaymentDto } from 'src/features/regular-payments/dto/create-regular-payment.dto';
@@ -12,23 +10,8 @@ import { CreateTransactionDto } from 'src/features/transactions/dto/create-trans
 import { UpdateTransactionDto } from 'src/features/transactions/dto/update-transaction.dto';
 import { UserCurrenciesSettingsRequestDto } from 'src/features/users/dto/user-settings.dto';
 import { plainToInstance } from 'class-transformer';
-import { currencyCodeTransformer } from './currency-code';
 
 describe('currency codes', () => {
-  it('saves codes in upper case and leaves missing ones alone', () => {
-    expect(currencyCodeTransformer.to('gbp')).toBe('GBP');
-    expect(currencyCodeTransformer.to(['gbp', 'EUR'])).toEqual(['GBP', 'EUR']);
-    expect(currencyCodeTransformer.to(null)).toBeNull();
-    expect(currencyCodeTransformer.to(undefined)).toBeUndefined();
-  });
-
-  it('converts the account column', () => {
-    const column = getMetadataArgsStorage().columns.find(
-      (item) => item.target === Account && item.propertyName === 'currency',
-    );
-    expect(column?.options.transformer).toBe(currencyCodeTransformer);
-  });
-
   it.each([
     CreateAccountRequest,
     UpdateAccountRequest,

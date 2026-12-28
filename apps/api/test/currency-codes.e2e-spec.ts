@@ -5,6 +5,7 @@ import { Account } from '../src/features/accounts/entities/account.entity';
 import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
+import { updateSyncedAccount } from '../src/features/openbanking/providers/update-synced-account';
 import {
   RecurrenceCadence,
   RecurringPaymentType,
@@ -78,7 +79,7 @@ describe('Currency codes on PostgreSQL', () => {
       user_id: userId,
       name: 'Current',
       balance: 0,
-      currency: 'gbp',
+      currency: 'GBP',
     });
     accountId = account.id;
     await dataSource
@@ -117,15 +118,15 @@ describe('Currency codes on PostgreSQL', () => {
     await dataSource.destroy();
   });
 
-  it('are saved in upper case', async () => {
-    expect(await codes()).toEqual(upperCased);
-  });
+  it('are saved in upper case by a bank sync', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const account = await accounts.findOneByOrFail({ id: accountId });
+    await updateSyncedAccount(accounts, account, { currency: 'eur' });
+    expect(account.currency).toBe('EUR');
+    expect(await stored('accounts')).toEqual(['EUR']);
 
-  it('are saved in upper case by an update', async () => {
-    await dataSource
-      .getRepository(Account)
-      .update({ id: accountId }, { currency: 'gbp' });
-    expect(await stored('accounts')).toEqual(['GBP']);
+    await updateSyncedAccount(accounts, account, { currency: 'gbp' });
+    expect(await codes()).toEqual(upperCased);
   });
 
   it('are migrated without touching category suggestions', async () => {

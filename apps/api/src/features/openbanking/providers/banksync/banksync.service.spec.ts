@@ -130,3 +130,50 @@ describe('BankSync unavailable linked accounts', () => {
     );
   });
 });
+
+describe('BankSync import', () => {
+  it('saves the currency of a new account in upper case', async () => {
+    const save = vi.fn(async (_entity, value) => ({ id: 'new', ...value }));
+    const update = vi.fn().mockResolvedValue({ affected: 1 });
+    const service = new BankSyncService(
+      {
+        findOne: vi.fn().mockResolvedValue(null),
+        save: vi.fn(),
+        update,
+      } as never,
+      {
+        update,
+        manager: {
+          transaction: (callback: (manager: unknown) => unknown) =>
+            callback({ save }),
+        },
+      } as never,
+      {} as never,
+      {
+        getBanks: vi.fn().mockResolvedValue([{ id: 'bank', name: 'Bank' }]),
+        getAccounts: vi
+          .fn()
+          .mockResolvedValue([
+            { id: 'remote', name: 'Current', currency: 'gbp', balance: 5 },
+          ]),
+        getTransactions: vi
+          .fn()
+          .mockResolvedValue({ transactions: [], removedIds: [] }),
+      } as never,
+    );
+
+    await service.importAccounts({
+      ...context,
+      accountIds: [JSON.stringify(['bank', 'remote'])],
+    });
+
+    expect(save.mock.calls[0][1]).toMatchObject({
+      balance: 5,
+      currency: 'GBP',
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ balance: 5, currency: 'GBP' }),
+    );
+  });
+});

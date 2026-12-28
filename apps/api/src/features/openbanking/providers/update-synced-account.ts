@@ -10,7 +10,8 @@ type SyncedColumns = Pick<
 >;
 
 /**
- * Writes what a bank provider reported to a linked account, and to `account`.
+ * Writes what a bank provider reported to a linked account, and to `account`,
+ * with the currency code in upper case.
  *
  * Never save the entity instead: it was read before the calls to the provider,
  * so saving it would undo edits made since, or re-create a deleted account. One
@@ -21,12 +22,15 @@ export async function updateSyncedAccount(
   account: Account,
   columns: Partial<SyncedColumns>,
 ): Promise<void> {
+  const values = columns.currency
+    ? { ...columns, currency: columns.currency.toUpperCase() }
+    : columns;
   const { affected } = await accounts.update(
     { id: account.id, user_id: account.user_id },
-    columns,
+    values,
   );
   if (!affected) throw new NotFoundException('Linked account not found');
-  Object.assign(account, columns);
+  Object.assign(account, values);
 }
 
 /**
