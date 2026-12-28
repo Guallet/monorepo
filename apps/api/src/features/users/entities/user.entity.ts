@@ -1,4 +1,5 @@
 import { UserRole } from 'src/auth/user-principal';
+import type { SupportedLanguage } from 'src/utils/language';
 import {
   Column,
   CreateDateColumn,
@@ -78,6 +79,10 @@ export class User {
   })
   // preferred date format for the user, one of: MM/DD/YYYY, DD/MM/YYYY, YYYY/MM/DD
   date_format: string;
+
+  // language for emails, null until one of the user's apps saves it
+  @Column({ type: 'text', nullable: true })
+  language: SupportedLanguage | null;
 
   @CreateDateColumn({ type: 'timestamptz', default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;

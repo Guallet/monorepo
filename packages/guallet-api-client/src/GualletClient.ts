@@ -60,19 +60,24 @@ export interface CookieHelper {
 export function createClient({
   baseUrl,
   cookieHelper,
+  getLanguage,
 }: {
   baseUrl: string;
   cookieHelper?: CookieHelper;
+  /** The app's language, or an `Accept-Language` list of them. */
+  getLanguage?: () => string | undefined;
 }): GualletClient {
   return new GualletClientImpl({
     baseUrl: baseUrl,
     cookieHelper: cookieHelper,
+    getLanguage,
   });
 }
 
 export class GualletClientImpl implements GualletClient {
   private readonly baseUrl: string;
   private readonly cookieHelper?: CookieHelper;
+  private readonly getLanguage?: () => string | undefined;
 
   accounts: AccountsApi;
   categories: CategoriesApi;
@@ -97,12 +102,15 @@ export class GualletClientImpl implements GualletClient {
   constructor({
     baseUrl,
     cookieHelper,
+    getLanguage,
   }: {
     baseUrl: string;
     cookieHelper?: CookieHelper;
+    getLanguage?: () => string | undefined;
   }) {
     this.baseUrl = baseUrl;
     this.cookieHelper = cookieHelper;
+    this.getLanguage = getLanguage;
 
     this.accounts = new AccountsApi(this);
     this.categories = new CategoriesApi(this);
@@ -280,6 +288,11 @@ export class GualletClientImpl implements GualletClient {
   }> {
     const headers = new Headers(requestHeaders);
     headers.set('Content-Type', 'application/json');
+
+    const language = this.getLanguage?.();
+    if (language) {
+      headers.set('Accept-Language', language);
+    }
 
     const cookie = await this.cookieHelper?.getCookie();
     if (cookie) {

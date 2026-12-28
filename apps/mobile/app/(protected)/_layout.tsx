@@ -1,11 +1,15 @@
 import { ImportJobMonitor } from '@/features/importer/ImportJobMonitor';
 import { useNavigationScreenOptions } from '@/hooks/navigation-screen-options';
+import { useSaveInitialLanguage } from '@guallet/api-react';
+import { useLocales } from 'expo-localization';
 import { Stack } from 'expo-router/stack';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function ProtectedLayout() {
   const screenOptions = useNavigationScreenOptions();
+  const locales = useLocales();
+  useSaveInitialLanguage(locales.map(({ languageTag }) => languageTag));
   return (
     <>
       <ImportJobMonitor />

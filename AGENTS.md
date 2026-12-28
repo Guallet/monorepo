@@ -86,6 +86,13 @@ service is called from a BullMQ worker fed by a PostgreSQL outbox
 transaction until the user accepts one. Read `docs/transaction-classification.md`
 before changing transaction ingestion, category or rule writes, or deletion.
 
+Emails (`email` feature) are Handlebars templates wrapped in the shared
+`templates/partials/layout.hbs`, which owns the header, footer and styles. Texts
+live in `locales/{en,es}.ts`, never in the templates. Emails use the language
+saved in `users.language`, then the request's `Accept-Language`, then English.
+Keep `SUPPORTED_LANGUAGES` in the API, `guallet-api-client` and the webapp in
+step.
+
 The MCP server (`apps/mcp`) gives AI clients read-only access to a user's
 data. The API is its OAuth 2.1 authorization server: Better Auth's `jwt` and
 OAuth provider plugins, enabled by `MCP_RESOURCE_URL` or `API_RESOURCE_URL`,

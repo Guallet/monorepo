@@ -40,6 +40,13 @@ import {
 } from './personal-access-tokens';
 import { userInfoConsentPlugin } from './user-info-consent.plugin';
 
+/**
+ * The language the client asks for. Emails use it until the user has saved one.
+ */
+const getAcceptLanguage = (
+  source: { headers?: Headers } | null | undefined,
+): string | undefined => source?.headers?.get('accept-language') ?? undefined;
+
 export const createAuth = ({
   databaseConfig,
   authConfig,
@@ -158,16 +165,21 @@ export const createAuth = ({
           // Sent for an address in use too, so it doesn't reveal which are.
           await eventEmitter?.emitAsync('auth.email.change-requested', {
             to: session.user.email,
+            userId: session.user.id,
+            acceptLanguage: getAcceptLanguage(ctx),
           });
         }
       }),
     },
     emailVerification: {
       expiresIn: 60 * 10,
-      sendVerificationEmail: async ({ user, url }) => {
+      sendVerificationEmail: async ({ user, url }, request) => {
         await eventEmitter?.emitAsync('auth.email.verification', {
           to: user.email,
+          // The address may be a new one the user has yet to confirm.
+          userId: user.id,
           url,
+          acceptLanguage: getAcceptLanguage(request),
         });
       },
     },
@@ -175,11 +187,12 @@ export const createAuth = ({
     databaseHooks: {
       user: {
         create: {
-          after: async (user) => {
+          after: async (user, ctx) => {
             await eventEmitter?.emitAsync('user.created', {
               userId: user.id,
               email: user.email,
               userName: user.name,
+              acceptLanguage: getAcceptLanguage(ctx),
             });
           },
         },
@@ -190,11 +203,12 @@ export const createAuth = ({
       enabled: true,
       autoSignIn: true,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => {
+      sendResetPassword: async ({ user, url }, request) => {
         await eventEmitter?.emitAsync('auth.email.password-reset', {
           to: user.email,
           url,
           userName: user.name,
+          acceptLanguage: getAcceptLanguage(request),
         });
       },
     },
@@ -211,21 +225,23 @@ export const createAuth = ({
       emailOTP({
         // OTP will expire after 5 minutes
         expiresIn: 60 * 5,
-        sendVerificationOTP: async ({ email, otp, type }) => {
+        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           await eventEmitter?.emitAsync('auth.email.otp', {
             to: email,
             otp,
             type,
+            acceptLanguage: getAcceptLanguage(ctx),
           });
         },
       }),
       magicLink({
         // Magic link will expire after 10 minutes
         expiresIn: 60 * 10,
-        sendMagicLink: async ({ email, url }) => {
+        sendMagicLink: async ({ email, url }, ctx) => {
           await eventEmitter?.emitAsync('auth.email.magic-link', {
             to: email,
             url,
+            acceptLanguage: getAcceptLanguage(ctx),
           });
         },
       }),
