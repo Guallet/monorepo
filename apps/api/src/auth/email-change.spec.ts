@@ -10,6 +10,10 @@ const newEmail = 'new@example.com';
 async function setup(verified: boolean) {
   const eventEmitter = new EventEmitter2();
   const messages: { to: string; url: string }[] = [];
+  const notices: { to: string }[] = [];
+  eventEmitter.on('auth.email.change-requested', (notice: { to: string }) => {
+    notices.push(notice);
+  });
   eventEmitter.on(
     'auth.email.verification',
     (message: { to: string; url: string }) => {
@@ -50,9 +54,11 @@ async function setup(verified: boolean) {
   if (verified) await internalAdapter.updateUser(id, { emailVerified: true });
 
   return {
+    auth,
     messages,
+    notices,
     readUser: () => internalAdapter.findUserById(id),
-    requestChange: () =>
+    requestChange: (address = newEmail) =>
       auth.api.changeEmail({
         headers: {
           cookie: headers
@@ -60,7 +66,7 @@ async function setup(verified: boolean) {
             .map((c) => c.split(';')[0])
             .join('; '),
         },
-        body: { newEmail, callbackURL: '/done' },
+        body: { newEmail: address, callbackURL: '/done' },
       }),
     confirm: () => auth.handler(new Request(messages[0].url)),
   };
@@ -81,6 +87,7 @@ describe('Better Auth email changes', () => {
         email,
         emailVerified: verified,
       });
+      expect(account.notices).toEqual([{ to: email }]);
       const result = await account.confirm();
       expect(result.headers.get('location')).toBe('/done');
       expect(await account.readUser()).toMatchObject({
@@ -106,6 +113,38 @@ describe('Better Auth email changes', () => {
       body: { code: 'SESSION_NOT_FRESH' },
     });
     expect(account.messages).toHaveLength(0);
+    expect(account.notices).toHaveLength(0);
     expect(await account.readUser()).toMatchObject({ email });
+  });
+
+  it('answers the same for an address in use, without sending a link', async () => {
+    const account = await setup(true);
+    await account.auth.api.signUpEmail({
+      body: { name: 'Other', email: newEmail, password: 'test-password' },
+    });
+    expect(await account.requestChange()).toEqual({ status: true });
+    expect(account.messages).toHaveLength(0);
+    expect(account.notices).toEqual([{ to: email }]);
+  });
+
+  it('sends no notice when the request is rejected', async () => {
+    const account = await setup(true);
+    await expect(account.requestChange(email)).rejects.toThrow(
+      'Email is the same',
+    );
+    expect(account.notices).toHaveLength(0);
+  });
+
+  it('sends no verification emails without a session', async () => {
+    const account = await setup(false);
+    const response = await account.auth.handler(
+      new Request(`${baseUrl}/auth/send-verification-email`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: baseUrl },
+        body: JSON.stringify({ email }),
+      }),
+    );
+    expect(response.status).toBe(404);
+    expect(account.messages).toHaveLength(0);
   });
 });

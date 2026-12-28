@@ -65,6 +65,17 @@ describe('EmailService', () => {
     );
   });
 
+  it('tells the current address about a requested change', async () => {
+    const to = 'original@example.com';
+    await service.sendEmailChangeNotice({ to });
+    expect(mockSendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to,
+        html: expect.stringContaining('Reset your password'),
+      }),
+    );
+  });
+
   describe('delivery diagnostics', () => {
     afterEach(() => {
       vi.restoreAllMocks();

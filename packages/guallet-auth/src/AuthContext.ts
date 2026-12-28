@@ -89,10 +89,11 @@ export const AuthContext = createContext<AuthContextWithMethods>({
       error: { code: 'NOT_IMPLEMENTED', message: 'Function not implemented.' },
     };
   },
-  requestEmailChange: async () => ({
-    success: false,
-    error: { code: 'NOT_IMPLEMENTED', message: 'Function not implemented.' },
-  }),
+  requestEmailChange: () =>
+    Promise.resolve({
+      success: false,
+      error: { code: 'NOT_IMPLEMENTED', message: 'Function not implemented.' },
+    }),
   getOtpCode: async (_email: string): Promise<AuthResult> => {
     return {
       success: false,

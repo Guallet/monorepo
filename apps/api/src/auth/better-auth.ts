@@ -1,5 +1,5 @@
 import { betterAuth } from 'better-auth';
-import { createAuthMiddleware, freshSessionMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, freshSessionMiddleware } from 'better-auth/api';
 import { Pool } from 'pg';
 import {
   AuthConfig,
@@ -67,6 +67,9 @@ export const createAuth = ({
       // Personal access tokens are managed through the API's own
       // `/personal-tokens` endpoints, never the plugin's.
       ...API_KEY_PLUGIN_PATHS,
+      // Works without a session once verification emails are configured. They
+      // are only meant for email changes.
+      '/send-verification-email',
     ],
     // DATABASE CONFIG
     database: database,
@@ -124,6 +127,19 @@ export const createAuth = ({
         // The built-in change-email endpoint checks validity but not freshness.
         if (ctx.path === '/change-email') {
           await freshSessionMiddleware(ctx);
+        }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const { session, returned } = ctx.context;
+        if (
+          ctx.path === '/change-email' &&
+          session &&
+          !(returned instanceof APIError)
+        ) {
+          // Sent for an address in use too, so it doesn't reveal which are.
+          await eventEmitter?.emitAsync('auth.email.change-requested', {
+            to: session.user.email,
+          });
         }
       }),
     },

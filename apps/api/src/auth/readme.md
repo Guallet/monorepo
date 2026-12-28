@@ -16,6 +16,27 @@ in place. Prompt the user to check the new inbox for a link that expires in
 for an expired link. Refresh the session after confirmation to read the
 updated address. Better Auth preserves the account's prior verification flag.
 
+The current address also gets a notice that a change was requested.
+
+Clients need to handle these cases:
+
+- Success means the request was accepted, not that the email was sent. A failed
+  send is only logged, so let the user request the link again.
+- Success is also returned when the new address belongs to another account, and
+  no link is sent. Don't reveal it: say "if the address is available, we've
+  sent a link".
+- A link that is opened again redirects with `error=INVALID_TOKEN`, even if it
+  worked the first time. Refresh the session before showing an error.
+- If another account takes the address before the link is opened, confirming
+  answers with a 500 instead of a redirect.
+
+The 15-minute limit is `session.freshAge`. It also applies to the other Better
+Auth endpoints that need a fresh session: `/auth/list-sessions` and
+`/auth/unlink-account`.
+
+`POST /auth/send-verification-email` is disabled, because it works without a
+session.
+
 ## Database migrations
 
 The initial TypeORM migration in `src/database/migrations/` creates the

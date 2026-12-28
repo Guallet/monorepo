@@ -372,6 +372,15 @@ export class EmailService implements OnModuleInit {
     });
   }
 
+  async sendEmailChangeNotice({ to }: { to: string }): Promise<void> {
+    await this.sendEmail({
+      to,
+      subject: 'Your Guallet email address is being changed',
+      template: 'auth-email-change-notice',
+      context: {},
+    });
+  }
+
   async sendAuthMagicLinkEmail({
     to,
     url,
