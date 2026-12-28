@@ -137,9 +137,6 @@ both scopes get the normal response.
 | `reports:read`       | `GET /reports/cashflow`, `/reports/money-flow`                            |
 | `offline_access`     | Refresh tokens (OAuth only)                                               |
 
-Saving goals include the combined balance of their linked accounts, so
-`budgets:read` shows that total without `accounts:read`.
-
 The mapping is applied per handler with `@ApiScopes(...)`. Where it differs
 from the table above:
 
@@ -150,6 +147,10 @@ from the table above:
   needs `categories:read` as well.
 - `GET /users` needs both `profile` and `email`; `GET /users/settings` needs
   `profile`. `PATCH /users/settings` stays session-only.
+- Saving goals show the combined balance of their linked accounts only with
+  `accounts:read` as well. Without it, `currentAmount`, `progressPercentage`,
+  `isCompleted`, `isOverdue` and `remainingAmount` are `null`, because each of
+  them says something about that balance.
 - `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
   writes a transaction, so it also needs `transactions:write`. The API checks
   it before saving anything.

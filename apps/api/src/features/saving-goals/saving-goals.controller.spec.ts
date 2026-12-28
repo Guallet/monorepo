@@ -208,4 +208,70 @@ describe('SavingGoalsController', () => {
       });
     });
   });
+
+  describe('with a token', () => {
+    const goal: Partial<SavingGoal> = {
+      id: 'goal-1',
+      name: 'Vacation',
+      target_amount: 1000,
+      target_date: new Date('2020-01-01'),
+      accounts: ['account-1'],
+    };
+    const tokenUser = (...scopes: string[]) =>
+      new UserPrincipal('user-123', 'test@example.com', [], {
+        type: 'pat',
+        keyId: 'key-1',
+        scopes,
+      });
+    const callAll = async (user: UserPrincipal) => {
+      mockSavingGoalsService.create.mockResolvedValue(goal);
+      mockSavingGoalsService.findAllUserSavingGoals.mockResolvedValue([goal]);
+      mockSavingGoalsService.findByIdForUser.mockResolvedValue(goal);
+      mockSavingGoalsService.update.mockResolvedValue(goal);
+      mockSavingGoalsService.remove.mockResolvedValue(goal);
+      return [
+        await controller.create(user, {
+          name: 'Vacation',
+          targetAmount: 1000,
+          accounts: ['account-1'],
+        }),
+        ...(await controller.findAll(user)),
+        await controller.findOne(user, 'goal-1'),
+        await controller.update(user, 'goal-1', {}),
+        await controller.remove(user, 'goal-1'),
+      ];
+    };
+
+    it('hides everything that reveals balances without accounts:read', async () => {
+      const results = await callAll(tokenUser('budgets:read', 'budgets:write'));
+
+      expect(results).toHaveLength(5);
+      for (const result of results) {
+        expect(result).toMatchObject({
+          id: 'goal-1',
+          targetAmount: 1000,
+          accounts: ['account-1'],
+          currentAmount: null,
+          progressPercentage: null,
+          isCompleted: null,
+          isOverdue: null,
+          remainingAmount: null,
+        });
+      }
+      expect(mockSavingGoalsService.findUserAccounts).not.toHaveBeenCalled();
+    });
+
+    it('shows progress with accounts:read', async () => {
+      const results = await callAll(
+        tokenUser('budgets:read', 'budgets:write', 'accounts:read'),
+      );
+
+      for (const result of results) {
+        expect(result).toMatchObject({
+          currentAmount: 1250,
+          isCompleted: true,
+        });
+      }
+    });
+  });
 });

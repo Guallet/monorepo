@@ -24,6 +24,43 @@ function getCurrentAmount(
     .reduce((total, { balance }) => addExact(total, balance), 0);
 }
 
+type Progress = Pick<
+  SavingGoalDto,
+  | 'currentAmount'
+  | 'progressPercentage'
+  | 'isCompleted'
+  | 'isOverdue'
+  | 'remainingAmount'
+>;
+
+const HIDDEN_PROGRESS: Progress = {
+  currentAmount: null,
+  progressPercentage: null,
+  isCompleted: null,
+  isOverdue: null,
+  remainingAmount: null,
+};
+
+function getProgress(
+  currentAmount: number,
+  targetAmount: number,
+  isPastTargetDate: boolean,
+): Progress {
+  const isCompleted = targetAmount > 0 && currentAmount >= targetAmount;
+  return {
+    currentAmount,
+    progressPercentage:
+      targetAmount > 0
+        ? Math.min(100, Math.max(0, (currentAmount / targetAmount) * 100))
+        : 0,
+    isCompleted,
+    isOverdue: isPastTargetDate && !isCompleted,
+    remainingAmount: Math.max(0, subtractExact(targetAmount, currentAmount)),
+  };
+}
+
+const NEEDS_ACCOUNTS_READ = 'Null for tokens without the accounts:read scope';
+
 export class SavingGoalDto {
   @ApiProperty({ description: 'The id for the saving goal' })
   id: string;
@@ -65,31 +102,39 @@ export class SavingGoalDto {
   priority: number | null;
 
   @ApiProperty({
-    description:
-      'The current amount saved: the sum of the linked account balances, negative if they are overdrawn',
+    type: Number,
+    nullable: true,
+    description: `The current amount saved: the sum of the linked account balances, negative if they are overdrawn. ${NEEDS_ACCOUNTS_READ}`,
   })
-  currentAmount: number;
+  currentAmount: number | null;
 
   @ApiProperty({
-    description: 'Progress towards the goal as a percentage (0-100)',
+    type: Number,
+    nullable: true,
+    description: `Progress towards the goal as a percentage (0-100). ${NEEDS_ACCOUNTS_READ}`,
   })
-  progressPercentage: number;
+  progressPercentage: number | null;
 
   @ApiProperty({
-    description: 'Whether the goal has been reached',
+    type: Boolean,
+    nullable: true,
+    description: `Whether the goal has been reached. ${NEEDS_ACCOUNTS_READ}`,
   })
-  isCompleted: boolean;
+  isCompleted: boolean | null;
 
   @ApiProperty({
-    description:
-      'Whether the target date has passed without completing the goal',
+    type: Boolean,
+    nullable: true,
+    description: `Whether the target date has passed without completing the goal. ${NEEDS_ACCOUNTS_READ}`,
   })
-  isOverdue: boolean;
+  isOverdue: boolean | null;
 
   @ApiProperty({
-    description: 'Amount still needed to reach the target',
+    type: Number,
+    nullable: true,
+    description: `Amount still needed to reach the target. ${NEEDS_ACCOUNTS_READ}`,
   })
-  remainingAmount: number;
+  remainingAmount: number | null;
 
   @ApiProperty({
     type: Number,
@@ -99,22 +144,18 @@ export class SavingGoalDto {
   })
   daysRemaining: number | null;
 
-  /** `userAccounts` are all of the goal owner's accounts. */
+  /**
+   * `userAccounts` are all of the goal owner's accounts, or null if the caller
+   * may not see their balances. Every figure that depends on them is then null:
+   * the percentage alone would be enough to work out the balance.
+   */
   static fromDomain(
     domain: SavingGoal,
-    userAccounts: readonly LinkedAccount[],
+    userAccounts: readonly LinkedAccount[] | null,
   ): SavingGoalDto {
-    const currentAmount = getCurrentAmount(domain, userAccounts);
     const targetAmount = Number(domain.target_amount);
-    const isCompleted = targetAmount > 0 && currentAmount >= targetAmount;
-    const progressPercentage =
-      targetAmount > 0
-        ? Math.min(100, Math.max(0, (currentAmount / targetAmount) * 100))
-        : 0;
-
     const now = new Date();
     const targetDate = domain.target_date ?? null;
-    const isOverdue = targetDate !== null && targetDate < now && !isCompleted;
     const daysRemaining = targetDate
       ? Math.ceil(
           (targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
@@ -129,11 +170,13 @@ export class SavingGoalDto {
       targetDate: domain.target_date,
       accounts: domain.accounts,
       priority: domain.priority ?? null,
-      currentAmount: currentAmount,
-      progressPercentage: progressPercentage,
-      isCompleted: isCompleted,
-      isOverdue: isOverdue,
-      remainingAmount: Math.max(0, subtractExact(targetAmount, currentAmount)),
+      ...(userAccounts
+        ? getProgress(
+            getCurrentAmount(domain, userAccounts),
+            targetAmount,
+            targetDate !== null && targetDate < now,
+          )
+        : HIDDEN_PROGRESS),
       daysRemaining: daysRemaining,
     };
   }

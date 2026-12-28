@@ -7,6 +7,8 @@ export type SavingGoalDto = {
   targetDate?: string | null;
   accounts: string[];
   priority: number | null;
+  // The API sends null for the next five to tokens without `accounts:read`. The
+  // apps sign in with a session, which always gets them.
   currentAmount: number;
   progressPercentage: number;
   isCompleted: boolean;

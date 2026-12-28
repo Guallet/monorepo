@@ -26,6 +26,7 @@ import {
 import { SavingGoalDto } from './dto/saving-goal.dto';
 import { SavingGoal } from './entities/saving-goal.entity';
 import { RequestUser } from 'src/auth/request-user.decorator';
+import { hasScope } from 'src/auth/token-scopes';
 import { UserPrincipal } from 'src/auth/user-principal';
 
 @ApiTags('Saving Goals')
@@ -52,7 +53,7 @@ export class SavingGoalsController {
       userId: user.id,
       request: createSavingGoalDto,
     });
-    return this.toDto(user.id, savingGoal);
+    return this.toDto(user, savingGoal);
   }
 
   @ApiOperation({ summary: 'findAll' })
@@ -66,7 +67,7 @@ export class SavingGoalsController {
     const goals = await this.savingGoalsService.findAllUserSavingGoals({
       userId: user.id,
     });
-    const accounts = await this.savingGoalsService.findUserAccounts(user.id);
+    const accounts = await this.findVisibleAccounts(user);
     return goals.map((goal) => SavingGoalDto.fromDomain(goal, accounts));
   }
 
@@ -91,7 +92,7 @@ export class SavingGoalsController {
       id: id,
       userId: user.id,
     });
-    return this.toDto(user.id, goal);
+    return this.toDto(user, goal);
   }
 
   @ApiOperation({ summary: 'update' })
@@ -118,7 +119,7 @@ export class SavingGoalsController {
       savingGoalId: id,
       request: updateSavingGoalDto,
     });
-    return this.toDto(user.id, goal);
+    return this.toDto(user, goal);
   }
 
   @ApiOperation({ summary: 'remove' })
@@ -142,11 +143,17 @@ export class SavingGoalsController {
       userId: user.id,
       id,
     });
-    return this.toDto(user.id, goal);
+    return this.toDto(user, goal);
   }
 
-  private async toDto(userId: string, goal: SavingGoal) {
-    const accounts = await this.savingGoalsService.findUserAccounts(userId);
-    return SavingGoalDto.fromDomain(goal, accounts);
+  private async toDto(user: UserPrincipal, goal: SavingGoal) {
+    return SavingGoalDto.fromDomain(goal, await this.findVisibleAccounts(user));
+  }
+
+  /** The user's accounts, or null if the caller may not see their balances. */
+  private async findVisibleAccounts(user: UserPrincipal) {
+    return hasScope(user, 'accounts:read')
+      ? await this.savingGoalsService.findUserAccounts(user.id)
+      : null;
   }
 }
