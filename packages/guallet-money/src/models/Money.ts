@@ -239,6 +239,19 @@ export class Money {
   }
 
   /**
+   * Returns a percentage of the money value, e.g. `percent(10)` is 10% of it.
+   * The result is not rounded.
+   */
+  percent(percentage: number): Money {
+    if (!Number.isFinite(percentage)) {
+      throw new InvalidAmountError(
+        `Invalid percentage: ${percentage}. Percentage must be a finite number.`,
+      );
+    }
+    return new Money((this.amount * percentage) / 100, this.currency);
+  }
+
+  /**
    * Returns absolute value (positive)
    */
   abs(): Money {

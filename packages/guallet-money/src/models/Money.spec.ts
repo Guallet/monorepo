@@ -99,6 +99,28 @@ describe('Money', () => {
       expect(money.divide(-2).amount).toBe(-50);
     });
 
+    it('should calculate a percentage', () => {
+      const balance = Money.from({ amount: 250, currency: gbp });
+      const result = balance.percent(10);
+
+      expect(result.amount).toBe(25);
+      expect(result.currency).toBe(gbp);
+      expect(balance.amount).toBe(250); // immutable
+      expect(balance.percent(0).amount).toBe(0);
+      expect(balance.percent(2.5).amount).toBe(6.25);
+      expect(balance.percent(150).amount).toBe(375);
+      expect(balance.percent(-10).amount).toBe(-25);
+      expect(balance.negate().percent(10).amount).toBe(-25);
+    });
+
+    it('should throw InvalidAmountError for an invalid percentage', () => {
+      const money = Money.from({ amount: 100, currency: gbp });
+      expect(() => money.percent(Number.NaN)).toThrow(InvalidAmountError);
+      expect(() => money.percent(Number.POSITIVE_INFINITY)).toThrow(
+        InvalidAmountError,
+      );
+    });
+
     it('should throw CurrencyMismatchError when operating on different currencies', () => {
       const gbpMoney = Money.from({ amount: 100, currency: gbp });
       const eurMoney = Money.from({ amount: 100, currency: eur });

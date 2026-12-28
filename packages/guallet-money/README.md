@@ -93,6 +93,10 @@ const doubled = base.multiply(2);
 const half = base.divide(2);
 // Result: £50.00
 
+// Percentage (not rounded; call round() if you need currency precision)
+const tenPercent = base.percent(10);
+// Result: £10.00
+
 // Absolute value
 const negative = Money.fromCurrencyCode({ amount: -25, currencyCode: 'GBP' });
 const positive = negative.abs();
