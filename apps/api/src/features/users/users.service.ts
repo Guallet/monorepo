@@ -116,7 +116,6 @@ export class UsersService {
       throw new NotFoundException();
     }
 
-    dbEntity.email = dto.email ?? dbEntity.email;
     dbEntity.name = dto.name ?? dbEntity.name;
     dbEntity.profile_image_url = dto.profile_src ?? dbEntity.profile_image_url;
 

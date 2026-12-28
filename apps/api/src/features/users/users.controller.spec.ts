@@ -100,7 +100,7 @@ describe('UsersController', () => {
     it('should update user details', async () => {
       const updateUserDto = {
         name: 'Updated Name',
-        email: 'updated@example.com',
+        profile_src: 'https://example.com/photo.jpg',
       };
 
       const mockUserData: Partial<User> = {

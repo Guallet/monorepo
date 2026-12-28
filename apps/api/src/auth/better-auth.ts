@@ -1,4 +1,9 @@
 import { betterAuth } from 'better-auth';
+import {
+  APIError,
+  createAuthMiddleware,
+  freshSessionMiddleware,
+} from 'better-auth/api';
 import { Pool } from 'pg';
 import {
   AuthConfig,
@@ -66,11 +71,18 @@ export const createAuth = ({
       // Personal access tokens are managed through the API's own
       // `/personal-tokens` endpoints, never the plugin's.
       ...API_KEY_PLUGIN_PATHS,
+      // Works without a session once verification emails are configured. They
+      // are only meant for email changes.
+      '/send-verification-email',
     ],
     // DATABASE CONFIG
     database: database,
     user: {
       modelName: 'users',
+      changeEmail: {
+        enabled: true,
+        updateEmailWithoutVerification: false,
+      },
       fields: {
         id: 'id',
         email: 'email',
@@ -88,6 +100,7 @@ export const createAuth = ({
     secret: authConfig.secret,
     session: {
       modelName: 'session',
+      freshAge: 60 * 15,
       expiresIn: 60 * 60 * 24 * 7, // 7 days
       updateAge: 60 * 60 * 24, // 1 day
     },
@@ -111,6 +124,36 @@ export const createAuth = ({
             secure: true,
           },
         },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // The built-in change-email endpoint checks validity but not freshness.
+        if (ctx.path === '/change-email') {
+          await freshSessionMiddleware(ctx);
+        }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const { session, returned } = ctx.context;
+        if (
+          ctx.path === '/change-email' &&
+          session &&
+          !(returned instanceof APIError)
+        ) {
+          // Sent for an address in use too, so it doesn't reveal which are.
+          await eventEmitter?.emitAsync('auth.email.change-requested', {
+            to: session.user.email,
+          });
+        }
+      }),
+    },
+    emailVerification: {
+      expiresIn: 60 * 10,
+      sendVerificationEmail: async ({ user, url }) => {
+        await eventEmitter?.emitAsync('auth.email.verification', {
+          to: user.email,
+          url,
+        });
       },
     },
     // LIFECYCLE HOOKS

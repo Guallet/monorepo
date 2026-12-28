@@ -191,7 +191,6 @@ describe('UsersService', () => {
       const updatedUser: Partial<User> = {
         ...existingUser,
         name: updateData.dto.name,
-        email: updateData.dto.email,
         profile_image_url: updateData.dto.profile_src,
       };
 
@@ -201,7 +200,7 @@ describe('UsersService', () => {
       const result = await service.updateUser(updateData);
 
       expect(result).toEqual(updatedUser);
-      expect(mockUserRepository.save).toHaveBeenCalled();
+      expect(mockUserRepository.save).toHaveBeenCalledWith(updatedUser);
     });
 
     it('should throw NotFoundException when user not found', async () => {

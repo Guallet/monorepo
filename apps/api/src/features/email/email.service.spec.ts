@@ -50,6 +50,32 @@ describe('EmailService', () => {
     }
   });
 
+  it('sends the verification link to the requested address', async () => {
+    const to = 'new@example.com';
+    const url =
+      'https://api.example.com/auth/verify-email?token=abc&callbackURL=/done';
+    await service.sendVerificationEmail({ to, url });
+    expect(mockSendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to,
+        html: expect.stringContaining(
+          'href="https://api.example.com/auth/verify-email?token&#x3D;abc&amp;callbackURL&#x3D;/done"',
+        ),
+      }),
+    );
+  });
+
+  it('tells the current address about a requested change', async () => {
+    const to = 'original@example.com';
+    await service.sendEmailChangeNotice({ to });
+    expect(mockSendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to,
+        html: expect.stringContaining('Reset your password'),
+      }),
+    );
+  });
+
   describe('delivery diagnostics', () => {
     afterEach(() => {
       vi.restoreAllMocks();

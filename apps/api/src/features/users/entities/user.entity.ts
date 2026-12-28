@@ -27,8 +27,10 @@ export class User {
   })
   name: string;
 
+  // Better Auth owns updates to both fields, including during concurrent profile saves.
   @Column({
     name: 'email',
+    update: false,
     type: 'text',
     unique: true,
     nullable: false,
@@ -37,6 +39,7 @@ export class User {
 
   @Column({
     name: 'email_verified',
+    update: false,
     default: false,
     nullable: false,
   })
