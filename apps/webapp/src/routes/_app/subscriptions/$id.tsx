@@ -1,7 +1,5 @@
-import {
-  SubscriptionNotFound,
-  SubscriptionError,
-} from '@/features/subscriptions/components/SubscriptionRouteFallbacks';
+import { SubscriptionNotFound } from '@/features/subscriptions/components/SubscriptionNotFound';
+import { SubscriptionError } from '@/features/subscriptions/components/SubscriptionError';
 import { createFileRoute } from '@tanstack/react-router';
 import { SubscriptionDetailsScreen } from '@/features/subscriptions/screens/SubscriptionDetailsScreen';
 

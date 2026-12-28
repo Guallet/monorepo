@@ -1,7 +1,5 @@
-import {
-  AccountNotFound,
-  AccountError,
-} from '@/features/accounts/components/AccountRouteFallbacks';
+import { AccountNotFound } from '@/features/accounts/components/AccountNotFound';
+import { AccountError } from '@/features/accounts/components/AccountError';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { AccountDetailsScreen } from '@/features/accounts/screens/AccountDetailsScreen';

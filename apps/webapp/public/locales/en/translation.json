@@ -577,6 +577,37 @@
         "categoryCount_other": "{{count}} categories",
         "spentOf": "{{spent}} of {{budget}} spent"
       },
+      "details": {
+        "loadError": "Error loading budget",
+        "notFound": "Budget not found",
+        "title": "Budget",
+        "editButton": {
+          "tooltip": "Edit"
+        },
+        "deleteButton": {
+          "tooltip": "Delete"
+        },
+        "delete": {
+          "dialog": {
+            "title": "Deleted budget",
+            "message": "Are you sure you want to delete the budget?"
+          },
+          "notifications": {
+            "title": "Budget deleted",
+            "message": "The budget has been deleted.",
+            "error": {
+              "title": "Error deleting budget",
+              "message": "An error occurred while deleting the budget."
+            }
+          }
+        },
+        "transactions": {
+          "title": "Transactions",
+          "emptyView": {
+            "body": "No transactions found for the current selected month"
+          }
+        }
+      },
       "create": {
         "form": {
           "name": {
@@ -646,37 +677,6 @@
         "spentOf": "{{spent}} of {{amount}}",
         "over": "{{amount}} over this month",
         "left": "{{amount}} left this month"
-      },
-      "details": {
-        "notFound": "Budget not found",
-        "loadError": "Error loading budget",
-        "title": "Budget",
-        "editButton": {
-          "tooltip": "Edit"
-        },
-        "deleteButton": {
-          "tooltip": "Delete"
-        },
-        "delete": {
-          "dialog": {
-            "title": "Deleted budget",
-            "message": "Are you sure you want to delete the budget?"
-          },
-          "notifications": {
-            "title": "Budget deleted",
-            "message": "The budget has been deleted.",
-            "error": {
-              "title": "Error deleting budget",
-              "message": "An error occurred while deleting the budget."
-            }
-          }
-        },
-        "transactions": {
-          "title": "Transactions",
-          "emptyView": {
-            "body": "No transactions found for the current selected month"
-          }
-        }
       },
       "list": {
         "title": "Budgets",
@@ -997,8 +997,8 @@
       },
       "ai": {
         "agent": {
-          "notFound": "Agent not found",
           "loadError": "Error loading agent",
+          "notFound": "Agent not found",
           "title": "Agent",
           "configTitle": "Agent configuration",
           "configDescription": "Edit the provider, model, name, and prompt for this agent."
@@ -2152,6 +2152,37 @@
       }
     },
     "subscriptions": {
+      "details": {
+        "loadError": "Error loading subscription",
+        "notFound": "Subscription not found",
+        "delete": {
+          "success": {
+            "title": "Subscription deleted",
+            "message": "The subscription has been deleted"
+          },
+          "error": {
+            "title": "Error",
+            "message": "Failed to delete subscription"
+          },
+          "confirm": {
+            "title": "Delete subscription",
+            "message": "Are you sure you want to delete this subscription?"
+          }
+        },
+        "title": "Subscription",
+        "deleteButton": "Delete",
+        "section": "Details",
+        "amount": "Amount",
+        "frequency": "Frequency",
+        "startDate": "Start Date",
+        "currency": "Currency",
+        "type": "Type",
+        "costSummary": "Cost summary",
+        "monthlyEstimate": "Monthly estimate",
+        "yearlyEstimate": "Yearly estimate",
+        "editButton": "Edit",
+        "backButton": "Back to list"
+      },
       "form": {
         "type": {
           "subscription": "Subscription",
@@ -2189,37 +2220,6 @@
           "amount": "Amount must be positive",
           "startDate": "Start date is required"
         }
-      },
-      "details": {
-        "notFound": "Subscription not found",
-        "loadError": "Error loading subscription",
-        "delete": {
-          "success": {
-            "title": "Subscription deleted",
-            "message": "The subscription has been deleted"
-          },
-          "error": {
-            "title": "Error",
-            "message": "Failed to delete subscription"
-          },
-          "confirm": {
-            "title": "Delete subscription",
-            "message": "Are you sure you want to delete this subscription?"
-          }
-        },
-        "title": "Subscription",
-        "deleteButton": "Delete",
-        "section": "Details",
-        "amount": "Amount",
-        "frequency": "Frequency",
-        "startDate": "Start Date",
-        "currency": "Currency",
-        "type": "Type",
-        "costSummary": "Cost summary",
-        "monthlyEstimate": "Monthly estimate",
-        "yearlyEstimate": "Yearly estimate",
-        "editButton": "Edit",
-        "backButton": "Back to list"
       },
       "create": {
         "errors": {
@@ -2564,8 +2564,8 @@
           "viewAll": "View all",
           "empty": "No transactions for this period"
         },
-        "notFound": "Account not found",
         "loadError": "Error loading account",
+        "notFound": "Account not found",
         "title": "Account",
         "editButton": "Edit"
       },

@@ -1,4 +1,4 @@
-import { ProviderError } from '@/features/settings/components/AiProviderRouteFallbacks';
+import { ProviderError } from '@/features/settings/components/ProviderError';
 import { AiProviderDetailsScreen } from '@/features/settings/screens/AiProviderDetailsScreen';
 import { createFileRoute } from '@tanstack/react-router';
 
