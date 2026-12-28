@@ -1435,7 +1435,7 @@
           "scotland": "I pay Scottish income tax"
         },
         "title": "Salary calculator",
-        "disclaimer": "Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
+        "disclaimer": "Based on 2026/27 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
         "reliefAtSourceNote": "Relief at source: you pay {{paid}} and HMRC adds {{amount}} basic-rate tax relief to your pension pot.",
         "tabs": {
           "overview": "Overview",

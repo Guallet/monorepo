@@ -48,8 +48,8 @@ export interface SalaryResult {
   pensionTaxRelief: number;
 }
 
-// 2025/26 rates, from
-// https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026
+// 2026/27 rates, from
+// https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027
 const PERSONAL_ALLOWANCE = 12_570;
 const PA_TAPER_THRESHOLD = 100_000;
 const PA_ZERO_AT = 125_140;
@@ -71,9 +71,9 @@ const ENGLAND_TAX_BANDS: RateBand[] = [
 ];
 
 const SCOTLAND_TAX_BANDS: RateBand[] = [
-  { min: 0, max: 2_827, rate: 19, label: 'Starter rate (19%)' },
-  { min: 2_827, max: 14_921, rate: 20, label: 'Basic rate (20%)' },
-  { min: 14_921, max: 31_092, rate: 21, label: 'Intermediate rate (21%)' },
+  { min: 0, max: 3_967, rate: 19, label: 'Starter rate (19%)' },
+  { min: 3_967, max: 16_956, rate: 20, label: 'Basic rate (20%)' },
+  { min: 16_956, max: 31_092, rate: 21, label: 'Intermediate rate (21%)' },
   { min: 31_092, max: 62_430, rate: 42, label: 'Higher rate (42%)' },
   { min: 62_430, max: 125_140, rate: 45, label: 'Advanced rate (45%)' },
   { min: 125_140, max: null, rate: 48, label: 'Top rate (48%)' },
@@ -103,9 +103,9 @@ const STUDENT_LOAN_PLANS: Record<
   Exclude<StudentLoanPlan, 'none'>,
   StudentLoanConfig
 > = {
-  plan1: { threshold: 26_065, rate: 0.09 },
-  plan2: { threshold: 28_470, rate: 0.09 },
-  plan4: { threshold: 32_745, rate: 0.09 },
+  plan1: { threshold: 26_900, rate: 0.09 },
+  plan2: { threshold: 29_385, rate: 0.09 },
+  plan4: { threshold: 33_795, rate: 0.09 },
   plan5: { threshold: 25_000, rate: 0.09 },
   postgrad: { threshold: 21_000, rate: 0.06 },
 };

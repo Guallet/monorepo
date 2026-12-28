@@ -1455,7 +1455,7 @@
           "scotland": "I pay Scottish income tax"
         },
         "title": "Salary calculator",
-        "disclaimer": "Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
+        "disclaimer": "Basado en los tipos impositivos del Reino Unido de 2026/27. Supone un empleo con PAYE. Es solo una guía: consulta a HMRC o a un asesor fiscal para obtener cifras definitivas.",
         "reliefAtSourceNote": "Desgravación en origen: tú pagas {{paid}} y HMRC añade {{amount}} de desgravación al tipo básico a tu fondo de pensiones.",
         "tabs": {
           "overview": "Overview",

@@ -99,7 +99,7 @@ export function SalaryCalculatorScreen() {
           <Text size="sm">
             {t(
               'screens.tools.salary.disclaimer',
-              'Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.',
+              'Based on 2026/27 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.',
             )}
           </Text>
         </Alert>

@@ -64,18 +64,18 @@ describe('calculateSalary', () => {
     });
 
     expect(result.incomeTaxBands).toMatchObject([
-      { rate: 19, taxableAmount: 2827, taxDue: 537.13 },
-      { rate: 20, taxableAmount: 12_094, taxDue: 2418.8 },
-      { rate: 21, taxableAmount: 16_171, taxDue: 3395.91 },
+      { rate: 19, taxableAmount: 3967, taxDue: 753.73 },
+      { rate: 20, taxableAmount: 12_989, taxDue: 2597.8 },
+      { rate: 21, taxableAmount: 14_136, taxDue: 2968.56 },
       { rate: 42, taxableAmount: 6338, taxDue: 2661.96 },
     ]);
   });
 
   it.each([
-    ['plan1', 25_500, 0],
-    ['plan1', 30_000, 354.15],
-    ['plan2', 35_000, 587.7],
-    ['plan4', 35_000, 202.95],
+    ['plan1', 26_500, 0],
+    ['plan1', 30_000, 279],
+    ['plan2', 35_000, 505.35],
+    ['plan4', 35_000, 108.45],
     ['plan5', 35_000, 900],
     ['postgrad', 35_000, 840],
   ] as const)(
