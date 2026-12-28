@@ -158,12 +158,16 @@ import { Money, type MoneyConverter } from '@guallet/money';
 const gbp = Money.fromCurrencyCode({ amount: 60, currencyCode: 'GBP' });
 const eur = Money.fromCurrencyCode({ amount: 100, currencyCode: 'EUR' });
 
-// Example rate: 1 EUR = 0.5 GBP. Look up the real rate for the pair here.
-const converter: MoneyConverter = (money, targetCurrency) =>
-  money.convertTo(targetCurrency, 0.5).round();
+// Example rates: 1 EUR = 0.5 GBP, 1 GBP = 2 EUR. Look up the real rate for the
+// pair here. It must work in both directions.
+const converter: MoneyConverter = (money, targetCurrency) => {
+  const rate = money.currency.code === 'EUR' ? 0.5 : 2;
+  return money.convertTo(targetCurrency, rate).round();
+};
 
 gbp.greaterThan(eur, converter); // true (60 GBP > 50 GBP)
 gbp.compareTo(eur, converter); // 1
+eur.compareTo(gbp, converter); // -1 (100 EUR < 120 EUR)
 ```
 
 Without a converter, `equals` returns `false` for different currencies and the
@@ -315,9 +319,9 @@ The package exposes explicit named exports (no barrel re-exports):
 import {
   Currency,
   Money,
-  MoneyConverter,
-  MoneyFormatOptions,
-  RoundingMode,
+  type MoneyConverter,
+  type MoneyFormatOptions,
+  type RoundingMode,
   ISO4217Currencies,
   ISO4217CurrenciesArray,
   // Errors
