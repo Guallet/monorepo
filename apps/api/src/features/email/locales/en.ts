@@ -74,7 +74,7 @@ export const en = {
         'Someone signed in to your Guallet account asked to use a different email address to sign in. The change takes effect once the new address is confirmed.',
       expected: 'If this was you, there is nothing else to do here.',
       unexpected:
-        'If it wasn’t you, someone else has access to your account. Reset your password right away.',
+        'If it wasn’t you, someone else has access to your account. Reset your password right away: this signs out every device and cancels the change if it hasn’t been confirmed yet.',
       button: 'Reset your password',
     },
     'password-reset': {

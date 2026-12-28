@@ -78,7 +78,7 @@ export const es: EmailTexts = {
         'Alguien con la sesión iniciada en tu cuenta de Guallet ha pedido usar otra dirección de correo para iniciar sesión. El cambio se aplicará cuando se confirme la nueva dirección.',
       expected: 'Si has sido tú, no tienes que hacer nada más aquí.',
       unexpected:
-        'Si no has sido tú, otra persona tiene acceso a tu cuenta. Restablece tu contraseña ahora mismo.',
+        'Si no has sido tú, otra persona tiene acceso a tu cuenta. Restablece tu contraseña ahora mismo: así se cierra la sesión en todos los dispositivos y se cancela el cambio si aún no se ha confirmado.',
       button: 'Restablecer contraseña',
     },
     'password-reset': {
