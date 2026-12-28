@@ -123,10 +123,8 @@ export class UsersService {
     return await this.repository.save(dbEntity);
   }
 
-  async removeUser(
-    userId: string,
-    options: { deleteFromAuthService: boolean },
-  ): Promise<User> {
+  /** Also signs the user out: their sessions and auth accounts cascade. */
+  async removeUser(userId: string): Promise<User> {
     const user = await this.repository.findOne({ where: { id: userId } });
     if (!user) {
       this.logger.warn(`User not found: ${userId}`);
@@ -142,13 +140,6 @@ export class UsersService {
       );
     }
     this.logger.log(`User removed from DB: ${userId}`);
-
-    // TODO: Remove from auth service
-    if (options.deleteFromAuthService === true) {
-      // Call auth service to remove user
-      this.logger.log(`User removed from auth service: ${userId}`);
-    }
-
     return removed;
   }
 
