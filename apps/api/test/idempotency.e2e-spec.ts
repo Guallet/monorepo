@@ -12,6 +12,7 @@ import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
 import type { InstitutionsService } from '../src/features/institutions/institutions.service';
 import { Transaction } from '../src/features/transactions/entities/transaction.entity';
+import { User } from '../src/features/users/entities/user.entity';
 import { IdempotencyKey } from '../src/idempotency/entities/idempotency-key.entity';
 import { IdempotencyInterceptor } from '../src/idempotency/idempotency.interceptor';
 import { IdempotencyStore } from '../src/idempotency/idempotency.store';
@@ -43,6 +44,7 @@ describe('Idempotency keys on PostgreSQL', () => {
         IdempotencyKey,
         Institution,
         Transaction,
+        User,
       ],
     }).initialize();
     store = new IdempotencyStore(dataSource.getRepository(IdempotencyKey));

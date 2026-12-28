@@ -7,7 +7,9 @@ import {
   ManyToOne,
   OneToMany,
   ManyToMany,
+  ForeignKey,
 } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
 
 @Entity('categories')
@@ -15,6 +17,10 @@ export class Category extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_categories' })
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'categories_owner',
+    onDelete: 'CASCADE',
+  })
   @Column()
   user_id: string;
 

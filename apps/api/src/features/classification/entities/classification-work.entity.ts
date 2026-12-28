@@ -21,6 +21,7 @@ export class ClassificationWork extends BaseDbEntity {
   })
   @Column('text')
   user_id: string;
+  @Index()
   @ForeignKey(() => Transaction, 'id', {
     name: 'classification_work_transaction',
     onDelete: 'CASCADE',

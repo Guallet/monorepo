@@ -49,14 +49,24 @@ deployed schema.
 ## 1. Entity – `entities/{name}.entity.ts`
 
 ```typescript
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import {
+  Column,
+  Entity,
+  ForeignKey,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
+import { User } from 'src/features/users/entities/user.entity';
 
 @Entity('{names}')
 export class {Name} extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: '{names}_owner',
+    onDelete: 'CASCADE',
+  })
   @Column()
   user_id: string;
 
@@ -75,6 +85,8 @@ export class {Name} extends BaseDbEntity {
 
 **Column rules:**
 
+- Keep the cascading foreign key on `user_id`: closing an account must delete
+  the user's rows in every table.
 - Use snake_case for column names matching the DB (`user_id`, `created_at`).
 - Money/prices: `type: 'decimal'`.
 - Free-form text: `type: 'text'`.

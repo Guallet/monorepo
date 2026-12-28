@@ -27,6 +27,7 @@ export class TransactionSuggestion extends BaseDbEntity {
   })
   @Column('text')
   user_id: string;
+  @Index()
   @ForeignKey(() => Transaction, 'id', {
     name: 'suggestion_transaction',
     onDelete: 'CASCADE',

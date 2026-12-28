@@ -1,5 +1,6 @@
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ForeignKey } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 
 export enum NotificationType {
   INFO = 'info',
@@ -15,6 +16,10 @@ export class Notification extends BaseDbEntity {
   })
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'notifications_owner',
+    onDelete: 'CASCADE',
+  })
   @Column()
   user_id: string;
 
