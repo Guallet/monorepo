@@ -1,6 +1,6 @@
 import type { MoneyFormatOptions } from '@guallet/money';
 import { formatMoney } from '../../utils/formatMoney';
-import { sumAmounts } from '../../utils/sumAmounts';
+import { roundAmount, sumAmounts } from '../../utils/sumAmounts';
 import type { BudgetDto, DateFormat } from '@guallet/api-client';
 import { formatPreferenceDate } from '../../utils/formatPreferenceDate';
 
@@ -53,7 +53,11 @@ export function formatMonth(date: Date): string {
 
 export function getBudgetMetrics(budget: BudgetDto): BudgetMetrics {
   const amount = Math.max(0, Number(budget.amount ?? 0));
-  const spent = Math.abs(Number(budget.spent ?? 0));
+  // The API adds plain numbers, so 0.1 + 0.2 arrives as 0.30000000000000004.
+  const spent = roundAmount(
+    Math.abs(Number(budget.spent ?? 0)),
+    budget.currency,
+  );
   const remaining = sumAmounts([amount, -spent], budget.currency);
   let percent = 0;
   if (amount > 0) {

@@ -19,6 +19,19 @@ export function sumAmounts(
   }
 }
 
+/**
+ * Rounds an amount to its currency's precision, which removes floating-point
+ * errors from totals added elsewhere. Unsupported saved codes are left as is.
+ */
+export function roundAmount(amount: number, currencyCode: string): number {
+  try {
+    return Money.fromCurrencyCode({ amount, currencyCode }).round().amount;
+  } catch (error) {
+    if (!(error instanceof InvalidCurrencyError)) throw error;
+    return amount;
+  }
+}
+
 /** Groups amounts by currency, in order of appearance. */
 export function groupAmountsByCurrency(
   items: readonly { currency: string; amount: number }[],

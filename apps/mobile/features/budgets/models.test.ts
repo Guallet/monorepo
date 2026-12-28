@@ -66,3 +66,35 @@ describe('budget month navigation', () => {
     });
   });
 });
+
+describe('budget spending precision', () => {
+  const budget: BudgetDto = {
+    id: 'budget-one',
+    name: 'Groceries',
+    amount: 0.3,
+    currency: 'GBP',
+    spent: 0.1 + 0.2,
+    categories: ['category-one'],
+  };
+
+  it('leaves nothing over when the spending matches the budget', () => {
+    expect(getBudgetMetrics(budget)).toMatchObject({
+      spent: 0.3,
+      remaining: 0,
+      percent: 100,
+    });
+  });
+
+  it('gives the same status however the spending was split', () => {
+    const split = { ...budget, amount: 0.8, spent: 0.1 + 0.7 };
+    expect(getBudgetMetrics(split)).toEqual(
+      getBudgetMetrics({ ...split, spent: 0.8 }),
+    );
+  });
+
+  it('still shows budgets in an unsupported currency', () => {
+    expect(
+      getBudgetMetrics({ ...budget, currency: 'ZZZ', amount: 5, spent: 2 }),
+    ).toMatchObject({ spent: 2, remaining: 3 });
+  });
+});
