@@ -43,24 +43,22 @@ export function LanguageRow() {
     if (!newLanguage) return;
     void setLocale(newLanguage);
     // The app keeps its language on this device. The account's is for emails.
-    updateUserSettingsMutation.mutate(
-      { language: newLanguage },
-      {
-        onError: () => {
-          notifications.show({
-            title: t(
-              'screens.settings.preferences.language.error.title',
-              'Error',
-            ),
-            message: t(
-              'screens.settings.preferences.language.error.message',
-              'The app’s language changed, but we couldn’t update the language of your emails. Please try again.',
-            ),
-            color: 'red',
-          });
-        },
-      },
-    );
+    // Unlike `mutate`, it still reports errors after leaving this screen.
+    updateUserSettingsMutation
+      .mutateAsync({ language: newLanguage })
+      .catch(() => {
+        notifications.show({
+          title: t(
+            'screens.settings.preferences.language.error.title',
+            'Error',
+          ),
+          message: t(
+            'screens.settings.preferences.language.error.message',
+            'The app’s language changed, but we couldn’t update the language of your emails. Please try again.',
+          ),
+          color: 'red',
+        });
+      });
     close();
   };
 

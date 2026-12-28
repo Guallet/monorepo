@@ -27,6 +27,8 @@ export type UpdateUserSettingsRequest = {
   };
   date_format?: DateFormat;
   language?: Language;
+  /** Saved as the language only if the user has none yet. */
+  initial_language?: Language;
 };
 
 /** Allowed date format values */

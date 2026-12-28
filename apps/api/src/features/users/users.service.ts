@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Account } from '../accounts/entities/account.entity';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
@@ -200,10 +200,19 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    user.default_currency =
-      dto.currencies?.default_currency ?? user.default_currency;
-    user.preferred_currencies =
-      dto.currencies?.preferred_currencies ?? user.preferred_currencies;
+    // Only what the request has, so that it can't undo a simultaneous one.
+    const changes: Partial<
+      Pick<
+        User,
+        'default_currency' | 'preferred_currencies' | 'date_format' | 'language'
+      >
+    > = {};
+    if (dto.currencies?.default_currency) {
+      changes.default_currency = dto.currencies.default_currency;
+    }
+    if (dto.currencies?.preferred_currencies) {
+      changes.preferred_currencies = dto.currencies.preferred_currencies;
+    }
 
     if (dto.date_format !== undefined && dto.date_format !== null) {
       const value = dto.date_format;
@@ -212,11 +221,27 @@ export class UsersService {
           `Invalid date_format. Allowed values: ${UsersService.ALLOWED_DATE_FORMATS.join(', ')}`,
         );
       }
-      user.date_format = value;
+      changes.date_format = value;
     }
 
-    user.language = dto.language ?? user.language;
+    if (dto.language) {
+      changes.language = dto.language;
+    }
 
-    return await this.repository.save(user);
+    if (Object.keys(changes).length > 0) {
+      await this.repository.update({ id: userId }, changes);
+    }
+    if (dto.initial_language) {
+      await this.repository.update(
+        { id: userId, language: IsNull() },
+        { language: dto.initial_language },
+      );
+    }
+
+    const updated = await this.repository.findOne({ where: { id: userId } });
+    if (!updated) {
+      throw new NotFoundException('User not found');
+    }
+    return updated;
   }
 }

@@ -39,6 +39,21 @@ const OTP_TEXTS: Record<
   'forget-password': 'auth-otp-reset-password',
 };
 
+/**
+ * The name for the greeting, unless it could carry someone else's message.
+ * Anyone can sign up with another person's address and a name of their choice,
+ * and mail clients turn web and email addresses and phone numbers into links.
+ */
+const getGreetingName = (userName?: string): string | undefined => {
+  const name = userName?.trim();
+  if (!name || name.length > 60) return undefined;
+  const isSuspicious =
+    /\p{Cc}|[\u2028\u2029]|:\/\/|@|[^\s.][.。．｡]\p{L}{2}|(\d[\s().-]*){6}/u.test(
+      name,
+    );
+  return isSuspicious ? undefined : name;
+};
+
 const getNumberFormatter = (language: EmailRecipient['language']) => {
   const formatter = new Intl.NumberFormat(language ?? DEFAULT_LANGUAGE);
   return (value: number) => formatter.format(value);
@@ -232,7 +247,7 @@ export class EmailService implements OnModuleInit {
         language,
         common,
         text,
-        greeting: common.greeting(recipient.userName),
+        greeting: common.greeting(getGreetingName(recipient.userName)),
         year: new Date().getFullYear(),
         ...context,
       });
@@ -273,18 +288,20 @@ export class EmailService implements OnModuleInit {
     failedCount: number;
   }): Promise<void> {
     const format = getNumberFormatter(recipient.language);
+    const hasImported = processedCount > 0 || failedCount === 0;
     await this.sendEmail({
       recipient,
       template: 'import-completion',
       texts: (emails) => ({
         ...emails['import-completion'],
         ...(failedCount > 0 ? emails['import-completion-with-errors'] : {}),
+        ...(hasImported ? {} : emails['import-completion-empty']),
       }),
       context: {
         totalCount: format(processedCount + failedCount),
         processedCount: format(processedCount),
         failedCount: failedCount > 0 ? format(failedCount) : null,
-        url: this.getWebappUrl('/transactions'),
+        url: this.getWebappUrl(hasImported ? '/transactions' : '/importer'),
       },
     });
   }

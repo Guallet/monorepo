@@ -6,13 +6,21 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiResponse, ApiOperation, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiResponse,
+  ApiOperation,
+  ApiBody,
+  ApiHeader,
+} from '@nestjs/swagger';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { DataExportRequestDto } from './dto/data-export-request.dto';
 import { DataExportResponseDto } from './dto/data-export-response.dto';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
+import { RequestLanguage } from 'src/utils/request-language.decorator';
+import type { SupportedLanguage } from 'src/utils/language';
 import {
   EXPORT_DATA_QUEUE,
   EXPORT_DATA_JOB,
@@ -31,6 +39,11 @@ export class DataExporterController {
 
   @ApiOperation({ summary: 'exportData' })
   @ApiBody({ type: () => DataExportRequestDto })
+  @ApiHeader({
+    name: 'Accept-Language',
+    required: false,
+    description: 'Language of the email, unless the user has saved one',
+  })
   @Post('export')
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiResponse({
@@ -41,6 +54,7 @@ export class DataExporterController {
   async exportData(
     @RequestUser() user: UserPrincipal,
     @Body() dto: DataExportRequestDto,
+    @RequestLanguage() language?: SupportedLanguage,
   ): Promise<DataExportResponseDto> {
     const { format = 'csv' } = dto;
     this.logger.log(
@@ -49,7 +63,7 @@ export class DataExporterController {
 
     const job = await this.exportQueue.add(
       EXPORT_DATA_JOB,
-      { userId: user.id, dto: dto },
+      { userId: user.id, dto, language },
       {
         removeOnComplete: 100,
         removeOnFail: 50,

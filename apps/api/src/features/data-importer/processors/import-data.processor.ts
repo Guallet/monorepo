@@ -11,6 +11,7 @@ import { ImportEngine } from '../engines/import-engine.interface';
 import { CsvImportEngine } from '../engines/csv-import.engine';
 import { OfeImportEngine } from '../engines/ofe-import.engine';
 import { JsonImportEngine } from '../engines/json-import.engine';
+import type { SupportedLanguage } from 'src/utils/language';
 
 export const IMPORT_DATA_QUEUE = 'import-data';
 export const IMPORT_DATA_JOB = 'process-import';
@@ -20,6 +21,8 @@ export { SUPPORTED_DATA_FORMATS as SUPPORTED_IMPORT_FORMATS } from '../../data-f
 export interface ImportJobData {
   userId: string;
   dto: DataImportRequestDto;
+  /** Language of the request, for users who have not saved one. */
+  language?: SupportedLanguage;
 }
 
 @Processor(IMPORT_DATA_QUEUE)
@@ -81,7 +84,7 @@ export class ImportDataProcessor extends WorkerHost {
       failedCount = result.failed;
 
       await this.sendNotificationEmail(
-        userId,
+        job.data,
         processedCount,
         failedCount,
         null,
@@ -98,7 +101,7 @@ export class ImportDataProcessor extends WorkerHost {
       );
       errorMessage = error instanceof Error ? error.message : String(error);
 
-      await this.sendNotificationEmail(userId, 0, 0, errorMessage);
+      await this.sendNotificationEmail(job.data, 0, 0, errorMessage);
       await this.sendNotificationToUser(userId, errorMessage);
 
       throw error;
@@ -108,7 +111,7 @@ export class ImportDataProcessor extends WorkerHost {
   }
 
   private async sendNotificationEmail(
-    userId: string,
+    { userId, language }: ImportJobData,
     processedCount: number,
     failedCount: number,
     errorMessage: string | null,
@@ -124,14 +127,14 @@ export class ImportDataProcessor extends WorkerHost {
         await this.emailService.sendImportErrorEmail({
           to: user.email,
           userName: user.name,
-          language: user.language,
+          language: user.language ?? language,
           errorMessage,
         });
       } else {
         await this.emailService.sendImportCompletionEmail({
           to: user.email,
           userName: user.name,
-          language: user.language,
+          language: user.language ?? language,
           processedCount,
           failedCount,
         });

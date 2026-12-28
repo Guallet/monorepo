@@ -105,6 +105,14 @@ export const en = {
       intro:
         'Some transactions couldn’t be imported. Check your file for missing or invalid dates and amounts. Here is the summary:',
     },
+    'import-completion-empty': {
+      subject: 'Your import failed',
+      preview: 'None of your transactions were imported.',
+      title: 'Your import failed',
+      intro:
+        'None of your transactions were imported. Check that your file has valid dates and amounts. If it does, the problem may be on our side, so please try again. Here is the summary:',
+      button: 'Try again',
+    },
     'import-error': {
       subject: 'Your import failed',
       preview: 'We couldn’t finish importing your file.',

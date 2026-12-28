@@ -109,6 +109,14 @@ export const es: EmailTexts = {
       intro:
         'Algunas transacciones no se han podido importar. Revisa si en tu archivo faltan fechas o importes, o si alguno no es válido. Este es el resumen:',
     },
+    'import-completion-empty': {
+      subject: 'Tu importación ha fallado',
+      preview: 'No se ha importado ninguna transacción.',
+      title: 'Tu importación ha fallado',
+      intro:
+        'No se ha importado ninguna transacción. Comprueba que las fechas y los importes de tu archivo sean válidos. Si lo son, puede que el problema sea nuestro, así que inténtalo de nuevo. Este es el resumen:',
+      button: 'Intentar de nuevo',
+    },
     'import-error': {
       subject: 'Tu importación ha fallado',
       preview: 'No hemos podido terminar de importar tu archivo.',

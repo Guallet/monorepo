@@ -74,6 +74,16 @@ export class UserSettingsRequest {
   @IsOptional()
   @IsIn(SUPPORTED_LANGUAGES)
   language?: SupportedLanguage;
+
+  @ApiProperty({
+    required: false,
+    type: String,
+    enum: SUPPORTED_LANGUAGES,
+    description: 'Saved as the language only if the user has none yet',
+  })
+  @IsOptional()
+  @IsIn(SUPPORTED_LANGUAGES)
+  initial_language?: SupportedLanguage;
 }
 
 export class UserSettingsDto {
