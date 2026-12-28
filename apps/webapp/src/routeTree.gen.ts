@@ -20,6 +20,7 @@ import { Route as AppAssistantRouteImport } from './routes/_app/assistant'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as LoginCallbackRouteImport } from './routes/login/callback'
 import { Route as LoginForgotPasswordRouteImport } from './routes/login/forgot-password'
+import { Route as LoginResetPasswordRouteImport } from './routes/login/reset-password'
 import { Route as LoginResetPasswordSentRouteImport } from './routes/login/reset-password-sent'
 import { Route as LoginValidateotpRouteImport } from './routes/login/validateotp'
 import { Route as OauthAuthorizeRouteImport } from './routes/oauth/authorize'
@@ -147,6 +148,11 @@ const LoginCallbackRoute = LoginCallbackRouteImport.update({
 const LoginForgotPasswordRoute = LoginForgotPasswordRouteImport.update({
   id: '/login/forgot-password',
   path: '/login/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginResetPasswordRoute = LoginResetPasswordRouteImport.update({
+  id: '/login/reset-password',
+  path: '/login/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginResetPasswordSentRoute = LoginResetPasswordSentRouteImport.update({
@@ -515,6 +521,7 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AppAssistantRoute
   '/login/callback': typeof LoginCallbackRoute
   '/login/forgot-password': typeof LoginForgotPasswordRoute
+  '/login/reset-password': typeof LoginResetPasswordRoute
   '/login/reset-password-sent': typeof LoginResetPasswordSentRoute
   '/login/validateotp': typeof LoginValidateotpRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
@@ -594,6 +601,7 @@ export interface FileRoutesByTo {
   '/assistant': typeof AppAssistantRoute
   '/login/callback': typeof LoginCallbackRoute
   '/login/forgot-password': typeof LoginForgotPasswordRoute
+  '/login/reset-password': typeof LoginResetPasswordRoute
   '/login/reset-password-sent': typeof LoginResetPasswordSentRoute
   '/login/validateotp': typeof LoginValidateotpRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
@@ -675,6 +683,7 @@ export interface FileRoutesById {
   '/_app/assistant': typeof AppAssistantRoute
   '/login/callback': typeof LoginCallbackRoute
   '/login/forgot-password': typeof LoginForgotPasswordRoute
+  '/login/reset-password': typeof LoginResetPasswordRoute
   '/login/reset-password-sent': typeof LoginResetPasswordSentRoute
   '/login/validateotp': typeof LoginValidateotpRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
@@ -756,6 +765,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/login/callback'
     | '/login/forgot-password'
+    | '/login/reset-password'
     | '/login/reset-password-sent'
     | '/login/validateotp'
     | '/oauth/authorize'
@@ -835,6 +845,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/login/callback'
     | '/login/forgot-password'
+    | '/login/reset-password'
     | '/login/reset-password-sent'
     | '/login/validateotp'
     | '/oauth/authorize'
@@ -915,6 +926,7 @@ export interface FileRouteTypes {
     | '/_app/assistant'
     | '/login/callback'
     | '/login/forgot-password'
+    | '/login/reset-password'
     | '/login/reset-password-sent'
     | '/login/validateotp'
     | '/oauth/authorize'
@@ -995,6 +1007,7 @@ export interface RootRouteChildren {
   UserdeletedLazyRoute: typeof UserdeletedLazyRoute
   LoginCallbackRoute: typeof LoginCallbackRoute
   LoginForgotPasswordRoute: typeof LoginForgotPasswordRoute
+  LoginResetPasswordRoute: typeof LoginResetPasswordRoute
   LoginResetPasswordSentRoute: typeof LoginResetPasswordSentRoute
   LoginValidateotpRoute: typeof LoginValidateotpRoute
   OauthAuthorizeRoute: typeof OauthAuthorizeRoute
@@ -1079,6 +1092,13 @@ declare module '@tanstack/react-router' {
       path: '/login/forgot-password'
       fullPath: '/login/forgot-password'
       preLoaderRoute: typeof LoginForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login/reset-password': {
+      id: '/login/reset-password'
+      path: '/login/reset-password'
+      fullPath: '/login/reset-password'
+      preLoaderRoute: typeof LoginResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login/reset-password-sent': {
@@ -1699,6 +1719,7 @@ const rootRouteChildren: RootRouteChildren = {
   UserdeletedLazyRoute: UserdeletedLazyRoute,
   LoginCallbackRoute: LoginCallbackRoute,
   LoginForgotPasswordRoute: LoginForgotPasswordRoute,
+  LoginResetPasswordRoute: LoginResetPasswordRoute,
   LoginResetPasswordSentRoute: LoginResetPasswordSentRoute,
   LoginValidateotpRoute: LoginValidateotpRoute,
   OauthAuthorizeRoute: OauthAuthorizeRoute,

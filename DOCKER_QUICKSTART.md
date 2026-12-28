@@ -17,6 +17,7 @@ cp webapp.env.sample webapp.env
 
 # 2. Edit .env files and configure:
 #    - webapp.env: BETTER_AUTH_BASE_URL
+#    - api.env: WEBAPP_URL, the webapp's public URL, used for links in emails
 #    - database.env: Change default passwords (optional for dev)
 
 # 3. Start all services

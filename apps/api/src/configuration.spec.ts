@@ -1,6 +1,7 @@
 import {
   buildOAuthProviderConfig,
   environmentSchema,
+  getEmailWebappUrl,
   parseEnvironment,
 } from './configuration';
 
@@ -23,6 +24,23 @@ const validEnvironment = {
   NESTJS_OBSERVE_SERVICE_ID: '',
   UNDECLARED_VARIABLE: 'preserved',
 };
+
+describe('webapp URL for emails', () => {
+  it.each([
+    ['https://app.example.com/', 'https://api.example.com', true],
+    ['http://localhost:3000', 'http://localhost:5000', true],
+    // The sample value, left in a public deployment.
+    ['http://localhost:3000', 'https://api.example.com', false],
+    [undefined, 'https://api.example.com', false],
+  ])('is %s with the API at %s: %s', (webappUrl, apiUrl, isUsed) => {
+    expect(
+      getEmailWebappUrl({
+        WEBAPP_URL: webappUrl,
+        BETTER_AUTH_BASE_URL: apiUrl,
+      }),
+    ).toBe(isUsed ? webappUrl?.replace(/\/$/, '') : undefined);
+  });
+});
 
 describe('environment configuration', () => {
   it('coerces supported environment values and preserves unknown values', () => {

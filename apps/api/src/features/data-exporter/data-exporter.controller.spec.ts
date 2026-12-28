@@ -75,11 +75,11 @@ describe('DataExporterController', () => {
       const mockUser = { id: 'user-456', email: 'test2@example.com' };
       const dto = {};
 
-      const result = await controller.exportData(mockUser as any, dto);
+      const result = await controller.exportData(mockUser as any, dto, 'es');
 
       expect(exportQueue.add).toHaveBeenCalledWith(
         EXPORT_DATA_JOB,
-        { userId: 'user-456', dto },
+        { userId: 'user-456', dto, language: 'es' },
         expect.any(Object),
       );
       expect(result.message).toContain('CSV export started');

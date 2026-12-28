@@ -1,9 +1,7 @@
-<!doctype html>
-<html lang="en">
-  <body>
-    <h1>Your email address is being changed</h1>
-    <p>Someone signed in to your Guallet account asked to use a different email address to sign in. The change takes effect once the new address is confirmed.</p>
-    <p>If this was you, there is nothing else to do here.</p>
-    <p>If it wasn't you, someone else has access to your account. Reset your password right away.</p>
-  </body>
-</html>
+{{#> layout}}
+{{> greeting}}
+<p>{{text.intro}}</p>
+<p>{{text.expected}}</p>
+<p><strong>{{text.unexpected}}</strong></p>
+{{#if url}}{{> button label=text.button}}{{/if}}
+{{/layout}}

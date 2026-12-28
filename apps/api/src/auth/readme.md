@@ -86,11 +86,18 @@ NestJS `EventEmitter2` listeners when Better Auth needs to send an email.
 calls the appropriate `EmailService` methods. Awaiting the listeners keeps
 email work inside the originating operation trace.
 
-| Event                       | Trigger                      | Handler method           |
-| --------------------------- | ---------------------------- | ------------------------ |
-| `auth.email.password-reset` | User requests password reset | `sendPasswordResetEmail` |
-| `auth.email.otp`            | Email OTP verification sent  | `sendAuthOtpEmail`       |
-| `auth.email.magic-link`     | Magic link sign-in requested | `sendAuthMagicLinkEmail` |
+| Event                         | Trigger                      | Handler method           |
+| ----------------------------- | ---------------------------- | ------------------------ |
+| `auth.email.password-reset`   | User requests password reset | `sendPasswordResetEmail` |
+| `auth.email.otp`              | Email OTP verification sent  | `sendAuthOtpEmail`       |
+| `auth.email.magic-link`       | Magic link sign-in requested | `sendAuthMagicLinkEmail` |
+| `auth.email.verification`     | New address to confirm       | `sendVerificationEmail`  |
+| `auth.email.change-requested` | Email change requested       | `sendEmailChangeNotice`  |
+| `user.created`                | Account created              | `sendWelcomeEmail`       |
+
+Events carry the request's `Accept-Language` header as `acceptLanguage`. The
+listener writes in the user's saved language, or else in the requested one. The
+webapp and mobile auth clients send the app's language in that header.
 
 The Better Auth CLI uses `src/auth/better-auth.cli.ts`. That module loads
 `.env` before creating its environment-backed auth instance. Keep the CLI

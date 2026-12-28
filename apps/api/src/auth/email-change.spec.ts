@@ -3,23 +3,29 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { createAuth } from './better-auth';
 
+const acceptLanguage = 'es-ES,es;q=0.9';
+
 const baseUrl = 'https://api.example.com';
 const email = 'original@example.com';
 const newEmail = 'new@example.com';
 
+interface EmailEvent {
+  to: string;
+  url: string;
+  userId: string;
+  acceptLanguage: string;
+}
+
 async function setup(verified: boolean) {
   const eventEmitter = new EventEmitter2();
-  const messages: { to: string; url: string }[] = [];
-  const notices: { to: string }[] = [];
-  eventEmitter.on('auth.email.change-requested', (notice: { to: string }) => {
+  const messages: EmailEvent[] = [];
+  const notices: Partial<EmailEvent>[] = [];
+  eventEmitter.on('auth.email.change-requested', (notice: EmailEvent) => {
     notices.push(notice);
   });
-  eventEmitter.on(
-    'auth.email.verification',
-    (message: { to: string; url: string }) => {
-      messages.push(message);
-    },
-  );
+  eventEmitter.on('auth.email.verification', (message: EmailEvent) => {
+    messages.push(message);
+  });
   const { options } = createAuth({
     authConfig: {
       baseUrl,
@@ -54,13 +60,19 @@ async function setup(verified: boolean) {
   if (verified) await internalAdapter.updateUser(id, { emailVerified: true });
 
   return {
+    id,
     auth,
     messages,
     notices,
     readUser: () => internalAdapter.findUserById(id),
     requestChange: (address = newEmail) =>
       auth.api.changeEmail({
+        asResponse: false,
+        request: new Request(baseUrl, {
+          headers: { 'accept-language': acceptLanguage },
+        }),
         headers: {
+          'accept-language': acceptLanguage,
           cookie: headers
             .getSetCookie()
             .map((c) => c.split(';')[0])
@@ -81,13 +93,20 @@ describe('Better Auth email changes', () => {
       const account = await setup(verified);
       await account.requestChange();
       expect(account.messages).toEqual([
-        { to: newEmail, url: expect.stringContaining('/auth/verify-email?') },
+        {
+          to: newEmail,
+          userId: account.id,
+          url: expect.stringContaining('/auth/verify-email?'),
+          acceptLanguage,
+        },
       ]);
       expect(await account.readUser()).toMatchObject({
         email,
         emailVerified: verified,
       });
-      expect(account.notices).toEqual([{ to: email }]);
+      expect(account.notices).toEqual([
+        { to: email, userId: account.id, acceptLanguage },
+      ]);
       const result = await account.confirm();
       expect(result.headers.get('location')).toBe('/done');
       expect(await account.readUser()).toMatchObject({
@@ -124,7 +143,9 @@ describe('Better Auth email changes', () => {
     });
     expect(await account.requestChange()).toEqual({ status: true });
     expect(account.messages).toHaveLength(0);
-    expect(account.notices).toEqual([{ to: email }]);
+    expect(account.notices).toEqual([
+      { to: email, userId: account.id, acceptLanguage },
+    ]);
   });
 
   it('sends no notice when the request is rejected', async () => {

@@ -1,115 +1,113 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import type { Mock } from 'vitest';
+import { Test } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { User } from '../users/entities/user.entity';
 import { EmailEventListener } from './email-event.listener';
 import { EmailService } from './email.service';
 
+const to = 'User@example.com';
+const url = 'https://api.example.com/link';
+
 describe('EmailEventListener', () => {
   let listener: EmailEventListener;
-  let mockSendPasswordResetEmail: Mock;
-  let mockSendAuthOtpEmail: Mock;
-  let mockSendAuthMagicLinkEmail: Mock;
-  let mockSendWelcomeEmail: Mock;
+  const findOne = vi.fn();
+  const emailService = {
+    sendPasswordResetEmail: vi.fn(),
+    sendAuthOtpEmail: vi.fn(),
+    sendAuthMagicLinkEmail: vi.fn(),
+    sendVerificationEmail: vi.fn(),
+    sendEmailChangeNotice: vi.fn(),
+    sendWelcomeEmail: vi.fn(),
+  };
 
   beforeEach(async () => {
-    mockSendPasswordResetEmail = vi.fn().mockResolvedValue(undefined);
-    mockSendAuthOtpEmail = vi.fn().mockResolvedValue(undefined);
-    mockSendAuthMagicLinkEmail = vi.fn().mockResolvedValue(undefined);
-    mockSendWelcomeEmail = vi.fn().mockResolvedValue(undefined);
-
-    const module: TestingModule = await Test.createTestingModule({
+    vi.resetAllMocks();
+    findOne.mockResolvedValue({ id: 'user-123', language: 'es' });
+    const module = await Test.createTestingModule({
       providers: [
         EmailEventListener,
-        {
-          provide: EmailService,
-          useValue: {
-            sendPasswordResetEmail: mockSendPasswordResetEmail,
-            sendAuthOtpEmail: mockSendAuthOtpEmail,
-            sendAuthMagicLinkEmail: mockSendAuthMagicLinkEmail,
-            sendWelcomeEmail: mockSendWelcomeEmail,
-          },
-        },
+        { provide: EmailService, useValue: emailService },
+        { provide: getRepositoryToken(User), useValue: { findOne } },
       ],
     }).compile();
-
-    listener = module.get<EmailEventListener>(EmailEventListener);
+    listener = module.get(EmailEventListener);
   });
 
-  describe('handlePasswordReset', () => {
-    it('should delegate to emailService.sendPasswordResetEmail', async () => {
-      const payload = {
-        to: 'user@example.com',
-        url: 'https://reset.url',
-        userName: 'Alice',
-      };
-
-      await listener.handlePasswordReset(payload);
-
-      expect(mockSendPasswordResetEmail).toHaveBeenCalledWith(payload);
+  it('sends each auth email in the saved language', async () => {
+    const language = 'es';
+    await listener.handlePasswordReset({ to, url, userName: 'Alice' });
+    expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith({
+      to,
+      url,
+      userName: 'Alice',
+      language,
     });
-  });
-
-  describe('handleOtp', () => {
-    it('should delegate to emailService.sendAuthOtpEmail', async () => {
-      const payload = {
-        to: 'user@example.com',
-        otp: '123456',
-        type: 'sign-in',
-      };
-
-      await listener.handleOtp(payload);
-
-      expect(mockSendAuthOtpEmail).toHaveBeenCalledWith(payload);
+    await listener.handleOtp({ to, otp: '123456', type: 'sign-in' });
+    expect(emailService.sendAuthOtpEmail).toHaveBeenCalledWith({
+      to,
+      otp: '123456',
+      type: 'sign-in',
+      language,
     });
-
-    it('should handle verify type', async () => {
-      const payload = {
-        to: 'user@example.com',
-        otp: '654321',
-        type: 'email-verification',
-      };
-
-      await listener.handleOtp(payload);
-
-      expect(mockSendAuthOtpEmail).toHaveBeenCalledWith(payload);
+    await listener.handleMagicLink({ to, url });
+    expect(emailService.sendAuthMagicLinkEmail).toHaveBeenCalledWith({
+      to,
+      url,
+      language,
+    });
+    await listener.handleVerification({ to, url });
+    expect(emailService.sendVerificationEmail).toHaveBeenCalledWith({
+      to,
+      url,
+      language,
+    });
+    await listener.handleEmailChangeRequested({ to });
+    expect(emailService.sendEmailChangeNotice).toHaveBeenCalledWith({
+      to,
+      language,
     });
   });
 
-  describe('handleMagicLink', () => {
-    it('should delegate to emailService.sendAuthMagicLinkEmail', async () => {
-      const payload = { to: 'user@example.com', url: 'https://magic.link' };
-
-      await listener.handleMagicLink(payload);
-
-      expect(mockSendAuthMagicLinkEmail).toHaveBeenCalledWith(payload);
-    });
+  it('finds the user by id, or else by lower-case address', async () => {
+    await listener.handleVerification({ to, url, userId: 'user-123' });
+    expect(findOne).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { id: 'user-123' } }),
+    );
+    await listener.handleMagicLink({ to, url });
+    expect(findOne).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: { email: 'user@example.com' } }),
+    );
   });
 
-  describe('handleUserCreated', () => {
-    it('should send a welcome email using the event payload', async () => {
-      const payload = {
-        userId: 'user-123',
-        email: 'user@example.com',
-        userName: 'Alice',
-      };
+  it('prefers the saved language to the requested one', async () => {
+    await listener.handleMagicLink({ to, url, acceptLanguage: 'en' });
+    expect(emailService.sendAuthMagicLinkEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ language: 'es' }),
+    );
+  });
 
-      await listener.handleUserCreated(payload);
+  it.each([
+    ['an unknown address', () => findOne.mockResolvedValue(null)],
+    ['no saved language', () => findOne.mockResolvedValue({ language: null })],
+    ['a failed lookup', () => findOne.mockRejectedValue(new Error('down'))],
+  ])('uses the requested language with %s', async (_, arrange) => {
+    arrange();
+    await listener.handleMagicLink({ to, url, acceptLanguage: 'es-MX,en' });
+    expect(emailService.sendAuthMagicLinkEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ language: 'es' }),
+    );
+  });
 
-      expect(mockSendWelcomeEmail).toHaveBeenCalledWith({
-        to: payload.email,
-        userName: payload.userName,
-      });
+  it('welcomes new users in the language they signed up in', async () => {
+    await listener.handleUserCreated({
+      userId: 'user-123',
+      email: to,
+      userName: 'Alice',
+      acceptLanguage: 'es',
     });
-
-    it('should use a fallback name when the event has no name', async () => {
-      await listener.handleUserCreated({
-        userId: 'user-123',
-        email: 'user@example.com',
-      });
-
-      expect(mockSendWelcomeEmail).toHaveBeenCalledWith({
-        to: 'user@example.com',
-        userName: 'there',
-      });
+    expect(emailService.sendWelcomeEmail).toHaveBeenCalledWith({
+      to,
+      userName: 'Alice',
+      language: 'es',
     });
   });
 });

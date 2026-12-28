@@ -1,9 +1,8 @@
-<!doctype html>
-<html lang="en">
-  <body>
-    <h1>Confirm your email address</h1>
-    <p>Confirm that you want to use this address to sign in to Guallet.</p>
-    <p><a href="{{url}}">Confirm email address</a></p>
-    <p>This link expires in 10 minutes. If you didn't request this, ignore this email.</p>
-  </body>
-</html>
+{{#> layout}}
+{{> greeting}}
+<p>{{text.intro}}</p>
+{{> button label=text.button}}
+<p>{{text.expiry}}</p>
+{{> link-fallback}}
+{{> note message=text.security}}
+{{/layout}}
