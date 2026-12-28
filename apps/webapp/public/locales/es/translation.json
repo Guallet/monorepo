@@ -892,25 +892,25 @@
         }
       },
       "closeAccountModal": {
-        "title": "Close account",
-        "subtitle": "This action is permanent and cannot be undone",
+        "title": "Cerrar cuenta",
+        "subtitle": "Esta acción es permanente y no se puede deshacer",
         "warning": {
-          "strong": "All your data will be permanently deleted.",
-          "body": "This includes all accounts, transactions, budgets, and goals. There is no recovery option."
+          "strong": "Todos tus datos se eliminarán de forma permanente.",
+          "body": "Esto incluye todas las cuentas, transacciones, presupuestos y metas. No hay forma de recuperarlos."
         },
         "confirmation": {
-          "prefix": "Type",
-          "suffix": "to continue"
+          "prefix": "Escribe",
+          "suffix": "para continuar"
         },
         "keepAccountButton": {
-          "label": "Keep my account"
+          "label": "Conservar mi cuenta"
         },
         "closeAccountButton": {
-          "label": "Close account"
+          "label": "Cerrar cuenta"
         },
         "error": {
-          "title": "Account could not be closed",
-          "message": "Please try again in a moment."
+          "title": "No se ha podido cerrar la cuenta",
+          "message": "Vuelve a intentarlo en un momento."
         }
       },
       "preferences": {
@@ -1139,10 +1139,10 @@
         }
       },
       "danger": {
-        "title": "Danger zone",
-        "description": "Permanent account actions live here.",
+        "title": "Zona de peligro",
+        "description": "Aquí están las acciones permanentes de la cuenta.",
         "closeAccountButton": {
-          "label": "Close account"
+          "label": "Cerrar cuenta"
         }
       }
     },
