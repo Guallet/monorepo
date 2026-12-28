@@ -19,21 +19,27 @@ function roundNumber(
 ): number {
   const factor = Math.pow(10, places);
   const scaled = amount * factor;
-  const EPS = 1e-9;
 
-  // Already at the requested precision, so no mode should move it. The product
-  // above is inexact (1.1 * 100 is 110.00000000000001), so compare the original
-  // amount too: a tolerance alone would miss this for large amounts.
+  // Amounts carry floating point noise: 1.1 * 100 is 110.00000000000001. Treat
+  // the amount as being at a target if it is the closest number to it, or only a
+  // few representable steps away. The limits, in minor units, are a floor for the
+  // noise that subtracting similar amounts leaves, and a cap that keeps real
+  // fractions of very large amounts.
+  const steps = Math.abs(scaled) * Number.EPSILON * 4;
+  const tolerance = Math.max(1e-11, Math.min(steps, 1e-3));
+  const isAt = (target: number) =>
+    target / factor === amount || Math.abs(scaled - target) <= tolerance;
+
+  // Already at the requested precision, so no mode should move it
   const nearest = Math.round(scaled);
-  if (nearest / factor === amount || Math.abs(scaled - nearest) < EPS) {
+  if (isAt(nearest)) {
     return nearest / factor;
   }
 
   switch (mode) {
     case 'HALF_UP': {
       const floorVal = Math.floor(scaled);
-      const frac = scaled - floorVal;
-      if (Math.abs(frac - 0.5) < EPS) {
+      if (isAt(floorVal + 0.5)) {
         // tie: move away from zero
         return (scaled >= 0 ? floorVal + 1 : floorVal) / factor;
       }
@@ -42,8 +48,7 @@ function roundNumber(
 
     case 'HALF_EVEN': {
       const floorVal = Math.floor(scaled);
-      const frac = scaled - floorVal;
-      if (Math.abs(frac - 0.5) < EPS) {
+      if (isAt(floorVal + 0.5)) {
         // tie: choose the nearest even integer
         const evenCandidate =
           Math.abs(floorVal) % 2 === 0 ? floorVal : floorVal + 1;

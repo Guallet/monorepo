@@ -430,6 +430,32 @@ describe('Money', () => {
       );
     });
 
+    it('should keep tiny real fractions next to a whole penny', () => {
+      const above = Money.from({ amount: 1.000000000001, currency: gbp });
+      const below = Money.from({ amount: 0.999999999999, currency: gbp });
+
+      expect(above.round(2, 'UP').amount).toBe(1.01);
+      expect(below.round(2, 'DOWN').amount).toBe(0.99);
+    });
+
+    it('should detect ties in large calculated amounts', () => {
+      const share = Money.from({ amount: 1_000_000.55, currency: gbp }).percent(
+        30,
+      ); // 300,000.165
+
+      expect(share.round().amount).toBe(300_000.17);
+      expect(share.round('HALF_EVEN').amount).toBe(300_000.16);
+      expect(share.negate().round().amount).toBe(-300_000.17);
+    });
+
+    it('should ignore floating point noise from a subtraction', () => {
+      const result = Money.from({ amount: 100.1, currency: gbp }).subtract(
+        Money.from({ amount: 100, currency: gbp }),
+      );
+      expect(result.amount).not.toBe(0.1);
+      expect(result.round('DOWN').amount).toBe(0.1);
+    });
+
     it('should ignore floating point noise from earlier operations', () => {
       const total = Money.from({ amount: 1.1, currency: gbp }).add(
         Money.from({ amount: 2.2, currency: gbp }),
