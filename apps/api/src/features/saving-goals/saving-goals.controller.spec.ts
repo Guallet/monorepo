@@ -209,7 +209,10 @@ describe('SavingGoalsController', () => {
     });
   });
 
-  describe('with a token', () => {
+  describe.each([
+    ['a personal token', { type: 'pat', keyId: 'key-1' }],
+    ['an OAuth app', { type: 'oauth', clientId: 'client-1' }],
+  ] as const)('with %s', (_name, auth) => {
     const goal: Partial<SavingGoal> = {
       id: 'goal-1',
       name: 'Vacation',
@@ -219,8 +222,7 @@ describe('SavingGoalsController', () => {
     };
     const tokenUser = (...scopes: string[]) =>
       new UserPrincipal('user-123', 'test@example.com', [], {
-        type: 'pat',
-        keyId: 'key-1',
+        ...auth,
         scopes,
       });
     const callAll = async (user: UserPrincipal) => {
