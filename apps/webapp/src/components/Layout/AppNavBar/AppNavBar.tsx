@@ -176,11 +176,7 @@ function findActiveLink(
   );
 }
 
-interface Props {
-  onItemSelected: () => void;
-}
-
-export function AppNavBar({ onItemSelected }: Readonly<Props>) {
+export function AppNavBar() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { location } = useRouterState();
@@ -204,12 +200,7 @@ export function AppNavBar({ onItemSelected }: Readonly<Props>) {
                   {group.label}
                 </Text>
                 {group.items.map(({ key, ...item }) => (
-                  <LinksGroup
-                    key={key}
-                    {...item}
-                    activeLink={activeLink}
-                    onItemSelected={onItemSelected}
-                  />
+                  <LinksGroup key={key} {...item} activeLink={activeLink} />
                 ))}
               </Stack>
             ))}
