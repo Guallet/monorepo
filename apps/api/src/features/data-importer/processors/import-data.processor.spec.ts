@@ -263,6 +263,27 @@ describe('ImportDataProcessor', () => {
       });
     });
 
+    it('should use the request language when the user has not saved one', async () => {
+      usersService.findUserData.mockResolvedValue({
+        id: mockUserId,
+        email: mockUserEmail,
+        language: null,
+      } as any);
+      vi.spyOn(csvEngine, 'execute').mockResolvedValue({
+        processed: 1,
+        failed: 0,
+      });
+
+      await processor.process({
+        id: 'job',
+        data: { userId: mockUserId, dto: { format: 'csv' }, language: 'es' },
+      } as Job<ImportJobData>);
+
+      expect(emailService.sendImportCompletionEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ language: 'es' }),
+      );
+    });
+
     it('should send error notification email when engine throws', async () => {
       const dto: DataImportRequestDto = {
         format: 'ofe',

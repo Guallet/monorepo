@@ -126,6 +126,30 @@ export const environmentSchema = z
     }
   });
 
+const isLocalUrl = (url: string): boolean =>
+  URL.canParse(url) &&
+  /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(url).hostname);
+
+/**
+ * The webapp URL for links in emails. A local one next to a public API is the
+ * sample file's, left as it was, and would not work for anyone.
+ */
+export const getEmailWebappUrl = ({
+  WEBAPP_URL,
+  BETTER_AUTH_BASE_URL,
+}: Pick<
+  z.infer<typeof environmentSchema>,
+  'WEBAPP_URL' | 'BETTER_AUTH_BASE_URL'
+>): string | undefined => {
+  if (
+    !WEBAPP_URL ||
+    (isLocalUrl(WEBAPP_URL) && !isLocalUrl(BETTER_AUTH_BASE_URL))
+  ) {
+    return undefined;
+  }
+  return trimTrailingSlashes(WEBAPP_URL);
+};
+
 /** Compares normalised URLs, so `https://a.com` equals `https://a.com/`. */
 const isSameUrl = (a: string, b: string): boolean =>
   URL.canParse(a) && URL.canParse(b) && new URL(a).href === new URL(b).href;
@@ -298,9 +322,7 @@ const configuration = (): AppConfig => {
     },
     email: {
       from: process.env.EMAIL_FROM || 'Guallet <noreply@guallet.io>',
-      webappUrl: environment.WEBAPP_URL
-        ? trimTrailingSlashes(environment.WEBAPP_URL)
-        : undefined,
+      webappUrl: getEmailWebappUrl(environment),
       smtp: {
         host: process.env.SMTP_HOST || '',
         port: Number.parseInt(process.env.SMTP_PORT || '465'),

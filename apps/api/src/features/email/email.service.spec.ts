@@ -374,7 +374,7 @@ describe('EmailService', () => {
 
     describe('sendExportErrorEmail', () => {
       it('should escape userName and errorMessage in HTML content', async () => {
-        const maliciousUserName = '<iframe src="evil.com"></iframe>';
+        const maliciousUserName = '<iframe src="evil"></iframe>';
         const maliciousError = '<style>body{display:none}</style>';
 
         await service.sendExportErrorEmail({
@@ -385,7 +385,7 @@ describe('EmailService', () => {
 
         const sendCall = mockSendMail.mock.calls[0][0];
         expect(sendCall.html).toContain(
-          '&lt;iframe src&#x3D;&quot;evil.com&quot;&gt;&lt;/iframe&gt;',
+          '&lt;iframe src&#x3D;&quot;evil&quot;&gt;&lt;/iframe&gt;',
         );
         expect(sendCall.html).toContain(
           '&lt;style&gt;body{display:none}&lt;/style&gt;',
@@ -587,6 +587,40 @@ describe('EmailService', () => {
     it('defaults to English and greets users without a name', async () => {
       await service.sendWelcomeEmail({ to, language: null });
       expect(mockSendMail.mock.calls[0][0].html).toContain('>Hello,<');
+    });
+
+    it.each([
+      'your account is locked, visit https://evil.example',
+      'visit evil.example',
+      'mail me@evil',
+      'call 0800 123 456',
+      'Ana\nYour account is locked',
+      'a'.repeat(61),
+    ])('leaves a suspicious name out of the greeting: %j', async (userName) => {
+      await service.sendWelcomeEmail({ to, userName });
+      expect(mockSendMail.mock.calls[0][0].html).toContain('>Hello,<');
+    });
+
+    it.each(['José García', 'J. R. Smith', 'Martin Luther King Jr.', 'Zoë 2'])(
+      'greets %s by name',
+      async (userName) => {
+        await service.sendWelcomeEmail({ to, userName });
+        expect(mockSendMail.mock.calls[0][0].html).toContain(
+          `>Hello ${userName},<`,
+        );
+      },
+    );
+
+    it('says so when nothing was imported', async () => {
+      await service.sendImportCompletionEmail({
+        to,
+        processedCount: 0,
+        failedCount: 500,
+      });
+      const { subject, html } = mockSendMail.mock.calls[0][0];
+      expect(subject).toBe('Your import failed');
+      expect(html).toContain('None of your transactions were imported');
+      expect(html).toContain('href="https://app.example.com/importer"');
     });
 
     it('formats counts for the language', async () => {

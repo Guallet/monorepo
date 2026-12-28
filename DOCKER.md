@@ -42,6 +42,9 @@ The Docker setup includes the following services:
 
    **`webapp.env`**:
    **`api.env`**:
+   - `WEBAPP_URL`: the webapp's public URL, used for links in emails. Emails
+     leave those links out while it is a `localhost` URL and the API's isn't
+
    **`database.env`**:
    - Database and Redis credentials (change defaults for production)
 

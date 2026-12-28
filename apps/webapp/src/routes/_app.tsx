@@ -1,6 +1,4 @@
 import GualletAppShell from '@/components/Layout/GualletAppShell';
-import { useLocale } from '@/i18n/useLocale';
-import { useSaveInitialLanguage } from '@guallet/api-react';
 import { useAuth } from '@guallet/auth';
 import { Center, Loader } from '@mantine/core';
 import { Navigate, createFileRoute, useRouter } from '@tanstack/react-router';
@@ -37,13 +35,6 @@ function ProtectedRoute() {
       );
     }
 
-    return <SignedInApp />;
+    return <GualletAppShell />;
   }
-}
-
-function SignedInApp() {
-  const { language } = useLocale();
-  useSaveInitialLanguage(language);
-
-  return <GualletAppShell />;
 }

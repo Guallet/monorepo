@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiOperation,
   ApiBody,
+  ApiHeader,
   ApiParam,
 } from '@nestjs/swagger';
 import type { User } from '../users/entities/user.entity';
@@ -29,6 +30,8 @@ import { DataImportResponseDto } from './dto/data-import-response.dto';
 import { DataImportStatusDto } from './dto/data-import-status.dto';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
+import { RequestLanguage } from 'src/utils/request-language.decorator';
+import type { SupportedLanguage } from 'src/utils/language';
 import {
   IMPORT_DATA_QUEUE,
   IMPORT_DATA_JOB,
@@ -50,6 +53,11 @@ export class DataImporterController {
 
   @ApiOperation({ summary: 'importData' })
   @ApiBody({ type: () => DataImportRequestDto })
+  @ApiHeader({
+    name: 'Accept-Language',
+    required: false,
+    description: 'Language of the email, unless the user has saved one',
+  })
   @Post('import')
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiResponse({
@@ -60,6 +68,7 @@ export class DataImporterController {
   async importData(
     @RequestUser() user: UserPrincipal,
     @Body() dto: DataImportRequestDto,
+    @RequestLanguage() language?: SupportedLanguage,
   ): Promise<DataImportResponseDto> {
     const format = dto.format || 'csv';
 
@@ -75,7 +84,7 @@ export class DataImporterController {
 
     const job = await this.importQueue.add(
       IMPORT_DATA_JOB,
-      { userId: user.id, dto },
+      { userId: user.id, dto, language },
       {
         jobId: `${user.id}_${randomUUID()}`,
         removeOnComplete: 100,

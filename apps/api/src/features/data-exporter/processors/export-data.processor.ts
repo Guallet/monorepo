@@ -14,6 +14,7 @@ import { CsvExportEngine } from '../engines/csv-export.engine';
 import { OfeExportEngine } from '../engines/ofe-export.engine';
 import { JsonExportEngine } from '../engines/json-export.engine';
 import { DataFormat } from '../../data-formats';
+import type { SupportedLanguage } from 'src/utils/language';
 
 export const EXPORT_DATA_QUEUE = 'export-data';
 export const EXPORT_DATA_JOB = 'process-export';
@@ -25,6 +26,8 @@ export type ExportFormat = DataFormat;
 export interface ExportJobData {
   userId: string;
   dto: DataExportRequestDto;
+  /** Language of the request, for users who have not saved one. */
+  language?: SupportedLanguage;
 }
 
 @Processor(EXPORT_DATA_QUEUE)
@@ -56,7 +59,7 @@ export class ExportDataProcessor extends WorkerHost {
   async process(
     job: Job<ExportJobData>,
   ): Promise<{ transactionCount: number }> {
-    const { userId, dto } = job.data;
+    const { userId, dto, language } = job.data;
 
     // Get export format, default to CSV if not specified
     let format = dto.format;
@@ -113,6 +116,7 @@ export class ExportDataProcessor extends WorkerHost {
       // Send email with attachment
       await this.sendExportEmail({
         userId,
+        language,
         content,
         transactionCount: transactions.length,
         filename: `guallet-export-${new Date().toISOString().split('T')[0]}${engine.fileExtension}`,
@@ -135,6 +139,7 @@ export class ExportDataProcessor extends WorkerHost {
       await this.sendErrorEmail(
         userId,
         error instanceof Error ? error.message : String(error),
+        language,
       );
       await this.sendUserNotification(userId, true);
 
@@ -144,12 +149,14 @@ export class ExportDataProcessor extends WorkerHost {
 
   private async sendExportEmail({
     userId,
+    language,
     content,
     transactionCount,
     filename,
     formatLabel,
   }: {
     userId: string;
+    language?: SupportedLanguage;
     content: string;
     transactionCount: number;
     filename: string;
@@ -164,7 +171,7 @@ export class ExportDataProcessor extends WorkerHost {
     await this.emailService.sendExportCompletionEmail({
       to: user.email,
       userName: user.name,
-      language: user.language,
+      language: user.language ?? language,
       transactionCount,
       attachmentContent: content,
       attachmentFilename: filename,
@@ -175,6 +182,7 @@ export class ExportDataProcessor extends WorkerHost {
   private async sendErrorEmail(
     userId: string,
     errorMessage: string,
+    language?: SupportedLanguage,
   ): Promise<void> {
     const user = await this.usersService.findUserData(userId);
     if (!user?.email) {
@@ -185,7 +193,7 @@ export class ExportDataProcessor extends WorkerHost {
     await this.emailService.sendExportErrorEmail({
       to: user.email,
       userName: user.name,
-      language: user.language,
+      language: user.language ?? language,
       errorMessage,
     });
   }

@@ -8,8 +8,8 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 export default function ProtectedLayout() {
   const screenOptions = useNavigationScreenOptions();
-  const [locale] = useLocales();
-  useSaveInitialLanguage(locale?.languageTag);
+  const locales = useLocales();
+  useSaveInitialLanguage(locales.map(({ languageTag }) => languageTag));
   return (
     <>
       <ImportJobMonitor />

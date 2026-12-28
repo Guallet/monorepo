@@ -4,6 +4,8 @@ import { useDisclosure } from '@mantine/hooks';
 import AppHeader from './AppHeader';
 import { Outlet } from '@tanstack/react-router';
 import { useTheme } from '@guallet/ui-react';
+import { useSaveInitialLanguage } from '@guallet/api-react';
+import { useLocale } from '@/i18n/useLocale';
 import { ImportJobMonitor } from '@/features/importer/components/ImportJobMonitor';
 import { useState } from 'react';
 import { FocusedLayoutContext } from './FocusedLayoutContext';
@@ -17,6 +19,8 @@ export default function GualletAppShell() {
   const [opened, { close, toggle }] = useDisclosure();
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+  const { language } = useLocale();
+  useSaveInitialLanguage([language]);
 
   return (
     <FocusedLayoutContext value={setFocused}>

@@ -45,6 +45,31 @@ describe('GualletClientImpl authentication', () => {
   });
 });
 
+describe('GualletClientImpl language', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('sends the current language of the app', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response('[]', { status: 200 }));
+    let language: string | undefined = 'es';
+    const client = new GualletClientImpl({
+      baseUrl: 'https://api.example.test',
+      getLanguage: () => language,
+    });
+
+    await client.accounts.getAll();
+    language = undefined;
+    await client.accounts.getAll();
+
+    expect(
+      fetchMock.mock.calls.map(([, init]) =>
+        new Headers(init?.headers).get('accept-language'),
+      ),
+    ).toEqual(['es', null]);
+  });
+});
+
 describe('GualletClientImpl HTTP errors', () => {
   afterEach(() => vi.restoreAllMocks());
 

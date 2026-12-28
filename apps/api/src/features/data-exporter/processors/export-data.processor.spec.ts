@@ -122,6 +122,17 @@ describe('ExportDataProcessor', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
+  it('uses the request language when the user has not saved one', async () => {
+    await processor.process({
+      id: 'job',
+      data: { userId: mockUserId, dto: { format: 'csv' }, language: 'es' },
+    } as Job<ExportJobData>);
+
+    expect(emailService.sendExportCompletionEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ language: 'es' }),
+    );
+  });
+
   // ── routing ────────────────────────────────────────────────────────────
 
   it.each<{ format: 'csv' | 'ofe' | 'json'; ext: string; label: string }>([

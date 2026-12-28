@@ -303,6 +303,35 @@
       "instructions": "Haz clic en el enlace en el correo electrónico para restablecer tu contraseña. Si no lo ves, revisa tu carpeta de spam.",
       "backToSignIn": "Back to sign in"
     },
+    "resetPassword": {
+      "title": "Elige otra contraseña",
+      "description": "Usa al menos 8 caracteres. La necesitarás la próxima vez que inicies sesión.",
+      "error": {
+        "title": "Error",
+        "message": "No hemos podido cambiar tu contraseña. Puede que el enlace haya caducado. Solicita otro e inténtalo de nuevo."
+      },
+      "form": {
+        "password": {
+          "label": "Nueva contraseña",
+          "error": "Usa al menos 8 caracteres"
+        },
+        "confirmPassword": {
+          "label": "Confirma la nueva contraseña",
+          "error": "Las contraseñas no coinciden"
+        },
+        "submitButton": "Cambiar contraseña"
+      },
+      "invalidLink": {
+        "title": "Este enlace no funciona",
+        "description": "Puede que haya caducado o que ya se haya usado. Solicita otro para cambiar tu contraseña.",
+        "button": "Solicitar otro enlace"
+      },
+      "success": {
+        "title": "Contraseña cambiada",
+        "description": "Ya puedes iniciar sesión con tu nueva contraseña.",
+        "button": "Iniciar sesión"
+      }
+    },
     "login": {
       "title": {
         "label": "Inicia sesión en tu cuenta"
