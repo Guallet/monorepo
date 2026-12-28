@@ -54,6 +54,7 @@ describe('SavingGoalsService', () => {
       );
       expect(mockAccountRepository.find).toHaveBeenCalledWith({
         where: { user_id: 'user-123' },
+        order: { created_at: 'ASC', id: 'ASC' },
       });
     });
   });

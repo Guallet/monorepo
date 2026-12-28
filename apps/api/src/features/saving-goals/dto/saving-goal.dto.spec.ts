@@ -49,6 +49,11 @@ describe('SavingGoalDto.fromDomain', () => {
       expect(dto.progressPercentage).toBeCloseTo(30.03);
     });
 
+    it('ignores the case of the currency code', () => {
+      const dto = toDto(goal, [account('a', 100), account('b', 50, 'gbp')]);
+      expect(dto.currentAmount).toBe(150);
+    });
+
     it('is 0 without linked accounts', () => {
       expect(toDto(goal, [account('other', 5)]).currentAmount).toBe(0);
     });

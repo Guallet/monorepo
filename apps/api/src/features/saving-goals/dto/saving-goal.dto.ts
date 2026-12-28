@@ -17,7 +17,10 @@ function getCurrentAmount(
 ): number {
   const linked = userAccounts.filter(({ id }) => goal.accounts.includes(id));
   return linked
-    .filter(({ currency }) => currency === linked[0].currency)
+    .filter(
+      ({ currency }) =>
+        currency.toUpperCase() === linked[0].currency.toUpperCase(),
+    )
     .reduce((total, { balance }) => addExact(total, balance), 0);
 }
 
