@@ -79,6 +79,10 @@ const sum = base.add(
 );
 // Result: £150.00
 
+// Sum a list (requires same currency; throws MoneyError if the list is empty)
+const total = Money.sum([base, sum]);
+// Result: £250.00
+
 // Subtraction (requires same currency)
 const diff = base.subtract(
   Money.fromCurrencyCode({ amount: 30, currencyCode: 'GBP' }),

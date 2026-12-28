@@ -1,6 +1,7 @@
 import { Money, type MoneyConverter } from './Money';
 import { Currency } from './Currency';
 import {
+  MoneyError,
   InvalidAmountError,
   InvalidCurrencyError,
   CurrencyMismatchError,
@@ -97,6 +98,31 @@ describe('Money', () => {
       expect(money.divide(4).amount).toBe(25);
       expect(money.divide(2.5).amount).toBe(40);
       expect(money.divide(-2).amount).toBe(-50);
+    });
+
+    it('should sum a list of money', () => {
+      const values = [100, 50.5, -30].map((amount) =>
+        Money.from({ amount, currency: gbp }),
+      );
+      const result = Money.sum(values);
+
+      expect(result.amount).toBe(120.5);
+      expect(result.currency).toBe(gbp);
+      expect(values.map((value) => value.amount)).toEqual([100, 50.5, -30]);
+      expect(Money.sum([values[0]]).amount).toBe(100);
+    });
+
+    it('should throw CurrencyMismatchError when summing different currencies', () => {
+      const gbpMoney = Money.from({ amount: 100, currency: gbp });
+      const eurMoney = Money.from({ amount: 100, currency: eur });
+
+      expect(() => Money.sum([gbpMoney, gbpMoney, eurMoney])).toThrow(
+        CurrencyMismatchError,
+      );
+    });
+
+    it('should throw MoneyError when summing an empty list', () => {
+      expect(() => Money.sum([])).toThrow(MoneyError);
     });
 
     it('should calculate a percentage', () => {

@@ -6,6 +6,7 @@ All notable changes to the @guallet/money package will be documented in this fil
 
 ### Added
 
+- `Money.sum()` to add up a list of amounts in the same currency
 - `percent()` to calculate a percentage of an amount
 - `compareTo()` for three-way comparison and sorting
 - Optional `MoneyConverter` parameter on every comparison method, to compare

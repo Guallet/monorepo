@@ -76,6 +76,7 @@ export type MoneyConverter = (money: Money, targetCurrency: Currency) => Money;
 
 import { getDefaultLocale } from '../utils/localeUtils';
 import {
+  MoneyError,
   InvalidAmountError,
   DivideByZeroError,
   CurrencyMismatchError,
@@ -148,6 +149,20 @@ export class Money {
    */
   static zero(currency: Currency): Money {
     return new Money(0, currency);
+  }
+
+  /**
+   * Adds up a list of money values (must all be the same currency).
+   * Throws a MoneyError for an empty list, which has no currency.
+   */
+  static sum(values: readonly Money[]): Money {
+    const [first, ...rest] = values;
+    if (!first) {
+      throw new MoneyError(
+        'Cannot sum an empty list. Use Money.zero(currency) instead.',
+      );
+    }
+    return rest.reduce((total, value) => total.add(value), first);
   }
 
   /**
