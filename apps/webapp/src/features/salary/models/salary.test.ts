@@ -39,15 +39,82 @@ describe('calculateSalary', () => {
   });
 
   it('calculates each band from an exact amount', () => {
-    // Taxing the top band's 90p at 45% ends in half a penny. Checked in whole
-    // pennies from the band's own amount, wherever the band starts.
+    // The 45% band is £2,008.90, which is exactly £904.005
     const result = calculateSalary({ ...values, grossIncome: 127_148.9 });
-    const { rate, taxableAmount, taxDue } = result.incomeTaxBands.at(-1)!;
-    const pennies = Math.round(taxableAmount * 100);
 
-    expect(rate).toBe(45);
-    expect(taxableAmount).toBe(pennies / 100);
-    expect(taxDue).toBe(Math.round((pennies * rate) / 100) / 100);
+    expect(result.incomeTaxBands).toMatchObject([
+      { rate: 20, taxableAmount: 37_700, taxDue: 7540 },
+      { rate: 40, taxableAmount: 87_440, taxDue: 34_976 },
+      { rate: 45, taxableAmount: 2008.9, taxDue: 904.01 },
+    ]);
+  });
+
+  it('only charges 45% above £125,140', () => {
+    const result = calculateSalary({ ...values, grossIncome: 118_099.9 });
+
+    expect(result.incomeTaxBands.map((band) => band.rate)).toEqual([20, 40]);
+    expect(result.totalIncomeTax).toBe(38_291.56);
+  });
+
+  it('uses the Scottish bands', () => {
+    const result = calculateSalary({
+      ...values,
+      grossIncome: 50_000,
+      isScotland: true,
+    });
+
+    expect(result.incomeTaxBands).toMatchObject([
+      { rate: 19, taxableAmount: 3967, taxDue: 753.73 },
+      { rate: 20, taxableAmount: 12_989, taxDue: 2597.8 },
+      { rate: 21, taxableAmount: 14_136, taxDue: 2968.56 },
+      { rate: 42, taxableAmount: 6338, taxDue: 2661.96 },
+    ]);
+  });
+
+  it.each([
+    ['plan1', 26_500, 0],
+    ['plan1', 30_000, 279],
+    ['plan2', 35_000, 505.35],
+    ['plan4', 35_000, 108.45],
+    ['plan5', 35_000, 900],
+    ['postgrad', 35_000, 840],
+  ] as const)(
+    'repays a %s loan on an income of %d',
+    (studentLoanPlan, grossIncome, expected) => {
+      expect(
+        calculateSalary({ ...values, grossIncome, studentLoanPlan })
+          .studentLoanDeduction,
+      ).toBe(expected);
+    },
+  );
+
+  it('splits a relief at source contribution between pay and HMRC', () => {
+    const result = calculateSalary({
+      ...values,
+      pensionType: 'reliefAtSource',
+      pensionValue: 5,
+    });
+
+    // 5% is £1,500 in total: £1,200 from the pay and £300 from HMRC
+    expect(result).toMatchObject({
+      pensionDeduction: 1200,
+      pensionTaxRelief: 300,
+      totalIncomeTax: 3486,
+      totalDeductions: 6080.4,
+      takeHomeAnnual: 23_919.6,
+    });
+  });
+
+  it('splits a fixed relief at source contribution the same way', () => {
+    const result = calculateSalary({
+      ...values,
+      pensionType: 'reliefAtSource',
+      pensionMode: 'fixed',
+      pensionValue: 3001,
+    });
+
+    expect(result.pensionTaxRelief).toBe(600.2);
+    expect(result.pensionDeduction).toBe(2400.8);
   });
 
   it('returns zeros without an income', () => {
