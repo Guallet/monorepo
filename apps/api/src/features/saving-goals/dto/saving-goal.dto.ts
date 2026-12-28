@@ -1,5 +1,35 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { Account } from 'src/features/accounts/entities/account.entity';
 import { SavingGoal } from '../entities/saving-goal.entity';
+
+type LinkedAccount = Pick<Account, 'balance' | 'currency' | 'id'>;
+
+/** More than any currency's smallest unit; anything beyond is float noise. */
+const MAX_DECIMALS = 8;
+
+function withoutFloatNoise(amount: number): number {
+  // Adding 0 turns -0 into 0.
+  return Number(amount.toFixed(MAX_DECIMALS)) + 0;
+}
+
+/**
+ * The balance of a goal's accounts. New goals can only link accounts in one
+ * currency, but older ones may mix them. Those can't be added without an
+ * exchange rate, so only the first linked account's currency counts, which is
+ * also the one the apps show.
+ */
+function getCurrentAmount(
+  goal: SavingGoal,
+  userAccounts: readonly LinkedAccount[],
+): number {
+  const linked = userAccounts.filter(({ id }) => goal.accounts.includes(id));
+  return withoutFloatNoise(
+    linked
+      .filter(({ currency }) => currency === linked[0].currency)
+      // PostgreSQL decimals arrive as strings.
+      .reduce((total, { balance }) => total + Number(balance), 0),
+  );
+}
 
 export class SavingGoalDto {
   @ApiProperty({ description: 'The id for the saving goal' })
@@ -42,7 +72,8 @@ export class SavingGoalDto {
   priority: number | null;
 
   @ApiProperty({
-    description: 'The current amount saved (sum of linked account balances)',
+    description:
+      'The current amount saved: the sum of the linked account balances, negative if they are overdrawn',
   })
   currentAmount: number;
 
@@ -75,13 +106,18 @@ export class SavingGoalDto {
   })
   daysRemaining: number | null;
 
-  static fromDomain(domain: SavingGoal): SavingGoalDto {
-    // TODO: compute currentAmount from linked account balances
-    const currentAmount = 0;
+  /** `userAccounts` are all of the goal owner's accounts. */
+  static fromDomain(
+    domain: SavingGoal,
+    userAccounts: readonly LinkedAccount[],
+  ): SavingGoalDto {
+    const currentAmount = getCurrentAmount(domain, userAccounts);
     const targetAmount = Number(domain.target_amount);
+    const isCompleted = targetAmount > 0 && currentAmount >= targetAmount;
     const progressPercentage =
-      targetAmount > 0 ? (currentAmount / targetAmount) * 100 : 0;
-    const isCompleted = progressPercentage >= 100;
+      targetAmount > 0
+        ? Math.min(100, Math.max(0, (currentAmount / targetAmount) * 100))
+        : 0;
 
     const now = new Date();
     const targetDate = domain.target_date ?? null;
@@ -104,7 +140,10 @@ export class SavingGoalDto {
       progressPercentage: progressPercentage,
       isCompleted: isCompleted,
       isOverdue: isOverdue,
-      remainingAmount: Math.max(0, targetAmount - currentAmount),
+      remainingAmount: Math.max(
+        0,
+        withoutFloatNoise(targetAmount - currentAmount),
+      ),
       daysRemaining: daysRemaining,
     };
   }

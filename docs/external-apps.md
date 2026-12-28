@@ -137,6 +137,9 @@ both scopes get the normal response.
 | `reports:read`       | `GET /reports/cashflow`, `/reports/money-flow`                            |
 | `offline_access`     | Refresh tokens (OAuth only)                                               |
 
+Saving goals include the combined balance of their linked accounts, so
+`budgets:read` shows that total without `accounts:read`.
+
 The mapping is applied per handler with `@ApiScopes(...)`. Where it differs
 from the table above:
 

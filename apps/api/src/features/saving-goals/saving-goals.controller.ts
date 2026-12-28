@@ -24,6 +24,7 @@ import {
   ApiOperation,
 } from '@nestjs/swagger';
 import { SavingGoalDto } from './dto/saving-goal.dto';
+import { SavingGoal } from './entities/saving-goal.entity';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 
@@ -51,7 +52,7 @@ export class SavingGoalsController {
       userId: user.id,
       request: createSavingGoalDto,
     });
-    return SavingGoalDto.fromDomain(savingGoal);
+    return this.toDto(user.id, savingGoal);
   }
 
   @ApiOperation({ summary: 'findAll' })
@@ -65,7 +66,8 @@ export class SavingGoalsController {
     const goals = await this.savingGoalsService.findAllUserSavingGoals({
       userId: user.id,
     });
-    return goals.map((x) => SavingGoalDto.fromDomain(x));
+    const accounts = await this.savingGoalsService.findUserAccounts(user.id);
+    return goals.map((goal) => SavingGoalDto.fromDomain(goal, accounts));
   }
 
   @ApiOperation({ summary: 'findOne' })
@@ -89,7 +91,7 @@ export class SavingGoalsController {
       id: id,
       userId: user.id,
     });
-    return SavingGoalDto.fromDomain(goal);
+    return this.toDto(user.id, goal);
   }
 
   @ApiOperation({ summary: 'update' })
@@ -116,7 +118,7 @@ export class SavingGoalsController {
       savingGoalId: id,
       request: updateSavingGoalDto,
     });
-    return SavingGoalDto.fromDomain(goal);
+    return this.toDto(user.id, goal);
   }
 
   @ApiOperation({ summary: 'remove' })
@@ -140,6 +142,11 @@ export class SavingGoalsController {
       userId: user.id,
       id,
     });
-    return SavingGoalDto.fromDomain(goal);
+    return this.toDto(user.id, goal);
+  }
+
+  private async toDto(userId: string, goal: SavingGoal) {
+    const accounts = await this.savingGoalsService.findUserAccounts(userId);
+    return SavingGoalDto.fromDomain(goal, accounts);
   }
 }
