@@ -77,7 +77,7 @@ export class JsonImportEngine implements ImportEngine {
         description: tx.description || 'Imported transaction',
         notes: tx.notes || '',
         amount,
-        currency: tx.currency || defaultCurrency,
+        currency: String(tx.currency || defaultCurrency).toUpperCase(),
         date,
         categoryId: null,
       });

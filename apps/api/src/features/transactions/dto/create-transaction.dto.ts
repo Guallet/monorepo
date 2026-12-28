@@ -8,6 +8,7 @@ import {
   IsUUID,
   Length,
 } from 'class-validator';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 export class CreateTransactionDto {
   @ApiProperty({ format: 'uuid' })
@@ -33,6 +34,7 @@ export class CreateTransactionDto {
   @IsOptional()
   @IsString()
   @Length(3, 3)
+  @UpperCaseCurrency()
   currency?: string;
 
   @ApiProperty({

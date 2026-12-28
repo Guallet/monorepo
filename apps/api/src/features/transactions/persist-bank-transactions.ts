@@ -19,7 +19,12 @@ export async function persistBankTransactions(
   rows: BankTransaction[],
 ): Promise<number> {
   const uniqueRows = [
-    ...new Map(rows.map((row) => [row.externalId, row])).values(),
+    ...new Map(
+      rows.map((row) => [
+        row.externalId,
+        { ...row, currency: row.currency.toUpperCase() },
+      ]),
+    ).values(),
   ];
   if (!uniqueRows.length) return 0;
   const existingIds = new Set<string>();
