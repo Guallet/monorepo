@@ -1,0 +1,55 @@
+meta {
+  name: Import CSV
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/data/import
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "format": "csv",
+    "amountFormat": "1,234.56",
+    "csvData": [
+      {
+        "Date": "2026-01-31",
+        "Amount": "-1,234.50",
+        "Description": "Rent"
+      }
+    ],
+    "fieldMappings": {
+      "account": "",
+      "date": "Date",
+      "amount": "Amount",
+      "description": "Description",
+      "notes": "",
+      "category": ""
+    },
+    "accountMappings": {
+      "default": {
+        "id": "{{accountId}}",
+        "name": "Everyday account",
+        "shouldCreate": false
+      }
+    },
+    "categoryMappings": {}
+  }
+}
+
+vars:post-response {
+  importJobId: res.body.jobId
+}
+
+docs {
+  Creates transactions in the account set in the accountId variable.
+
+  amountFormat says how amounts written as text separate decimals and
+  thousands. It is one of: 1,234.56 | 1.234,56 | 1 234,56 | 1 234.56 |
+  1'234.56. It is optional, but without it the rows with amounts that can be
+  read in more than one way, such as "1,234", fail. Rows with more decimals
+  than the currency of the account has fail too.
+}

@@ -107,8 +107,9 @@ describe('parseAmount', () => {
   });
 
   it('rejects amounts too large to be exact', () => {
-    expect(parseAmount('90071992547409.91')).toBe(90071992547409.91);
-    expect(() => parseAmount('90071992547409.93')).toThrow('too many digits');
+    expect(parseAmount('40000000000000.02')).toBe(40000000000000.02);
+    expect(() => parseAmount('70368744177664.01')).toThrow('too many digits');
+    expect(() => parseAmount('9007199254740993')).toThrow('too many digits');
     expect(() => parseAmount('9'.repeat(400))).toThrow('too many digits');
   });
 });

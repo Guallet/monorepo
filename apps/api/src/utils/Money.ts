@@ -136,13 +136,15 @@ export class Money {
         `Invalid amount: "${text}". ${currency.code} has ${currency.decimalPlaces} decimal places.`,
       );
     }
-    if (!Number.isSafeInteger(Number(decimalText.replace('.', '')))) {
+    // Adding 0 turns -0 into 0
+    const amount = Number(decimalText) + 0;
+    // Numbers with many digits can be stored as a different amount
+    if (String(amount) !== decimalText.replace(/^-0$/, '0')) {
       throw new InvalidAmountError(
         `Invalid amount: "${text}". It has too many digits to be exact.`,
       );
     }
-    // Adding 0 turns -0 into 0
-    return Money.from({ amount: Number(decimalText) + 0, currency });
+    return Money.from({ amount, currency });
   }
 }
 
