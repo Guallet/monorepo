@@ -280,6 +280,16 @@ describe('Money', () => {
       expect(Money.max(values)).toBe(values[2]);
     });
 
+    it('should not build up floating point error in long lists', () => {
+      const repeat = (amount: number, times: number) =>
+        list(...Array.from({ length: times }, () => amount));
+
+      expect(Money.sum(repeat(99.99, 100)).amount).toBe(9999);
+      expect(Money.sum(repeat(0.01, 10_000)).amount).toBe(100);
+      expect(Money.average(repeat(99.99, 100)).amount).toBe(99.99);
+      expect(Money.sum(list(0.01, 1e15, -1e15)).amount).toBe(0.01);
+    });
+
     it('should calculate the average', () => {
       const result = Money.average(list(10, 20, 60));
 
@@ -560,6 +570,18 @@ describe('Money', () => {
       expect(gbpMoney.lessThanOrEqual(eurMoney, converter)).toBe(true);
       expect(gbpMoney.greaterThan(eurMoney, converter)).toBe(false);
       expect(gbpMoney.lessThan(eurMoney, converter)).toBe(false);
+    });
+
+    it('should compare in the currency of the receiver', () => {
+      const rounding: MoneyConverter = (money, target) =>
+        converter(money, target).round();
+      const gbpMoney = Money.from({ amount: 0.51, currency: gbp });
+      const eurMoney = Money.from({ amount: 1.01, currency: eur });
+
+      // Rounding makes the result depend on the direction:
+      // 1.01 EUR is 0.505 GBP, but 0.51 GBP is 1.02 EUR
+      expect(gbpMoney.equals(eurMoney, rounding)).toBe(true);
+      expect(eurMoney.equals(gbpMoney, rounding)).toBe(false);
     });
 
     it('should not call the converter for the same currency', () => {

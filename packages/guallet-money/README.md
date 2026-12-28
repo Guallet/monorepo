@@ -243,6 +243,20 @@ other methods throw `CurrencyMismatchError`. They also throw it if the converter
 returns a value in the wrong currency. Amounts are compared exactly, so round in
 the converter if you need equality at the currency's precision.
 
+Rounding in the converter makes the result depend on which value you start from,
+because only the other value is converted. With the rates above, £0.51 equals
+€1.01 (£0.505, rounded to £0.51), but €1.01 doesn't equal £0.51 (€1.02). To sort
+or match values in several currencies, convert them all to one currency first:
+
+```typescript
+const toPounds = (money: Money) =>
+  money.currency.equals(pounds.currency)
+    ? money.round()
+    : converter(money, pounds.currency);
+
+[pounds, euros].map(toPounds).sort((a, b) => a.compareTo(b)); // £50.00, £60.00
+```
+
 #### Checks
 
 ```typescript

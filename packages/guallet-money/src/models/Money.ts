@@ -67,6 +67,24 @@ function roundNumber(
 }
 
 /**
+ * Adds numbers without building up floating point error over a long list, by
+ * tracking what each addition loses (Neumaier summation)
+ */
+function sumNumbers(values: readonly number[]): number {
+  let total = 0;
+  let lost = 0;
+  for (const value of values) {
+    const next = total + value;
+    lost +=
+      Math.abs(total) >= Math.abs(value)
+        ? total - next + value
+        : value - next + total;
+    total = next;
+  }
+  return total + lost;
+}
+
+/**
  * Turns weights into whole numbers in the same proportions, so shares can be
  * calculated exactly: [0.1, 0.25] becomes [10, 25]
  */
@@ -182,7 +200,12 @@ export class Money {
    */
   static sum(values: readonly Money[]): Money {
     Money.assertNotEmpty(values);
-    return values.reduce((total, value) => total.add(value));
+    const [first] = values;
+    values.forEach((value) => first.assertSameCurrency(value));
+    return new Money(
+      sumNumbers(values.map((value) => value.amount)),
+      first.currency,
+    );
   }
 
   /**
