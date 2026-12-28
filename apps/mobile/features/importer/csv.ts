@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { AmbiguousAmountError, parseAmount } from '@guallet/money';
+import { AmbiguousAmountError, Currency, parseAmount } from '@guallet/money';
 import type {
   AccountMapping,
   AmountFormat,
@@ -70,17 +70,54 @@ export function parseCsv(content: string, fileName: string): CsvDraft {
   };
 }
 
+/** Currencies that limit the decimals of the amounts. */
+export interface ImportCurrencies {
+  /** By the id of the account. */
+  accounts: Record<string, string>;
+  /** For the accounts that the import creates. */
+  newAccounts?: string;
+}
+
+/** The currency of a row's account, or undefined if it isn't known yet. */
+function rowCurrency(
+  draft: CsvDraft,
+  row: CsvRowData,
+  currencies: ImportCurrencies | undefined,
+): string | undefined {
+  const key = accountKey(draft, row);
+  const mapping = Object.hasOwn(draft.accounts, key)
+    ? draft.accounts[key]
+    : undefined;
+  if (!mapping) return undefined;
+  return mapping.id
+    ? currencies?.accounts[mapping.id]
+    : currencies?.newAccounts;
+}
+
+function accountKey(draft: CsvDraft, row: CsvRowData): string {
+  return String(row[draft.fields.account] ?? '').trim() || 'default';
+}
+
 /** Reads an amount like the API does. Throws if it can't be imported. */
-function parseRowAmount(draft: CsvDraft, row: CsvRowData): number {
+function parseRowAmount(
+  draft: CsvDraft,
+  row: CsvRowData,
+  currencyCode?: string,
+): number {
   return parseAmount(String(row[draft.fields.amount] ?? ''), {
     format: draft.amountFormat,
+    currency: currencyCode ? Currency.fromISOCode(currencyCode) : undefined,
   });
 }
 
 /** The amount of a row, or null if it can't be imported. */
-export function rowAmount(draft: CsvDraft, row: CsvRowData): number | null {
+export function rowAmount(
+  draft: CsvDraft,
+  row: CsvRowData,
+  currencies?: ImportCurrencies,
+): number | null {
   try {
-    return parseRowAmount(draft, row);
+    return parseRowAmount(draft, row, rowCurrency(draft, row, currencies));
   } catch {
     return null;
   }
@@ -158,22 +195,33 @@ function validDate(raw: string): boolean {
   return dayjs(value).isValid();
 }
 
-export function rowErrors(draft: CsvDraft, row: CsvRowData): string[] {
+export function rowErrors(
+  draft: CsvDraft,
+  row: CsvRowData,
+  currencies?: ImportCurrencies,
+): string[] {
   const fields = draft.fields;
   const errors: string[] = [];
   if (!validDate(String(row[fields.date] ?? ''))) errors.push('Invalid date');
-  if (rowAmount(draft, row) === null) errors.push('Invalid amount');
+  if (rowAmount(draft, row) === null) {
+    errors.push('Invalid amount');
+  } else if (rowAmount(draft, row, currencies) === null) {
+    const currency = rowCurrency(draft, row, currencies);
+    errors.push(`Too many decimals for ${currency}`);
+  }
   if (!String(row[fields.description] ?? '').trim()) {
     errors.push('Missing description');
   }
-  const account = String(row[fields.account] ?? '').trim() || 'default';
-  if (!Object.hasOwn(draft.accounts, account)) {
+  if (!Object.hasOwn(draft.accounts, accountKey(draft, row))) {
     errors.push('Account not mapped');
   }
   return errors;
 }
 
-export function buildImportRequest(draft: CsvDraft): DataImportRequest {
+export function buildImportRequest(
+  draft: CsvDraft,
+  currencies?: ImportCurrencies,
+): DataImportRequest {
   const fieldError = validateFields(draft);
   if (fieldError) throw new Error(fieldError);
   for (const key of accountKeys(draft)) {
@@ -182,7 +230,7 @@ export function buildImportRequest(draft: CsvDraft): DataImportRequest {
     }
   }
   const rows = draft.rows
-    .filter((row) => rowErrors(draft, row).length === 0)
+    .filter((row) => rowErrors(draft, row, currencies).length === 0)
     .map((row) => {
       const normalized = { ...row };
       normalized[draft.fields.date] = String(

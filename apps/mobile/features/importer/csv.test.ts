@@ -195,4 +195,26 @@ describe('CSV import mapping', () => {
     expect(rowAmount(draft, draft.rows[0])).toBe(1234);
     expect(buildImportRequest(draft).amountFormat).toBe('1,234.56');
   });
+
+  it('rejects more decimals than the destination currency has', () => {
+    const draft = mappedDraft();
+    draft.rows = [draft.rows[0], { ...draft.rows[0], Amount: '5.00' }];
+    const [coffee] = draft.rows;
+    const accounts = { 'account-1': 'JPY' };
+
+    expect(rowErrors(draft, coffee, { accounts })).toEqual([
+      'Too many decimals for JPY',
+    ]);
+    expect(buildImportRequest(draft, { accounts }).csvData).toHaveLength(1);
+
+    accounts['account-1'] = 'EUR';
+    expect(rowErrors(draft, coffee, { accounts })).toEqual([]);
+    expect(rowErrors(draft, coffee, { accounts: {} })).toEqual([]);
+
+    // New accounts use the default currency of the user.
+    draft.accounts.Everyday = { name: 'Everyday', shouldCreate: true };
+    expect(rowErrors(draft, coffee, { accounts, newAccounts: 'JPY' })).toEqual([
+      'Too many decimals for JPY',
+    ]);
+  });
 });

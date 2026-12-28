@@ -14,6 +14,7 @@ import {
   useCategories,
   useGualletClient,
   useQueryClient,
+  useUserSettings,
 } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import { useAuth } from '@guallet/auth';
@@ -37,6 +38,7 @@ import {
   rowErrors,
   validateImportRequestSize,
   validateFields,
+  type ImportCurrencies,
 } from './csv';
 import { ChoiceField, type Choice } from './components/ChoiceField';
 import { FlowScreen, ImportCard, Notice } from './components/FlowScreen';
@@ -646,19 +648,31 @@ export function PreviewImportScreen() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { accounts } = useAccounts();
+  const { settings } = useUserSettings();
+  const defaultCurrency = settings?.currencies.default_currency;
+  const currencies = useMemo<ImportCurrencies>(
+    () => ({
+      accounts: Object.fromEntries(
+        accounts.map((account) => [account.id, account.currency]),
+      ),
+      newAccounts: defaultCurrency ?? undefined,
+    }),
+    [accounts, defaultCurrency],
+  );
   const rows = useMemo(
     () =>
       draft?.rows.map((row, index) => ({
         row,
         rowNumber: index + 2,
-        errors: rowErrors(draft, row),
+        errors: rowErrors(draft, row, currencies),
       })) ?? [],
-    [draft],
+    [draft, currencies],
   );
   const prepared = useMemo(() => {
     if (!draft) return { request: null, error: null };
     try {
-      const request = buildImportRequest(draft);
+      const request = buildImportRequest(draft, currencies);
       validateImportRequestSize(request);
       return { request, error: null };
     } catch (cause) {
@@ -668,7 +682,7 @@ export function PreviewImportScreen() {
           cause instanceof Error ? cause.message : 'Could not review import.',
       };
     }
-  }, [draft]);
+  }, [draft, currencies]);
   if (!draft) return <MissingDraft />;
   const valid = rows.filter((entry) => entry.errors.length === 0);
   const invalid = rows.length - valid.length;
