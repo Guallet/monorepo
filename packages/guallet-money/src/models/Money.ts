@@ -67,6 +67,23 @@ function roundNumber(
 }
 
 /**
+ * Turns weights into whole numbers in the same proportions, so shares can be
+ * calculated exactly: [0.1, 0.25] becomes [10, 25]
+ */
+function toIntegerWeights(weights: readonly number[]): bigint[] {
+  const decimals = weights.map((weight) => {
+    const [digits, exponent = '0'] = String(weight).split('e');
+    const fraction = digits.split('.')[1] ?? '';
+    return Math.max(0, fraction.length - Number(exponent));
+  });
+  // toFixed accepts up to 100 decimals
+  const scale = Math.min(100, Math.max(0, ...decimals));
+  return weights.map((weight) =>
+    BigInt(weight.toFixed(scale).replace('.', '')),
+  );
+}
+
+/**
  * Formatting options for money display
  */
 export interface MoneyFormatOptions {
@@ -309,6 +326,68 @@ export class Money {
       );
     }
     return new Money((this.amount * percentage) / 100, this.currency);
+  }
+
+  /**
+   * Returns this value divided by another one, as a number: £25 of £100 is
+   * 0.25 (must be same currency)
+   */
+  ratio(other: Money): number {
+    this.assertSameCurrency(other);
+    if (other.isZero()) {
+      throw new DivideByZeroError('Cannot calculate a ratio to zero');
+    }
+    return this.amount / other.amount;
+  }
+
+  /**
+   * Splits the money value in proportion to the given weights without losing
+   * any minor unit (e.g. pennies). Units that can't be split evenly go to the
+   * first shares, one each. A weight of 0 always gets nothing.
+   *
+   * The value is first rounded to the currency's decimal places.
+   * @param weights - one per share, e.g. `[2, 1]` for two thirds and one third
+   */
+  allocate(weights: readonly number[]): Money[] {
+    const isValid = weights.every(
+      (weight) => weight >= 0 && weight <= Number.MAX_SAFE_INTEGER,
+    );
+    const integerWeights = isValid ? toIntegerWeights(weights) : [];
+    const totalWeight = integerWeights.reduce((sum, w) => sum + w, BigInt(0));
+    if (totalWeight === BigInt(0)) {
+      throw new InvalidAmountError(
+        `Invalid weights: [${weights.join(', ')}]. Weights must be zero or positive numbers, with at least one above zero.`,
+      );
+    }
+
+    const factor = Math.pow(10, this.currency.decimalPlaces);
+    const units = Math.round(this.round().amount * factor);
+    if (!Number.isSafeInteger(units)) {
+      throw new InvalidAmountError(
+        `Invalid amount: ${this.amount}. Amount is too large to allocate exactly.`,
+      );
+    }
+
+    // Split the absolute value, so a debt is shared out like a credit
+    const absoluteUnits = Math.abs(units);
+    const shares = integerWeights.map((weight) =>
+      Number((BigInt(absoluteUnits) * weight) / totalWeight),
+    );
+    let remaining =
+      absoluteUnits - shares.reduce((sum, share) => sum + share, 0);
+
+    return shares.map((share, index) => {
+      let shareUnits = share;
+      if (remaining > 0 && integerWeights[index] > BigInt(0)) {
+        shareUnits += 1;
+        remaining -= 1;
+      }
+      const isDebt = units < 0 && shareUnits > 0;
+      return new Money(
+        (isDebt ? -shareUnits : shareUnits) / factor,
+        this.currency,
+      );
+    });
   }
 
   /**

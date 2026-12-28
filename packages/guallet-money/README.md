@@ -7,7 +7,9 @@ A robust, type-safe library for handling money and currency operations in TypeSc
 - ✅ **Immutable**: All operations return new instances, ensuring data integrity
 - ✅ **Type-safe**: Full TypeScript support with strict typing
 - ✅ **ISO 4217 compliant**: Supports all standard currency codes
-- ✅ **Arithmetic operations**: Add, subtract, multiply, divide with currency safety
+- ✅ **Arithmetic operations**: Add, subtract, multiply, divide and calculate percentages and ratios
+- ✅ **Splitting**: Divide money into shares without losing pennies
+- ✅ **List operations**: Sum, min, max, average and median
 - ✅ **Comparison methods**: Compare money values safely
 - ✅ **Flexible formatting**: Localized currency formatting with customization
 - ✅ **Cross-platform**: Works in Node.js, browsers, and React Native
@@ -49,129 +51,167 @@ if (total.greaterThan(price)) {
 
 ### Money Class
 
+`Money` is immutable: every method returns a new value and leaves the original
+unchanged. The examples below use this helper to stay short:
+
+```typescript
+const gbp = (amount: number) =>
+  Money.fromCurrencyCode({ amount, currencyCode: 'GBP' });
+```
+
+| Group                               | Methods                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| [Create](#creating-money)           | `fromCurrencyCode`, `from`, `zero`                                                        |
+| [Arithmetic](#arithmetic)           | `add`, `subtract`, `multiply`, `divide`, `percent`, `ratio`                               |
+| [Split](#splitting-money)           | `allocate`                                                                                |
+| [Lists](#list-operations)           | `sum`, `min`, `max`, `average`, `median`                                                  |
+| [Sign](#sign)                       | `abs`, `negate`                                                                           |
+| [Round](#rounding)                  | `round`                                                                                   |
+| [Compare](#comparison)              | `equals`, `greaterThan`, `greaterThanOrEqual`, `lessThan`, `lessThanOrEqual`, `compareTo` |
+| [Check](#checks)                    | `isZero`, `isPositive`, `isNegative`                                                      |
+| [Convert](#currency-conversion)     | `convertTo`                                                                               |
+| [Format and serialize](#formatting) | `format`, `formatDecimal`, `toString`, `toJSON`                                           |
+
 #### Creating Money
 
 ```typescript
-// From currency code (most common)
-const money1 = Money.fromCurrencyCode({
-  amount: 100,
-  currencyCode: 'GBP',
-});
+// From a currency code (most common)
+Money.fromCurrencyCode({ amount: 100, currencyCode: 'GBP' }); // £100.00
 
-// From Currency instance
+// From a Currency instance
 const currency = Currency.fromISOCode('EUR');
-const money2 = Money.from(50, currency);
+Money.from({ amount: 50, currency }); // €50.00
 
-// Create zero money
-const zero = Money.zero(currency);
+// Zero, useful as the starting point of a total
+Money.zero(currency); // €0.00
 ```
 
-#### Arithmetic Operations
+The amount must be a finite number, or `InvalidAmountError` is thrown. An
+unknown currency code throws `InvalidCurrencyError`.
 
-All arithmetic operations return new Money instances and maintain immutability:
+#### Arithmetic
+
+None of these methods round the result. Call [`round()`](#rounding) when you need
+the currency's precision.
 
 ```typescript
-const base = Money.fromCurrencyCode({ amount: 100, currencyCode: 'GBP' });
+// add and subtract: both values must have the same currency,
+// or they throw CurrencyMismatchError
+gbp(100).add(gbp(50)); // £150.00
+gbp(100).subtract(gbp(30)); // £70.00
 
-// Addition (requires same currency)
-const sum = base.add(
-  Money.fromCurrencyCode({ amount: 50, currencyCode: 'GBP' }),
-);
-// Result: £150.00
+// multiply and divide: by a number, not by another Money.
+// Dividing by 0 throws DivideByZeroError
+gbp(100).multiply(1.5); // £150.00
+gbp(100).divide(4); // £25.00
 
-// Subtraction (requires same currency)
-const diff = base.subtract(
-  Money.fromCurrencyCode({ amount: 30, currencyCode: 'GBP' }),
-);
-// Result: £70.00
+// percent: a percentage of the value. percent(10) is 10%
+gbp(250).percent(10); // £25.00
+gbp(250).percent(2.5); // £6.25
 
-// Multiplication
-const doubled = base.multiply(2);
-// Result: £200.00
-
-// Division
-const half = base.divide(2);
-// Result: £50.00
-
-// Percentage (not rounded; call round() if you need currency precision)
-const tenPercent = base.percent(10);
-// Result: £10.00
-
-// Absolute value
-const negative = Money.fromCurrencyCode({ amount: -25, currencyCode: 'GBP' });
-const positive = negative.abs();
-// Result: £25.00
-
-// Negation
-const negated = base.negate();
-// Result: -£100.00
-
-// Rounding (with modes)
-// `round(mode)` rounds to the currency's decimal places; `round(decimalPlaces, mode)`
-// to the given ones. Both parameters are optional and `mode` defaults to `HALF_UP`.
-// Supported modes: `HALF_UP` (default), `HALF_EVEN` (bankers rounding), `DOWN`, `UP`, `TOWARDS_ZERO`.
-const precise = Money.fromCurrencyCode({ amount: 10.567, currencyCode: 'GBP' });
-const rounded = precise.round(); // Uses currency's decimal places (HALF_UP)
-// Result: £10.57
-
-// Choose the rounding mode
-precise.round('DOWN');
-// Result: £10.56
-
-// Custom decimal places
-const roundedCustom = precise.round(0);
-// Result: $11.00
-
-// Rounding mode examples (ties):
-const m = Money.fromCurrencyCode({ amount: 1.005, currencyCode: 'GBP' });
-// Default HALF_UP (ties away from zero)
-m.round(2, 'HALF_UP'); // 1.01
-// HALF_EVEN (bankers rounding) rounds ties to the nearest even
-m.round(2, 'HALF_EVEN'); // 1.00
-
-// Note: For strict financial correctness consider storing amounts in minor units (e.g., cents)
-// or using a Decimal library for high-precision accounting logic.
+// ratio: how much one value is of another, as a number.
+// Both must have the same currency, and the other value can't be zero
+gbp(25).ratio(gbp(100)); // 0.25
+gbp(120).ratio(gbp(100)); // 1.2
 ```
+
+`percent` takes whole percentages (10 for 10%) but `ratio` returns a fraction
+(0.1 for 10%). Multiply a ratio by 100 to show it as a percentage.
+
+#### Splitting Money
+
+`allocate(weights)` splits a value into shares that always add up to the
+original. Dividing and rounding can't do that: £100 divided by 3 and rounded
+gives three shares of £33.33, and a penny is lost.
+
+```typescript
+// Equal shares: the leftover penny goes to the first one
+gbp(100).allocate([1, 1, 1]); // £33.34, £33.33, £33.33
+
+// Percentages
+gbp(100).allocate([70, 30]); // £70.00, £30.00
+
+// Any proportion: the first share is twice the second
+gbp(100).allocate([2, 1]); // £66.67, £33.33
+```
+
+- Leftover pennies go to the first shares, one each. A weight of 0 gets nothing.
+- It uses the smallest unit of the currency, so yen are split into whole yen.
+- The value is rounded to the currency's decimal places before splitting.
+- Weights must be zero or positive, with at least one above zero, or
+  `InvalidAmountError` is thrown.
 
 #### List Operations
 
-These need a list with at least one value, all in the same currency. They throw
-`MoneyError` for an empty list and `CurrencyMismatchError` for mixed currencies.
+These static methods take a list with at least one value, all in the same
+currency. They throw `MoneyError` for an empty list and `CurrencyMismatchError`
+for mixed currencies.
 
 ```typescript
-const values = [10, 20, 30, 100].map((amount) =>
-  Money.fromCurrencyCode({ amount, currencyCode: 'GBP' }),
-);
+const values = [gbp(10), gbp(20), gbp(30), gbp(100)];
 
 Money.sum(values); // £160.00
 Money.min(values); // £10.00
 Money.max(values); // £100.00
 
-// Not rounded; call round() if you need currency precision
+// average: the mean, which is the sum divided by the number of values
 Money.average(values); // £40.00
-Money.median(values); // £25.00 (mean of the two middle values)
+
+// median: the middle value once sorted, or the mean of the two middle values
+// when there is an even number of them
+Money.median(values); // £25.00
 ```
 
-#### Comparison Methods
+Use `median` for a typical value when a few very large or small ones would skew
+the average, as £100 does here. `average` and `median` don't round.
+
+#### Sign
 
 ```typescript
-const money1 = Money.fromCurrencyCode({ amount: 100, currencyCode: 'GBP' });
-const money2 = Money.fromCurrencyCode({ amount: 50, currencyCode: 'GBP' });
+// abs: removes the sign
+gbp(-25).abs(); // £25.00
 
-money1.equals(money2); // false
-money1.greaterThan(money2); // true
-money1.greaterThanOrEqual(money2); // true
-money1.lessThan(money2); // false
-money1.lessThanOrEqual(money2); // false
-money1.compareTo(money2); // 1 (-1 lower, 0 equal, 1 greater)
+// negate: flips the sign
+gbp(100).negate(); // -£100.00
+```
 
-// Sort values in the same currency
-[money1, money2].sort((a, b) => a.compareTo(b));
+#### Rounding
 
-// Convenience checks
-money1.isZero(); // false
-money1.isPositive(); // true
-money1.isNegative(); // false
+`round` takes the decimal places, the rounding mode, both or neither. By default
+it uses the currency's decimal places and `HALF_UP`.
+
+```typescript
+gbp(10.567).round(); // £10.57
+gbp(10.567).round('DOWN'); // £10.56
+gbp(10.567).round(0); // £11.00
+gbp(10.567).round(1, 'DOWN'); // £10.50
+```
+
+| Mode           | Rounds to                            | 2.345 | -2.345 |
+| -------------- | ------------------------------------ | ----- | ------ |
+| `HALF_UP`      | Nearest, with ties away from zero    | 2.35  | -2.35  |
+| `HALF_EVEN`    | Nearest, with ties to the even digit | 2.34  | -2.34  |
+| `UP`           | The next higher value                | 2.35  | -2.34  |
+| `DOWN`         | The next lower value                 | 2.34  | -2.35  |
+| `TOWARDS_ZERO` | The value closer to zero (truncates) | 2.34  | -2.34  |
+
+Amounts are stored as JavaScript numbers. For strict accounting, consider storing
+minor units (e.g. pennies) or using a decimal library.
+
+#### Comparison
+
+```typescript
+gbp(100).equals(gbp(100)); // true
+gbp(100).greaterThan(gbp(50)); // true
+gbp(100).greaterThanOrEqual(gbp(100)); // true
+gbp(100).lessThan(gbp(50)); // false
+gbp(100).lessThanOrEqual(gbp(100)); // true
+
+// compareTo: -1 if lower, 0 if equal, 1 if greater
+gbp(100).compareTo(gbp(50)); // 1
+
+// Sort from lowest to highest
+[gbp(100), gbp(50)].sort((a, b) => a.compareTo(b)); // £50.00, £100.00
 ```
 
 ##### Comparing different currencies
@@ -183,8 +223,8 @@ call the method on. It is not called when both currencies match.
 ```typescript
 import { Money, type MoneyConverter } from '@guallet/money';
 
-const gbp = Money.fromCurrencyCode({ amount: 60, currencyCode: 'GBP' });
-const eur = Money.fromCurrencyCode({ amount: 100, currencyCode: 'EUR' });
+const pounds = Money.fromCurrencyCode({ amount: 60, currencyCode: 'GBP' });
+const euros = Money.fromCurrencyCode({ amount: 100, currencyCode: 'EUR' });
 
 // Example rates: 1 EUR = 0.5 GBP, 1 GBP = 2 EUR. Look up the real rate for the
 // pair here. It must work in both directions.
@@ -193,9 +233,9 @@ const converter: MoneyConverter = (money, targetCurrency) => {
   return money.convertTo(targetCurrency, rate).round();
 };
 
-gbp.greaterThan(eur, converter); // true (60 GBP > 50 GBP)
-gbp.compareTo(eur, converter); // 1
-eur.compareTo(gbp, converter); // -1 (100 EUR < 120 EUR)
+pounds.greaterThan(euros, converter); // true (60 GBP > 50 GBP)
+pounds.compareTo(euros, converter); // 1
+euros.compareTo(pounds, converter); // -1 (100 EUR < 120 EUR)
 ```
 
 Without a converter, `equals` returns `false` for different currencies and the
@@ -203,49 +243,54 @@ other methods throw `CurrencyMismatchError`. They also throw it if the converter
 returns a value in the wrong currency. Amounts are compared exactly, so round in
 the converter if you need equality at the currency's precision.
 
-#### Formatting
+#### Checks
 
 ```typescript
-const money = Money.fromCurrencyCode({ amount: 1234.56, currencyCode: 'EUR' });
-
-// Simple format with default locale
-money.format(); // "€1,234.56"
-
-// Format with specific locale
-money.format('de-DE'); // "1.234,56 €"
-
-// Format with options
-money.format({
-  locale: 'en-GB',
-  useGrouping: false, // No thousand separators
-  showPositiveSign: true, // Show + for positive
-});
-// "+€1234.56"
+gbp(0).isZero(); // true
+gbp(100).isPositive(); // true
+gbp(-5).isNegative(); // true
 ```
 
 #### Currency Conversion
 
-```typescript
-const gbp = Money.fromCurrencyCode({ amount: 100, currencyCode: 'GBP' });
-const eur = Currency.fromISOCode('EUR');
+`convertTo` multiplies the amount by the rate you give it, without rounding. The
+rate must be a positive number, or `InvalidExchangeRateError` is thrown.
+Converting to the same currency returns the value unchanged.
 
-// Convert with exchange rate (1 GBP = 0.85 EUR)
-const converted = gbp.convertTo(eur, 0.85);
-console.log(converted.format()); // "€85.00"
+```typescript
+const euro = Currency.fromISOCode('EUR');
+
+// Example rate: 1 GBP = 1.15 EUR
+gbp(100).convertTo(euro, 1.15).round(); // €115.00
+```
+
+#### Formatting
+
+```typescript
+const price = Money.fromCurrencyCode({ amount: 1234.56, currencyCode: 'EUR' });
+
+// format: with the default locale, a given locale, or options
+price.format(); // "€1,234.56"
+price.format('de-DE'); // "1.234,56 €"
+price.format({
+  locale: 'en-GB',
+  useSymbol: true, // false shows the currency code instead of the symbol
+  useGrouping: false, // no thousand separators
+  showPositiveSign: true, // show + for positive amounts
+}); // "+€1234.56"
+
+// toString: the same as format() with no options
+price.toString(); // "€1,234.56"
+
+// formatDecimal: formats a decimal string too large or precise for a number
+Money.formatDecimal('9007199254740993.31', price.currency); // "€9,007,199,254,740,993.31"
 ```
 
 #### Serialization
 
 ```typescript
-const money = Money.fromCurrencyCode({ amount: 100, currencyCode: 'GBP' });
-
-// To JSON
-const json = money.toJSON();
-// { amount: 100, currency: 'GBP' }
-
-// To string
-const str = money.toString();
-// "£100.00"
+// toJSON: also used by JSON.stringify
+gbp(100).toJSON(); // { amount: 100, currency: 'GBP' }
 ```
 
 ### Currency Class
@@ -353,6 +398,7 @@ import {
   ISO4217Currencies,
   ISO4217CurrenciesArray,
   // Errors
+  MoneyError,
   InvalidCurrencyError,
   InvalidAmountError,
   CurrencyMismatchError,

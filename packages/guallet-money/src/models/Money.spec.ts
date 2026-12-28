@@ -167,6 +167,108 @@ describe('Money', () => {
     });
   });
 
+  describe('ratio', () => {
+    it('should divide one value by another', () => {
+      const budget = Money.from({ amount: 100, currency: gbp });
+      const ratio = (amount: number) =>
+        Money.from({ amount, currency: gbp }).ratio(budget);
+
+      expect(ratio(25)).toBe(0.25);
+      expect(ratio(120)).toBe(1.2);
+      expect(ratio(-50)).toBe(-0.5);
+      expect(ratio(0)).toBe(0);
+    });
+
+    it('should throw DivideByZeroError when the other value is zero', () => {
+      const money = Money.from({ amount: 25, currency: gbp });
+      expect(() => money.ratio(Money.zero(gbp))).toThrow(DivideByZeroError);
+    });
+
+    it('should throw CurrencyMismatchError for different currencies', () => {
+      const money = Money.from({ amount: 25, currency: gbp });
+      expect(() => money.ratio(Money.zero(eur))).toThrow(CurrencyMismatchError);
+    });
+  });
+
+  describe('allocate', () => {
+    const allocate = (amount: number, weights: number[], currency = gbp) =>
+      Money.from({ amount, currency })
+        .allocate(weights)
+        .map((share) => share.amount);
+
+    it('should give the leftover pennies to the first shares', () => {
+      expect(allocate(100, [1, 1, 1])).toEqual([33.34, 33.33, 33.33]);
+      expect(allocate(0.05, [1, 1, 1])).toEqual([0.02, 0.02, 0.01]);
+    });
+
+    it('should split in proportion to the weights', () => {
+      expect(allocate(100, [70, 30])).toEqual([70, 30]);
+      expect(allocate(100, [2, 1])).toEqual([66.67, 33.33]);
+      expect(allocate(100, [5])).toEqual([100]);
+    });
+
+    it('should split exactly with decimal weights', () => {
+      // 0.1 + 0.2 + 0.7 is 0.9999999999999999
+      expect(allocate(1, [0.1, 0.2, 0.7])).toEqual([0.1, 0.2, 0.7]);
+      expect(allocate(1_000_000_000, [0.1, 0.2, 0.7])).toEqual([
+        100_000_000, 200_000_000, 700_000_000,
+      ]);
+      expect(allocate(10, [1e-7, 3e-7])).toEqual([2.5, 7.5]);
+    });
+
+    it('should give nothing to a weight of zero', () => {
+      expect(allocate(100, [0, 1, 1, 1])).toEqual([0, 33.34, 33.33, 33.33]);
+      expect(allocate(-100, [0, 1])).toEqual([0, -100]);
+    });
+
+    it('should split negative amounts like positive ones', () => {
+      expect(allocate(-100, [1, 1, 1])).toEqual([-33.34, -33.33, -33.33]);
+    });
+
+    it('should use the minor unit of the currency', () => {
+      const jpy = Currency.fromISOCode('JPY');
+      const kwd = Currency.fromISOCode('KWD');
+      expect(allocate(100, [1, 1, 1], jpy)).toEqual([34, 33, 33]);
+      expect(allocate(1, [1, 1, 1], kwd)).toEqual([0.334, 0.333, 0.333]);
+    });
+
+    it('should round to the currency precision before splitting', () => {
+      expect(allocate(10.006, [1, 1])).toEqual([5.01, 5]);
+    });
+
+    it('should always add up to the original amount', () => {
+      const wrong: string[] = [];
+      for (let pennies = -300; pennies <= 300; pennies++) {
+        for (const weights of [
+          [1, 1, 1],
+          [3, 0, 7, 11],
+          [0.1, 0.35, 1.5],
+        ]) {
+          const amount = pennies / 100;
+          const total = allocate(amount, weights).reduce((a, b) => a + b);
+          if (Math.round(total * 100) !== pennies) {
+            wrong.push(`${amount}: ${weights.join()}`);
+          }
+        }
+      }
+      expect(wrong).toEqual([]);
+    });
+
+    it.each([
+      [[]],
+      [[0, 0]],
+      [[1, -1]],
+      [[1, Number.NaN]],
+      [[1, Number.POSITIVE_INFINITY]],
+    ])('should throw InvalidAmountError for weights %j', (weights) => {
+      expect(() => allocate(100, weights)).toThrow(InvalidAmountError);
+    });
+
+    it('should throw InvalidAmountError when the amount is too large', () => {
+      expect(() => allocate(1e15, [1, 1])).toThrow(InvalidAmountError);
+    });
+  });
+
   describe('List operations', () => {
     const list = (...amounts: number[]) =>
       amounts.map((amount) => Money.from({ amount, currency: gbp }));

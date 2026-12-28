@@ -8,6 +8,8 @@ All notable changes to the @guallet/money package will be documented in this fil
 
 - `Money.sum()`, `Money.min()`, `Money.max()`, `Money.average()` and
   `Money.median()` for lists of amounts in the same currency
+- `allocate()` to split an amount by weights without losing minor units
+- `ratio()` to divide one amount by another
 - `percent()` to calculate a percentage of an amount
 - `compareTo()` for three-way comparison and sorting
 - Optional `MoneyConverter` parameter on every comparison method, to compare
