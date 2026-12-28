@@ -2,6 +2,7 @@ import { BaseDbEntity } from 'src/database/BaseDbEntity';
 import { Category } from 'src/features/categories/entities/category.entity';
 import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import type { Relation } from 'typeorm';
+import { currencyCodeTransformer } from 'src/utils/currency-code';
 
 export enum RecurringPaymentType {
   SUBSCRIPTION = 'subscription',
@@ -37,7 +38,7 @@ export class RegularPayment extends BaseDbEntity {
   @Column({ type: 'decimal' })
   amount: number;
 
-  @Column()
+  @Column({ transformer: currencyCodeTransformer })
   currency: string;
 
   @Column({

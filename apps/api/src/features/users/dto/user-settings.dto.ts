@@ -10,6 +10,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { User } from '../entities/user.entity';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 /** Allowed date format values for user settings */
 export const ALLOWED_DATE_FORMATS = [
@@ -23,6 +24,7 @@ export class UserCurrenciesSettingsRequestDto {
   @IsOptional()
   @IsString()
   @Length(3, 3)
+  @UpperCaseCurrency()
   default_currency?: string;
 
   @ApiProperty({ required: false, type: [String] })
@@ -30,6 +32,7 @@ export class UserCurrenciesSettingsRequestDto {
   @IsArray()
   @IsString({ each: true })
   @Length(3, 3, { each: true })
+  @UpperCaseCurrency()
   preferred_currencies?: string[];
 }
 

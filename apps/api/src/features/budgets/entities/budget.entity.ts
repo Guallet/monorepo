@@ -7,6 +7,7 @@ import {
   JoinTable,
 } from 'typeorm';
 import { Category } from 'src/features/categories/entities/category.entity';
+import { currencyCodeTransformer } from 'src/utils/currency-code';
 
 @Entity('budgets')
 export class Budget extends BaseDbEntity {
@@ -22,7 +23,7 @@ export class Budget extends BaseDbEntity {
   @Column({ type: 'decimal' })
   amount: number;
 
-  @Column({ nullable: false })
+  @Column({ nullable: false, transformer: currencyCodeTransformer })
   currency: string;
 
   @Column({ type: 'text', nullable: true })

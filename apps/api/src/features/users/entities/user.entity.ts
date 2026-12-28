@@ -7,6 +7,7 @@ import {
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { currencyCodeTransformer } from 'src/utils/currency-code';
 
 // We need to ensure the database fields name match the ones in the better auth user configuration
 @Entity('users')
@@ -60,6 +61,7 @@ export class User {
   // user settings
   @Column({
     nullable: true,
+    transformer: currencyCodeTransformer,
   })
   default_currency: string;
 
@@ -67,6 +69,7 @@ export class User {
     type: 'simple-array',
     default: '',
     nullable: true,
+    transformer: currencyCodeTransformer,
   })
   preferred_currencies: string[];
 

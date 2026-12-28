@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 import { TransactionMetadata } from './transaction-metadata.model';
+import { currencyCodeTransformer } from 'src/utils/currency-code';
 
 @Entity('transactions')
 export class Transaction extends BaseDbEntity {
@@ -25,7 +26,7 @@ export class Transaction extends BaseDbEntity {
   @Column({ type: 'decimal' })
   amount: number;
 
-  @Column()
+  @Column({ transformer: currencyCodeTransformer })
   currency: string;
 
   @Column()
