@@ -1,68 +1,76 @@
-/* oxlint-disable typescript/no-explicit-any */
-/* oxlint-disable typescript/no-unsafe-argument */
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
-import { AppModule } from './../src/app.module';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import request from 'supertest';
+import type { Repository } from 'typeorm';
+import { Category } from '../src/features/categories/entities/category.entity';
+import {
+  MAX_CONDITIONS_PER_RULE,
+  MAX_RULES_PER_USER,
+  TOO_MANY_CONDITIONS_MESSAGE,
+  TOO_MANY_RULES_MESSAGE,
+} from '../src/features/rules/constants';
 import { CategorizationRule } from '../src/features/rules/entities/categorization-rule.entity';
+import { createTestApp, signUp, type TestApp } from './test-app';
 
 describe('Rules (e2e)', () => {
-  let app: INestApplication;
+  let app: TestApp;
+  let user: Awaited<ReturnType<typeof signUp>>;
+  let rules: Repository<CategorizationRule>;
 
-  const mockRulesRepository = {
-    count: vi.fn().mockResolvedValue(1000),
-  };
+  beforeAll(async () => {
+    app = await createTestApp();
+    user = await signUp(app);
+    rules = app.get(getRepositoryToken(CategorizationRule));
+  });
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider(getRepositoryToken(CategorizationRule))
-      .useValue(mockRulesRepository)
-      .compile();
-
-    app = moduleFixture.createNestApplication();
-
-    // Mock session user so @RequestUser() can read it
-    app.use((req: any, res: any, next: any) => {
-      req.session = { user: { id: 'user-1', email: 'test@example.com' } };
-      next();
-    });
-
-    await app.init();
+  afterAll(async () => {
+    await user?.remove();
+    await app?.close();
   });
 
   it('POST /rules should return 400 when user has too many rules', async () => {
-    const dto = {
-      name: 'New Rule',
-      resultCategoryId: 'cat-1',
-      conditions: [
-        { field: 'description', operator: 'contains', value: 'x', order: 0 },
-      ],
-    };
+    const { id: resultCategoryId } = await app
+      .get<Repository<Category>>(getRepositoryToken(Category))
+      .findOneByOrFail({ user_id: user.id });
+    await rules.insert(
+      Array.from({ length: MAX_RULES_PER_USER }, (_, order) => ({
+        userId: user.id,
+        name: `Rule ${order}`,
+        resultCategoryId,
+        order,
+      })),
+    );
 
-    const res = await request(app.getHttpServer())
+    const { body } = await request(app.getHttpServer())
       .post('/rules')
-      .send(dto)
+      .set('Cookie', user.cookie)
+      .send({
+        name: 'New Rule',
+        resultCategoryId,
+        conditions: [
+          { field: 'description', operator: 'contains', value: 'x', order: 0 },
+        ],
+      })
       .expect(400);
-    expect(res.body.message).toContain('Too many rules. Maximum allowed: 1000');
+
+    expect(body).toMatchObject({ message: TOO_MANY_RULES_MESSAGE });
+    expect(await rules.countBy({ userId: user.id })).toBe(MAX_RULES_PER_USER);
   });
 
   it('GET /rules/limits should return limits and messages', async () => {
-    const res = await request(app.getHttpServer())
+    const { body } = await request(app.getHttpServer())
       .get('/rules/limits')
+      .set('Cookie', user.cookie)
       .expect(200);
-    expect(res.body).toHaveProperty('maxConditionsPerRule');
-    expect(res.body).toHaveProperty('maxRulesPerUser');
-    expect(res.body).toHaveProperty('tooManyConditionsMessage');
-    expect(res.body).toHaveProperty('tooManyRulesMessage');
-    expect(res.body.maxConditionsPerRule).toBeGreaterThan(0);
-    expect(res.body.maxRulesPerUser).toBeGreaterThan(0);
+
+    expect(body).toEqual({
+      maxConditionsPerRule: MAX_CONDITIONS_PER_RULE,
+      maxRulesPerUser: MAX_RULES_PER_USER,
+      tooManyConditionsMessage: TOO_MANY_CONDITIONS_MESSAGE,
+      tooManyRulesMessage: TOO_MANY_RULES_MESSAGE,
+    });
   });
 
-  afterEach(async () => {
-    await app.close();
-    vi.resetAllMocks();
+  it('GET /rules/limits should return 401 without signing in', async () => {
+    await request(app.getHttpServer()).get('/rules/limits').expect(401);
   });
 });

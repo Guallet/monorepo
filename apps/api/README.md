@@ -175,6 +175,19 @@ The script reads DB credentials from `apps/api/.env` (`DATABASE_HOST`, `DATABASE
 - Unit: `pnpm --filter api test`
 - E2E: `pnpm --filter api test:e2e`
 
+The E2E tests need Redis and a migrated PostgreSQL database. Export the
+settings from both `.env` files, then run them from `apps/api`:
+
+```bash
+set -a && . ../../.env && . ./.env && set +a
+pnpm db:migrations:run
+pnpm test:e2e
+```
+
+They add their own users and data to that database and delete them afterwards.
+Two of them start the whole application, including its workers and scheduled
+jobs, so use a development database.
+
 ---
 
 ## License
