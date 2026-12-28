@@ -913,6 +913,10 @@
             "english": "English",
             "spanish": "Spanish"
           },
+          "error": {
+            "title": "Error",
+            "message": "The app’s language changed, but we couldn’t update the language of your emails. Please try again."
+          },
           "modal": {
             "title": "Select language"
           },

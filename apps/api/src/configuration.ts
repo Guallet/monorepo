@@ -186,6 +186,8 @@ export interface RedisConfig {
 
 export interface EmailConfig {
   from: string;
+  /** Webapp origin for links in emails. Emails leave them out without it. */
+  webappUrl?: string;
   smtp: {
     host: string;
     port: number;
@@ -296,6 +298,9 @@ const configuration = (): AppConfig => {
     },
     email: {
       from: process.env.EMAIL_FROM || 'Guallet <noreply@guallet.io>',
+      webappUrl: environment.WEBAPP_URL
+        ? trimTrailingSlashes(environment.WEBAPP_URL)
+        : undefined,
       smtp: {
         host: process.env.SMTP_HOST || '',
         port: Number.parseInt(process.env.SMTP_PORT || '465'),

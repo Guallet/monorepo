@@ -412,6 +412,22 @@ describe('UsersService', () => {
       );
     });
 
+    it('saves the language and keeps it when the request has none', async () => {
+      const user = { id: 'user-123', language: null };
+      mockUserRepository.findOne.mockResolvedValue(user);
+      mockUserRepository.save.mockImplementation((entity: User) =>
+        Promise.resolve(entity),
+      );
+
+      for (const dto of [{ language: 'es' as const }, {}]) {
+        const saved = await service.updateUserSettings({
+          userId: user.id,
+          dto,
+        });
+        expect(saved.language).toBe('es');
+      }
+    });
+
     it('should throw BadRequestException for invalid date format', async () => {
       const settingsData = {
         userId: 'user-123',

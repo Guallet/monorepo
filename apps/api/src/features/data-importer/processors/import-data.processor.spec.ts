@@ -84,6 +84,7 @@ describe('ImportDataProcessor', () => {
       id: mockUserId,
       email: mockUserEmail,
       name: 'Test User',
+      language: 'es',
       default_currency: 'GBP',
     } as any);
 
@@ -256,6 +257,7 @@ describe('ImportDataProcessor', () => {
       expect(emailService.sendImportCompletionEmail).toHaveBeenCalledWith({
         to: mockUserEmail,
         userName: 'Test User',
+        language: 'es',
         processedCount: 5,
         failedCount: 1,
       });
@@ -280,6 +282,7 @@ describe('ImportDataProcessor', () => {
       expect(emailService.sendImportErrorEmail).toHaveBeenCalledWith({
         to: mockUserEmail,
         userName: 'Test User',
+        language: 'es',
         errorMessage: 'Parse error',
       });
     });

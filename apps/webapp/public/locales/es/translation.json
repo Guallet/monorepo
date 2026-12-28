@@ -920,6 +920,10 @@
             "english": "English",
             "spanish": "Spanish"
           },
+          "error": {
+            "title": "Error",
+            "message": "El idioma de la aplicación ha cambiado, pero no hemos podido actualizar el de tus correos. Inténtalo de nuevo."
+          },
           "modal": {
             "title": "Select language"
           },

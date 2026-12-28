@@ -123,13 +123,15 @@ export class ImportDataProcessor extends WorkerHost {
       if (errorMessage) {
         await this.emailService.sendImportErrorEmail({
           to: user.email,
-          userName: user.name || 'User',
+          userName: user.name,
+          language: user.language,
           errorMessage,
         });
       } else {
         await this.emailService.sendImportCompletionEmail({
           to: user.email,
-          userName: user.name || 'User',
+          userName: user.name,
+          language: user.language,
           processedCount,
           failedCount,
         });

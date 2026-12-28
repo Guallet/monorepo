@@ -215,6 +215,8 @@ export class UsersService {
       user.date_format = value;
     }
 
+    user.language = dto.language ?? user.language;
+
     return await this.repository.save(user);
   }
 }

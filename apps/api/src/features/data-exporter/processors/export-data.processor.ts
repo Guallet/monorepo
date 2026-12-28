@@ -163,7 +163,8 @@ export class ExportDataProcessor extends WorkerHost {
 
     await this.emailService.sendExportCompletionEmail({
       to: user.email,
-      userName: user.name || 'User',
+      userName: user.name,
+      language: user.language,
       transactionCount,
       attachmentContent: content,
       attachmentFilename: filename,
@@ -183,7 +184,8 @@ export class ExportDataProcessor extends WorkerHost {
 
     await this.emailService.sendExportErrorEmail({
       to: user.email,
-      userName: user.name || 'User',
+      userName: user.name,
+      language: user.language,
       errorMessage,
     });
   }
