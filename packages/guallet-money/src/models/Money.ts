@@ -19,7 +19,15 @@ function roundNumber(
 ): number {
   const factor = Math.pow(10, places);
   const scaled = amount * factor;
-  const EPS = 1e-9;
+  // Allow for the floating point error of the multiplication above, which grows
+  // with the amount: 1.1 * 100 is 110.00000000000001
+  const EPS = Math.max(1e-9, Math.abs(scaled) * Number.EPSILON * 2);
+
+  // Already at the requested precision, so no mode should move it
+  const nearest = Math.round(scaled);
+  if (Math.abs(scaled - nearest) < EPS) {
+    return nearest / factor;
+  }
 
   switch (mode) {
     case 'HALF_UP': {
@@ -281,9 +289,24 @@ export class Money {
   }
 
   /**
-   * Rounds to the nearest integer or specified decimal places with multiple modes
+   * Rounds to the currency's decimal places
+   * @param mode - rounding mode (defaults to 'HALF_UP')
    */
-  round(decimalPlaces?: number, mode: RoundingMode = 'HALF_UP'): Money {
+  round(mode?: RoundingMode): Money;
+  /**
+   * Rounds to the given decimal places
+   * @param decimalPlaces - defaults to the currency's decimal places
+   * @param mode - rounding mode (defaults to 'HALF_UP')
+   */
+  round(decimalPlaces?: number, mode?: RoundingMode): Money;
+  round(
+    placesOrMode?: number | RoundingMode,
+    modeWithPlaces: RoundingMode = 'HALF_UP',
+  ): Money {
+    const [decimalPlaces, mode] =
+      typeof placesOrMode === 'string'
+        ? [undefined, placesOrMode]
+        : [placesOrMode, modeWithPlaces];
     if (
       decimalPlaces !== undefined &&
       (!Number.isInteger(decimalPlaces) || decimalPlaces < 0)

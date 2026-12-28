@@ -235,6 +235,37 @@ describe('Money', () => {
       });
     });
 
+    it('should accept only a rounding mode', () => {
+      const money = Money.from({ amount: 2.345, currency: gbp });
+      expect(money.round('HALF_UP').amount).toBe(2.35);
+      expect(money.round('HALF_EVEN').amount).toBe(2.34);
+      expect(money.round('UP').amount).toBe(2.35);
+      expect(money.round('DOWN').amount).toBe(2.34);
+      expect(money.round('TOWARDS_ZERO').amount).toBe(2.34);
+
+      const jpy = Currency.fromISOCode('JPY');
+      expect(Money.from({ amount: 10.2, currency: jpy }).round('UP')).toEqual(
+        Money.from({ amount: 11, currency: jpy }),
+      );
+    });
+
+    it.each(['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP', 'TOWARDS_ZERO'] as const)(
+      '%s should not change amounts already at the currency precision',
+      (mode) => {
+        const changed: number[] = [];
+        for (const base of [0, 12_345_600, 1_234_567_890_100]) {
+          for (let pennies = -2000; pennies <= 2000; pennies++) {
+            const amount = (base + pennies) / 100;
+            const rounded = Money.from({ amount, currency: gbp }).round(mode);
+            if (rounded.amount !== amount) {
+              changed.push(amount);
+            }
+          }
+        }
+        expect(changed).toEqual([]);
+      },
+    );
+
     it('should throw InvalidAmountError for negative decimalPlaces', () => {
       const money = Money.from({ amount: 10.556, currency: gbp });
       expect(() => money.round(-1)).toThrow(InvalidAmountError);

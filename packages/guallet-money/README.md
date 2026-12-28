@@ -111,11 +111,16 @@ const negated = base.negate();
 // Result: -£100.00
 
 // Rounding (with modes)
-// The `round` method accepts an optional `decimalPlaces` and a `mode` (default `HALF_UP`).
+// `round(mode)` rounds to the currency's decimal places; `round(decimalPlaces, mode)`
+// to the given ones. Both parameters are optional and `mode` defaults to `HALF_UP`.
 // Supported modes: `HALF_UP` (default), `HALF_EVEN` (bankers rounding), `DOWN`, `UP`, `TOWARDS_ZERO`.
 const precise = Money.fromCurrencyCode({ amount: 10.567, currencyCode: 'GBP' });
 const rounded = precise.round(); // Uses currency's decimal places (HALF_UP)
 // Result: £10.57
+
+// Choose the rounding mode
+precise.round('DOWN');
+// Result: £10.56
 
 // Custom decimal places
 const roundedCustom = precise.round(0);

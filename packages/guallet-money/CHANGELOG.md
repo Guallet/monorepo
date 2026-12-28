@@ -11,6 +11,12 @@ All notable changes to the @guallet/money package will be documented in this fil
 - `compareTo()` for three-way comparison and sorting
 - Optional `MoneyConverter` parameter on every comparison method, to compare
   money in different currencies
+- `round()` accepts a rounding mode on its own, e.g. `round('HALF_EVEN')`
+
+### Fixed
+
+- `round()` with `UP`, `DOWN` or `TOWARDS_ZERO` no longer changes amounts that
+  are already at the requested precision, e.g. £1.10 rounded `UP` gave £1.11
 
 ## [0.2.0] - 2026-02-08
 
