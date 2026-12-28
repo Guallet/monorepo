@@ -126,7 +126,7 @@ export function CsvSummaryScreen() {
       setError(
         t(
           'screens.importer.csv.summary.error.message',
-          'The import could not be started. Please try again.',
+          'We could not confirm that the import started. Check your transactions before trying again.',
         ),
       );
     } finally {

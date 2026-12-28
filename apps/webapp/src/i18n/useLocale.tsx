@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { getFormatLocale } from './formatLocale';
+import { getFormatLocale } from '@/i18n/formatLocale';
 
 export function useLocale() {
   const { i18n } = useTranslation();

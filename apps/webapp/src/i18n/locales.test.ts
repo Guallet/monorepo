@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import english from '../../public/locales/en/translation.json';
 import spanish from '../../public/locales/es/translation.json';
-import { RANGE_LABELS } from '../components/DateRangeButton/rangeLabels';
-import { ICON_LABELS } from '../components/IconPicker/iconLabels';
-import { TAX_BAND_LABELS } from '../features/salary/models/salary';
+import { RANGE_LABELS } from '@/components/DateRangeButton/rangeLabels';
+import { ICON_LABELS } from '@/components/IconPicker/iconLabels';
+import { TAX_BAND_LABELS } from '@/features/salary/models/salary';
 
 type Translations = { [key: string]: string | Translations };
 

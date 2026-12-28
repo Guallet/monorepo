@@ -648,6 +648,8 @@
         "left": "{{amount}} left this month"
       },
       "details": {
+        "notFound": "Budget not found",
+        "loadError": "Error loading budget",
         "title": "Budget",
         "editButton": {
           "tooltip": "Edit"
@@ -674,9 +676,7 @@
           "emptyView": {
             "body": "No transactions found for the current selected month"
           }
-        },
-        "notFound": "Budget not found",
-        "loadError": "Error loading budget"
+        }
       },
       "list": {
         "title": "Budgets",
@@ -995,6 +995,143 @@
           "label": "Manage API tokens"
         }
       },
+      "ai": {
+        "agent": {
+          "notFound": "Agent not found",
+          "loadError": "Error loading agent",
+          "title": "Agent",
+          "configTitle": "Agent configuration",
+          "configDescription": "Edit the provider, model, name, and prompt for this agent."
+        },
+        "providers": {
+          "detail": {
+            "loadError": "Unable to load AI provider.",
+            "title": "AI provider",
+            "description": "Rename this AI provider or replace its API token."
+          },
+          "form": {
+            "displayName": {
+              "error": "Name is required",
+              "label": "Provider name",
+              "placeholder": "OpenAI personal key"
+            },
+            "success": "AI provider saved.",
+            "apiToken": {
+              "invalid": "API token is not valid",
+              "replaceLabel": "Replace API token",
+              "replacePlaceholder": "Leave blank to keep the existing token",
+              "currentHint": "Current token: {{hint}}",
+              "error": "API token is required",
+              "label": "API token",
+              "placeholder": "Paste API token",
+              "description": "Stored encrypted. Only its last characters are shown after you save."
+            },
+            "error": "Failed to save AI provider.",
+            "provider": {
+              "label": "Provider"
+            }
+          },
+          "delete": {
+            "success": "AI provider deleted.",
+            "error": "Failed to delete AI provider.",
+            "title": "Delete AI provider",
+            "description_one": "Deleting this AI provider also deletes {{count}} linked agents.",
+            "description_other": "Deleting this AI provider also deletes {{count}} linked agents.",
+            "confirmButton": "Delete AI provider",
+            "button": "Delete AI provider"
+          },
+          "backButton": "AI providers",
+          "configTitle": "Provider configuration",
+          "tokenConfigured": "Token configured",
+          "savedTitle": "Saved providers",
+          "count_one": "{{count}} AI provider",
+          "count_other": "{{count}} AI providers",
+          "title": "AI providers",
+          "searchPlaceholder": "Search AI providers...",
+          "addButton": "Add provider",
+          "empty": {
+            "title": "No AI providers",
+            "description": "Create an AI provider before adding agents."
+          },
+          "emptyQuery": {
+            "title": "No matching AI providers",
+            "description": "Try a different search term or clear the current filter to see all your AI providers.",
+            "clearSearch": "Clear search"
+          },
+          "manageButton": "AI providers",
+          "modal": {
+            "title": "Add AI provider"
+          },
+          "new": {
+            "title": "New AI provider",
+            "description": "Choose a provider and add an API token that can list models.",
+            "submitButton": "Save provider"
+          },
+          "manageRow": {
+            "label": "Manage AI providers"
+          }
+        },
+        "agents": {
+          "form": {
+            "provider": {
+              "error": "AI provider is required",
+              "label": "AI provider"
+            },
+            "name": {
+              "error": "Name is required",
+              "label": "Agent name",
+              "placeholder": "Transaction helper"
+            },
+            "model": {
+              "error": "Model is required",
+              "label": "Model",
+              "placeholder": "Select model"
+            },
+            "success": "Agent saved.",
+            "error": "Failed to save agent.",
+            "customPrompt": {
+              "label": "Custom prompt"
+            }
+          },
+          "savedTitle": "Saved agents",
+          "count_one": "{{count}} agent",
+          "count_other": "{{count}} agents",
+          "empty": {
+            "title": "No agents",
+            "description": "Create an agent by choosing an AI provider, model, and prompt."
+          },
+          "emptyQuery": {
+            "title": "No matching agents",
+            "description": "Try a different search term or clear the current filter to see all your agents.",
+            "clearSearch": "Clear search"
+          },
+          "addButton": "Add agent"
+        },
+        "error": {
+          "title": "Error"
+        },
+        "backButton": "AI",
+        "cancelButton": "Cancel",
+        "saveButton": "Save",
+        "title": "AI",
+        "searchPlaceholder": "Search agents...",
+        "addAgentButton": "Add agent",
+        "new": {
+          "title": "New agent",
+          "details": {
+            "description": "Choose a model and write the prompt this agent should follow.",
+            "title": "Agent details"
+          },
+          "providers": {
+            "title": "Choose provider",
+            "description": "Select the AI provider this agent will use."
+          }
+        },
+        "description": "Manage AI providers and agents.",
+        "manageRow": {
+          "label": "Manage AI"
+        }
+      },
       "closeAccountModal": {
         "confirmation": {
           "phrase": "close my account",
@@ -1071,143 +1208,6 @@
         "description": "Review your signed-in profile and account session.",
         "logoutButton": {
           "label": "Log out"
-        }
-      },
-      "ai": {
-        "agents": {
-          "form": {
-            "provider": {
-              "error": "AI provider is required",
-              "label": "AI provider"
-            },
-            "name": {
-              "error": "Name is required",
-              "label": "Agent name",
-              "placeholder": "Transaction helper"
-            },
-            "model": {
-              "error": "Model is required",
-              "label": "Model",
-              "placeholder": "Select model"
-            },
-            "success": "Agent saved.",
-            "error": "Failed to save agent.",
-            "customPrompt": {
-              "label": "Custom prompt"
-            }
-          },
-          "savedTitle": "Saved agents",
-          "count_one": "{{count}} agent",
-          "count_other": "{{count}} agents",
-          "empty": {
-            "title": "No agents",
-            "description": "Create an agent by choosing an AI provider, model, and prompt."
-          },
-          "emptyQuery": {
-            "title": "No matching agents",
-            "description": "Try a different search term or clear the current filter to see all your agents.",
-            "clearSearch": "Clear search"
-          },
-          "addButton": "Add agent"
-        },
-        "error": {
-          "title": "Error"
-        },
-        "agent": {
-          "title": "Agent",
-          "configTitle": "Agent configuration",
-          "configDescription": "Edit the provider, model, name, and prompt for this agent.",
-          "notFound": "Agent not found",
-          "loadError": "Error loading agent"
-        },
-        "backButton": "AI",
-        "cancelButton": "Cancel",
-        "saveButton": "Save",
-        "providers": {
-          "form": {
-            "displayName": {
-              "error": "Name is required",
-              "label": "Provider name",
-              "placeholder": "OpenAI personal key"
-            },
-            "success": "AI provider saved.",
-            "apiToken": {
-              "invalid": "API token is not valid",
-              "replaceLabel": "Replace API token",
-              "replacePlaceholder": "Leave blank to keep the existing token",
-              "currentHint": "Current token: {{hint}}",
-              "error": "API token is required",
-              "label": "API token",
-              "placeholder": "Paste API token",
-              "description": "Stored encrypted. Only its last characters are shown after you save."
-            },
-            "error": "Failed to save AI provider.",
-            "provider": {
-              "label": "Provider"
-            }
-          },
-          "delete": {
-            "success": "AI provider deleted.",
-            "error": "Failed to delete AI provider.",
-            "title": "Delete AI provider",
-            "description_one": "Deleting this AI provider also deletes {{count}} linked agents.",
-            "description_other": "Deleting this AI provider also deletes {{count}} linked agents.",
-            "confirmButton": "Delete AI provider",
-            "button": "Delete AI provider"
-          },
-          "detail": {
-            "title": "AI provider",
-            "description": "Rename this AI provider or replace its API token.",
-            "loadError": "Unable to load AI provider."
-          },
-          "backButton": "AI providers",
-          "configTitle": "Provider configuration",
-          "tokenConfigured": "Token configured",
-          "savedTitle": "Saved providers",
-          "count_one": "{{count}} AI provider",
-          "count_other": "{{count}} AI providers",
-          "title": "AI providers",
-          "searchPlaceholder": "Search AI providers...",
-          "addButton": "Add provider",
-          "empty": {
-            "title": "No AI providers",
-            "description": "Create an AI provider before adding agents."
-          },
-          "emptyQuery": {
-            "title": "No matching AI providers",
-            "description": "Try a different search term or clear the current filter to see all your AI providers.",
-            "clearSearch": "Clear search"
-          },
-          "manageButton": "AI providers",
-          "modal": {
-            "title": "Add AI provider"
-          },
-          "new": {
-            "title": "New AI provider",
-            "description": "Choose a provider and add an API token that can list models.",
-            "submitButton": "Save provider"
-          },
-          "manageRow": {
-            "label": "Manage AI providers"
-          }
-        },
-        "title": "AI",
-        "searchPlaceholder": "Search agents...",
-        "addAgentButton": "Add agent",
-        "new": {
-          "title": "New agent",
-          "details": {
-            "description": "Choose a model and write the prompt this agent should follow.",
-            "title": "Agent details"
-          },
-          "providers": {
-            "title": "Choose provider",
-            "description": "Select the AI provider this agent will use."
-          }
-        },
-        "description": "Manage AI providers and agents.",
-        "manageRow": {
-          "label": "Manage AI"
         }
       },
       "classification": {
@@ -1462,7 +1462,7 @@
         "preview_other": "Showing {{shown}} of {{count}} transactions",
         "summary": {
           "error": {
-            "message": "The import could not be started. Please try again.",
+            "message": "We could not confirm that the import started. Check your transactions before trying again.",
             "title": "Import error"
           },
           "submitting": "Submitting your import request...",
@@ -2190,6 +2190,37 @@
           "startDate": "Start date is required"
         }
       },
+      "details": {
+        "notFound": "Subscription not found",
+        "loadError": "Error loading subscription",
+        "delete": {
+          "success": {
+            "title": "Subscription deleted",
+            "message": "The subscription has been deleted"
+          },
+          "error": {
+            "title": "Error",
+            "message": "Failed to delete subscription"
+          },
+          "confirm": {
+            "title": "Delete subscription",
+            "message": "Are you sure you want to delete this subscription?"
+          }
+        },
+        "title": "Subscription",
+        "deleteButton": "Delete",
+        "section": "Details",
+        "amount": "Amount",
+        "frequency": "Frequency",
+        "startDate": "Start Date",
+        "currency": "Currency",
+        "type": "Type",
+        "costSummary": "Cost summary",
+        "monthlyEstimate": "Monthly estimate",
+        "yearlyEstimate": "Yearly estimate",
+        "editButton": "Edit",
+        "backButton": "Back to list"
+      },
       "create": {
         "errors": {
           "currencyRequired": {
@@ -2260,37 +2291,6 @@
           "regularPayments": "Regular Payments",
           "regularIncome": "Regular Income"
         }
-      },
-      "details": {
-        "delete": {
-          "success": {
-            "title": "Subscription deleted",
-            "message": "The subscription has been deleted"
-          },
-          "error": {
-            "title": "Error",
-            "message": "Failed to delete subscription"
-          },
-          "confirm": {
-            "title": "Delete subscription",
-            "message": "Are you sure you want to delete this subscription?"
-          }
-        },
-        "title": "Subscription",
-        "deleteButton": "Delete",
-        "section": "Details",
-        "amount": "Amount",
-        "frequency": "Frequency",
-        "startDate": "Start Date",
-        "currency": "Currency",
-        "type": "Type",
-        "costSummary": "Cost summary",
-        "monthlyEstimate": "Monthly estimate",
-        "yearlyEstimate": "Yearly estimate",
-        "editButton": "Edit",
-        "backButton": "Back to list",
-        "notFound": "Subscription not found",
-        "loadError": "Error loading subscription"
       }
     },
     "transactions": {
@@ -2564,10 +2564,10 @@
           "viewAll": "View all",
           "empty": "No transactions for this period"
         },
-        "title": "Account",
-        "editButton": "Edit",
         "notFound": "Account not found",
-        "loadError": "Error loading account"
+        "loadError": "Error loading account",
+        "title": "Account",
+        "editButton": "Edit"
       },
       "list": {
         "row": {

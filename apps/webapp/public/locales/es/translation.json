@@ -655,6 +655,8 @@
         "left": "Quedan {{amount}} este mes"
       },
       "details": {
+        "notFound": "Presupuesto no encontrado",
+        "loadError": "Error al cargar el presupuesto",
         "title": "Presupuesto",
         "editButton": {
           "tooltip": "Editar"
@@ -681,9 +683,7 @@
           "emptyView": {
             "body": "No se encontraron transacciones para el mes seleccionado"
           }
-        },
-        "notFound": "Presupuesto no encontrado",
-        "loadError": "Error al cargar el presupuesto"
+        }
       },
       "list": {
         "title": "Presupuestos",
@@ -1004,6 +1004,146 @@
           "label": "Gestionar tokens de API"
         }
       },
+      "ai": {
+        "agent": {
+          "notFound": "Agente no encontrado",
+          "loadError": "Error al cargar el agente",
+          "title": "Agente",
+          "configTitle": "Configuración del agente",
+          "configDescription": "Edita el proveedor, el modelo, el nombre y el prompt de este agente."
+        },
+        "providers": {
+          "detail": {
+            "loadError": "No se pudo cargar el proveedor de IA.",
+            "title": "Proveedor de IA",
+            "description": "Cambia el nombre de este proveedor de IA o reemplaza su token de API."
+          },
+          "form": {
+            "displayName": {
+              "error": "El nombre es obligatorio",
+              "label": "Nombre del proveedor",
+              "placeholder": "Clave personal de OpenAI"
+            },
+            "success": "Proveedor de IA guardado.",
+            "apiToken": {
+              "invalid": "El token de API no es válido",
+              "replaceLabel": "Reemplazar token de API",
+              "replacePlaceholder": "Déjalo en blanco para conservar el token actual",
+              "currentHint": "Token actual: {{hint}}",
+              "error": "El token de API es obligatorio",
+              "label": "Token de API",
+              "placeholder": "Pega el token de API",
+              "description": "Se guarda cifrado. Después de guardar solo se muestran sus últimos caracteres."
+            },
+            "error": "No se pudo guardar el proveedor de IA.",
+            "provider": {
+              "label": "Proveedor"
+            }
+          },
+          "delete": {
+            "success": "Proveedor de IA eliminado.",
+            "error": "No se pudo eliminar el proveedor de IA.",
+            "title": "Eliminar proveedor de IA",
+            "description_one": "Al eliminar este proveedor de IA también se elimina {{count}} agente vinculado.",
+            "description_many": "Al eliminar este proveedor de IA también se eliminan {{count}} agentes vinculados.",
+            "description_other": "Al eliminar este proveedor de IA también se eliminan {{count}} agentes vinculados.",
+            "confirmButton": "Eliminar proveedor de IA",
+            "button": "Eliminar proveedor de IA"
+          },
+          "backButton": "Proveedores de IA",
+          "configTitle": "Configuración del proveedor",
+          "tokenConfigured": "Token configurado",
+          "savedTitle": "Proveedores guardados",
+          "count_one": "{{count}} proveedor de IA",
+          "count_many": "{{count}} proveedores de IA",
+          "count_other": "{{count}} proveedores de IA",
+          "title": "Proveedores de IA",
+          "searchPlaceholder": "Buscar proveedores de IA...",
+          "addButton": "Añadir proveedor",
+          "empty": {
+            "title": "No hay proveedores de IA",
+            "description": "Crea un proveedor de IA antes de añadir agentes."
+          },
+          "emptyQuery": {
+            "title": "Ningún proveedor de IA coincide",
+            "description": "Prueba con otra búsqueda o borra el filtro actual para ver todos tus proveedores de IA.",
+            "clearSearch": "Borrar búsqueda"
+          },
+          "manageButton": "Proveedores de IA",
+          "modal": {
+            "title": "Añadir proveedor de IA"
+          },
+          "new": {
+            "title": "Nuevo proveedor de IA",
+            "description": "Elige un proveedor y añade un token de API que pueda listar modelos.",
+            "submitButton": "Guardar proveedor"
+          },
+          "manageRow": {
+            "label": "Gestionar proveedores de IA"
+          }
+        },
+        "agents": {
+          "form": {
+            "provider": {
+              "error": "El proveedor de IA es obligatorio",
+              "label": "Proveedor de IA"
+            },
+            "name": {
+              "error": "El nombre es obligatorio",
+              "label": "Nombre del agente",
+              "placeholder": "Ayudante de transacciones"
+            },
+            "model": {
+              "error": "El modelo es obligatorio",
+              "label": "Modelo",
+              "placeholder": "Selecciona un modelo"
+            },
+            "success": "Agente guardado.",
+            "error": "No se pudo guardar el agente.",
+            "customPrompt": {
+              "label": "Instrucciones personalizadas"
+            }
+          },
+          "savedTitle": "Agentes guardados",
+          "count_one": "{{count}} agente",
+          "count_many": "{{count}} agentes",
+          "count_other": "{{count}} agentes",
+          "empty": {
+            "title": "No hay agentes",
+            "description": "Crea un agente eligiendo un proveedor de IA, un modelo y un prompt."
+          },
+          "emptyQuery": {
+            "title": "Ningún agente coincide",
+            "description": "Prueba con otra búsqueda o borra el filtro actual para ver todos tus agentes.",
+            "clearSearch": "Borrar búsqueda"
+          },
+          "addButton": "Añadir agente"
+        },
+        "error": {
+          "title": "Error"
+        },
+        "backButton": "IA",
+        "cancelButton": "Cancelar",
+        "saveButton": "Guardar",
+        "title": "IA",
+        "searchPlaceholder": "Buscar agentes...",
+        "addAgentButton": "Añadir agente",
+        "new": {
+          "title": "Nuevo agente",
+          "details": {
+            "description": "Elige un modelo y escribe las instrucciones que debe seguir este agente.",
+            "title": "Detalles del agente"
+          },
+          "providers": {
+            "title": "Elige proveedor",
+            "description": "Selecciona el proveedor de IA que usará este agente."
+          }
+        },
+        "description": "Gestiona los proveedores de IA y los agentes.",
+        "manageRow": {
+          "label": "Gestionar IA"
+        }
+      },
       "closeAccountModal": {
         "confirmation": {
           "phrase": "cerrar mi cuenta",
@@ -1014,7 +1154,7 @@
         "subtitle": "Esta acción es permanente y no se puede deshacer",
         "warning": {
           "strong": "Todos tus datos se eliminarán de forma permanente.",
-          "body": "Esto incluye todas las cuentas, transacciones, presupuestos y metas. No hay forma de recuperarlos."
+          "body": "Esto incluye todas las cuentas, transacciones, presupuestos y objetivos de ahorro. No hay forma de recuperarlos."
         },
         "keepAccountButton": {
           "label": "Conservar mi cuenta"
@@ -1080,146 +1220,6 @@
         "description": "Consulta tu perfil y la sesión de tu cuenta.",
         "logoutButton": {
           "label": "Cerrar sesión"
-        }
-      },
-      "ai": {
-        "agents": {
-          "form": {
-            "provider": {
-              "error": "El proveedor de IA es obligatorio",
-              "label": "Proveedor de IA"
-            },
-            "name": {
-              "error": "El nombre es obligatorio",
-              "label": "Nombre del agente",
-              "placeholder": "Ayudante de transacciones"
-            },
-            "model": {
-              "error": "El modelo es obligatorio",
-              "label": "Modelo",
-              "placeholder": "Selecciona un modelo"
-            },
-            "success": "Agente guardado.",
-            "error": "No se pudo guardar el agente.",
-            "customPrompt": {
-              "label": "Instrucciones personalizadas"
-            }
-          },
-          "savedTitle": "Agentes guardados",
-          "count_one": "{{count}} agente",
-          "count_many": "{{count}} agentes",
-          "count_other": "{{count}} agentes",
-          "empty": {
-            "title": "No hay agentes",
-            "description": "Crea un agente eligiendo un proveedor de IA, un modelo y un prompt."
-          },
-          "emptyQuery": {
-            "title": "Ningún agente coincide",
-            "description": "Prueba con otra búsqueda o borra el filtro actual para ver todos tus agentes.",
-            "clearSearch": "Borrar búsqueda"
-          },
-          "addButton": "Añadir agente"
-        },
-        "error": {
-          "title": "Error"
-        },
-        "agent": {
-          "title": "Agente",
-          "configTitle": "Configuración del agente",
-          "configDescription": "Edita el proveedor, el modelo, el nombre y el prompt de este agente.",
-          "notFound": "Agente no encontrado",
-          "loadError": "Error al cargar el agente"
-        },
-        "backButton": "IA",
-        "cancelButton": "Cancelar",
-        "saveButton": "Guardar",
-        "providers": {
-          "form": {
-            "displayName": {
-              "error": "El nombre es obligatorio",
-              "label": "Nombre del proveedor",
-              "placeholder": "Clave personal de OpenAI"
-            },
-            "success": "Proveedor de IA guardado.",
-            "apiToken": {
-              "invalid": "El token de API no es válido",
-              "replaceLabel": "Reemplazar token de API",
-              "replacePlaceholder": "Déjalo en blanco para conservar el token actual",
-              "currentHint": "Token actual: {{hint}}",
-              "error": "El token de API es obligatorio",
-              "label": "Token de API",
-              "placeholder": "Pega el token de API",
-              "description": "Se guarda cifrado. Después de guardar solo se muestran sus últimos caracteres."
-            },
-            "error": "No se pudo guardar el proveedor de IA.",
-            "provider": {
-              "label": "Proveedor"
-            }
-          },
-          "delete": {
-            "success": "Proveedor de IA eliminado.",
-            "error": "No se pudo eliminar el proveedor de IA.",
-            "title": "Eliminar proveedor de IA",
-            "description_one": "Al eliminar este proveedor de IA también se elimina {{count}} agente vinculado.",
-            "description_many": "Al eliminar este proveedor de IA también se eliminan {{count}} agentes vinculados.",
-            "description_other": "Al eliminar este proveedor de IA también se eliminan {{count}} agentes vinculados.",
-            "confirmButton": "Eliminar proveedor de IA",
-            "button": "Eliminar proveedor de IA"
-          },
-          "detail": {
-            "title": "Proveedor de IA",
-            "description": "Cambia el nombre de este proveedor de IA o reemplaza su token de API.",
-            "loadError": "No se pudo cargar el proveedor de IA."
-          },
-          "backButton": "Proveedores de IA",
-          "configTitle": "Configuración del proveedor",
-          "tokenConfigured": "Token configurado",
-          "savedTitle": "Proveedores guardados",
-          "count_one": "{{count}} proveedor de IA",
-          "count_many": "{{count}} proveedores de IA",
-          "count_other": "{{count}} proveedores de IA",
-          "title": "Proveedores de IA",
-          "searchPlaceholder": "Buscar proveedores de IA...",
-          "addButton": "Añadir proveedor",
-          "empty": {
-            "title": "No hay proveedores de IA",
-            "description": "Crea un proveedor de IA antes de añadir agentes."
-          },
-          "emptyQuery": {
-            "title": "Ningún proveedor de IA coincide",
-            "description": "Prueba con otra búsqueda o borra el filtro actual para ver todos tus proveedores de IA.",
-            "clearSearch": "Borrar búsqueda"
-          },
-          "manageButton": "Proveedores de IA",
-          "modal": {
-            "title": "Añadir proveedor de IA"
-          },
-          "new": {
-            "title": "Nuevo proveedor de IA",
-            "description": "Elige un proveedor y añade un token de API que pueda listar modelos.",
-            "submitButton": "Guardar proveedor"
-          },
-          "manageRow": {
-            "label": "Gestionar proveedores de IA"
-          }
-        },
-        "title": "IA",
-        "searchPlaceholder": "Buscar agentes...",
-        "addAgentButton": "Añadir agente",
-        "new": {
-          "title": "Nuevo agente",
-          "details": {
-            "description": "Elige un modelo y escribe las instrucciones que debe seguir este agente.",
-            "title": "Detalles del agente"
-          },
-          "providers": {
-            "title": "Elige proveedor",
-            "description": "Selecciona el proveedor de IA que usará este agente."
-          }
-        },
-        "description": "Gestiona los proveedores de IA y los agentes.",
-        "manageRow": {
-          "label": "Gestionar IA"
         }
       },
       "classification": {
@@ -1357,9 +1357,9 @@
         "savingGoals": {
           "title": "Objetivos de ahorro",
           "progress": "{{current}} de {{target}}",
-          "more_one": "{{count}} meta más",
-          "more_many": "{{count}} metas más",
-          "more_other": "{{count}} metas más",
+          "more_one": "{{count}} objetivo más",
+          "more_many": "{{count}} objetivos más",
+          "more_other": "{{count}} objetivos más",
           "empty": "Aún no hay objetivos de ahorro."
         },
         "currency": "Moneda"
@@ -1486,7 +1486,7 @@
         "preview_other": "Mostrando {{shown}} de {{count}} transacciones",
         "summary": {
           "error": {
-            "message": "No se pudo iniciar la importación. Inténtalo de nuevo.",
+            "message": "No hemos podido confirmar que la importación haya empezado. Revisa tus transacciones antes de volver a intentarlo.",
             "title": "Error de importación"
           },
           "submitting": "Enviando tu solicitud de importación...",
@@ -2180,7 +2180,7 @@
         "addButton": "Nuevo objetivo de ahorro",
         "emptyState": {
           "title": "Aún no hay objetivos de ahorro",
-          "description": "Crea tu primer objetivo de ahorro para empezar a seguir el progreso hacia tus metas financieras.",
+          "description": "Crea tu primer objetivo de ahorro para empezar a seguir el progreso hacia tus objetivos financieros.",
           "button": "Crear tu primer objetivo"
         }
       }
@@ -2223,6 +2223,37 @@
           "amount": "El importe debe ser positivo",
           "startDate": "La fecha de inicio es obligatoria"
         }
+      },
+      "details": {
+        "notFound": "Suscripción no encontrada",
+        "loadError": "Error al cargar la suscripción",
+        "delete": {
+          "success": {
+            "title": "Suscripción eliminada",
+            "message": "La suscripción se ha eliminado"
+          },
+          "error": {
+            "title": "Error",
+            "message": "No se pudo eliminar la suscripción"
+          },
+          "confirm": {
+            "title": "Eliminar suscripción",
+            "message": "¿Seguro que quieres eliminar esta suscripción?"
+          }
+        },
+        "title": "Suscripción",
+        "deleteButton": "Eliminar",
+        "section": "Detalles",
+        "amount": "Importe",
+        "frequency": "Frecuencia",
+        "startDate": "Fecha de inicio",
+        "currency": "Moneda",
+        "type": "Tipo",
+        "costSummary": "Resumen de costes",
+        "monthlyEstimate": "Estimación mensual",
+        "yearlyEstimate": "Estimación anual",
+        "editButton": "Editar",
+        "backButton": "Volver a la lista"
       },
       "create": {
         "errors": {
@@ -2295,37 +2326,6 @@
           "regularPayments": "Pagos recurrentes",
           "regularIncome": "Ingresos recurrentes"
         }
-      },
-      "details": {
-        "delete": {
-          "success": {
-            "title": "Suscripción eliminada",
-            "message": "La suscripción se ha eliminado"
-          },
-          "error": {
-            "title": "Error",
-            "message": "No se pudo eliminar la suscripción"
-          },
-          "confirm": {
-            "title": "Eliminar suscripción",
-            "message": "¿Seguro que quieres eliminar esta suscripción?"
-          }
-        },
-        "title": "Suscripción",
-        "deleteButton": "Eliminar",
-        "section": "Detalles",
-        "amount": "Importe",
-        "frequency": "Frecuencia",
-        "startDate": "Fecha de inicio",
-        "currency": "Moneda",
-        "type": "Tipo",
-        "costSummary": "Resumen de costes",
-        "monthlyEstimate": "Estimación mensual",
-        "yearlyEstimate": "Estimación anual",
-        "editButton": "Editar",
-        "backButton": "Volver a la lista",
-        "notFound": "Suscripción no encontrada",
-        "loadError": "Error al cargar la suscripción"
       }
     },
     "transactions": {
@@ -2600,10 +2600,10 @@
           "viewAll": "Ver todas",
           "empty": "No hay transacciones en este periodo"
         },
-        "title": "Cuenta",
-        "editButton": "Editar",
         "notFound": "Cuenta no encontrada",
-        "loadError": "Error al cargar la cuenta"
+        "loadError": "Error al cargar la cuenta",
+        "title": "Cuenta",
+        "editButton": "Editar"
       },
       "list": {
         "row": {
