@@ -19,13 +19,13 @@ function roundNumber(
 ): number {
   const factor = Math.pow(10, places);
   const scaled = amount * factor;
-  // Allow for the floating point error of the multiplication above, which grows
-  // with the amount: 1.1 * 100 is 110.00000000000001
-  const EPS = Math.max(1e-9, Math.abs(scaled) * Number.EPSILON * 2);
+  const EPS = 1e-9;
 
-  // Already at the requested precision, so no mode should move it
+  // Already at the requested precision, so no mode should move it. The product
+  // above is inexact (1.1 * 100 is 110.00000000000001), so compare the original
+  // amount too: a tolerance alone would miss this for large amounts.
   const nearest = Math.round(scaled);
-  if (Math.abs(scaled - nearest) < EPS) {
+  if (nearest / factor === amount || Math.abs(scaled - nearest) < EPS) {
     return nearest / factor;
   }
 

@@ -1,4 +1,4 @@
-import { Money, type MoneyConverter } from './Money';
+import { Money, type MoneyConverter, type RoundingMode } from './Money';
 import { Currency } from './Currency';
 import {
   MoneyError,
@@ -265,6 +265,25 @@ describe('Money', () => {
         expect(changed).toEqual([]);
       },
     );
+
+    it('should keep real fractions of large amounts', () => {
+      const round = (amount: number, mode: RoundingMode) =>
+        Money.from({ amount, currency: gbp }).round(mode).amount;
+
+      expect(round(10_000_000_000_000.002, 'UP')).toBe(10_000_000_000_000.01);
+      expect(round(1_234_567_890_100.0046, 'HALF_UP')).toBe(1_234_567_890_100);
+      expect(round(1_234_567_890_100.0046, 'HALF_EVEN')).toBe(
+        1_234_567_890_100,
+      );
+    });
+
+    it('should ignore floating point noise from earlier operations', () => {
+      const total = Money.from({ amount: 1.1, currency: gbp }).add(
+        Money.from({ amount: 2.2, currency: gbp }),
+      );
+      expect(total.amount).not.toBe(3.3);
+      expect(total.round('UP').amount).toBe(3.3);
+    });
 
     it('should throw InvalidAmountError for negative decimalPlaces', () => {
       const money = Money.from({ amount: 10.556, currency: gbp });
