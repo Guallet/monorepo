@@ -5,7 +5,9 @@ import {
   Column,
   ManyToMany,
   JoinTable,
+  ForeignKey,
 } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import { Category } from 'src/features/categories/entities/category.entity';
 
 @Entity('budgets')
@@ -13,6 +15,10 @@ export class Budget extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'budgets_owner',
+    onDelete: 'CASCADE',
+  })
   @Column({ type: 'text' })
   user_id: string;
 

@@ -5,6 +5,7 @@ import {
   ImportDataProcessor,
   IMPORT_DATA_QUEUE,
 } from './processors/import-data.processor';
+import { ImportJobsCleanupListener } from './import-jobs-cleanup.listener';
 import { CsvImportEngine } from './engines/csv-import.engine';
 import { OfeImportEngine } from './engines/ofe-import.engine';
 import { JsonImportEngine } from './engines/json-import.engine';
@@ -30,6 +31,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
   controllers: [DataImporterController],
   providers: [
     ImportDataProcessor,
+    ImportJobsCleanupListener,
     CsvImportEngine,
     OfeImportEngine,
     JsonImportEngine,

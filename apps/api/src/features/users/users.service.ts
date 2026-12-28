@@ -8,7 +8,11 @@ import {
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Account } from '../accounts/entities/account.entity';
+import { BankConnection } from '../openbanking/entities/bank-connection.entity';
+import { Transaction } from '../transactions/entities/transaction.entity';
 import { User } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserRole } from 'src/auth/user-principal';
@@ -29,6 +33,7 @@ export class UsersService {
     @InjectRepository(User)
     private readonly repository: Repository<User>,
     private readonly classificationLimits: ClassificationLimits,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async upsertUser({
@@ -123,14 +128,35 @@ export class UsersService {
     return await this.repository.save(dbEntity);
   }
 
-  /** Also signs the user out: their sessions and auth accounts cascade. */
+  /**
+   * Deletes the user and everything they own. The rows of a table with an owner
+   * foreign key cascade; transactions belong to an account instead.
+   */
   async removeUser(userId: string): Promise<User> {
-    const user = await this.repository.findOne({ where: { id: userId } });
-    if (!user) {
-      this.logger.warn(`User not found: ${userId}`);
-      throw new NotFoundException('User not found');
-    }
-    const removed = await this.repository.remove(user);
+    const removed = await this.repository.manager.transaction(
+      async (manager) => {
+        const owned = { where: { user_id: userId }, withDeleted: true };
+        const lock = { mode: 'pessimistic_write' } as const;
+        // Bank jobs hold this lock while they write through other connections.
+        // Waiting for them here, before locking anything else, avoids a
+        // deadlock PostgreSQL cannot see.
+        await manager.find(BankConnection, { ...owned, lock });
+        const user = await manager.findOne(User, {
+          where: { id: userId },
+          lock,
+        });
+        if (!user) {
+          this.logger.warn(`User not found: ${userId}`);
+          throw new NotFoundException('User not found');
+        }
+        // Locked, so nobody adds transactions to them in the meantime.
+        const accounts = await manager.find(Account, { ...owned, lock });
+        await manager.delete(Transaction, {
+          accountId: In(accounts.map(({ id }) => id)),
+        });
+        return await manager.remove(user);
+      },
+    );
     // Database cascades purge durable classification data even if Redis is down.
     try {
       await this.classificationLimits.clear({ userId });
@@ -139,6 +165,7 @@ export class UsersService {
         'Classification rate-limit cleanup unavailable; keys expire automatically',
       );
     }
+    await this.eventEmitter.emitAsync('user.deleted', { userId });
     this.logger.log(`User removed from DB: ${userId}`);
     return removed;
   }

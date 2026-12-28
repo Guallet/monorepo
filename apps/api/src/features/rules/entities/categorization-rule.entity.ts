@@ -5,7 +5,9 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  ForeignKey,
 } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import type { Relation } from 'typeorm';
 
 @Entity('categorization_rules')
@@ -13,6 +15,10 @@ export class CategorizationRule extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'categorization_rules_owner',
+    onDelete: 'CASCADE',
+  })
   @Column({ name: 'user_id' })
   userId: string;
 

@@ -1,5 +1,12 @@
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  ForeignKey,
+} from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import { AiAgent } from './ai-agent.entity';
 import { AiProvider } from './ai-provider.enum';
 
@@ -8,6 +15,10 @@ export class AiProviderConnection extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'ai_provider_connections_owner',
+    onDelete: 'CASCADE',
+  })
   @Column({ type: 'text' })
   user_id: string;
 

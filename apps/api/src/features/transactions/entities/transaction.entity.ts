@@ -47,6 +47,7 @@ export class Transaction extends BaseDbEntity {
   @ManyToOne(() => Account, (account) => account.transactions)
   account: Relation<Account>;
 
+  @Index()
   @Column({ nullable: true })
   accountId: string;
 
@@ -55,6 +56,7 @@ export class Transaction extends BaseDbEntity {
   })
   category: Relation<Category>;
 
+  @Index()
   @Column({ type: 'uuid', nullable: true })
   categoryId: string | null;
 }

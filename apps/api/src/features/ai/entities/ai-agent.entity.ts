@@ -5,7 +5,9 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  ForeignKey,
 } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import type { Relation } from 'typeorm';
 import { AiProviderConnection } from './ai-provider-connection.entity';
 
@@ -14,6 +16,10 @@ export class AiAgent extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'ai_agents_owner',
+    onDelete: 'CASCADE',
+  })
   @Column({ type: 'text' })
   user_id: string;
 

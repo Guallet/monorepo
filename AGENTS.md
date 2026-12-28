@@ -161,6 +161,10 @@ async myHandler(@RequestUser() user: UserPrincipal) {
   Better Auth session, or a token on endpoints marked `@ApiScopes(...)`.
   `user.auth` says which.
 - **Every service query must be scoped by `user_id`** – never return cross-user data
+- Every table with an owner column needs a cascading `@ForeignKey` to `User`, so
+  closing an account deletes the user's rows (`UsersService.removeUser`).
+  User data stored elsewhere, such as Redis, is removed on the `user.deleted`
+  event.
 
 ## OpenAPI Contracts
 
