@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { sortCurrencies, sumByCurrency, sumMoney } from './sumMoney';
+import {
+  formatTotals,
+  sortCurrencies,
+  sumByCurrency,
+  sumMoney,
+} from './sumMoney';
 
 describe('sumMoney', () => {
   it('adds amounts without floating point error', () => {
@@ -41,5 +46,22 @@ describe('sortCurrencies', () => {
 
   it('leaves out a preferred currency that is not used', () => {
     expect(sortCurrencies(['USD', 'EUR'], 'GBP')).toEqual(['EUR', 'USD']);
+  });
+});
+
+describe('formatTotals', () => {
+  it('uses symbols when they are different', () => {
+    expect(
+      formatTotals([sumMoney([10], 'GBP'), sumMoney([5], 'EUR')], 'en-GB'),
+    ).toEqual(['£10.00', '€5.00']);
+  });
+
+  it('uses codes for currencies that share a symbol', () => {
+    const totals = ['USD', 'GBP', 'CAD'].map((code) => sumMoney([10], code));
+    const [usd, gbp, cad] = formatTotals(totals, 'en-GB');
+
+    expect(usd).toContain('USD');
+    expect(gbp).toBe('£10.00');
+    expect(cad).toContain('CAD');
   });
 });

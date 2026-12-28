@@ -1,6 +1,7 @@
 import { BudgetDto } from '@guallet/api-client';
 import { useTheme } from '@guallet/ui-react';
 import {
+  Box,
   Card,
   Divider,
   Group,
@@ -61,7 +62,7 @@ export function BudgetListHeader({ budgets }: Readonly<BudgetListHeaderProps>) {
         {totals.map(({ currency, budgeted, spent, remaining, percent }) => {
           const progressColor = getProgressColor(percent);
           return (
-            <div key={currency}>
+            <Box key={currency}>
               {/* Overall progress bar */}
               <Progress
                 value={Math.min(percent, 100)}
@@ -133,7 +134,7 @@ export function BudgetListHeader({ budgets }: Readonly<BudgetListHeaderProps>) {
                   </Text>
                 </Stack>
               </SimpleGrid>
-            </div>
+            </Box>
           );
         })}
       </Stack>

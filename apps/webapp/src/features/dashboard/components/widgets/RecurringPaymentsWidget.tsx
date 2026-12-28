@@ -7,6 +7,8 @@ import { IconReceipt } from '@tabler/icons-react';
 import { RecurrenceCadence } from '@guallet/api-client';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useRouter } from '@tanstack/react-router';
+import { useTheme } from '@guallet/ui-react';
+import { formatTotals } from '@/utils/sumMoney';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import {
   isIncome,
@@ -21,6 +23,7 @@ export function RecurringPaymentsWidget() {
   const { subscriptions, isLoading } = useSubscriptions();
   const router = useRouter();
   const defaultCurrency = useDefaultCurrency();
+  const { typography } = useTheme();
 
   const cadenceLabels: Record<RecurrenceCadence, string> = {
     [RecurrenceCadence.WEEKLY]: t('common.cadence.weekly', 'Weekly'),
@@ -32,6 +35,7 @@ export function RecurringPaymentsWidget() {
 
   const payments = subscriptions.filter((item) => !isIncome(item));
   const totals = monthlyTotals(payments, defaultCurrency);
+  const formattedTotals = formatTotals(totals);
   // Largest first within each currency: amounts in different currencies
   // can't be compared.
   const recurringPayments = totals.flatMap(({ currency }) =>
@@ -71,13 +75,17 @@ export function RecurringPaymentsWidget() {
               {totals.map((total, index) => (
                 <Text
                   key={total.currency.code}
-                  fz={index === 0 ? 24 : 16}
-                  fw={index === 0 ? 700 : 600}
+                  fz={index === 0 ? typography.sizes.xl : typography.sizes.md}
+                  fw={
+                    index === 0
+                      ? typography.weights.bold
+                      : typography.weights.semibold
+                  }
                   c={index === 0 ? undefined : 'dimmed'}
                   className="gu-money"
-                  lh={1.2}
+                  lh={typography.lineHeights.tight}
                 >
-                  {total.format()}
+                  {formattedTotals[index]}
                 </Text>
               ))}
             </Group>

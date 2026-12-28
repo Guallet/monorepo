@@ -37,3 +37,22 @@ export function sortCurrencies(
     return a.localeCompare(b);
   });
 }
+
+/**
+ * Formats totals shown side by side. Some currencies share a symbol, such as
+ * "$" for US and Canadian dollars; those show their code instead.
+ */
+export function formatTotals(
+  totals: readonly Money[],
+  locale?: string,
+): string[] {
+  const symbols = totals.map((total) => total.currency.symbol);
+  return totals.map((total, index) =>
+    total.format({
+      locale,
+      useSymbol: symbols.every(
+        (symbol, other) => other === index || symbol !== symbols[index],
+      ),
+    }),
+  );
+}

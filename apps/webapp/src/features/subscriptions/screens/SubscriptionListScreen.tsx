@@ -20,6 +20,7 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { IconPlus, IconChevronRight } from '@tabler/icons-react';
+import { formatTotals } from '@/utils/sumMoney';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -260,8 +261,7 @@ export function SubscriptionListScreen() {
   }, [subscriptions, isLoading]);
 
   const { monthlyPayments, monthlyIncome } = useMemo(() => {
-    const format = (totals: Money[]) =>
-      totals.map((total) => total.format()).join(' · ');
+    const format = (totals: Money[]) => formatTotals(totals).join(' · ');
     return {
       monthlyPayments: format(
         monthlyTotals(
@@ -294,14 +294,20 @@ export function SubscriptionListScreen() {
         {(monthlyPayments || monthlyIncome) && (
           <Stack gap={0}>
             {monthlyPayments && (
-              <Text c="dimmed" size="sm" className="gu-money" fw={400}>
-                {t('screens.subscriptions.list.estimatedMonthlyPayments')}{' '}
+              <Text c="dimmed" size="sm" className="gu-money" fw="normal">
+                {t(
+                  'screens.subscriptions.list.estimatedMonthlyPayments',
+                  'Estimated monthly payments:',
+                )}{' '}
                 {monthlyPayments}
               </Text>
             )}
             {monthlyIncome && (
-              <Text c="dimmed" size="sm" className="gu-money" fw={400}>
-                {t('screens.subscriptions.list.estimatedMonthlyIncome')}{' '}
+              <Text c="dimmed" size="sm" className="gu-money" fw="normal">
+                {t(
+                  'screens.subscriptions.list.estimatedMonthlyIncome',
+                  'Estimated monthly income:',
+                )}{' '}
                 {monthlyIncome}
               </Text>
             )}
