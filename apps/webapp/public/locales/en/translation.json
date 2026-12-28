@@ -893,6 +893,7 @@
         },
         "confirmation": {
           "prefix": "Type",
+          "phrase": "close my account",
           "suffix": "to continue"
         },
         "keepAccountButton": {
