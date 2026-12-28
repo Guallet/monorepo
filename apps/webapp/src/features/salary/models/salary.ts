@@ -1,3 +1,6 @@
+import { Currency, Money } from '@guallet/money';
+import { sumMoney } from '@/utils/sumMoney';
+
 export type IncomeFrequency = 'annual' | 'monthly' | 'weekly';
 export type PensionType = 'none' | 'salaryScrifice' | 'reliefAtSource';
 export type PensionMode = 'percentage' | 'fixed';
@@ -103,8 +106,15 @@ const STUDENT_LOAN_PLANS: Record<
   postgrad: { threshold: 21_000, rate: 0.06 },
 };
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
+const GBP = Currency.fromISOCode('GBP');
+
+function gbp(amount: number): Money {
+  return Money.from({ amount, currency: GBP });
+}
+
+/** The part of an amount above a threshold, or zero */
+function amountAbove(amount: number, threshold: number): number {
+  return Math.max(0, gbp(amount).subtract(gbp(threshold)).amount);
 }
 
 export function normalizeToAnnual(
@@ -129,7 +139,7 @@ function computePensionDeduction(
 ): number {
   if (values.pensionType === 'none' || values.pensionValue <= 0) return 0;
   if (values.pensionMode === 'percentage') {
-    return round2(grossAnnual * (values.pensionValue / 100));
+    return gbp(grossAnnual).percent(values.pensionValue).round().amount;
   }
   // fixed is already annual (user enters monthly value? No — per plan it's annual)
   return Math.min(values.pensionValue, grossAnnual);
@@ -142,11 +152,11 @@ function applyTaxBands(
   return bands
     .map((band) => {
       const bandMax = band.max ?? Infinity;
-      const taxableAmount = Math.max(
-        0,
-        Math.min(taxableIncome, bandMax) - band.min,
+      const taxableAmount = amountAbove(
+        Math.min(taxableIncome, bandMax),
+        band.min,
       );
-      const taxDue = round2((taxableAmount * band.rate) / 100);
+      const taxDue = gbp(taxableAmount).percent(band.rate).round().amount;
       return { label: band.label, rate: band.rate, taxableAmount, taxDue };
     })
     .filter((b) => b.taxableAmount > 0);
@@ -155,65 +165,64 @@ function applyTaxBands(
 function applyNIBands(grossAnnual: number): TaxBandResult[] {
   return NI_BANDS.map((band) => {
     const bandMax = band.max ?? Infinity;
-    const taxableAmount = Math.max(
-      0,
-      Math.min(grossAnnual, bandMax) - band.min,
-    );
-    const taxDue = round2((taxableAmount * band.rate) / 100);
+    const taxableAmount = amountAbove(Math.min(grossAnnual, bandMax), band.min);
+    const taxDue = gbp(taxableAmount).percent(band.rate).round().amount;
     return { label: band.label, rate: band.rate, taxableAmount, taxDue };
   }).filter((b) => b.taxableAmount > 0);
 }
 
 export function calculateSalary(values: SalaryValues): SalaryResult {
-  const grossAnnual = Math.max(
-    0,
-    normalizeToAnnual(values.grossIncome, values.incomeFrequency),
-  );
+  const grossAnnual = gbp(
+    Math.max(0, normalizeToAnnual(values.grossIncome, values.incomeFrequency)),
+  ).round().amount;
 
   const pensionDeduction = computePensionDeduction(values, grossAnnual);
 
   // Salary sacrifice: pension reduces the gross before tax & NI
   const isSacrifice = values.pensionType === 'salaryScrifice';
   const grossForTax = isSacrifice
-    ? Math.max(0, grossAnnual - pensionDeduction)
+    ? amountAbove(grossAnnual, pensionDeduction)
     : grossAnnual;
   const grossForNI = isSacrifice
-    ? Math.max(0, grossAnnual - pensionDeduction)
+    ? amountAbove(grossAnnual, pensionDeduction)
     : grossAnnual;
 
   const personalAllowance = computePersonalAllowance(grossForTax);
-  const taxableIncome = Math.max(0, grossForTax - personalAllowance);
+  const taxableIncome = amountAbove(grossForTax, personalAllowance);
 
   const taxBands = values.isScotland ? SCOTLAND_TAX_BANDS : ENGLAND_TAX_BANDS;
   const incomeTaxBands = applyTaxBands(taxableIncome, taxBands);
-  const totalIncomeTax = round2(
-    incomeTaxBands.reduce((sum, b) => sum + b.taxDue, 0),
-  );
+  const totalIncomeTax = sumMoney(
+    incomeTaxBands.map((b) => b.taxDue),
+    'GBP',
+  ).amount;
 
   const niBands = applyNIBands(grossForNI);
-  const totalNI = round2(niBands.reduce((sum, b) => sum + b.taxDue, 0));
+  const totalNI = sumMoney(
+    niBands.map((b) => b.taxDue),
+    'GBP',
+  ).amount;
 
   let studentLoanDeduction = 0;
   if (values.studentLoanPlan !== 'none') {
     const plan = STUDENT_LOAN_PLANS[values.studentLoanPlan];
-    studentLoanDeduction = round2(
-      Math.max(0, grossAnnual - plan.threshold) * plan.rate,
-    );
+    studentLoanDeduction = gbp(amountAbove(grossAnnual, plan.threshold))
+      .multiply(plan.rate)
+      .round().amount;
   }
 
   // Relief at source: basic rate top-up HMRC adds automatically
   const pensionTaxRelief =
     values.pensionType === 'reliefAtSource'
-      ? round2(pensionDeduction * 0.2)
+      ? gbp(pensionDeduction).percent(20).round().amount
       : 0;
 
-  const totalDeductions = round2(
-    totalIncomeTax + totalNI + studentLoanDeduction + pensionDeduction,
-  );
+  const totalDeductions = sumMoney(
+    [totalIncomeTax, totalNI, studentLoanDeduction, pensionDeduction],
+    'GBP',
+  ).round();
 
-  const takeHomeAnnual = round2(grossAnnual - totalDeductions);
-  const takeHomeMonthly = round2(takeHomeAnnual / 12);
-  const takeHomeWeekly = round2(takeHomeAnnual / 52);
+  const takeHomeAnnual = gbp(grossAnnual).subtract(totalDeductions).round();
 
   return {
     grossAnnual,
@@ -225,10 +234,10 @@ export function calculateSalary(values: SalaryValues): SalaryResult {
     niBands,
     totalNI,
     studentLoanDeduction,
-    totalDeductions,
-    takeHomeAnnual,
-    takeHomeMonthly,
-    takeHomeWeekly,
+    totalDeductions: totalDeductions.amount,
+    takeHomeAnnual: takeHomeAnnual.amount,
+    takeHomeMonthly: takeHomeAnnual.divide(12).round().amount,
+    takeHomeWeekly: takeHomeAnnual.divide(52).round().amount,
     pensionTaxRelief,
   };
 }

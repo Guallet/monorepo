@@ -4,6 +4,7 @@ import { useTheme } from '@guallet/ui-react';
 import { TransactionRow } from './TransactionRow';
 import { AmountLabel } from '@/components/Amount/AmountLabel';
 import { useLocale } from '@/i18n/useLocale';
+import { sumMoney } from '@/utils/sumMoney';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -58,7 +59,10 @@ export function TransactionList({
           (index === days.length - 1 && continuesOnNextPage);
         const dayTotal =
           currencies.size === 1 && !isPartialDay
-            ? dayTransactions.reduce((sum, t) => sum + t.amount, 0)
+            ? sumMoney(
+                dayTransactions.map((t) => t.amount),
+                [...currencies][0],
+              )
             : null;
 
         return (
@@ -97,8 +101,8 @@ export function TransactionList({
               </Text>
               {dayTotal !== null && (
                 <AmountLabel
-                  amount={dayTotal}
-                  currencyCode={[...currencies][0]}
+                  amount={dayTotal.amount}
+                  currencyCode={dayTotal.currency.code}
                   size="sm"
                   fw={600}
                   colored

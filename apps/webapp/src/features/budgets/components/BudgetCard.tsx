@@ -1,6 +1,5 @@
 import { useBudget } from '@guallet/api-react';
 import { CategoryIcon } from '@guallet/luna/icons';
-import { Money } from '@guallet/money';
 import { useTheme } from '@guallet/ui-react';
 import {
   Box,
@@ -13,6 +12,7 @@ import {
 } from '@mantine/core';
 import { IconWallet } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { getBudgetProgress } from '../models/budgetProgress';
 
 interface BudgetCardProps {
   budgetId: string;
@@ -47,26 +47,9 @@ export function BudgetCard({
     return <Skeleton radius="lg" height={110} />;
   }
 
-  // API returns numeric fields as strings despite the DTO typing them as number
-  const spent = Number(budget.spent ?? 0);
-  const amount = Number(budget.amount ?? 0);
-
-  const percent = amount > 0 ? (spent / amount) * 100 : 0;
+  const { budgeted, spent, remaining, percent } = getBudgetProgress(budget);
   const isOverBudget = percent >= 100;
   const progressColor = spendingColor(percent, colors);
-
-  const spentMoney = Money.fromCurrencyCode({
-    amount: spent,
-    currencyCode: budget.currency,
-  });
-  const budgetMoney = Money.fromCurrencyCode({
-    amount: amount,
-    currencyCode: budget.currency,
-  });
-  const remainingMoney = Money.fromCurrencyCode({
-    amount: Math.abs(amount - spent),
-    currencyCode: budget.currency,
-  });
 
   const statusLabel = isOverBudget
     ? t('screens.budgets.card.overBudget', 'over budget')
@@ -133,7 +116,7 @@ export function BudgetCard({
               color: progressColor,
             }}
           >
-            {remainingMoney.format()}
+            {remaining.abs().format()}
           </Text>
           <Text size="xs" c="dimmed">
             {statusLabel}
@@ -158,8 +141,8 @@ export function BudgetCard({
           style={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {t('screens.budgets.card.spentOf', '{{spent}} of {{budget}} spent', {
-            spent: spentMoney.format(),
-            budget: budgetMoney.format(),
+            spent: spent.format(),
+            budget: budgeted.format(),
           })}
         </Text>
         <Text

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { AccountDto } from '@guallet/api-client';
 import { useTheme } from '@guallet/luna-mobile';
+import { groupAmountsByCurrency, sumAmounts } from '@/utils/sumAmounts';
 import { formatAccountCurrency } from '../models/account';
 
 export function AccountsSummary({
@@ -9,23 +10,32 @@ export function AccountsSummary({
 }: Readonly<{ accounts: AccountDto[] }>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
   const summary = useMemo(() => {
-    const totals = new Map<
-      string,
-      { total: number; assets: number; liabilities: number }
-    >();
-    for (const account of accounts) {
-      const current = totals.get(account.currency) ?? {
-        total: 0,
-        assets: 0,
-        liabilities: 0,
-      };
-      const amount = Number(account.balance.amount);
-      current.total += amount;
-      if (amount >= 0) current.assets += amount;
-      else current.liabilities += Math.abs(amount);
-      totals.set(account.currency, current);
-    }
-    return [...totals.entries()];
+    const balances = groupAmountsByCurrency(
+      accounts.map((account) => ({
+        currency: account.currency,
+        amount: Number(account.balance.amount),
+      })),
+    );
+    return Array.from(
+      balances,
+      ([currency, amounts]) =>
+        [
+          currency,
+          {
+            total: sumAmounts(amounts, currency),
+            assets: sumAmounts(
+              amounts.filter((amount) => amount >= 0),
+              currency,
+            ),
+            liabilities: Math.abs(
+              sumAmounts(
+                amounts.filter((amount) => amount < 0),
+                currency,
+              ),
+            ),
+          },
+        ] as const,
+    );
   }, [accounts]);
 
   return (
