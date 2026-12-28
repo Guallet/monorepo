@@ -111,8 +111,11 @@ export function SalaryCalculatorScreen() {
             <Text size="sm">
               {t(
                 'screens.tools.salary.reliefAtSourceNote',
-                'Relief at source: HMRC will add {{amount}} basic-rate tax relief directly into your pension pot.',
-                { amount: fmtCurrency(result.pensionTaxRelief) },
+                'Relief at source: you pay {{paid}} and HMRC adds {{amount}} basic-rate tax relief to your pension pot.',
+                {
+                  paid: fmtCurrency(result.pensionDeduction),
+                  amount: fmtCurrency(result.pensionTaxRelief),
+                },
               )}
             </Text>
           </Alert>

@@ -32,6 +32,7 @@ export interface TaxBandResult {
 export interface SalaryResult {
   grossAnnual: number;
   personalAllowance: number;
+  /** What comes out of the pay, without any relief HMRC adds. */
   pensionDeduction: number;
   taxableIncome: number;
   incomeTaxBands: TaxBandResult[];
@@ -43,16 +44,19 @@ export interface SalaryResult {
   takeHomeAnnual: number;
   takeHomeMonthly: number;
   takeHomeWeekly: number;
+  /** What HMRC adds to the pension with relief at source. */
   pensionTaxRelief: number;
 }
 
-// 2025/26 constants
+// 2025/26 rates, from
+// https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026
 const PERSONAL_ALLOWANCE = 12_570;
 const PA_TAPER_THRESHOLD = 100_000;
 const PA_ZERO_AT = 125_140;
 const NI_PRIMARY_THRESHOLD = 12_570;
 const NI_UPPER_EARNINGS_LIMIT = 50_270;
 
+/** Limits apply to taxable income, after the personal allowance. */
 interface RateBand {
   min: number;
   max: number | null;
@@ -62,17 +66,17 @@ interface RateBand {
 
 const ENGLAND_TAX_BANDS: RateBand[] = [
   { min: 0, max: 37_700, rate: 20, label: 'Basic rate (20%)' },
-  { min: 37_700, max: 112_570, rate: 40, label: 'Higher rate (40%)' },
-  { min: 112_570, max: null, rate: 45, label: 'Additional rate (45%)' },
+  { min: 37_700, max: 125_140, rate: 40, label: 'Higher rate (40%)' },
+  { min: 125_140, max: null, rate: 45, label: 'Additional rate (45%)' },
 ];
 
 const SCOTLAND_TAX_BANDS: RateBand[] = [
-  { min: 0, max: 2_306, rate: 19, label: 'Starter rate (19%)' },
-  { min: 2_306, max: 13_991, rate: 20, label: 'Basic rate (20%)' },
-  { min: 13_991, max: 31_092, rate: 21, label: 'Intermediate rate (21%)' },
+  { min: 0, max: 2_827, rate: 19, label: 'Starter rate (19%)' },
+  { min: 2_827, max: 14_921, rate: 20, label: 'Basic rate (20%)' },
+  { min: 14_921, max: 31_092, rate: 21, label: 'Intermediate rate (21%)' },
   { min: 31_092, max: 62_430, rate: 42, label: 'Higher rate (42%)' },
-  { min: 62_430, max: 112_570, rate: 45, label: 'Advanced rate (45%)' },
-  { min: 112_570, max: null, rate: 48, label: 'Top rate (48%)' },
+  { min: 62_430, max: 125_140, rate: 45, label: 'Advanced rate (45%)' },
+  { min: 125_140, max: null, rate: 48, label: 'Top rate (48%)' },
 ];
 
 const NI_BANDS: RateBand[] = [
@@ -99,9 +103,9 @@ const STUDENT_LOAN_PLANS: Record<
   Exclude<StudentLoanPlan, 'none'>,
   StudentLoanConfig
 > = {
-  plan1: { threshold: 24_990, rate: 0.09 },
-  plan2: { threshold: 27_295, rate: 0.09 },
-  plan4: { threshold: 31_395, rate: 0.09 },
+  plan1: { threshold: 26_065, rate: 0.09 },
+  plan2: { threshold: 28_470, rate: 0.09 },
+  plan4: { threshold: 32_745, rate: 0.09 },
   plan5: { threshold: 25_000, rate: 0.09 },
   postgrad: { threshold: 21_000, rate: 0.06 },
 };
@@ -133,7 +137,8 @@ function computePersonalAllowance(grossAnnual: number): number {
   return Math.max(0, PERSONAL_ALLOWANCE - reduction);
 }
 
-function computePensionDeduction(
+/** The full contribution, including any relief HMRC adds. */
+function computePensionContribution(
   values: SalaryValues,
   grossAnnual: number,
 ): number {
@@ -176,7 +181,17 @@ export function calculateSalary(values: SalaryValues): SalaryResult {
     Math.max(0, normalizeToAnnual(values.grossIncome, values.incomeFrequency)),
   ).round().amount;
 
-  const pensionDeduction = computePensionDeduction(values, grossAnnual);
+  const pensionContribution = computePensionContribution(values, grossAnnual);
+
+  // Relief at source: the employee pays the contribution less basic rate tax,
+  // and the pension provider claims the rest from HMRC. The rate is 20% in
+  // Scotland too. See
+  // https://www.gov.uk/hmrc-internal-manuals/pensions-tax-manual/ptm044220
+  const pensionTaxRelief =
+    values.pensionType === 'reliefAtSource'
+      ? gbp(pensionContribution).percent(20).round().amount
+      : 0;
+  const pensionDeduction = amountAbove(pensionContribution, pensionTaxRelief);
 
   // Salary sacrifice: pension reduces the gross before tax & NI
   const isSacrifice = values.pensionType === 'salaryScrifice';
@@ -210,12 +225,6 @@ export function calculateSalary(values: SalaryValues): SalaryResult {
       .multiply(plan.rate)
       .round().amount;
   }
-
-  // Relief at source: basic rate top-up HMRC adds automatically
-  const pensionTaxRelief =
-    values.pensionType === 'reliefAtSource'
-      ? gbp(pensionDeduction).percent(20).round().amount
-      : 0;
 
   const totalDeductions = sumMoney(
     [totalIncomeTax, totalNI, studentLoanDeduction, pensionDeduction],
