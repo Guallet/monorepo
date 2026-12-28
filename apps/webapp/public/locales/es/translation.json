@@ -1211,7 +1211,8 @@
           "more_many": "{{count}} metas más",
           "more_other": "{{count}} metas más",
           "empty": "Aún no hay metas de ahorro."
-        }
+        },
+        "currency": "Moneda"
       },
       "greeting": {
         "morning": "Buenos días",
@@ -1898,7 +1899,8 @@
         "addButton": {
           "label": "Agregar nuevo"
         },
-        "estimatedMonthly": "Estimación mensual:",
+        "estimatedMonthlyPayments": "Pagos mensuales estimados:",
+        "estimatedMonthlyIncome": "Ingresos mensuales estimados:",
         "emptyState": {
           "title": "Aún no hay suscripciones",
           "description": "Comienza a registrar tus pagos y suscripciones recurrentes",

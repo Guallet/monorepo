@@ -150,8 +150,14 @@ export function SavingGoalForm({
     parseCurrency(defaultCurrency) ??
     Currency.fromISOCode('GBP');
 
+  // Older goals can have accounts in other currencies, which can't be added
+  // without conversion. Validation asks to remove them before saving.
   const linkedTotal = accounts
-    .filter((account) => form.values.accounts.includes(account.id))
+    .filter(
+      (account) =>
+        form.values.accounts.includes(account.id) &&
+        account.currency === currencyCode,
+    )
     .reduce((total, account) => total + Number(account.balance.amount), 0);
   const target = Number(form.values.target_amount) || 0;
   const months = Math.max(

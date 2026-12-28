@@ -4,33 +4,26 @@ import { WidgetCard } from './WidgetCard';
 import { Money } from '@guallet/money';
 import { Center, Divider, Group, Loader, Stack, Text } from '@mantine/core';
 import { IconReceipt } from '@tabler/icons-react';
-import { RecurringPaymentType, RecurrenceCadence } from '@guallet/api-client';
+import { RecurrenceCadence } from '@guallet/api-client';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useRouter } from '@tanstack/react-router';
+import { useTheme } from '@guallet/ui-react';
+import { formatTotals } from '@/utils/sumMoney';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import {
+  isIncome,
+  monthlyAmount,
+  monthlyTotals,
+} from '@/features/subscriptions/models/monthlyTotals';
 
 const MAX_ITEMS = 5;
-
-function toMonthlyAmount(amount: number, cadence: RecurrenceCadence): number {
-  switch (cadence) {
-    case RecurrenceCadence.WEEKLY:
-      return amount * 4.33;
-    case RecurrenceCadence.BIWEEKLY:
-      return amount * 2.17;
-    case RecurrenceCadence.MONTHLY:
-      return amount;
-    case RecurrenceCadence.QUARTERLY:
-      return amount / 3;
-    case RecurrenceCadence.YEARLY:
-      return amount / 12;
-  }
-}
 
 export function RecurringPaymentsWidget() {
   const { t } = useTranslation();
   const { subscriptions, isLoading } = useSubscriptions();
   const router = useRouter();
   const defaultCurrency = useDefaultCurrency();
+  const { typography } = useTheme();
 
   const cadenceLabels: Record<RecurrenceCadence, string> = {
     [RecurrenceCadence.WEEKLY]: t('common.cadence.weekly', 'Weekly'),
@@ -40,21 +33,15 @@ export function RecurringPaymentsWidget() {
     [RecurrenceCadence.YEARLY]: t('common.cadence.yearly', 'Yearly'),
   };
 
-  const recurringPayments = subscriptions
-    .filter(
-      (s) =>
-        s.type === RecurringPaymentType.SUBSCRIPTION ||
-        s.type === RecurringPaymentType.REGULAR_PAYMENT,
-    )
-    .sort(
-      (a, b) =>
-        toMonthlyAmount(b.amount, b.cadence) -
-        toMonthlyAmount(a.amount, a.cadence),
-    );
-
-  const totalMonthly = recurringPayments.reduce(
-    (sum, s) => sum + toMonthlyAmount(s.amount, s.cadence),
-    0,
+  const payments = subscriptions.filter((item) => !isIncome(item));
+  const totals = monthlyTotals(payments, defaultCurrency);
+  const formattedTotals = formatTotals(totals);
+  // Largest first within each currency: amounts in different currencies
+  // can't be compared.
+  const recurringPayments = totals.flatMap(({ currency }) =>
+    payments
+      .filter((item) => item.currency === currency.code)
+      .sort((a, b) => monthlyAmount(b).compareTo(monthlyAmount(a))),
   );
 
   const remaining = recurringPayments.length - MAX_ITEMS;
@@ -84,12 +71,24 @@ export function RecurringPaymentsWidget() {
                 'Per month',
               )}
             </Text>
-            <Text fz={24} fw={700} className="gu-money" lh={1.2}>
-              {Money.fromCurrencyCode({
-                amount: totalMonthly,
-                currencyCode: recurringPayments[0]?.currency || defaultCurrency,
-              }).format()}
-            </Text>
+            <Group align="baseline" gap="md">
+              {totals.map((total, index) => (
+                <Text
+                  key={total.currency.code}
+                  fz={index === 0 ? typography.sizes.xl : typography.sizes.md}
+                  fw={
+                    index === 0
+                      ? typography.weights.bold
+                      : typography.weights.semibold
+                  }
+                  c={index === 0 ? undefined : 'dimmed'}
+                  className="gu-money"
+                  lh={typography.lineHeights.tight}
+                >
+                  {formattedTotals[index]}
+                </Text>
+              ))}
+            </Group>
           </Stack>
           <Divider />
           <Stack gap="sm">

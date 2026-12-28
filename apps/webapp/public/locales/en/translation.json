@@ -1193,7 +1193,8 @@
           "more_one": "{{count}} more goal",
           "more_other": "{{count}} more goals",
           "empty": "No saving goals yet."
-        }
+        },
+        "currency": "Currency"
       },
       "greeting": {
         "morning": "Good morning",
@@ -1874,7 +1875,8 @@
         "addButton": {
           "label": "Add New"
         },
-        "estimatedMonthly": "Estimated monthly:",
+        "estimatedMonthlyPayments": "Estimated monthly payments:",
+        "estimatedMonthlyIncome": "Estimated monthly income:",
         "emptyState": {
           "title": "No subscriptions yet",
           "description": "Start tracking your recurring payments and subscriptions",
