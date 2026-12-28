@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { getBudgetTotals } from './budgetTotals';
+
+describe('getBudgetTotals', () => {
+  it('totals each currency on its own, preferred currency first', () => {
+    const totals = getBudgetTotals(
+      [
+        { currency: 'EUR', amount: 100, spent: 150 },
+        { currency: 'GBP', amount: 200, spent: 30 },
+        { currency: 'GBP', amount: 200, spent: 70 },
+      ],
+      'GBP',
+    );
+
+    expect(
+      totals.map((total) => [
+        total.currency,
+        total.budgeted.amount,
+        total.spent.amount,
+        total.remaining.amount,
+        total.percent,
+      ]),
+    ).toEqual([
+      ['GBP', 400, 100, 300, 25],
+      ['EUR', 100, 150, -50, 150],
+    ]);
+  });
+
+  it('uses 0% when nothing is budgeted', () => {
+    const [total] = getBudgetTotals(
+      [{ currency: 'GBP', amount: 0, spent: 10 }],
+      'GBP',
+    );
+    expect(total.percent).toBe(0);
+  });
+});

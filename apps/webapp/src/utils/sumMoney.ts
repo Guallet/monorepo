@@ -25,3 +25,15 @@ export function sumByCurrency(
     ]),
   );
 }
+
+/** Unique currency codes: the preferred one first, then alphabetically. */
+export function sortCurrencies(
+  currencies: Iterable<string>,
+  preferredCurrency: string,
+): string[] {
+  return [...new Set(currencies)].sort((a, b) => {
+    if (a === preferredCurrency) return -1;
+    if (b === preferredCurrency) return 1;
+    return a.localeCompare(b);
+  });
+}

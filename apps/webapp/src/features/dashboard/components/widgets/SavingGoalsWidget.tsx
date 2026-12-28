@@ -7,6 +7,7 @@ import { IconPigMoney } from '@tabler/icons-react';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useRouter } from '@tanstack/react-router';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { sumMoney } from '@/utils/sumMoney';
 
 const MAX_ITEMS = 5;
 
@@ -25,12 +26,16 @@ export function SavingGoalsWidget() {
         goal.accounts.includes(acc.id),
       );
 
-      const currentAmount = goalAccounts.reduce(
-        (sum, acc) => sum + Number(acc.balance.amount),
-        0,
-      );
-
       const currency = goalAccounts[0]?.currency || defaultCurrency;
+
+      // Older goals can have accounts in other currencies, which can't be
+      // added without conversion.
+      const currentAmount = sumMoney(
+        goalAccounts
+          .filter((acc) => acc.currency === currency)
+          .map((acc) => Number(acc.balance.amount)),
+        currency,
+      ).amount;
 
       return {
         ...goal,

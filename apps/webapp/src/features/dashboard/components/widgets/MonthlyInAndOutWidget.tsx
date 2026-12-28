@@ -2,6 +2,8 @@ import dayjs from 'dayjs';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useTranslation } from 'react-i18next';
 import { WidgetCard } from './WidgetCard';
+import { useWidgetCurrency } from './useWidgetCurrency';
+import { monthlyInAndOut } from '../../models/transactionBreakdown';
 import { useTransactionsWithFilter } from '@guallet/api-react';
 import { Loader, Center } from '@mantine/core';
 import { IconChartBar } from '@tabler/icons-react';
@@ -24,43 +26,17 @@ export function MonthlyInAndOutWidget({
     endDate: endDate ? dayjs(endDate).toDate() : null,
   });
 
-  const monthlyData = transactions.reduce(
-    (acc, transaction) => {
-      const date = new Date(transaction.date);
-      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      const monthLabel = date.toLocaleDateString('en-GB', {
-        month: 'short',
-        year: '2-digit',
-      });
-
-      if (!acc[monthKey]) {
-        acc[monthKey] = {
-          month: monthLabel,
-          income: 0,
-          spending: 0,
-          date: date,
-        };
-      }
-
-      if (transaction.amount > 0) {
-        acc[monthKey].income += transaction.amount;
-      } else {
-        acc[monthKey].spending += Math.abs(transaction.amount);
-      }
-
-      return acc;
-    },
-    {} as Record<
-      string,
-      { month: string; income: number; spending: number; date: Date }
-    >,
+  const { currency, picker } = useWidgetCurrency(
+    transactions.map((transaction) => transaction.currency),
   );
 
-  const data = Object.values(monthlyData)
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
+  const data = monthlyInAndOut(transactions, currency)
     .slice(-6)
-    .map(({ month, income, spending }) => ({
-      month,
+    .map(({ date, income, spending }) => ({
+      month: date.toLocaleDateString('en-GB', {
+        month: 'short',
+        year: '2-digit',
+      }),
       income: Math.round(income),
       spending: Math.round(spending),
     }));
@@ -71,6 +47,7 @@ export function MonthlyInAndOutWidget({
         'screens.dashboard.widgets.incomeVsSpending.title',
         'Income vs spending',
       )}
+      action={picker}
     >
       {isLoading ? (
         <Center h={260}>
