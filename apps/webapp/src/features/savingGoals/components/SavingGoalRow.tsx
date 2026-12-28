@@ -163,7 +163,11 @@ export function SavingGoalRow({
           <Text size="xs" c="dimmed">
             {targetDate
               ? t('screens.savingGoals.row.targetDate', 'Target: {{date}}', {
-                  date: new Date(targetDate).toLocaleDateString(locale),
+                  date: new Date(targetDate).toLocaleDateString(locale, {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  }),
                 })
               : t('screens.savingGoals.noTargetDate', 'No target date')}
           </Text>

@@ -33,6 +33,19 @@ export type TaxBandName =
   | 'niStandard'
   | 'niUpper';
 
+/** English names. Those of each language are under `screens.tools.salary.breakdown.bands.*`. */
+export const TAX_BAND_LABELS: Record<TaxBandName, string> = {
+  basic: 'Basic rate ({{rate}})',
+  higher: 'Higher rate ({{rate}})',
+  additional: 'Additional rate ({{rate}})',
+  starter: 'Starter rate ({{rate}})',
+  intermediate: 'Intermediate rate ({{rate}})',
+  advanced: 'Advanced rate ({{rate}})',
+  top: 'Top rate ({{rate}})',
+  niStandard: 'NI Standard rate ({{rate}})',
+  niUpper: 'NI Upper earnings ({{rate}})',
+};
+
 export interface TaxBandResult {
   band: TaxBandName;
   rate: number;

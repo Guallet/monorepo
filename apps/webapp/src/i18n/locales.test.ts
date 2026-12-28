@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import english from '../../public/locales/en/translation.json';
 import spanish from '../../public/locales/es/translation.json';
+import { RANGE_LABELS } from '../components/DateRangeButton/rangeLabels';
+import { ICON_LABELS } from '../components/IconPicker/iconLabels';
+import { TAX_BAND_LABELS } from '../features/salary/models/salary';
 
 type Translations = { [key: string]: string | Translations };
 
@@ -65,5 +68,19 @@ describe('Spanish translations', () => {
         placeholders(getEnglish(key) ?? '').join(),
     );
     expect(different).toEqual([]);
+  });
+});
+
+// The key extractor can't find these keys, so it doesn't add them.
+describe('labels with keys built from a value', () => {
+  it.each([
+    ['components.dateRangePicker.presets', RANGE_LABELS],
+    ['components.iconPicker.icons', ICON_LABELS],
+    ['screens.tools.salary.breakdown.bands', TAX_BAND_LABELS],
+  ])('are in the English file under %s', (prefix, labels) => {
+    const texts = [...englishTexts]
+      .filter(([key]) => key.startsWith(`${prefix}.`))
+      .map(([key, text]) => [key.slice(prefix.length + 1), text]);
+    expect(Object.fromEntries(texts)).toEqual(labels);
   });
 });

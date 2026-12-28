@@ -76,36 +76,36 @@
       "close": "Close"
     },
     "iconPicker": {
+      "otherIcon": "Selected icon",
+      "title": "Select icon",
       "icons": {
-        "cash": "Cash",
-        "briefcase": "Briefcase",
-        "home": "Home",
-        "buildingBank": "Bank",
-        "plug": "Plug",
-        "shield": "Shield",
-        "shoppingCart": "Shopping cart",
-        "toolsKitchen3": "Cutlery",
-        "cup": "Cup",
-        "basket": "Basket",
-        "car": "Car",
-        "movie": "Film",
-        "plane": "Plane",
-        "balloon": "Balloon",
-        "bike": "Bicycle",
-        "shirt": "Shirt",
-        "lego": "Toy",
-        "babyCarriage": "Pram",
-        "school": "School",
-        "stethoscope": "Stethoscope",
-        "paw": "Paw",
-        "pigMoney": "Piggy bank",
-        "creditCard": "Credit card",
-        "heartHandshake": "Heart and handshake",
-        "gift": "Gift",
-        "questionMark": "Question mark",
-        "other": "Selected icon"
-      },
-      "title": "Select icon"
+        "IconCash": "Cash",
+        "IconBriefcase": "Briefcase",
+        "IconHome": "Home",
+        "IconBuildingBank": "Bank",
+        "IconPlug": "Plug",
+        "IconShield": "Shield",
+        "IconShoppingCart": "Shopping cart",
+        "IconToolsKitchen3": "Cutlery",
+        "IconCup": "Cup",
+        "IconBasket": "Basket",
+        "IconCar": "Car",
+        "IconMovie": "Film",
+        "IconPlane": "Plane",
+        "IconBalloon": "Balloon",
+        "IconBike": "Bicycle",
+        "IconShirt": "Shirt",
+        "IconLego": "Toy",
+        "IconBabyCarriage": "Pram",
+        "IconSchool": "School",
+        "IconStethoscope": "Stethoscope",
+        "IconPaw": "Paw",
+        "IconPigMoney": "Piggy bank",
+        "IconCreditCard": "Credit card",
+        "IconHeartHandshake": "Heart and handshake",
+        "IconGift": "Gift",
+        "IconQuestionMark": "Question mark"
+      }
     },
     "multiSelect": {
       "selectedCount_one": "{{count}} selected",
@@ -1690,17 +1690,6 @@
       },
       "salary": {
         "breakdown": {
-          "bands": {
-            "basic": "Basic rate ({{rate}})",
-            "higher": "Higher rate ({{rate}})",
-            "additional": "Additional rate ({{rate}})",
-            "starter": "Starter rate ({{rate}})",
-            "intermediate": "Intermediate rate ({{rate}})",
-            "advanced": "Advanced rate ({{rate}})",
-            "top": "Top rate ({{rate}})",
-            "niStandard": "NI Standard rate ({{rate}})",
-            "niUpper": "NI Upper earnings ({{rate}})"
-          },
           "gross": "Gross income",
           "pension": "Pension contribution",
           "totalIncomeTax": "Income tax",
@@ -1712,7 +1701,18 @@
           "item": "Item",
           "annual": "Annual",
           "monthly": "Monthly",
-          "weekly": "Weekly"
+          "weekly": "Weekly",
+          "bands": {
+            "basic": "Basic rate ({{rate}})",
+            "higher": "Higher rate ({{rate}})",
+            "additional": "Additional rate ({{rate}})",
+            "starter": "Starter rate ({{rate}})",
+            "intermediate": "Intermediate rate ({{rate}})",
+            "advanced": "Advanced rate ({{rate}})",
+            "top": "Top rate ({{rate}})",
+            "niStandard": "NI Standard rate ({{rate}})",
+            "niUpper": "NI Upper earnings ({{rate}})"
+          }
         },
         "form": {
           "frequency": {
@@ -2809,7 +2809,8 @@
         "passwordTooLong": "The password is too long.",
         "invalidOtp": "Invalid code. Please try again.",
         "otpExpired": "This code has expired. Request a new one.",
-        "tooManyAttempts": "Too many attempts. Request a new code."
+        "tooManyAttempts": "Too many attempts. Request a new code.",
+        "tooManyRequests": "Too many requests. Wait a moment and try again."
       }
     },
     "categories": {

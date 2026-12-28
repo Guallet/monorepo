@@ -229,7 +229,14 @@ export function SubscriptionDetailsScreen({
               </Text>
               <Text fw={500}>
                 {subscription.startDate
-                  ? new Date(subscription.startDate).toLocaleDateString(locale)
+                  ? new Date(subscription.startDate).toLocaleDateString(
+                      locale,
+                      {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      },
+                    )
                   : '—'}
               </Text>
             </Group>

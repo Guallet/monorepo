@@ -76,36 +76,36 @@
       "close": "Cerrar"
     },
     "iconPicker": {
+      "otherIcon": "Icono seleccionado",
+      "title": "Seleccionar icono",
       "icons": {
-        "cash": "Efectivo",
-        "briefcase": "Maletín",
-        "home": "Casa",
-        "buildingBank": "Banco",
-        "plug": "Enchufe",
-        "shield": "Escudo",
-        "shoppingCart": "Carrito de la compra",
-        "toolsKitchen3": "Cubiertos",
-        "cup": "Taza",
-        "basket": "Cesta",
-        "car": "Coche",
-        "movie": "Película",
-        "plane": "Avión",
-        "balloon": "Globo",
-        "bike": "Bicicleta",
-        "shirt": "Camiseta",
-        "lego": "Juguete",
-        "babyCarriage": "Cochecito",
-        "school": "Colegio",
-        "stethoscope": "Estetoscopio",
-        "paw": "Huella",
-        "pigMoney": "Hucha",
-        "creditCard": "Tarjeta de crédito",
-        "heartHandshake": "Corazón y apretón de manos",
-        "gift": "Regalo",
-        "questionMark": "Interrogación",
-        "other": "Icono seleccionado"
-      },
-      "title": "Seleccionar icono"
+        "IconCash": "Efectivo",
+        "IconBriefcase": "Maletín",
+        "IconHome": "Casa",
+        "IconBuildingBank": "Banco",
+        "IconPlug": "Enchufe",
+        "IconShield": "Escudo",
+        "IconShoppingCart": "Carrito de la compra",
+        "IconToolsKitchen3": "Cubiertos",
+        "IconCup": "Taza",
+        "IconBasket": "Cesta",
+        "IconCar": "Coche",
+        "IconMovie": "Película",
+        "IconPlane": "Avión",
+        "IconBalloon": "Globo",
+        "IconBike": "Bicicleta",
+        "IconShirt": "Camiseta",
+        "IconLego": "Juguete",
+        "IconBabyCarriage": "Cochecito",
+        "IconSchool": "Colegio",
+        "IconStethoscope": "Estetoscopio",
+        "IconPaw": "Huella",
+        "IconPigMoney": "Hucha",
+        "IconCreditCard": "Tarjeta de crédito",
+        "IconHeartHandshake": "Corazón y apretón de manos",
+        "IconGift": "Regalo",
+        "IconQuestionMark": "Interrogación"
+      }
     },
     "multiSelect": {
       "selectedCount_one": "{{count}} seleccionado",
@@ -1718,17 +1718,6 @@
       },
       "salary": {
         "breakdown": {
-          "bands": {
-            "basic": "Tipo básico ({{rate}})",
-            "higher": "Tipo alto ({{rate}})",
-            "additional": "Tipo adicional ({{rate}})",
-            "starter": "Tipo inicial ({{rate}})",
-            "intermediate": "Tipo intermedio ({{rate}})",
-            "advanced": "Tipo avanzado ({{rate}})",
-            "top": "Tipo máximo ({{rate}})",
-            "niStandard": "NI: tipo estándar ({{rate}})",
-            "niUpper": "NI: ingresos superiores ({{rate}})"
-          },
           "gross": "Ingresos brutos",
           "pension": "Aportación a la pensión",
           "totalIncomeTax": "Impuesto sobre la renta",
@@ -1740,7 +1729,18 @@
           "item": "Concepto",
           "annual": "Anual",
           "monthly": "Mensual",
-          "weekly": "Semanal"
+          "weekly": "Semanal",
+          "bands": {
+            "basic": "Tipo básico ({{rate}})",
+            "higher": "Tipo alto ({{rate}})",
+            "additional": "Tipo adicional ({{rate}})",
+            "starter": "Tipo inicial ({{rate}})",
+            "intermediate": "Tipo intermedio ({{rate}})",
+            "advanced": "Tipo avanzado ({{rate}})",
+            "top": "Tipo máximo ({{rate}})",
+            "niStandard": "NI: tipo estándar ({{rate}})",
+            "niUpper": "NI: ingresos superiores ({{rate}})"
+          }
         },
         "form": {
           "frequency": {
@@ -2848,7 +2848,8 @@
         "passwordTooLong": "La contraseña es demasiado larga.",
         "invalidOtp": "Código no válido. Inténtalo de nuevo.",
         "otpExpired": "Este código ha caducado. Solicita uno nuevo.",
-        "tooManyAttempts": "Demasiados intentos. Solicita un código nuevo."
+        "tooManyAttempts": "Demasiados intentos. Solicita un código nuevo.",
+        "tooManyRequests": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo."
       }
     },
     "categories": {

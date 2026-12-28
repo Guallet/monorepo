@@ -56,6 +56,12 @@ export function authErrorMessage(
         'feature.auth.errors.tooManyAttempts',
         'Too many attempts. Request a new code.',
       );
+    // From our auth package: Better Auth's rate limit has no code.
+    case 'TOO_MANY_REQUESTS':
+      return t(
+        'feature.auth.errors.tooManyRequests',
+        'Too many requests. Wait a moment and try again.',
+      );
     default:
       return fallback;
   }

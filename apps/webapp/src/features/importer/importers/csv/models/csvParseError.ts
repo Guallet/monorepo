@@ -1,20 +1,53 @@
 import type { TFunction } from 'i18next';
-import type { ParseError } from 'papaparse';
+import Papa, { type ParseError, type ParseResult } from 'papaparse';
 
-/** Explains why a CSV file could not be parsed. Papa Parse only has English. */
-export function csvParseErrorMessage(
+/**
+ * Parses a CSV file with headers. On failure, explains the first error: Papa
+ * Parse only has English.
+ */
+export function parseCsv(
   t: TFunction,
-  { type, code, row }: ParseError,
+  csv: string,
+): { result: ParseResult<unknown>; error: string | null } {
+  const result = Papa.parse(csv, { header: true, skipEmptyLines: true });
+  const [error] = result.errors;
+  return {
+    result,
+    error: error ? getErrorMessage(t, error, csv, result.meta.delimiter) : null,
+  };
+}
+
+function getErrorMessage(
+  t: TFunction,
+  error: ParseError,
+  csv: string,
+  delimiter: string,
 ): string {
-  const reason = getReason(t, code);
-  if (row === undefined) return reason;
+  const reason = getReason(t, error.code);
+  if (error.row === undefined) return reason;
   return t(
     'screens.importer.csv.upload.errors.parse.atRow',
     '{{reason}} Check row {{row}}.',
-    // Papa Parse counts from zero, and leaves the header out of the rows with
-    // too few or too many fields.
-    { reason, row: type === 'FieldMismatch' ? row + 2 : row + 1 },
+    {
+      reason,
+      row:
+        error.type === 'FieldMismatch'
+          ? getFileRow(csv, delimiter, error.row)
+          : error.row + 1,
+    },
   );
+}
+
+/**
+ * Papa Parse counts the rows with too few or too many fields from zero, without
+ * the header and the empty lines. Finds the row as a spreadsheet numbers it.
+ */
+function getFileRow(csv: string, delimiter: string, dataRow: number): number {
+  const rows = Papa.parse<string[]>(csv, { delimiter }).data;
+  const filledRows = rows.flatMap((cells, index) =>
+    cells.length === 1 && cells[0] === '' ? [] : [index + 1],
+  );
+  return filledRows[dataRow + 1] ?? dataRow + 2;
 }
 
 function getReason(t: TFunction, code: ParseError['code']): string {

@@ -260,7 +260,11 @@ export function SavingGoalDetailScreen({
                   </Group>
                   <Text size="lg" fw={600}>
                     {targetDate
-                      ? new Date(targetDate).toLocaleDateString(locale)
+                      ? new Date(targetDate).toLocaleDateString(locale, {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
                       : t('screens.savingGoals.noTargetDate', 'No target date')}
                   </Text>
                 </Stack>

@@ -22,9 +22,8 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import Papa from 'papaparse';
 import { CsvStepper } from '../components/CsvStepper';
-import { csvParseErrorMessage } from '../models/csvParseError';
+import { parseCsv } from '../models/csvParseError';
 import { useCsvActions } from '../state/csvState';
 
 export function CsvImporterScreen() {
@@ -40,13 +39,13 @@ export function CsvImporterScreen() {
       setError(null);
       reset();
       const fileContent = await file.text();
-      const { data, errors, meta } = Papa.parse(fileContent, {
-        header: true,
-        skipEmptyLines: true,
-      });
+      const {
+        result: { data, meta },
+        error: parseError,
+      } = parseCsv(t, fileContent);
 
-      if (errors.length > 0) {
-        setError(csvParseErrorMessage(t, errors[0]));
+      if (parseError) {
+        setError(parseError);
         return;
       }
 
