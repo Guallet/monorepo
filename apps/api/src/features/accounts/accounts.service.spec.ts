@@ -94,6 +94,7 @@ describe('AccountsService', () => {
         relations: {
           institution: true,
         },
+        order: { created_at: 'ASC', id: 'ASC' },
       });
     });
 

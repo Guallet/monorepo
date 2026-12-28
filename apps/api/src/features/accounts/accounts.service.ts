@@ -11,6 +11,12 @@ import { InstitutionsService } from '../institutions/institutions.service';
 import { balanceAdjustment } from './balance-adjustment';
 import { removeEntity } from 'src/database/remove-entity';
 
+/**
+ * The order accounts are listed in. The apps show a saving goal in the currency
+ * of its first linked account, so the goal's balance must use this order too.
+ */
+export const ACCOUNT_ORDER = { created_at: 'ASC', id: 'ASC' } as const;
+
 @Injectable()
 export class AccountsService {
   private readonly logger = new Logger(AccountsService.name);
@@ -28,6 +34,7 @@ export class AccountsService {
       relations: {
         institution: true,
       },
+      order: ACCOUNT_ORDER,
     });
   }
 

@@ -47,6 +47,10 @@ OpenAPI document at `/docs` shows each endpoint's scopes. The
 also needs `transactions:write`. An update that changes the currency as well
 records no transaction, because the two balances can't be compared.
 
+The progress of a saving goal comes from the balances of its accounts, so it
+also needs `accounts:read`. Without it, `currentAmount`, `progressPercentage`,
+`isCompleted`, `isOverdue` and `remainingAmount` are `null`.
+
 `GET /users` needs both `profile` and `email`. An OAuth app that also has
 `openid` can read the user's email with `email` alone, from
 `/auth/oauth2/userinfo`.

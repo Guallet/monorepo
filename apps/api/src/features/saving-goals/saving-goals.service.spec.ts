@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SavingGoalsService } from './saving-goals.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { SavingGoal } from './entities/saving-goal.entity';
+import { Account } from 'src/features/accounts/entities/account.entity';
 import { NotFoundException } from '@nestjs/common';
 
 describe('SavingGoalsService', () => {
@@ -16,6 +17,8 @@ describe('SavingGoalsService', () => {
     remove: vi.fn(),
   };
 
+  const mockAccountRepository = { find: vi.fn() };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -23,6 +26,10 @@ describe('SavingGoalsService', () => {
         {
           provide: getRepositoryToken(SavingGoal),
           useValue: mockSavingGoalRepository,
+        },
+        {
+          provide: getRepositoryToken(Account),
+          useValue: mockAccountRepository,
         },
       ],
     }).compile();
@@ -35,6 +42,21 @@ describe('SavingGoalsService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('findUserAccounts', () => {
+    it("only reads the user's own accounts", async () => {
+      const accounts = [{ id: 'account-1' }];
+      mockAccountRepository.find.mockResolvedValue(accounts);
+
+      await expect(service.findUserAccounts('user-123')).resolves.toBe(
+        accounts,
+      );
+      expect(mockAccountRepository.find).toHaveBeenCalledWith({
+        where: { user_id: 'user-123' },
+        order: { created_at: 'ASC', id: 'ASC' },
+      });
+    });
   });
 
   describe('create', () => {
