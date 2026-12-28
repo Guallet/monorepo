@@ -80,13 +80,12 @@ export class EmailEventListener {
     userId: string;
     email: string;
     userName?: string;
-    acceptLanguage?: string;
+    language?: SupportedLanguage | null;
   }) {
     await this.emailService.sendWelcomeEmail({
       to: event.email,
       userName: event.userName,
-      // Too new to have saved a language.
-      language: parseAcceptLanguage(event.acceptLanguage),
+      language: event.language,
     });
   }
 

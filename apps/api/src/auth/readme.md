@@ -95,7 +95,11 @@ email work inside the originating operation trace.
 | `auth.email.change-requested` | Email change requested       | `sendEmailChangeNotice`  |
 | `user.created`                | Account created              | `sendWelcomeEmail`       |
 
-Events carry the request's `Accept-Language` header as `acceptLanguage`. The
+New users are created with the language of the app they signed up in, from the
+same header. A social sign-up keeps it in the OAuth state, because the callback
+request comes from the browser.
+
+The auth email events carry the request's `Accept-Language` header as `acceptLanguage`. The
 listener writes in the user's saved language, or else in the requested one. The
 webapp and mobile auth clients send the app's language in that header.
 

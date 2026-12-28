@@ -102,7 +102,7 @@ describe('EmailEventListener', () => {
       userId: 'user-123',
       email: to,
       userName: 'Alice',
-      acceptLanguage: 'es',
+      language: 'es',
     });
     expect(emailService.sendWelcomeEmail).toHaveBeenCalledWith({
       to,
