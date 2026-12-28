@@ -16,7 +16,11 @@ in place. Prompt the user to check the new inbox for a link that expires in
 for an expired link. Refresh the session after confirmation to read the
 updated address. Better Auth preserves the account's prior verification flag.
 
-The current address also gets a notice that a change was requested.
+The current address also gets a notice that a change was requested. Its owner
+can stop the change by resetting the password before the link is opened. That
+signs out every session and cancels links sent earlier, which then redirect
+with `error=INVALID_TOKEN`. Changing the password also cancels them. Personal
+access tokens and connected apps keep working; they can't change the email.
 
 Clients need to handle these cases:
 

@@ -10,6 +10,10 @@ const newEmail = 'new@example.com';
 async function setup(verified: boolean) {
   const eventEmitter = new EventEmitter2();
   const messages: { to: string; url: string }[] = [];
+  const resets: { url: string }[] = [];
+  eventEmitter.on('auth.email.password-reset', (reset: { url: string }) => {
+    resets.push(reset);
+  });
   const notices: { to: string }[] = [];
   eventEmitter.on('auth.email.change-requested', (notice: { to: string }) => {
     notices.push(notice);
@@ -51,21 +55,36 @@ async function setup(verified: boolean) {
   });
   const { internalAdapter } = await auth.$context;
   const id = response.user.id;
+  // Links issued in the second the password was set are refused.
+  vi.setSystemTime(Date.now() + 1000);
   if (verified) await internalAdapter.updateUser(id, { emailVerified: true });
+
+  const cookie = headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .join('; ');
 
   return {
     auth,
     messages,
+    readSession: () => auth.api.getSession({ headers: { cookie } }),
+    changePassword: () =>
+      auth.api.changePassword({
+        headers: { cookie },
+        body: { currentPassword: 'test-password', newPassword: 'new-password' },
+      }),
+    resetPassword: async () => {
+      await auth.api.requestPasswordReset({ body: { email } });
+      const token = new URL(resets[0].url).pathname.split('/').pop();
+      await auth.api.resetPassword({
+        body: { token, newPassword: 'new-password' },
+      });
+    },
     notices,
     readUser: () => internalAdapter.findUserById(id),
     requestChange: (address = newEmail) =>
       auth.api.changeEmail({
-        headers: {
-          cookie: headers
-            .getSetCookie()
-            .map((c) => c.split(';')[0])
-            .join('; '),
-        },
+        headers: { cookie },
         body: { newEmail: address, callbackURL: '/done' },
       }),
     confirm: () => auth.handler(new Request(messages[0].url)),
@@ -104,6 +123,50 @@ describe('Better Auth email changes', () => {
     const result = await account.confirm();
     expect(result.headers.get('location')).toContain('error=TOKEN_EXPIRED');
     expect(await account.readUser()).toMatchObject({ email });
+  });
+
+  it('cancels a pending change and signs out when the password is reset', async () => {
+    const account = await setup(true);
+    await account.requestChange();
+    expect(await account.readSession()).not.toBeNull();
+
+    await account.resetPassword();
+
+    expect(await account.readSession()).toBeNull();
+    const result = await account.confirm();
+    expect(result.headers.get('location')).toBe('/done?error=INVALID_TOKEN');
+    expect(await account.readUser()).toMatchObject({ email });
+  });
+
+  it('cancels a pending change when the password is changed', async () => {
+    const account = await setup(true);
+    await account.requestChange();
+    await account.changePassword();
+    const result = await account.confirm();
+    expect(result.headers.get('location')).toBe('/done?error=INVALID_TOKEN');
+    expect(await account.readUser()).toMatchObject({ email });
+  });
+
+  it('accepts a change requested after the password is changed', async () => {
+    const account = await setup(true);
+    await account.changePassword();
+    vi.setSystemTime(Date.now() + 1000);
+    await account.requestChange();
+    const result = await account.confirm();
+    expect(result.headers.get('location')).toBe('/done');
+    expect(await account.readUser()).toMatchObject({ email: newEmail });
+  });
+
+  it('does not redirect a cancelled link to an untrusted address', async () => {
+    const account = await setup(true);
+    // Better Auth skips this check in tests.
+    (await account.auth.$context).skipOriginCheck = false;
+    await account.requestChange();
+    await account.resetPassword();
+    const url = new URL(account.messages[0].url);
+    url.searchParams.set('callbackURL', 'https://evil.example');
+    const result = await account.auth.handler(new Request(url));
+    expect(result.status).toBe(403);
   });
 
   it('requires a recent sign-in before sending a link', async () => {

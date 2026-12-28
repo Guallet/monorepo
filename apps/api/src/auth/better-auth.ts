@@ -4,6 +4,7 @@ import {
   createAuthMiddleware,
   freshSessionMiddleware,
 } from 'better-auth/api';
+import { decodeJwt } from 'jose';
 import { Pool } from 'pg';
 import {
   AuthConfig,
@@ -132,6 +133,20 @@ export const createAuth = ({
         if (ctx.path === '/change-email') {
           await freshSessionMiddleware(ctx);
         }
+        // Links to confirm an email change are signed, not stored, so they
+        // can't be revoked. Refuse those issued before the password changed.
+        if (ctx.path === '/verify-email') {
+          const change = readEmailChange(ctx.query?.token);
+          const account =
+            change &&
+            (await ctx.context.internalAdapter.findCredentialAccount(
+              change.userId,
+            ));
+          if (account && change.issuedAt <= new Date(account.updatedAt)) {
+            // Let the endpoint answer as it does for any other invalid link.
+            return { context: { query: { ...ctx.query, token: '' } } };
+          }
+        }
       }),
       after: createAuthMiddleware(async (ctx) => {
         const { session, returned } = ctx.context;
@@ -174,6 +189,7 @@ export const createAuth = ({
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
+      revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         await eventEmitter?.emitAsync('auth.email.password-reset', {
           to: user.email,
@@ -335,3 +351,20 @@ const createPersonalTokenPlugin = () =>
     enableMetadata: false,
     enableSessionForAPIKeys: false,
   });
+
+/**
+ * Reads an email change from a confirmation token, or `undefined` for other
+ * tokens. It doesn't check the signature: the endpoint does.
+ */
+function readEmailChange(token: unknown) {
+  try {
+    const { iat, updateTo, userId } = decodeJwt(token as string);
+    if (updateTo && typeof userId === 'string') {
+      // Whole seconds, rounded down.
+      return { userId, issuedAt: new Date((iat ?? 0) * 1000) };
+    }
+  } catch {
+    // Malformed: the endpoint rejects it.
+  }
+  return undefined;
+}
