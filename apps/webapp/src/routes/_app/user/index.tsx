@@ -1,15 +1,18 @@
 import { Text, Button, Stack, Image, Modal, Group } from '@mantine/core';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useDisclosure } from '@mantine/hooks';
-import { gualletClient } from '@/api/gualletClient';
-import { useUser } from '@guallet/api-react';
+import { notifications } from '@mantine/notifications';
+import { useTranslation } from 'react-i18next';
+import { useUser, useUserMutations } from '@guallet/api-react';
 
 export const Route = createFileRoute('/_app/user/')({
   component: UserDetailsPage,
 });
 
 function UserDetailsPage() {
+  const { t } = useTranslation();
   const { user } = useUser();
+  const { deleteUserAccountMutation } = useUserMutations();
   const navigate = useNavigate();
   const [
     isDeleteAccountModalOpened,
@@ -20,8 +23,22 @@ function UserDetailsPage() {
   ] = useDisclosure(false);
 
   const deleteAccount = async () => {
-    await gualletClient.user.deleteUserAccount();
-    navigate({ to: '/userdeleted', replace: true });
+    try {
+      await deleteUserAccountMutation.mutateAsync();
+      await navigate({ to: '/userdeleted', replace: true });
+    } catch {
+      notifications.show({
+        title: t(
+          'screens.settings.closeAccountModal.error.title',
+          'Account could not be closed',
+        ),
+        message: t(
+          'screens.settings.closeAccountModal.error.message',
+          'Please try again in a moment.',
+        ),
+        color: 'red',
+      });
+    }
   };
 
   return (
@@ -48,8 +65,9 @@ function UserDetailsPage() {
             </Button>
             <Button
               color="red"
+              loading={deleteUserAccountMutation.isPending}
               onClick={() => {
-                deleteAccount();
+                void deleteAccount();
               }}
             >
               Delete my account
