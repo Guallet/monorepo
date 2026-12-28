@@ -172,7 +172,7 @@ export function TransactionListScreen({
         >
           <form
             onSubmit={quickEditForm.onSubmit((values) => {
-              onQuickEditSubmit(values);
+              void onQuickEditSubmit(values);
             })}
           >
             <Stack>

@@ -97,7 +97,7 @@ export function CsvImporterScreen() {
         <Paper shadow="xs" p="xl" withBorder>
           <Dropzone
             onDrop={(files) => {
-              readFile(files[0]);
+              void readFile(files[0]);
             }}
             onReject={(files) => {
               const rejection = files[0];
