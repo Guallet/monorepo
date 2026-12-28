@@ -1,8 +1,10 @@
 import { betterAuth } from 'better-auth';
 import {
+  addOAuthServerContext,
   APIError,
   createAuthMiddleware,
   freshSessionMiddleware,
+  getOAuthState,
 } from 'better-auth/api';
 import { decodeJwt } from 'jose';
 import { Pool } from 'pg';
@@ -39,6 +41,7 @@ import {
   PERSONAL_TOKEN_VISIBLE_START,
 } from './personal-access-tokens';
 import { userInfoConsentPlugin } from './user-info-consent.plugin';
+import { parseAcceptLanguage } from 'src/utils/language';
 
 /**
  * The language the client asks for. Emails use it until the user has saved one.
@@ -46,6 +49,19 @@ import { userInfoConsentPlugin } from './user-info-consent.plugin';
 const getAcceptLanguage = (
   source: { headers?: Headers } | null | undefined,
 ): string | undefined => source?.headers?.get('accept-language') ?? undefined;
+
+/**
+ * The language of the app the user signs up in. A social sign-up ends with the
+ * browser following a redirect, so its language is kept from when it started.
+ */
+const getSignUpLanguage = async (
+  ctx: { headers?: Headers } | null,
+): Promise<string | undefined> => {
+  const started = (await getOAuthState())?.serverContext?.acceptLanguage;
+  return parseAcceptLanguage(
+    typeof started === 'string' ? started : getAcceptLanguage(ctx),
+  );
+};
 
 export const createAuth = ({
   databaseConfig,
@@ -99,6 +115,15 @@ export const createAuth = ({
         image: 'profile_image_url',
         createdAt: 'created_at',
         updatedAt: 'updated_at',
+      },
+      additionalFields: {
+        // Set on sign-up below, then changed through `/users/settings`.
+        language: {
+          type: 'string',
+          required: false,
+          input: false,
+          returned: false,
+        },
       },
     },
     account: {
@@ -154,6 +179,11 @@ export const createAuth = ({
             return { context: { query: { ...ctx.query, token: '' } } };
           }
         }
+        if (ctx.path === '/sign-in/social') {
+          await addOAuthServerContext({
+            acceptLanguage: getAcceptLanguage(ctx),
+          });
+        }
       }),
       after: createAuthMiddleware(async (ctx) => {
         const { session, returned } = ctx.context;
@@ -187,12 +217,15 @@ export const createAuth = ({
     databaseHooks: {
       user: {
         create: {
-          after: async (user, ctx) => {
+          before: async (user, ctx) => ({
+            data: { ...user, language: await getSignUpLanguage(ctx) },
+          }),
+          after: async (user) => {
             await eventEmitter?.emitAsync('user.created', {
               userId: user.id,
               email: user.email,
               userName: user.name,
-              acceptLanguage: getAcceptLanguage(ctx),
+              language: user.language,
             });
           },
         },
