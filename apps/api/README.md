@@ -70,6 +70,12 @@ migrations before serving requests. The initial migration creates the
 application and Better Auth tables together and is intended for an empty
 database.
 
+The `SeedInstitutions` migration inserts the shared institutions (banks without
+an owner) from `src/database/seeds/`. Once it has run on a deployed database,
+change them with a new migration. A migration that inserts more records their IDs
+in the `institution_seeds` table, so that reverting it removes only its own rows.
+Their logos are on `https://assets.guallet.io/institution-logos/`.
+
 To create a migration after changing entities, run this from `apps/api` with
 the configured `DATABASE_*` variables pointing to a database at the current
 migration version:
