@@ -69,15 +69,17 @@ for example) and every login of a bank (`Corporate`, `Business`) as its own
 institution. `dedupe.mjs` merges them and rewrites `assets/institutions/`:
 
 ```sh
-node scripts/nordigen-importer/dedupe.mjs --seed apps/api/src/database/seeds/<timestamp>-institutions.ts
+node scripts/nordigen-importer/dedupe.mjs --seed <timestamp>
 pnpm exec oxfmt assets/institutions/institutions.json
 ```
 
 - `institutions.json` lists each institution with its countries, logo, and the
   provider records merged into it. Review `providerRecords` after a run.
 - `images/` holds one logo per institution.
-- `--seed` also writes the rows an API migration inserts. Leave it out to
-  refresh the catalogue only. `--input` reads another importer output folder.
+- `--seed` also writes the rows an API migration inserts, to
+  `apps/api/src/database/seeds/<timestamp>-institutions.ts`. Use the timestamp of
+  the migration, or leave it out to refresh the catalogue only. Add the new file
+  to `.sonarcloud.properties`. `--input` reads another importer output folder.
 
 The rules are in `merge-rules.mjs`. Records are the same bank when a network
 rule takes them, by name or by an identical logo, or when their names match

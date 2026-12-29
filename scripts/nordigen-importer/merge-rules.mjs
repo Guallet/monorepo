@@ -12,8 +12,27 @@
  */
 
 /** Endings that name a login or customer type of a bank, not another bank. */
-export const CHANNEL_SUFFIX =
-  /[\s-]+(corporate( ibk)?|business|personal|private|retail|commercial( payments)?|decoupled|smart|wealth|medium enterprise|small enterprise|wholesale banking|businessnet|uc ebanking global|clearspend|bankline|beta)$/i;
+export const CHANNEL_SUFFIXES = [
+  'bankline',
+  'beta',
+  'business',
+  'businessnet',
+  'clearspend',
+  'commercial',
+  'commercial payments',
+  'corporate',
+  'corporate ibk',
+  'decoupled',
+  'medium enterprise',
+  'personal',
+  'private',
+  'retail',
+  'small enterprise',
+  'smart',
+  'uc ebanking global',
+  'wealth',
+  'wholesale banking',
+];
 
 /**
  * Logo the provider shows for unrelated banks and cards. Never used as a logo,

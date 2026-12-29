@@ -6,27 +6,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
-  CHANNEL_SUFFIX,
+  CHANNEL_SUFFIXES,
   NETWORKS,
   PLACEHOLDER_LOGO_OF,
 } from './merge-rules.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const CATALOGUE_DIR = path.join(SCRIPT_DIR, '../../assets/institutions');
+const SEEDS_DIR = path.join(SCRIPT_DIR, '../../apps/api/src/database/seeds');
 
 // Never change it: institution IDs, which accounts refer to, derive from it.
 const ID_NAMESPACE = '6f0f3c1e-52f5-4b0e-9d0b-6a3f1f0f7c55';
 
 const byText = (a, b) => (a < b ? -1 : Number(a > b));
 
-/** Name-based (v5) UUID, so the same institution always gets the same ID. */
+/** Name-based UUID (version 8, with SHA-256), so the same institution always gets the same ID. */
 function institutionId(slug) {
-  const hash = createHash('sha1')
+  const hash = createHash('sha256')
     .update(Buffer.from(ID_NAMESPACE.replaceAll('-', ''), 'hex'))
     .update(slug)
     .digest()
     .subarray(0, 16);
-  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[6] = (hash[6] & 0x0f) | 0x80;
   hash[8] = (hash[8] & 0x3f) | 0x80;
   return hash
     .toString('hex')
@@ -88,6 +89,18 @@ async function readRecords(inputDir) {
   return records;
 }
 
+/** `Barclays Business` and `Bank Austria - BusinessNet` without the ending. */
+function withoutChannel(name) {
+  const suffix = CHANNEL_SUFFIXES.find((ending) =>
+    name.toLowerCase().endsWith(` ${ending}`),
+  );
+  if (!suffix) return name;
+  const words = name.slice(0, -suffix.length).trimEnd();
+  return withoutChannel(
+    words.endsWith(' -') ? words.slice(0, -1).trimEnd() : words,
+  );
+}
+
 function canonicalName(record, networks) {
   const network = networks.find(
     ({ countries, match, except, logoHashes }) =>
@@ -97,9 +110,7 @@ function canonicalName(record, networks) {
   );
   if (network) return network.name;
 
-  let name = record.name;
-  while (CHANNEL_SUFFIX.test(name)) name = name.replace(CHANNEL_SUFFIX, '');
-  return name;
+  return withoutChannel(record.name);
 }
 
 /** The logo most members use; on a tie, the first one by provider ID. */
@@ -178,7 +189,7 @@ async function writeCatalogue(institutions) {
   );
 }
 
-async function writeSeed(institutions, file) {
+async function writeSeed(institutions, timestamp) {
   const rows = institutions.map(({ id, name, countries, logoUrl }) =>
     JSON.stringify([id, name, logoUrl, countries.join(',')]),
   );
@@ -196,7 +207,7 @@ export const institutions: InstitutionSeed[] = [
 ${rows.map((row) => `  ${row},`).join('\n')}
 ];
 `;
-  await writeFile(file, source);
+  await writeFile(path.join(SEEDS_DIR, `${timestamp}-institutions.ts`), source);
 }
 
 const { values } = parseArgs({
@@ -205,10 +216,15 @@ const { values } = parseArgs({
     seed: { type: 'string' },
   },
 });
+// A number, so the seed can only be written to the seeds folder.
+const seedTimestamp = values.seed && Number(values.seed);
+if (values.seed && !Number.isSafeInteger(seedTimestamp))
+  throw new Error('--seed must be the timestamp of the migration.');
+
 const records = await readRecords(path.resolve(values.input));
 const institutions = dedupe(records);
 await writeCatalogue(institutions);
-if (values.seed) await writeSeed(institutions, path.resolve(values.seed));
+if (seedTimestamp) await writeSeed(institutions, seedTimestamp);
 console.log(
   `Merged ${records.size} provider records into ${institutions.length} institutions.`,
 );
