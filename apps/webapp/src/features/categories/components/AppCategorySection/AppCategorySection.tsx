@@ -24,7 +24,7 @@ export function AppCategorySection({
 
   return (
     <AppSection>
-      <Group>
+      <Group wrap="nowrap">
         {isExpanded ? (
           <ActionIcon
             variant="transparent"
