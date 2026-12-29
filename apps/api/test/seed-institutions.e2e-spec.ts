@@ -12,8 +12,11 @@ import { User } from '../src/features/users/entities/user.entity';
 /** Needs a migrated database (`DATABASE_*` variables). */
 describe('Institutions seed on PostgreSQL', () => {
   const migration = new SeedInstitutions1798600000000();
-  const [existing, added, used, usedByDeleted] = institutions.map(([id]) => id);
-  const ids = [existing, added, used, usedByDeleted];
+  const [existing, added, used, usedByDeleted, sameName] = institutions.map(
+    ([id]) => id,
+  );
+  const ids = [existing, added, used, usedByDeleted, sameName];
+  const seeded = new Set([existing, added, used, usedByDeleted]);
   const userId = randomUUID();
   let dataSource: DataSource;
   let queryRunner: QueryRunner;
@@ -57,9 +60,12 @@ describe('Institutions seed on PostgreSQL', () => {
   it('removes only the unused rows it inserted when reverted', async () => {
     const { manager } = queryRunner;
     await manager.insert(Institution, { id: existing, name: randomUUID() });
+    // Another shared institution has the name of a seed row, which is skipped.
+    const [, name] = institutions.find(([id]) => id === sameName)!;
+    await manager.insert(Institution, { name: name.toUpperCase() });
 
     await migration.up(queryRunner);
-    expect(await storedIds()).toEqual(new Set(ids));
+    expect(await storedIds()).toEqual(seeded);
 
     await manager.insert(User, {
       id: userId,
@@ -84,7 +90,7 @@ describe('Institutions seed on PostgreSQL', () => {
 
     // The kept rows are still the migration's: it removes them once unused.
     await migration.up(queryRunner);
-    expect(await storedIds()).toEqual(new Set(ids));
+    expect(await storedIds()).toEqual(seeded);
     await manager.delete(Account, { user_id: userId });
     await migration.down(queryRunner);
     expect(await storedIds()).toEqual(new Set([existing]));
