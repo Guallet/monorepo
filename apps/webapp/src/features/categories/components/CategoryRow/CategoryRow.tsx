@@ -10,15 +10,19 @@ interface CategoryRowProps {
 export function CategoryRow({ category, onClick }: Readonly<CategoryRowProps>) {
   return (
     <UnstyledButton
+      miw={0}
+      maw="100%"
       onClick={() => {
         if (onClick) {
           onClick(category);
         }
       }}
     >
-      <Group>
-        <CategoryAvatar categoryId={category.id} />
-        <Text>{category.name}</Text>
+      <Group wrap="nowrap">
+        <CategoryAvatar categoryId={category.id} style={{ flexShrink: 0 }} />
+        <Text truncate title={category.name}>
+          {category.name}
+        </Text>
       </Group>
     </UnstyledButton>
   );

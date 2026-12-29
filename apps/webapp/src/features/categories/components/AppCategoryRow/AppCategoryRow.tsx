@@ -13,7 +13,7 @@ export function AppCategoryRow({
 }: Readonly<AppCategoryRowProps>) {
   const { t } = useTranslation();
   return (
-    <Group>
+    <Group wrap="nowrap" miw={0}>
       <CategoryRow
         category={category}
         onClick={() => {
@@ -33,7 +33,9 @@ export function AppCategoryRow({
               })
         }
       >
-        <Badge circle>{category.subCategories.length}</Badge>
+        <Badge circle style={{ flexShrink: 0 }}>
+          {category.subCategories.length}
+        </Badge>
       </Tooltip>
     </Group>
   );
