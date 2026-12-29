@@ -1,7 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Dropzone, FileWithPath } from '@mantine/dropzone';
-import { CSV_MIME_TYPE } from '../models';
 import {
   Container,
   Group,
@@ -23,6 +22,7 @@ import {
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { CsvStepper } from '../components/CsvStepper';
+import { CSV_ACCEPT, isCsvFile } from '../models/csvFile';
 import { parseCsv } from '../models/csvParseError';
 import { useCsvActions } from '../state/csvState';
 
@@ -138,7 +138,14 @@ export function CsvImporterScreen() {
               }
             }}
             maxSize={5 * 1024 ** 2}
-            accept={[CSV_MIME_TYPE]}
+            accept={CSV_ACCEPT}
+            // Runs before the one-file limit, so a file that is not CSV does
+            // not take the place of a CSV file dropped with it.
+            validator={(file) =>
+              isCsvFile(file)
+                ? null
+                : { code: 'file-invalid-type', message: 'Not a CSV file' }
+            }
             maxFiles={1}
             multiple={false}
             loading={isLoading}
