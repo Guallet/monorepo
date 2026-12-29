@@ -33,15 +33,6 @@ export function CsvImporterScreen() {
   const { reset, setCsvInfo } = useCsvActions();
   const navigate = useNavigate();
 
-  function showInvalidTypeError() {
-    setError(
-      t(
-        'screens.importer.csv.upload.errors.invalidType',
-        'Invalid file type. Please upload a CSV file.',
-      ),
-    );
-  }
-
   async function readFile(file: FileWithPath) {
     try {
       setIsLoading(true);
@@ -126,12 +117,7 @@ export function CsvImporterScreen() {
               ),
             }}
             onDrop={(files) => {
-              const file = files[0];
-              if (isCsvFile(file)) {
-                void readFile(file);
-              } else {
-                showInvalidTypeError();
-              }
+              void readFile(files[0]);
             }}
             onReject={(files) => {
               const rejection = files[0];
@@ -143,11 +129,23 @@ export function CsvImporterScreen() {
                   ),
                 );
               } else if (rejection.errors[0]?.code === 'file-invalid-type') {
-                showInvalidTypeError();
+                setError(
+                  t(
+                    'screens.importer.csv.upload.errors.invalidType',
+                    'Invalid file type. Please upload a CSV file.',
+                  ),
+                );
               }
             }}
             maxSize={5 * 1024 ** 2}
             accept={CSV_ACCEPT}
+            // Runs before the one-file limit, so a file that is not CSV does
+            // not take the place of a CSV file dropped with it.
+            validator={(file) =>
+              isCsvFile(file)
+                ? null
+                : { code: 'file-invalid-type', message: 'Not a CSV file' }
+            }
             maxFiles={1}
             multiple={false}
             loading={isLoading}

@@ -17,8 +17,14 @@ describe('CSV file selection', () => {
     expect(isCsvFile({ name: 'EXPORT.CSV', type: '' })).toBe(true);
   });
 
-  it('accepts a CSV type when the name has no extension', () => {
-    expect(isCsvFile({ name: 'export', type: 'text/csv' })).toBe(true);
+  it.each([
+    'text/csv',
+    'text/comma-separated-values',
+    'application/csv',
+    'text/x-csv',
+  ])('offers and accepts %s when the name has no extension', (type) => {
+    expect(CSV_ACCEPT).toHaveProperty([type]);
+    expect(isCsvFile({ name: 'export', type })).toBe(true);
   });
 
   it.each([
