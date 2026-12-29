@@ -1,6 +1,4 @@
 // TODO: Maybe migrate this to Zustand?
-export const CSV_MIME_TYPE = 'text/csv';
-
 export interface CsvInfoType {
   data: unknown[];
   properties: string[];

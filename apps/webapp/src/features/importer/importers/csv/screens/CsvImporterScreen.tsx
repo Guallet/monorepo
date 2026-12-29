@@ -1,7 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Dropzone, FileWithPath } from '@mantine/dropzone';
-import { CSV_MIME_TYPE } from '../models';
 import {
   Container,
   Group,
@@ -23,6 +22,7 @@ import {
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { CsvStepper } from '../components/CsvStepper';
+import { CSV_ACCEPT, isCsvFile } from '../models/csvFile';
 import { parseCsv } from '../models/csvParseError';
 import { useCsvActions } from '../state/csvState';
 
@@ -32,6 +32,15 @@ export function CsvImporterScreen() {
   const [error, setError] = useState<string | null>(null);
   const { reset, setCsvInfo } = useCsvActions();
   const navigate = useNavigate();
+
+  function showInvalidTypeError() {
+    setError(
+      t(
+        'screens.importer.csv.upload.errors.invalidType',
+        'Invalid file type. Please upload a CSV file.',
+      ),
+    );
+  }
 
   async function readFile(file: FileWithPath) {
     try {
@@ -117,7 +126,12 @@ export function CsvImporterScreen() {
               ),
             }}
             onDrop={(files) => {
-              void readFile(files[0]);
+              const file = files[0];
+              if (isCsvFile(file)) {
+                void readFile(file);
+              } else {
+                showInvalidTypeError();
+              }
             }}
             onReject={(files) => {
               const rejection = files[0];
@@ -129,16 +143,11 @@ export function CsvImporterScreen() {
                   ),
                 );
               } else if (rejection.errors[0]?.code === 'file-invalid-type') {
-                setError(
-                  t(
-                    'screens.importer.csv.upload.errors.invalidType',
-                    'Invalid file type. Please upload a CSV file.',
-                  ),
-                );
+                showInvalidTypeError();
               }
             }}
             maxSize={5 * 1024 ** 2}
-            accept={[CSV_MIME_TYPE]}
+            accept={CSV_ACCEPT}
             maxFiles={1}
             multiple={false}
             loading={isLoading}
