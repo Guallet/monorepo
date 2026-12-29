@@ -70,6 +70,10 @@ migrations before serving requests. The initial migration creates the
 application and Better Auth tables together and is intended for an empty
 database.
 
+The `SeedInstitutions` migration fills the shared institutions (banks without an
+owner) from `src/database/seeds/`. See
+[the importer readme](../../scripts/nordigen-importer/readme.md) to update them.
+
 To create a migration after changing entities, run this from `apps/api` with
 the configured `DATABASE_*` variables pointing to a database at the current
 migration version:
