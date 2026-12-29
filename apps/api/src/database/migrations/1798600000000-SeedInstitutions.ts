@@ -5,38 +5,68 @@ export class SeedInstitutions1798600000000 implements MigrationInterface {
   name = 'SeedInstitutions1798600000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    // Which migration inserted a shared institution, so reverting one removes
+    // only its own rows. Later seeds use this table too.
+    await queryRunner.query(
+      `CREATE TABLE "institution_seeds" (
+         "institution_id" uuid NOT NULL,
+         "migration" text NOT NULL,
+         CONSTRAINT "PK_institution_seeds" PRIMARY KEY ("institution_id"),
+         CONSTRAINT "institution_seeds_institution" FOREIGN KEY ("institution_id")
+           REFERENCES "institutions"("id") ON DELETE CASCADE
+       )`,
+    );
     // Keep a shared institution that already has the name: accounts may use it.
     await queryRunner.query(
-      `INSERT INTO "institutions" ("id", "name", "image_src", "countries")
-       SELECT "seed".*
-       FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[])
-         AS "seed" ("id", "name", "image_src", "countries")
-       WHERE NOT EXISTS (
-         SELECT 1 FROM "institutions" "existing"
-         WHERE "existing"."user_id" IS NULL
-           AND "existing"."deleted_at" IS NULL
-           AND lower("existing"."name") = lower("seed"."name")
+      `WITH "inserted" AS (
+         INSERT INTO "institutions" ("id", "name", "image_src", "countries")
+         SELECT "seed".*
+         FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[])
+           AS "seed" ("id", "name", "image_src", "countries")
+         WHERE NOT EXISTS (
+           SELECT 1 FROM "institutions" "existing"
+           WHERE "existing"."user_id" IS NULL
+             AND "existing"."deleted_at" IS NULL
+             AND lower("existing"."name") = lower("seed"."name")
+         )
+         ON CONFLICT ("id") DO NOTHING
+         RETURNING "id"
        )
-       ON CONFLICT ("id") DO NOTHING`,
+       INSERT INTO "institution_seeds" ("institution_id", "migration")
+       SELECT "id", $5 FROM "inserted"`,
       [
         institutions.map(([id]) => id),
         institutions.map(([, name]) => name),
         institutions.map(([, , imageSrc]) => imageSrc),
         institutions.map(([, , , countries]) => countries),
+        this.name,
       ],
     );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    // Institutions in use stay, so no account loses its bank.
-    await queryRunner.query(
-      `DELETE FROM "institutions"
-       WHERE "id" = ANY($1::uuid[])
-         AND NOT EXISTS (
-           SELECT 1 FROM "accounts"
-           WHERE "accounts"."institutionId" = "institutions"."id"
-         )`,
-      [institutions.map(([id]) => id)],
-    );
+    const query = queryRunner.manager.createQueryBuilder();
+    const inserted = query
+      .subQuery()
+      .select('"seed"."institution_id"')
+      .from('institution_seeds', 'seed')
+      .where('"seed"."migration" = :migration');
+    // Soft-deleted accounts still refer to their institution.
+    const accounts = query
+      .subQuery()
+      .select('1')
+      .from('accounts', 'account')
+      .withDeleted()
+      .where('"account"."institutionId" = "institutions"."id"');
+    await query
+      .delete()
+      .from('institutions')
+      .where(`"institutions"."id" IN ${inserted.getQuery()}`)
+      .andWhere('"institutions"."user_id" IS NULL')
+      .andWhere(`NOT EXISTS ${accounts.getQuery()}`)
+      .setParameters({ migration: this.name })
+      .execute();
+
+    await queryRunner.query(`DROP TABLE "institution_seeds"`);
   }
 }

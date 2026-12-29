@@ -79,8 +79,8 @@ pnpm exec oxfmt assets/institutions/institutions.json
 - `--seed` also writes the rows an API migration inserts, to a new
   `apps/api/src/database/seeds/<timestamp>-institutions.ts`. Leave it out to
   refresh the catalogue only. Use the same timestamp for the migration, and add
-  the new file
-  to `.sonarcloud.properties`. `--input` reads another importer output folder.
+  the new file to `.sonarcloud.properties`.
+- `--input` reads another importer output folder.
 
 The rules are in `merge-rules.mjs`. Records are the same bank when a network
 rule takes them, by name or by an identical logo, or when their names match
@@ -91,5 +91,12 @@ Institution IDs derive from the name, ignoring case, accents and punctuation.
 Renaming an institution in the rules therefore gives it a new ID.
 
 To add new banks to deployed databases, write a new seed file and a new
-migration like `1798600000000-SeedInstitutions.ts`. Never change a seed file
-whose migration has already run.
+migration like `1798600000000-SeedInstitutions.ts`. Record the rows it inserts in
+the `institution_seeds` table, but don't create or drop that table again.
+Reverting a seed then removes only the unused institutions it added. Never change
+a seed file whose migration has already run.
+
+Images in a format browsers don't show are skipped with a warning, and the
+institution is kept.
+
+Run the tests with `node --test scripts/nordigen-importer/*.test.mjs`.
