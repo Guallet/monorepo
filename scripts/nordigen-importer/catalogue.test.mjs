@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { dedupe, readRecords } from './catalogue.mjs';
+import * as mergeRules from './merge-rules.mjs';
+import { saveImage } from './save-image.mjs';
 
 const png = (content) => Buffer.from(`\x89PNG${content}`, 'latin1');
 const rules = {
@@ -89,6 +91,41 @@ describe('Institution catalogue', () => {
       'DE/BAD: skipped an image in an unsupported format.',
       'DE/MIXED: skipped an image in an unsupported format.',
     ]);
+  });
+
+  it('uses the current image when a repeated import changes its format', async () => {
+    const network = { name: 'Network', match: /^network/i, sameLogoAs: ['A'] };
+    const webp = Buffer.from('RIFF....WEBPnetwork');
+    await country('DE', [bank('A', 'Network A', ['DE'])], { 'A.webp': webp });
+    await country('FR', [bank('B', 'Other', ['FR'])], { 'B.webp': webp });
+    const images = path.join(dir, 'FR', 'images');
+    await writeFile(path.join(images, 'B_2.webp'), webp);
+
+    await saveImage(images, 'B', '.png', png('other'));
+
+    assert.deepEqual(
+      new Set(await readdir(images)),
+      new Set(['B.png', 'B_2.webp']),
+    );
+    const institutions = dedupe(await readRecords(dir), {
+      ...rules,
+      NETWORKS: [network],
+    });
+    assert.deepEqual(
+      institutions.map(({ name }) => name),
+      ['Card', 'Network', 'Other'],
+    );
+  });
+
+  it('keeps the Austrian Sparda-Bank apart from the German ones', () => {
+    const nameOf = (name, code) =>
+      mergeRules.NETWORKS.find(
+        ({ countries, match }) =>
+          (!countries || countries.includes(code)) && match.test(name),
+      ).name;
+
+    assert.equal(nameOf('Sparda-Bank', 'AT'), 'Sparda-Bank Austria');
+    assert.equal(nameOf('Sparda-Bank Hessen eG', 'DE'), 'Sparda-Bank');
   });
 
   it('accepts every image format the importer downloads', async () => {

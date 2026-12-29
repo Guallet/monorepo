@@ -61,7 +61,7 @@ export const NETWORKS = [
     sameLogoAs: ['BERLINER_SPARKASSE_BELADEBEXXX'],
     except: /^(LBBW|Landesbank Saar|NORD\/LB|Weberbank)$/,
   },
-  { name: 'Sparda-Bank', match: /^sparda[ -]bank/i },
+  { name: 'Sparda-Bank', countries: ['DE'], match: /^sparda[ -]bank/i },
   { name: 'PSD Bank', match: /^psd bank/i },
   {
     name: 'Erste Bank und Sparkasse',
@@ -169,5 +169,10 @@ export const NETWORKS = [
   { name: 'Virgin Money', match: /^virgin money/i },
 
   // Different banks that share a name.
+  {
+    name: 'Sparda-Bank Austria',
+    countries: ['AT'],
+    match: /^sparda[ -]bank/i,
+  },
   { name: 'Postbank (Bulgaria)', countries: ['BG'], match: /^postbank$/i },
 ];

@@ -81,5 +81,12 @@ describe('Institutions seed on PostgreSQL', () => {
 
     await migration.down(queryRunner);
     expect(await storedIds()).toEqual(new Set([existing, used, usedByDeleted]));
+
+    // The kept rows are still the migration's: it removes them once unused.
+    await migration.up(queryRunner);
+    expect(await storedIds()).toEqual(new Set(ids));
+    await manager.delete(Account, { user_id: userId });
+    await migration.down(queryRunner);
+    expect(await storedIds()).toEqual(new Set([existing]));
   });
 });

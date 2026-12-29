@@ -6,9 +6,10 @@ export class SeedInstitutions1798600000000 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     // Which migration inserted a shared institution, so reverting one removes
-    // only its own rows. Later seeds use this table too.
+    // only its own rows. Later seeds use this table too. It exists already when
+    // an earlier revert kept institutions that accounts used.
     await queryRunner.query(
-      `CREATE TABLE "institution_seeds" (
+      `CREATE TABLE IF NOT EXISTS "institution_seeds" (
          "institution_id" uuid NOT NULL,
          "migration" text NOT NULL,
          CONSTRAINT "PK_institution_seeds" PRIMARY KEY ("institution_id"),
@@ -67,6 +68,11 @@ export class SeedInstitutions1798600000000 implements MigrationInterface {
       .setParameters({ migration: this.name })
       .execute();
 
-    await queryRunner.query(`DROP TABLE "institution_seeds"`);
+    // The kept rows stay recorded, so a later revert can still remove them.
+    const kept = await queryRunner.query(
+      `SELECT 1 FROM "institution_seeds" LIMIT 1`,
+    );
+    if (kept.length === 0)
+      await queryRunner.query(`DROP TABLE "institution_seeds"`);
   }
 }

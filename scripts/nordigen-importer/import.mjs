@@ -3,6 +3,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { saveImage } from './save-image.mjs';
 
 const API_BASE_URL = 'https://bankaccountdata.gocardless.com/api/v2';
 const OUTPUT_DIR = path.join(
@@ -172,10 +173,12 @@ async function downloadImage(url, destination) {
 
   const extension = imageExtension(response, url);
   const bytes = new Uint8Array(await response.arrayBuffer());
-  const filename = `${safeFilename(path.basename(destination))}${extension}`;
-  const imagePath = path.join(path.dirname(destination), filename);
-  await writeFile(imagePath, bytes);
-  return filename;
+  return saveImage(
+    path.dirname(destination),
+    safeFilename(path.basename(destination)),
+    extension,
+    bytes,
+  );
 }
 
 async function syncCountry(country, accessToken, failures) {

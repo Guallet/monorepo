@@ -7490,11 +7490,10 @@
   {
     "id": "538efb8d-223a-895d-bf4b-58a10f95f00d",
     "name": "Sparda-Bank",
-    "countries": ["AT", "DE"],
+    "countries": ["DE"],
     "logoUrl": "https://storage.googleapis.com/gc-prd-institution_icons-production/DE/PNG/spardabank.png",
     "image": "sparda-bank.png",
     "providerRecords": {
-      "SPARDABANK_SVIEAT21": "Sparda-Bank",
       "SPARDA_AUGSBURG_GENODEF1S03": "Sparda Bank Augsburg eG",
       "SPARDA_BADEN_WURTTEMBERG_GENODEF1S02": "Sparda-Bank Baden-Württemberg eG",
       "SPARDA_BANK_BERLIN_GENODEF1S10": "Sparda-Bank Berlin eG",
@@ -7508,6 +7507,16 @@
       "SPARDA_MUNCHEN_GENODEF1S04": "Sparda-Bank München eG",
       "SPARDA_NURNBERG_GENODEF1S06": "Sparda-Bank Nürnberg eG",
       "SPARDA_OSTBAYERN_GENODEF1S05": "Sparda-Bank Ostbayern eG"
+    }
+  },
+  {
+    "id": "f20dc97b-fbe0-8f3d-a4f9-0bbe19637bc1",
+    "name": "Sparda-Bank Austria",
+    "countries": ["AT"],
+    "logoUrl": "https://storage.googleapis.com/gc-prd-institution_icons-production/DE/PNG/spardabank.png",
+    "image": "sparda-bank-austria.png",
+    "providerRecords": {
+      "SPARDABANK_SVIEAT21": "Sparda-Bank"
     }
   },
   {
