@@ -189,7 +189,8 @@ async function writeCatalogue(institutions) {
   );
 }
 
-async function writeSeed(institutions, timestamp) {
+/** Always a new file: a seed whose migration has run must not change. */
+async function writeSeed(institutions) {
   const rows = institutions.map(({ id, name, countries, logoUrl }) =>
     JSON.stringify([id, name, logoUrl, countries.join(',')]),
   );
@@ -207,24 +208,21 @@ export const institutions: InstitutionSeed[] = [
 ${rows.map((row) => `  ${row},`).join('\n')}
 ];
 `;
-  await writeFile(path.join(SEEDS_DIR, `${timestamp}-institutions.ts`), source);
+  const file = path.join(SEEDS_DIR, `${Date.now()}-institutions.ts`);
+  await writeFile(file, source);
+  console.log(`Wrote the seed ${path.basename(file)}.`);
 }
 
 const { values } = parseArgs({
   options: {
     input: { type: 'string', default: path.join(SCRIPT_DIR, 'output') },
-    seed: { type: 'string' },
+    seed: { type: 'boolean', default: false },
   },
 });
-// A number, so the seed can only be written to the seeds folder.
-const seedTimestamp = values.seed && Number(values.seed);
-if (values.seed && !Number.isSafeInteger(seedTimestamp))
-  throw new Error('--seed must be the timestamp of the migration.');
-
 const records = await readRecords(path.resolve(values.input));
 const institutions = dedupe(records);
 await writeCatalogue(institutions);
-if (seedTimestamp) await writeSeed(institutions, seedTimestamp);
+if (values.seed) await writeSeed(institutions);
 console.log(
   `Merged ${records.size} provider records into ${institutions.length} institutions.`,
 );
