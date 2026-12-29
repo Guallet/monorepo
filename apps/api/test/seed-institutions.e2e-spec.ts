@@ -18,15 +18,13 @@ describe('Institutions seed on PostgreSQL', () => {
   let dataSource: DataSource;
   let queryRunner: QueryRunner;
 
-  const storedIds = async () =>
-    (
-      await queryRunner.manager.find(Institution, {
-        where: { id: In(ids) },
-        withDeleted: true,
-      })
-    )
-      .map(({ id }) => id)
-      .sort();
+  const storedIds = async () => {
+    const rows = await queryRunner.manager.find(Institution, {
+      where: { id: In(ids) },
+      withDeleted: true,
+    });
+    return new Set(rows.map(({ id }) => id));
+  };
 
   beforeAll(async () => {
     dataSource = await new DataSource({
@@ -61,7 +59,7 @@ describe('Institutions seed on PostgreSQL', () => {
     await manager.insert(Institution, { id: existing, name: randomUUID() });
 
     await migration.up(queryRunner);
-    expect(await storedIds()).toEqual([...ids].sort());
+    expect(await storedIds()).toEqual(new Set(ids));
 
     await manager.insert(User, {
       id: userId,
@@ -82,6 +80,6 @@ describe('Institutions seed on PostgreSQL', () => {
     });
 
     await migration.down(queryRunner);
-    expect(await storedIds()).toEqual([existing, used, usedByDeleted].sort());
+    expect(await storedIds()).toEqual(new Set([existing, used, usedByDeleted]));
   });
 });
