@@ -15,8 +15,9 @@ describe('Institutions seed on PostgreSQL', () => {
   const [existing, added, used, usedByDeleted, sameName] = institutions.map(
     ([id]) => id,
   );
-  const ids = [existing, added, used, usedByDeleted, sameName];
-  const seeded = new Set([existing, added, used, usedByDeleted]);
+  const manual = randomUUID();
+  const ids = [existing, added, used, usedByDeleted, sameName, manual];
+  const seeded = new Set([existing, added, used, usedByDeleted, manual]);
   const userId = randomUUID();
   let dataSource: DataSource;
   let queryRunner: QueryRunner;
@@ -62,7 +63,7 @@ describe('Institutions seed on PostgreSQL', () => {
     await manager.insert(Institution, { id: existing, name: randomUUID() });
     // Another shared institution has the name of a seed row, which is skipped.
     const [, name] = institutions.find(([id]) => id === sameName)!;
-    await manager.insert(Institution, { name: name.toUpperCase() });
+    await manager.insert(Institution, { id: manual, name: name.toUpperCase() });
 
     await migration.up(queryRunner);
     expect(await storedIds()).toEqual(seeded);
@@ -86,13 +87,15 @@ describe('Institutions seed on PostgreSQL', () => {
     });
 
     await migration.down(queryRunner);
-    expect(await storedIds()).toEqual(new Set([existing, used, usedByDeleted]));
+    expect(await storedIds()).toEqual(
+      new Set([existing, used, usedByDeleted, manual]),
+    );
 
     // The kept rows are still the migration's: it removes them once unused.
     await migration.up(queryRunner);
     expect(await storedIds()).toEqual(seeded);
     await manager.delete(Account, { user_id: userId });
     await migration.down(queryRunner);
-    expect(await storedIds()).toEqual(new Set([existing]));
+    expect(await storedIds()).toEqual(new Set([existing, manual]));
   });
 });
