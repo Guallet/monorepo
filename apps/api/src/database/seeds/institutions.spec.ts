@@ -1,9 +1,4 @@
-import { readdirSync } from 'node:fs';
 import { isUUID } from 'class-validator';
-import {
-  LOGOS_DIR,
-  LOGOS_PATH,
-} from 'src/features/institutions/institution-logos';
 import { institutions } from './1798600000000-institutions';
 
 describe('Institutions seed', () => {
@@ -25,12 +20,13 @@ describe('Institutions seed', () => {
     }
   });
 
-  it('uses every logo file once', () => {
+  it('has logos on our CDN, one per institution', () => {
     const logos = institutions.flatMap(([, , imageSrc]) => imageSrc ?? []);
 
-    const files = readdirSync(LOGOS_DIR).map((file) => `${LOGOS_PATH}/${file}`);
-
-    expect(logos).toHaveLength(files.length);
-    expect(new Set(logos)).toEqual(new Set(files));
+    expect(new Set(logos).size).toBe(logos.length);
+    for (const logo of logos)
+      expect(logo).toMatch(
+        /^https:\/\/assets\.guallet\.io\/institution-logos\/[a-z0-9-]+\.(avif|jpg|png|webp)$/,
+      );
   });
 });
