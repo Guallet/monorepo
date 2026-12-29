@@ -7,7 +7,6 @@ on:
       - develop
     paths:
       - 'apps/api/**'
-      - 'scripts/nordigen-importer/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -21,7 +20,6 @@ on:
       - '*'
     paths:
       - 'apps/api/**'
-      - 'scripts/nordigen-importer/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -78,9 +76,6 @@ jobs:
       - name: Run unit tests
         working-directory: apps/api
         run: pnpm test
-
-      - name: Run institution catalogue tests
-        run: node --test scripts/nordigen-importer/*.test.mjs
 
       # - name: Run E2E tests
       #   working-directory: apps/api

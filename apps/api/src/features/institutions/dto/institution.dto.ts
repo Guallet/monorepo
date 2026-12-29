@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Institution } from '../entities/institution.entity';
+import { publicImageUrl } from '../institution-logos';
 
 export class InstitutionDto {
   @ApiProperty({ format: 'uuid' })
@@ -18,7 +19,7 @@ export class InstitutionDto {
     return {
       id: domain.id,
       name: domain.name,
-      image_src: domain.image_src,
+      image_src: publicImageUrl(domain.image_src),
       user_id: domain.user_id ?? null,
       countries: domain.countries ?? [],
     };

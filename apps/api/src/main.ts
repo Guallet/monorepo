@@ -14,6 +14,7 @@ import {
   PERSONAL_TOKEN_SECURITY_SCHEME,
 } from './auth/api-scopes.decorator';
 import { trimTrailingSlashes } from './configuration';
+import { serveInstitutionLogos } from './features/institutions/institution-logos';
 import { addIdempotencyKeyHeader } from './openapi/idempotency-key-header';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -62,6 +63,7 @@ async function bootstrap() {
     helmet.crossOriginOpenerPolicy({ policy: 'unsafe-none' }),
   );
   app.use(compression());
+  serveInstitutionLogos(app);
 
   // Configure Swagger
   configureSwagger(app, docsPath);

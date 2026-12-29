@@ -1,4 +1,9 @@
+import { readdirSync } from 'node:fs';
 import { isUUID } from 'class-validator';
+import {
+  LOGOS_DIR,
+  LOGOS_PATH,
+} from 'src/features/institutions/institution-logos';
 import { institutions } from './1798600000000-institutions';
 
 describe('Institutions seed', () => {
@@ -12,12 +17,20 @@ describe('Institutions seed', () => {
   });
 
   it('has valid values', () => {
-    for (const [id, name, imageSrc, countries] of institutions) {
+    for (const [id, name, , countries] of institutions) {
       expect(isUUID(id), name).toBe(true);
       expect(name.trim()).toBe(name);
       expect(name).not.toBe('');
       expect(countries, name).toMatch(/^[A-Z]{2}(,[A-Z]{2})*$/);
-      if (imageSrc !== null) expect(imageSrc).toMatch(/^https:\/\//);
     }
+  });
+
+  it('uses every logo file once', () => {
+    const logos = institutions.flatMap(([, , imageSrc]) => imageSrc ?? []);
+
+    const files = readdirSync(LOGOS_DIR).map((file) => `${LOGOS_PATH}/${file}`);
+
+    expect(logos).toHaveLength(files.length);
+    expect(new Set(logos)).toEqual(new Set(files));
   });
 });
