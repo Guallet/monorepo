@@ -1,0 +1,89 @@
+name: MCP CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'apps/mcp/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.oxlintrc.json'
+      - '.oxfmtrc.json'
+      - 'turbo.json'
+      - '.github/workflows/mcp-ci.yml'
+  pull_request:
+    branches:
+      - '*'
+    paths:
+      - 'apps/mcp/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.oxlintrc.json'
+      - '.oxfmtrc.json'
+      - 'turbo.json'
+      - '.github/workflows/mcp-ci.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    name: Build MCP server
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [24.20.x]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.4.1
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        working-directory: apps/mcp
+        run: pnpm install --frozen-lockfile
+
+      - name: Run linter
+        working-directory: apps/mcp
+        run: pnpm lint
+
+      - name: Check formatting
+        working-directory: apps/mcp
+        run: pnpm format:check
+
+      - name: Run type check
+        working-directory: apps/mcp
+        run: pnpm typecheck
+
+      - name: Run unit tests
+        working-directory: apps/mcp
+        run: pnpm test
+
+      - name: Build MCP server
+        working-directory: apps/mcp
+        run: pnpm build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mcp-dist
+          path: apps/mcp/dist
+          retention-days: 7

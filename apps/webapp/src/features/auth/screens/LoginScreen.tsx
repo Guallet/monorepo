@@ -11,6 +11,8 @@ import {
 } from '@mantine/core';
 import { useState } from 'react';
 import { z } from 'zod';
+import type { TFunction } from 'i18next';
+import { authErrorMessage } from '../authErrors';
 import { useTranslation } from 'react-i18next';
 import { useForm } from '@mantine/form';
 import { useNavigate } from '@tanstack/react-router';
@@ -22,19 +24,28 @@ import { useTheme } from '@guallet/ui-react';
 import { AuthLayout } from '../components/AuthLayout';
 import { GoogleButton } from '../components/GoogleButton';
 
-const passwordFormSchema = z.object({
-  email: z.email({ message: 'Invalid email address' }),
-  password: z
-    .string()
-    .min(6, { message: 'Password must be at least 6 characters' }),
-});
+const createPasswordFormSchema = (t: TFunction) =>
+  z.object({
+    email: z.email({
+      message: t('common.validation.email', 'Invalid email address'),
+    }),
+    password: z.string().min(6, {
+      message: t(
+        'screens.login.validation.password',
+        'Password must be at least 6 characters',
+      ),
+    }),
+  });
 
-const magicLinkFormSchema = z.object({
-  email: z.email({ message: 'Invalid email address' }),
-});
+const createMagicLinkFormSchema = (t: TFunction) =>
+  z.object({
+    email: z.email({
+      message: t('common.validation.email', 'Invalid email address'),
+    }),
+  });
 
-type PasswordFormData = z.infer<typeof passwordFormSchema>;
-type MagicLinkFormData = z.infer<typeof magicLinkFormSchema>;
+type PasswordFormData = z.infer<ReturnType<typeof createPasswordFormSchema>>;
+type MagicLinkFormData = z.infer<ReturnType<typeof createMagicLinkFormSchema>>;
 
 interface LoginScreenProps {
   oAuthRedirectionTo: string;
@@ -65,30 +76,44 @@ export function LoginScreen({
 
   const passwordForm = useForm<PasswordFormData>({
     initialValues: { email: '', password: '' },
-    validate: zod4Resolver(passwordFormSchema),
+    validate: zod4Resolver(createPasswordFormSchema(t)),
   });
 
   const magicLinkForm = useForm<MagicLinkFormData>({
     initialValues: { email: '' },
-    validate: zod4Resolver(magicLinkFormSchema),
+    validate: zod4Resolver(createMagicLinkFormSchema(t)),
   });
 
   const handlePasswordSubmit = async (data: PasswordFormData) => {
     setPasswordError(null);
     const { success, error } = await login(data.email, data.password);
     if (error) {
-      setPasswordError(error.message || 'Login failed');
+      setPasswordError(
+        authErrorMessage(
+          t,
+          error.code,
+          t(
+            'screens.register.errors.loginError',
+            'Unable to log in. Please try again.',
+          ),
+        ),
+      );
     } else if (success) {
       navigation({ to: redirect || '/dashboard', replace: true });
     }
   };
+
+  const sendCodeError = t(
+    'screens.login.errors.sendCode',
+    'We could not send the code. Please try again.',
+  );
 
   const handleMagicLinkSubmit = async (data: MagicLinkFormData) => {
     try {
       setLocalMagicLinkError(null);
       const { success, error } = await getOtpCode(data.email);
       if (error) {
-        setLocalMagicLinkError(error.message || 'Failed to send magic link');
+        setLocalMagicLinkError(authErrorMessage(t, error.code, sendCodeError));
       } else if (success) {
         navigation({
           to: '/login/validateotp',
@@ -96,9 +121,8 @@ export function LoginScreen({
         });
       }
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Failed to send magic link';
-      setLocalMagicLinkError(msg);
+      console.error('Error sending the sign-in code', err);
+      setLocalMagicLinkError(sendCodeError);
     }
   };
 

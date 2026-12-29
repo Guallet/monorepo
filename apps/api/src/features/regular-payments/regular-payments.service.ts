@@ -10,6 +10,7 @@ import { RegularPayment } from './entities/regular-payment.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Category } from '../categories/entities/category.entity';
+import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
 export class RegularPaymentsService {
@@ -52,9 +53,10 @@ export class RegularPaymentsService {
       currency: createRegularPaymentDto.currency,
       name: createRegularPaymentDto.name,
       type: createRegularPaymentDto.type,
-      startDate: createRegularPaymentDto.startDate
-        ? new Date(createRegularPaymentDto.startDate)
-        : new Date(),
+      startDate:
+        createRegularPaymentDto.startDate === null
+          ? null
+          : new Date(createRegularPaymentDto.startDate ?? Date.now()),
       imageUrl: createRegularPaymentDto.imageUrl,
       category: createRegularPaymentDto.categoryId
         ? { id: createRegularPaymentDto.categoryId }
@@ -147,9 +149,15 @@ export class RegularPaymentsService {
       currency: dto.currency ?? entity.currency,
       cadence: dto.cadence ?? entity.cadence,
       type: dto.type ?? entity.type,
-      startDate: dto.startDate ? new Date(dto.startDate) : entity.startDate,
+      startDate:
+        dto.startDate === undefined
+          ? entity.startDate
+          : dto.startDate === null
+            ? null
+            : new Date(dto.startDate),
       imageUrl: dto.imageUrl ?? entity.imageUrl,
-      categoryId: dto.categoryId ?? entity.categoryId,
+      categoryId:
+        dto.categoryId === undefined ? entity.categoryId : dto.categoryId,
     });
 
     return updatedEntity;
@@ -171,6 +179,6 @@ export class RegularPaymentsService {
       throw new NotFoundException('Regular payment not found');
     }
 
-    return await this.repository.remove(payment);
+    return removeEntity(this.repository, payment);
   }
 }

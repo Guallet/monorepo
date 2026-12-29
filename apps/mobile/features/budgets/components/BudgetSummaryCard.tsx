@@ -2,7 +2,12 @@ import type { BudgetDto } from '@guallet/api-client';
 import { useTheme } from '@guallet/luna-mobile';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatBudgetCurrency, getBudgetMetrics } from '../models';
+import { sumAmounts } from '../../../utils/sumAmounts';
+import {
+  formatBudgetCurrency,
+  getBudgetMetrics,
+  type BudgetMetrics,
+} from '../models';
 
 interface BudgetSummaryCardProps {
   budgets: BudgetDto[];
@@ -20,23 +25,29 @@ export function BudgetSummaryCard({
 }: Readonly<BudgetSummaryCardProps>) {
   const { borderRadius, colors, spacing, typography } = useTheme();
   const summaries = useMemo(() => {
-    const grouped = new Map<string, CurrencySummary>();
-
+    const grouped = new Map<string, BudgetMetrics[]>();
     budgets.forEach((budget) => {
-      const current = grouped.get(budget.currency) ?? {
-        budgeted: 0,
-        currency: budget.currency,
-        remaining: 0,
-        spent: 0,
-      };
-      const metrics = getBudgetMetrics(budget);
-      current.budgeted += metrics.amount;
-      current.spent += metrics.spent;
-      current.remaining += metrics.remaining;
-      grouped.set(budget.currency, current);
+      const metrics = grouped.get(budget.currency) ?? [];
+      metrics.push(getBudgetMetrics(budget));
+      grouped.set(budget.currency, metrics);
     });
 
-    return [...grouped.values()];
+    return Array.from(grouped, ([currency, metrics]): CurrencySummary => {
+      const budgeted = sumAmounts(
+        metrics.map((m) => m.amount),
+        currency,
+      );
+      const spent = sumAmounts(
+        metrics.map((m) => m.spent),
+        currency,
+      );
+      return {
+        currency,
+        budgeted,
+        spent,
+        remaining: sumAmounts([budgeted, -spent], currency),
+      };
+    });
   }, [budgets]);
 
   const hasSingleCurrency = summaries.length === 1;
@@ -75,6 +86,12 @@ export function BudgetSummaryCard({
       {hasSingleCurrency && (
         <>
           <View
+            accessibilityRole="progressbar"
+            accessibilityValue={{
+              min: 0,
+              max: 100,
+              now: Math.min(overallPercent, 100),
+            }}
             style={[
               styles.progressTrack,
               {
@@ -232,6 +249,7 @@ function SummaryStat({
         style={{
           color: color ?? colors.text.primary,
           fontSize: typography.sizes.sm,
+          fontVariant: ['tabular-nums'],
           fontWeight: '700',
         }}
       >
@@ -244,6 +262,7 @@ function SummaryStat({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
+    elevation: 1,
   },
   eyebrow: {
     fontWeight: '700',

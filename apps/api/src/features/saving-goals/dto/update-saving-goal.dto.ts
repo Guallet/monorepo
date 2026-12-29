@@ -30,12 +30,24 @@ export class UpdateSavingGoalDto {
   @Min(0)
   targetAmount?: number;
 
-  @ApiProperty({ required: false, format: 'date-time', nullable: true })
+  @ApiProperty({
+    type: String,
+    description:
+      'The target date as an ISO 8601 date or date-time string; null removes it',
+    required: false,
+    nullable: true,
+  })
   @IsOptional()
-  @IsDateString()
-  targetDate?: string;
+  @IsDateString({ strict: true })
+  targetDate?: string | null;
 
-  @ApiProperty({ required: false, minimum: 0, nullable: true })
+  @ApiProperty({
+    required: false,
+    minimum: 0,
+    nullable: true,
+    description:
+      'The priority of the saving goal (lower number means higher priority)',
+  })
   @IsOptional()
   @IsInt()
   @Min(0)

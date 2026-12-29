@@ -1,7 +1,21 @@
 export type ImportFormat = 'csv' | 'ofe' | 'json';
 
+/** How amounts written as text separate decimals and thousands. */
+export type AmountFormat =
+  | '1,234.56'
+  | '1.234,56'
+  | '1 234,56'
+  | '1 234.56'
+  | "1'234.56";
+
 export interface DataImportRequest {
   format: ImportFormat;
+
+  /**
+   * For CSV and JSON. Without it, amounts that can be read in more than one
+   * way, such as "1,234", fail to import.
+   */
+  amountFormat?: AmountFormat;
 
   // CSV-specific
   csvData?: CsvRowData[];
@@ -17,9 +31,18 @@ export interface DataImportRequest {
 }
 
 export interface DataImportResponse {
+  jobId: string;
   message: string;
   processedCount: number;
   failedCount: number;
+}
+
+export interface DataImportStatus {
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  progress: number;
+  processedCount: number;
+  failedCount: number;
+  error?: string;
 }
 
 // Keep these supporting interfaces for CSV import

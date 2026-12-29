@@ -20,6 +20,21 @@ export function MortgageCharts({
 }: Readonly<MortgageChartsProps>) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const balanceRows = balanceData.map((row) => ({
+    ...row,
+    period:
+      row.yearNumber === 0
+        ? t('screens.tools.mortgage.charts.start', 'Start')
+        : t('screens.tools.mortgage.charts.year', 'Year {{year}}', {
+            year: row.yearNumber,
+          }),
+  }));
+  const breakdownRows = yearlyBreakdown.map((row) => ({
+    ...row,
+    year: t('screens.tools.mortgage.charts.yearShort', 'Y{{year}}', {
+      year: row.yearNumber,
+    }),
+  }));
 
   return (
     <Grid gap="md">
@@ -34,7 +49,7 @@ export function MortgageCharts({
             </Text>
             <LineChart
               h={280}
-              data={balanceData}
+              data={balanceRows}
               dataKey="period"
               withTooltip
               withLegend
@@ -75,7 +90,7 @@ export function MortgageCharts({
             </Text>
             <BarChart
               h={280}
-              data={yearlyBreakdown}
+              data={breakdownRows}
               dataKey="year"
               withTooltip
               withLegend

@@ -1,5 +1,4 @@
 import { AccountDto, AccountTypeDto } from '@guallet/api-client';
-import { Money } from '@guallet/money';
 import { Group, Stack, Text, ThemeIcon } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,6 +12,7 @@ import {
 } from '@tabler/icons-react';
 import { ReactNode } from 'react';
 import { getAccountTypeTitle } from '@/features/accounts/models/Account';
+import { sumMoney } from '@/utils/sumMoney';
 
 function renderGroupIcon(type: AccountTypeDto): ReactNode {
   switch (type) {
@@ -73,14 +73,10 @@ function GroupTotals({ accounts }: Readonly<{ accounts: AccountDto[] }>) {
       }}
     >
       {currencies.map(([currency, accs], i) => {
-        const total = accs.reduce(
-          (sum, a) => sum + Number(a.balance.amount),
-          0,
+        const money = sumMoney(
+          accs.map((a) => Number(a.balance.amount)),
+          currency,
         );
-        const money = Money.fromCurrencyCode({
-          amount: total,
-          currencyCode: currency,
-        });
         const isPrimary = i === 0;
         return (
           <Text

@@ -33,6 +33,7 @@ yarn-error.log*
 api.env
 database.env
 webapp.env
+mcp.env
 
 # turbo
 .turbo
@@ -40,6 +41,7 @@ webapp.env
 # vercel
 .vercel
 apps/api/database/seed.js
+scripts/nordigen-importer/output/
 
 # package manager lock files
 package-lock.json

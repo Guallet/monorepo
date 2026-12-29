@@ -9,6 +9,16 @@ import {
 
 const TRANSACTIONS_PATH = 'transactions';
 
+/**
+ * The API reads range bounds as calendar days in UTC, so send the day the
+ * caller meant: the date's own calendar day in the local timezone.
+ */
+export function toCalendarDay(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 export class TransactionsApi {
   constructor(private readonly client: GualletClientImpl) {}
 
@@ -25,6 +35,7 @@ export class TransactionsApi {
     categories,
     startDate,
     endDate,
+    includeTotals,
   }: {
     page: number;
     pageSize?: number | null;
@@ -32,6 +43,8 @@ export class TransactionsApi {
     categories?: string[] | null;
     startDate?: Date | null;
     endDate?: Date | null;
+    /** Also return meta.totals for every matching transaction. */
+    includeTotals?: boolean;
   }): Promise<TransactionQueryResultDto> {
     const params = new URLSearchParams({
       page: page.toString(),
@@ -48,10 +61,13 @@ export class TransactionsApi {
       params.append('categories', categories.join(','));
     }
     if (startDate) {
-      params.append('startDate', startDate.toISOString());
+      params.append('startDate', toCalendarDay(startDate));
     }
     if (endDate) {
-      params.append('endDate', endDate.toISOString());
+      params.append('endDate', toCalendarDay(endDate));
+    }
+    if (includeTotals) {
+      params.append('includeTotals', 'true');
     }
 
     const queryPath = `${TRANSACTIONS_PATH}?${params.toString()}`;

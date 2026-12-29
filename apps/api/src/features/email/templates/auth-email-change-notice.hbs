@@ -1,0 +1,7 @@
+{{#> layout}}
+{{> greeting}}
+<p>{{text.intro}}</p>
+<p>{{text.expected}}</p>
+<p><strong>{{text.unexpected}}</strong></p>
+{{#if url}}{{> button label=text.button}}{{/if}}
+{{/layout}}

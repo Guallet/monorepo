@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -9,13 +8,27 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@guallet/auth';
+import { useRouter } from 'expo-router';
 import { useUser } from '@guallet/api-react';
-import { Button, useTheme } from '@guallet/luna-mobile';
+import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
+import {
+  BuildingBankIcon,
+  CalculatorIcon,
+  CategoryIcon,
+  FileImportIcon,
+  HomeIcon,
+  MailIcon,
+  RepeatIcon,
+} from '@guallet/luna-mobile/icons';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { ExternalLink } from '@/components/external-link';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsSection } from '../components/SettingsSection';
+import { PreferencesSection } from '../components/PreferencesSection';
+import { useMobileUserPreferences } from '../useMobileUserPreferences';
 
 function getInitials(name: string): string {
   const initials = name
@@ -31,9 +44,13 @@ function getInitials(name: string): string {
 }
 
 export default function SettingsScreen() {
+  const router = useRouter();
+  const showAlert = useAlert();
   const { borderRadius, colors, spacing, typography } = useTheme();
   const { logout } = useAuth();
   const { user, isLoading, isError, isRefetching, refetch } = useUser();
+  const { isRefetching: isSettingsRefetching, refetch: refetchSettings } =
+    useMobileUserPreferences();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [failedProfileImage, setFailedProfileImage] = useState<string | null>(
     null,
@@ -46,30 +63,37 @@ export default function SettingsScreen() {
       const result = await logout();
 
       if (!result.success) {
-        Alert.alert(
-          'Couldn’t sign out',
-          result.error?.message ?? 'Please try again in a moment.',
-        );
+        showAlert({
+          title: 'Couldn’t sign out',
+          message: result.error?.message ?? 'Please try again in a moment.',
+        });
       }
     } catch {
-      Alert.alert('Couldn’t sign out', 'Please try again in a moment.');
+      showAlert({
+        title: 'Couldn’t sign out',
+        message: 'Please try again in a moment.',
+      });
     } finally {
       setIsSigningOut(false);
     }
-  }, [logout]);
+  }, [logout, showAlert]);
 
   const confirmSignOut = useCallback(() => {
-    Alert.alert('Sign out?', 'You can sign back in at any time.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign out',
-        style: 'destructive',
-        onPress: () => {
-          void handleSignOut();
+    showAlert({
+      title: 'Sign out?',
+      message: 'You can sign back in at any time.',
+      actions: [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign out',
+          style: 'destructive',
+          onPress: () => {
+            void handleSignOut();
+          },
         },
-      },
-    ]);
-  }, [handleSignOut]);
+      ],
+    });
+  }, [handleSignOut, showAlert]);
 
   const profileName = user?.name?.trim() || 'Your profile';
   const profileEmail = user?.email?.trim() || 'Profile details unavailable';
@@ -79,10 +103,13 @@ export default function SettingsScreen() {
   const showLoading = isLoading && !user;
   const showError = !showLoading && isError && !user;
   const showProfile = !showLoading && !showError;
+  const refreshSettings = useCallback(() => {
+    void Promise.all([refetch(), refetchSettings()]);
+  }, [refetch, refetchSettings]);
 
   return (
     <SafeAreaView
-      edges={['top']}
+      edges={['top', 'left', 'right']}
       style={[
         styles.safeArea,
         { backgroundColor: colors.surface.background.page },
@@ -95,8 +122,8 @@ export default function SettingsScreen() {
         ]}
         refreshControl={
           <RefreshControl
-            onRefresh={() => void refetch()}
-            refreshing={isRefetching}
+            onRefresh={refreshSettings}
+            refreshing={isRefetching || isSettingsRefetching}
             tintColor={colors.accent.primary}
           />
         }
@@ -117,7 +144,7 @@ export default function SettingsScreen() {
               { color: colors.text.secondary, fontSize: typography.sizes.sm },
             ]}
           >
-            Manage your account and session
+            Manage your account, preferences, and session
           </Text>
         </View>
 
@@ -263,6 +290,77 @@ export default function SettingsScreen() {
           </View>
         )}
 
+        <PreferencesSection />
+
+        <SettingsSection title="Institutions">
+          <SettingsRow
+            icon={<BuildingBankIcon size={24} color={colors.accent.primary} />}
+            label="Institutions"
+            onPress={() => router.push('/institutions')}
+            showChevron
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Recurring">
+          <SettingsRow
+            icon={<RepeatIcon size={22} color={colors.accent.primary} />}
+            label="Subscriptions & payments"
+            onPress={() => router.push('/recurring')}
+            showChevron
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Categories">
+          <SettingsRow
+            icon={
+              <CategoryIcon
+                name="IconTags"
+                size={22}
+                color={colors.accent.primary}
+              />
+            }
+            label="Manage categories"
+            onPress={() => router.push('/categories')}
+            showChevron
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Import & Export">
+          <SettingsRow
+            icon={<FileImportIcon size={22} color={colors.accent.primary} />}
+            label="Import transactions from CSV"
+            onPress={() => router.push('/importer/csv')}
+            showChevron
+          />
+          <SettingsRow
+            icon={<MailIcon size={22} color={colors.accent.primary} />}
+            label="Export data"
+            onPress={() => router.push('/export')}
+            showChevron
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Tools">
+          <SettingsRow
+            icon={<BuildingBankIcon size={22} color={colors.accent.primary} />}
+            label="Mortgage calculator"
+            onPress={() => router.push('/tools/mortgage')}
+            showChevron
+          />
+          <SettingsRow
+            icon={<CalculatorIcon size={22} color={colors.accent.primary} />}
+            label="Loan calculator"
+            onPress={() => router.push('/tools/loan')}
+            showChevron
+          />
+          <SettingsRow
+            icon={<HomeIcon size={22} color={colors.accent.primary} />}
+            label="Stamp duty calculator"
+            onPress={() => router.push('/tools/stamp-duty')}
+            showChevron
+          />
+        </SettingsSection>
+
         <SettingsSection title="Session">
           <SettingsRow
             destructive
@@ -279,6 +377,46 @@ export default function SettingsScreen() {
             onPress={confirmSignOut}
           />
         </SettingsSection>
+        <View style={[styles.appInfo, { gap: spacing.xs }]}>
+          <Text
+            style={{
+              color: colors.text.secondary,
+              fontSize: typography.sizes.sm,
+            }}
+          >
+            Version {Constants.expoConfig?.version ?? 'unavailable'}
+          </Text>
+          <ExternalLink
+            accessibilityLabel="Visit guallet.io"
+            accessibilityRole="link"
+            href="https://guallet.io"
+            style={[
+              styles.appInfoLink,
+              {
+                color: colors.accent.primary,
+                fontSize: typography.sizes.sm,
+                padding: spacing.md,
+              },
+            ]}
+          >
+            guallet.io
+          </ExternalLink>
+          <ExternalLink
+            accessibilityLabel="View Guallet on GitHub"
+            accessibilityRole="link"
+            href="https://github.com/Guallet/monorepo"
+            style={[
+              styles.appInfoLink,
+              {
+                color: colors.accent.primary,
+                fontSize: typography.sizes.sm,
+                padding: spacing.md,
+              },
+            ]}
+          >
+            GitHub
+          </ExternalLink>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -290,6 +428,12 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+  },
+  appInfo: {
+    alignItems: 'center',
+  },
+  appInfoLink: {
+    textAlign: 'center',
   },
   header: {
     gap: 2,

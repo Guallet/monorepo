@@ -1,7 +1,7 @@
 import React, { useCallback, useRef } from 'react';
 import { setAnalyticsDeviceId } from '@/utils/analytics';
 import { AuthProvider as BaseAuthProvider } from '@guallet/auth';
-import { useQueryClient } from '@guallet/api-react';
+import { startUserCacheScope, useQueryClient } from '@guallet/api-react';
 import { authClient } from './auth';
 
 interface MobileAuthProviderProps {
@@ -18,6 +18,7 @@ export function AuthProvider({ children }: Readonly<MobileAuthProviderProps>) {
         previousUserId.current !== null &&
         previousUserId.current !== userId
       ) {
+        startUserCacheScope(queryClient);
         queryClient.clear();
       }
 

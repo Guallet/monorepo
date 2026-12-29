@@ -5,7 +5,9 @@ import {
   Column,
   ManyToOne,
   OneToMany,
+  ForeignKey,
 } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import type { Relation } from 'typeorm';
 import { Institution } from 'src/features/institutions/entities/institution.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
@@ -24,6 +26,10 @@ export class Account extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'accounts_owner',
+    onDelete: 'CASCADE',
+  })
   @Column()
   user_id: string;
 
@@ -78,6 +84,6 @@ export class Account extends BaseDbEntity {
   @ManyToOne(() => Institution, (institution) => institution.accounts)
   institution: Relation<Institution>;
 
-  @Column({ nullable: true })
+  @Column({ type: 'uuid', nullable: true })
   institutionId: string | null;
 }

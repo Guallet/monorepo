@@ -10,9 +10,6 @@ import { CategoriesModule } from './features/categories/categories.module';
 import { TransactionsModule } from './features/transactions/transactions.module';
 import { RulesModule } from './features/rules/rules.module';
 import { ReportsModule } from './features/reports/reports.module';
-import { OpenbankingModule } from './features/openbanking/openbanking.module';
-import { NordigenModule } from './features/nordigen/nordigen.module';
-import { AdminModule } from './admin/admin.module';
 import { UsersModule } from './features/users/users.module';
 import configuration, { AppConfig, environmentSchema } from './configuration';
 import { BudgetsModule } from './features/budgets/budgets.module';
@@ -23,7 +20,9 @@ import { DataImporterModule } from './features/data-importer/data-importer.modul
 import { DataExporterModule } from './features/data-exporter/data-exporter.module';
 import { EmailModule } from './features/email/email.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
+import { ClassificationModule } from './features/classification/classification.module';
 import { AiModule } from './features/ai/ai.module';
+import { McpModule } from './features/mcp/mcp.module';
 import { BullModule } from '@nestjs/bullmq';
 import { HealthModule } from './features/health/health.module';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
@@ -31,7 +30,15 @@ import { createAuth } from './auth/better-auth';
 import { EventEmitterModule, EventEmitter2 } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
+import { OAuthDiscoveryController } from './auth/oauth-discovery.controller';
+import { ApiAuthModule } from './auth/api-auth.module';
+import { IdempotencyModule } from './idempotency/idempotency.module';
+import { PersonalTokensModule } from './features/personal-tokens/personal-tokens.module';
+import { DeveloperAppsModule } from './features/developer-apps/developer-apps.module';
+import { ConnectedAppsModule } from './features/connected-apps/connected-apps.module';
 import { ObserveModule } from './observe';
+import { OpenbankingModule } from './features/openbanking/openbanking.module';
+import { DataSource } from 'typeorm';
 
 @Module({
   imports: [
@@ -53,7 +60,19 @@ import { ObserveModule } from './observe';
           pinoHttp: {
             autoLogging: false,
             level: config.get('logging', { infer: true })?.level,
-            redact: ['req.headers.authorization', 'req.headers.cookie'],
+            redact: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'req.headers["x-guallet-internal-key"]',
+              'req.headers["x-guallet-access-token"]',
+              'req.body.apiKey',
+              'req.body.headerValue',
+              'req.body.clientId',
+              'req.body.clientSecret',
+              'req.body.secretId',
+              'req.body.secretKey',
+              'req.body.credentials',
+            ],
             transport: {
               targets: [
                 {
@@ -79,8 +98,11 @@ import { ObserveModule } from './observe';
           password: dbConfig.password,
           database: dbConfig.database,
           entities: [],
-          synchronize: true,
           autoLoadEntities: true,
+          synchronize: false,
+          migrations: [__dirname + '/database/migrations/**/*{.js,.ts}'],
+          migrationsRun: true,
+          migrationsTableName: 'migrations',
           ssl: dbConfig.ssl ? { rejectUnauthorized: false } : false,
         };
       },
@@ -108,8 +130,13 @@ import { ObserveModule } from './observe';
     }),
     // AUTHENTICATION VIA BETTER-AUTH
     AuthModule.forRootAsync({
+      // ApiAuthGuard (ApiAuthModule) replaces the library's global guard: it
+      // also accepts OAuth access tokens on endpoints marked @ApiScopes. The
+      // library reads this flag here, not from the factory's result.
+      disableGlobalAuthGuard: true,
       imports: [ConfigModule, EmailModule],
-      inject: [ConfigService, EventEmitter2],
+      // Wait for TypeORM migrations before Better Auth checks its schema.
+      inject: [ConfigService, EventEmitter2, DataSource],
       useFactory: (
         configService: ConfigService<AppConfig>,
         eventEmitter: EventEmitter2,
@@ -143,17 +170,21 @@ import { ObserveModule } from './observe';
         };
       },
     }),
+    // AUTHENTICATION GUARD (sessions and OAuth access tokens)
+    ApiAuthModule,
+    // After ApiAuthModule, so that replayed responses are filtered by scope.
+    IdempotencyModule,
     // APP MODULES
     UsersModule,
+    PersonalTokensModule,
+    DeveloperAppsModule,
+    ConnectedAppsModule,
     InstitutionsModule,
     AccountsModule,
     CategoriesModule,
     TransactionsModule,
     RulesModule,
     ReportsModule,
-    OpenbankingModule,
-    NordigenModule,
-    AdminModule,
     BudgetsModule,
     WebhooksModule,
     SavingGoalsModule,
@@ -163,9 +194,12 @@ import { ObserveModule } from './observe';
     NotificationsModule,
     RegularPaymentsModule,
     AiModule,
+    OpenbankingModule,
+    ClassificationModule,
+    McpModule,
     HealthModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, OAuthDiscoveryController],
   providers: [],
 })
 export class AppModule {

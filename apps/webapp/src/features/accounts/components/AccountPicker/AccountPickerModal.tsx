@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AccountCheckbox } from './AccountCheckbox';
 import { IconDeselect, IconSelectAll } from '@tabler/icons-react';
 import { getAccountTypeTitle } from '../../models/Account';
@@ -28,6 +29,7 @@ export function AccountPickerModal({
   onSelectAccounts,
   onCancel,
 }: Readonly<AccountsPickerModalProps>) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
 
   const filteredAccounts = useMemo(() => {
@@ -71,13 +73,18 @@ export function AccountPickerModal({
       <Group>
         <SearchBoxInput
           style={{ flexGrow: 1 }}
+          placeholder={t(
+            'components.accountPicker.search.placeholder',
+            'Search accounts',
+          )}
           query={query}
           onSearchQueryChanged={(newQuery) => {
             setQuery(newQuery);
           }}
         />
-        <Tooltip label="Select all">
+        <Tooltip label={t('common.selectAll', 'Select all')}>
           <ActionIcon
+            aria-label={t('common.selectAll', 'Select all')}
             onClick={() => {
               selectAll();
             }}
@@ -86,8 +93,9 @@ export function AccountPickerModal({
           </ActionIcon>
         </Tooltip>
 
-        <Tooltip label="Clear all">
+        <Tooltip label={t('common.clearAll', 'Clear all')}>
           <ActionIcon
+            aria-label={t('common.clearAll', 'Clear all')}
             onClick={() => {
               deselectAll();
             }}
@@ -97,7 +105,11 @@ export function AccountPickerModal({
         </Tooltip>
       </Group>
       <ScrollArea.Autosize mah={300}>
-        {filteredAccounts.length === 0 && <Text>No accounts found</Text>}
+        {filteredAccounts.length === 0 && (
+          <Text>
+            {t('components.accountPicker.empty', 'No accounts found')}
+          </Text>
+        )}
         <Checkbox.Group value={selectedIds} onChange={setSelectedIds}>
           {groupedAccounts.map(
             (group: { type: AccountTypeDto; items: AccountDto[] }) => (
@@ -128,9 +140,11 @@ export function AccountPickerModal({
             );
           }}
         >
-          Select
+          {t('components.accountPicker.selectButton', 'Select')}
         </Button>
-        <Button onClick={() => onCancel()}>Cancel</Button>
+        <Button onClick={() => onCancel()}>
+          {t('common.cancel', 'Cancel')}
+        </Button>
       </Group>
     </Stack>
   );

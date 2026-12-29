@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUserScopedMutation } from '../userScopedMutation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import {
   CreateSubscriptionRequest,
@@ -11,22 +12,22 @@ export function useSubscriptionsMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const createSubscriptionMutation = useMutation({
+  const createSubscriptionMutation = useUserScopedMutation({
     mutationFn: async ({ request }: { request: CreateSubscriptionRequest }) => {
       return await gualletClient.subscriptions.create(request);
     },
-    onSuccess: async (data, variables) => {
+    onSuccess: async (data) => {
       queryClient.setQueryData([SUBSCRIPTIONS_QUERY_KEY, data.id], data);
       queryClient.invalidateQueries({
         queryKey: [SUBSCRIPTIONS_QUERY_KEY],
       });
     },
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });
 
-  const updateSubscriptionMutation = useMutation({
+  const updateSubscriptionMutation = useUserScopedMutation({
     mutationFn: async ({
       id,
       request,
@@ -39,27 +40,27 @@ export function useSubscriptionsMutations() {
         dto: request,
       });
     },
-    onSuccess: async (data, variables) => {
+    onSuccess: async (data) => {
       queryClient.setQueryData([SUBSCRIPTIONS_QUERY_KEY, data.id], data);
       queryClient.invalidateQueries({
         queryKey: [SUBSCRIPTIONS_QUERY_KEY],
       });
     },
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });
 
-  const deleteSubscriptionMutation = useMutation({
+  const deleteSubscriptionMutation = useUserScopedMutation({
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.subscriptions.delete(id);
     },
-    onSuccess: async (data, variables) => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({
         queryKey: [SUBSCRIPTIONS_QUERY_KEY],
       });
     },
-    onError: async (error, variables, context) => {
+    onError: async (error) => {
       console.error(error);
     },
   });

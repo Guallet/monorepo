@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,197 +9,240 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BudgetDto } from '@guallet/api-client';
 import {
+  useAccounts,
   useBudgetMutations,
   useCategories,
-  useUserSettings,
 } from '@guallet/api-react';
-import { Button, TextInput, useTheme } from '@guallet/luna-mobile';
+import {
+  Button,
+  ColorPicker,
+  IconPicker,
+  TextInput,
+  useTheme,
+} from '@guallet/luna-mobile';
+import { CategoryIcon, ChevronRightIcon } from '@guallet/luna-mobile/icons';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { CurrencyInput } from '@/components/CurrencyInput';
+import { availableCurrencies } from '@/components/currencyPickerData';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
+import { z } from 'zod';
+import { getAllowedBudgetCurrencies, validateBudgetForm } from '../budgetForm';
+import { BudgetStateCard } from '../components/BudgetStateCard';
 import { CategorySelectionSheet } from '../components/CategorySelectionSheet';
-import { IconSelectionSheet } from '../components/IconSelectionSheet';
-
-const COLOR_SWATCHES = [
-  '#4c6ef5',
-  '#228be6',
-  '#15aabf',
-  '#12b886',
-  '#40c057',
-  '#82c91e',
-  '#fab005',
-  '#fd7e14',
-  '#fa5252',
-  '#e64980',
-  '#be4bdb',
-  '#7950f2',
-  '#868e96',
-  '#25262b',
-];
 
 interface BudgetFormScreenProps {
   budget?: BudgetDto | null;
   isError?: boolean;
   isLoading?: boolean;
+  onRetry?: () => void;
 }
 
 export default function BudgetFormScreen({
   budget = null,
   isError = false,
   isLoading = false,
+  onRetry,
 }: Readonly<BudgetFormScreenProps>) {
   const { borderRadius, colors, spacing, typography } = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { categories } = useCategories();
-  const { settings } = useUserSettings();
+  const {
+    categories,
+    isError: categoriesError,
+    isLoading: categoriesLoading,
+    refetch: refetchCategories,
+  } = useCategories();
+  const {
+    accounts,
+    isError: accountsError,
+    isLoading: accountsLoading,
+    refetch: refetchAccounts,
+  } = useAccounts();
+  const { defaultCurrency } = useMobileUserPreferences();
   const { createBudgetMutation, updateBudgetMutation } = useBudgetMutations();
-  const [name, setName] = useState('');
-  const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('GBP');
-  const hasSelectedCurrency = useRef(false);
-  const [colour, setColour] = useState(COLOR_SWATCHES[0]);
-  const [icon, setIcon] = useState('');
-  const [categoryIds, setCategoryIds] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
-  const [showIcons, setShowIcons] = useState(false);
+  const initializedBudgetId = useRef<string | null>(null);
+  const hasSelectedCurrency = useRef(false);
 
-  useEffect(() => {
-    if (budget) {
-      setName(budget.name);
-      setAmount(String(budget.amount));
-      setCurrency(budget.currency);
-      setColour(budget.colour || COLOR_SWATCHES[0]);
-      setIcon(budget.icon || '');
-      setCategoryIds(budget.categories);
-    }
-  }, [budget]);
-
-  useEffect(() => {
-    const defaultCurrency = settings?.currencies.default_currency;
-    if (!budget && defaultCurrency && !hasSelectedCurrency.current) {
-      setCurrency(defaultCurrency);
-    }
-  }, [budget, settings?.currencies.default_currency]);
-
-  const selectedCategoryNames = useMemo(
-    () =>
-      categories
-        .filter((category) => categoryIds.includes(category.id))
-        .map((category) => category.name),
-    [categories, categoryIds],
+  const accountCurrencies = useMemo(
+    () => [
+      ...new Set(accounts.map((account) => account.currency.toUpperCase())),
+    ],
+    [accounts],
   );
+  const allowedCurrencies = useMemo(
+    () => getAllowedBudgetCurrencies(accountCurrencies, budget?.currency),
+    [accountCurrencies, budget?.currency],
+  );
+  const budgetSchema = useMemo(
+    () =>
+      z
+        .object({
+          name: z.string(),
+          currency: z.string(),
+          amount: z.string(),
+          colour: z.string(),
+          icon: z.string(),
+          categoryIds: z.array(z.string()),
+        })
+        .superRefine((values, context) => {
+          const result = validateBudgetForm(values, allowedCurrencies);
+          for (const [key, message] of Object.entries(result.errors)) {
+            if (!message) continue;
+            const path = key === 'categories' ? 'categoryIds' : key;
+            context.addIssue({
+              code: 'custom',
+              path: [path],
+              message,
+            });
+          }
+        }),
+    [allowedCurrencies],
+  );
+  const form = useForm({
+    defaultValues: {
+      name: '',
+      amount: '',
+      currency: '',
+      colour: '',
+      icon: '',
+      categoryIds: [] as string[],
+    },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: budgetSchema },
+    listeners: { onChange: () => setSaveError(false) },
+    onSubmit: async ({ value }) => {
+      const result = validateBudgetForm(value, allowedCurrencies);
+      if (!result.request) return;
+      setSaveError(false);
+      try {
+        if (budget) {
+          await updateBudgetMutation.mutateAsync({
+            id: budget.id,
+            request: result.request,
+          });
+          if (router.canGoBack()) router.back();
+          else router.replace(`/budgets/${budget.id}`);
+        } else {
+          await createBudgetMutation.mutateAsync({ request: result.request });
+          router.replace('/budgets');
+        }
+      } catch {
+        setSaveError(true);
+      }
+    },
+  });
+  const values = useStore(form.store, (state) => state.values);
+  const currencyChoices = useMemo(
+    () =>
+      availableCurrencies.filter((item) =>
+        allowedCurrencies.includes(item.code),
+      ),
+    [allowedCurrencies],
+  );
+  const colourChoices = [
+    colors.accent.primary,
+    colors.accent.bright,
+    colors.accent.aqua,
+    colors.support.primary,
+    colors.neutral.darkGrey,
+    colors.status.error,
+  ];
 
+  useEffect(() => {
+    if (!budget || initializedBudgetId.current === budget.id) return;
+    initializedBudgetId.current = budget.id;
+    form.reset({
+      name: budget.name,
+      amount: String(budget.amount),
+      currency: budget.currency,
+      colour: budget.colour ?? '',
+      icon: budget.icon ?? '',
+      categoryIds: budget.categories,
+    });
+  }, [budget, form]);
+
+  useEffect(() => {
+    if (budget || hasSelectedCurrency.current || accountCurrencies.length === 0)
+      return;
+    let selected = accountCurrencies[0];
+    if (accountCurrencies.includes(defaultCurrency)) selected = defaultCurrency;
+    form.setFieldValue('currency', selected);
+  }, [accountCurrencies, budget, defaultCurrency, form]);
+
+  const selectedCategories = useMemo(
+    () =>
+      categories.filter((category) => values.categoryIds.includes(category.id)),
+    [categories, values.categoryIds],
+  );
+  const selectedCategory =
+    selectedCategories.length === 1 ? selectedCategories[0] : undefined;
+  const categorySelectionLabel =
+    selectedCategories.length > 1
+      ? `${selectedCategories.length} categories selected`
+      : (selectedCategory?.name ?? 'Select categories');
   const isPending =
     createBudgetMutation.isPending || updateBudgetMutation.isPending;
-
-  async function submit() {
-    const normalizedName = name.trim();
-    const normalizedCurrency = currency.trim().toUpperCase();
-    const parsedAmount = Number(amount.replace(',', '.'));
-
-    if (normalizedName.length < 2) {
-      setError('Enter a budget name with at least two characters.');
-      return;
-    }
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setError('Enter a positive budget amount.');
-      return;
-    }
-    if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
-      setError('Use a three-letter currency code, such as GBP or EUR.');
-      return;
-    }
-    if (categoryIds.length === 0) {
-      setError('Select at least one category.');
-      return;
-    }
-
-    setError(null);
-    try {
-      if (budget) {
-        await updateBudgetMutation.mutateAsync({
-          id: budget.id,
-          request: {
-            amount: parsedAmount,
-            categories: categoryIds,
-            colour,
-            currency: normalizedCurrency,
-            icon: icon || undefined,
-            name: normalizedName,
-          },
-        });
-      } else {
-        await createBudgetMutation.mutateAsync({
-          request: {
-            amount: parsedAmount,
-            categories: categoryIds,
-            colour,
-            currency: normalizedCurrency,
-            icon: icon || undefined,
-            name: normalizedName,
-          },
-        });
-      }
-      // The mutation hooks invalidate all budget queries. Returning to the tab
-      // lets it refetch the month the user was viewing.
-      router.replace('/budgets');
-    } catch {
-      let action = 'create';
-      if (budget) action = 'update';
-      setError(`Couldn’t ${action} this budget. Please try again.`);
-    }
-  }
+  const isReady =
+    !accountsLoading &&
+    !categoriesLoading &&
+    !accountsError &&
+    !categoriesError;
 
   if (isLoading) {
     return (
       <AppScreen headerTitle="Edit budget">
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.accent.primary} />
-        </View>
+        <View
+          accessibilityLabel="Loading budget form"
+          style={[
+            styles.loadingCard,
+            {
+              backgroundColor: colors.surface.background.secondary,
+              borderRadius: borderRadius.lg,
+              margin: spacing.md,
+            },
+          ]}
+        />
       </AppScreen>
     );
   }
 
   if (isError) {
+    let actionLabel: string | undefined;
+    if (onRetry) actionLabel = 'Try again';
     return (
-      <AppScreen headerTitle="Budget">
-        <View style={[styles.centered, { padding: spacing.lg }]}>
-          <Text
-            style={{
-              color: colors.text.primary,
-              fontSize: typography.sizes.lg,
-              fontWeight: '700',
-            }}
-          >
-            Couldn’t load this budget
-          </Text>
-          <Text
-            style={{
-              color: colors.text.secondary,
-              fontSize: typography.sizes.sm,
-              marginTop: spacing.xs,
-            }}
-          >
-            Please go back and try again.
-          </Text>
+      <AppScreen headerTitle="Edit budget">
+        <View style={{ padding: spacing.md }}>
+          <BudgetStateCard
+            actionLabel={actionLabel}
+            body="The budget may have been deleted or is temporarily unavailable."
+            onAction={onRetry}
+            title="Couldn’t load this budget"
+            variant="error"
+          />
         </View>
       </AppScreen>
     );
   }
 
   let screenTitle = 'New budget';
-  if (budget) screenTitle = 'Edit budget';
+  let heading = 'Create a budget';
+  let description = 'Set a limit that applies every month.';
+  let saveButtonLabel = 'Create budget';
+  if (budget) {
+    screenTitle = 'Edit budget';
+    heading = 'Edit budget';
+    description = 'Update your monthly spending limit.';
+    saveButtonLabel = 'Save changes';
+  }
+  if (isPending) saveButtonLabel = 'Saving…';
   let keyboardBehavior: 'padding' | undefined;
   if (Platform.OS === 'ios') keyboardBehavior = 'padding';
-  let categorySelectionLabel = 'Select categories';
-  if (selectedCategoryNames.length > 0) {
-    categorySelectionLabel = `${selectedCategoryNames.length} selected`;
-  }
-  let saveButtonLabel = 'Create budget';
-  if (budget) saveButtonLabel = 'Save changes';
-  if (isPending) saveButtonLabel = 'Saving…';
 
   return (
     <AppScreen headerTitle={screenTitle}>
@@ -208,11 +250,47 @@ export default function BudgetFormScreen({
         <ScrollView
           contentContainerStyle={[
             styles.content,
-            { gap: spacing.md, padding: spacing.md },
+            { padding: spacing.md, paddingBottom: spacing.lg },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <Text
+            accessibilityRole="header"
+            style={{
+              color: colors.text.primary,
+              fontSize: typography.sizes.xl,
+              fontWeight: '700',
+            }}
+          >
+            {heading}
+          </Text>
+          <Text
+            style={{
+              color: colors.text.secondary,
+              fontSize: typography.sizes.sm,
+              marginBottom: spacing.md,
+            }}
+          >
+            {description}
+          </Text>
+
+          {saveError && (
+            <Text
+              accessibilityRole="alert"
+              style={{
+                backgroundColor: colors.surface.background.error,
+                borderRadius: borderRadius.md,
+                color: colors.status.error,
+                fontSize: typography.sizes.sm,
+                marginBottom: spacing.md,
+                padding: spacing.sm,
+              }}
+            >
+              Couldn’t save this budget. Your changes are still here. Try again.
+            </Text>
+          )}
+
           <View
             style={[
               styles.formCard,
@@ -224,140 +302,253 @@ export default function BudgetFormScreen({
               },
             ]}
           >
-            <TextInput
-              autoCapitalize="words"
-              label="Name"
-              onChangeText={setName}
-              placeholder="e.g. Groceries"
-              value={name}
-            />
-            <TextInput
-              keyboardType="decimal-pad"
-              label="Monthly amount"
-              onChangeText={setAmount}
-              placeholder="0.00"
-              value={amount}
-            />
-            <CurrencyInput
-              onValueChanged={(selectedCurrency) => {
-                hasSelectedCurrency.current = true;
-                setCurrency(selectedCurrency ?? '');
-              }}
-              value={currency}
-            />
-
-            <FieldButton
-              label="Categories"
-              value={categorySelectionLabel}
-              onPress={() => setShowCategories(true)}
-            />
-
-            <Text
-              style={{
-                color: colors.text.primary,
-                fontSize: typography.sizes.md,
-                fontWeight: '500',
-                marginBottom: spacing.xs,
-              }}
-            >
-              Color
-            </Text>
-            <View style={[styles.colorGrid, { gap: spacing.sm }]}>
-              {COLOR_SWATCHES.map((swatch) => {
-                let borderColor = colors.surface.border.primary;
-                let borderWidth = 1;
-                if (colour === swatch) {
-                  borderColor = colors.text.primary;
-                  borderWidth = 3;
-                }
-                return (
-                  <Pressable
-                    key={swatch}
-                    accessibilityLabel={`Choose color ${swatch}`}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: colour === swatch }}
-                    onPress={() => setColour(swatch)}
+            <form.Field name="name">
+              {(field) => (
+                <TextInput
+                  autoCapitalize="words"
+                  error={field.state.meta.errors[0]?.message}
+                  label="Name *"
+                  onBlur={field.handleBlur}
+                  onChangeText={field.handleChange}
+                  placeholder="e.g. Groceries"
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
+            <form.Field name="currency">
+              {(field) => (
+                <>
+                  <CurrencyInput
+                    currencies={currencyChoices}
+                    description="Choose a currency used by one of your accounts."
+                    disabled={accountsLoading || accountsError}
+                    label="Currency *"
+                    onValueChanged={(selectedCurrency) => {
+                      hasSelectedCurrency.current = true;
+                      field.handleChange(selectedCurrency ?? '');
+                      field.handleBlur();
+                    }}
+                    value={field.state.value}
+                  />
+                  <FormFieldError
+                    message={field.state.meta.errors[0]?.message}
+                  />
+                </>
+              )}
+            </form.Field>
+            {accountsError && (
+              <RetryData
+                onRetry={() => void refetchAccounts()}
+                label="Couldn’t load account currencies"
+              />
+            )}
+            <form.Field name="amount">
+              {(field) => (
+                <TextInput
+                  error={field.state.meta.errors[0]?.message}
+                  keyboardType="decimal-pad"
+                  label="Budget amount *"
+                  onBlur={field.handleBlur}
+                  onChangeText={field.handleChange}
+                  placeholder="0.00"
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
+            <form.Field name="colour">
+              {(field) => (
+                <>
+                  <Text
                     style={[
-                      styles.colorSwatch,
+                      styles.fieldLabel,
                       {
-                        backgroundColor: swatch,
-                        borderColor,
-                        borderWidth,
+                        color: colors.text.primary,
+                        fontSize: typography.sizes.md,
+                        marginBottom: spacing.xs,
                       },
                     ]}
+                  >
+                    Colour *
+                  </Text>
+                  <ColorPicker
+                    colors={colourChoices}
+                    onChange={field.handleChange}
+                    value={field.state.value || null}
                   />
-                );
-              })}
+                  <FormFieldError
+                    message={field.state.meta.errors[0]?.message}
+                  />
+                </>
+              )}
+            </form.Field>
+            <form.Field name="icon">
+              {(field) => (
+                <>
+                  <Text
+                    style={[
+                      styles.fieldLabel,
+                      {
+                        color: colors.text.primary,
+                        fontSize: typography.sizes.md,
+                        marginBottom: spacing.xs,
+                        marginTop: spacing.md,
+                      },
+                    ]}
+                  >
+                    Icon *
+                  </Text>
+                  <IconPicker
+                    onChange={field.handleChange}
+                    value={field.state.value || null}
+                  />
+                  <FormFieldError
+                    message={field.state.meta.errors[0]?.message}
+                  />
+                </>
+              )}
+            </form.Field>
+            <View style={{ marginTop: spacing.md }}>
+              <form.Field name="categoryIds">
+                {(field) => (
+                  <>
+                    <FieldButton
+                      disabled={categoriesLoading || categoriesError}
+                      label="Categories *"
+                      leftSection={
+                        selectedCategory && (
+                          <CategoryIcon
+                            name={selectedCategory.icon}
+                            color={
+                              selectedCategory.colour ?? colors.text.primary
+                            }
+                            size={spacing.lg}
+                            accessibilityElementsHidden
+                            importantForAccessibility="no"
+                          />
+                        )
+                      }
+                      onPress={() => setShowCategories(true)}
+                      value={categorySelectionLabel}
+                    />
+                    <FormFieldError
+                      message={field.state.meta.errors[0]?.message}
+                    />
+                  </>
+                )}
+              </form.Field>
+              {categoriesError && (
+                <RetryData
+                  onRetry={() => void refetchCategories()}
+                  label="Couldn’t load categories"
+                />
+              )}
             </View>
-
-            <FieldButton
-              label="Icon"
-              value={icon || 'Choose an icon'}
-              onPress={() => setShowIcons(true)}
-            />
-          </View>
-
-          {error && (
-            <Text
-              style={{
-                color: colors.status.error,
-                fontSize: typography.sizes.sm,
-              }}
-            >
-              {error}
-            </Text>
-          )}
-
-          <View style={[styles.actions, { gap: spacing.sm }]}>
-            <Button
-              disabled={isPending}
-              onClick={() => router.back()}
-              variant="outline"
-              style={styles.actionButton}
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={isPending}
-              onClick={() => void submit()}
-              style={styles.actionButton}
-            >
-              {saveButtonLabel}
-            </Button>
           </View>
         </ScrollView>
+
+        <View
+          style={[
+            styles.footer,
+            {
+              backgroundColor: colors.surface.background.primary,
+              borderTopColor: colors.surface.border.primary,
+              gap: spacing.sm,
+              paddingBottom: Math.max(insets.bottom, spacing.md),
+              paddingHorizontal: spacing.md,
+              paddingTop: spacing.sm,
+            },
+          ]}
+        >
+          <form.Subscribe
+            selector={(state) => [state.canSubmit, state.isSubmitting] as const}
+          >
+            {([canSubmit, isSubmitting]) => (
+              <Button
+                disabled={!canSubmit || !isReady || isSubmitting || isPending}
+                onClick={() => {
+                  if (!form.state.isSubmitting) void form.handleSubmit();
+                }}
+              >
+                {isSubmitting || isPending ? 'Saving…' : saveButtonLabel}
+              </Button>
+            )}
+          </form.Subscribe>
+          <Button
+            disabled={isPending}
+            onClick={() => router.back()}
+            variant="outline"
+          >
+            Cancel
+          </Button>
+        </View>
       </KeyboardAvoidingView>
 
       <CategorySelectionSheet
         categories={categories}
-        onApply={setCategoryIds}
+        onApply={(ids) => {
+          form.setFieldValue('categoryIds', ids);
+        }}
         onDismiss={() => setShowCategories(false)}
-        selectedIds={categoryIds}
+        selectedIds={values.categoryIds}
         visible={showCategories}
-      />
-      <IconSelectionSheet
-        onDismiss={() => setShowIcons(false)}
-        onSelect={setIcon}
-        selectedIcon={icon}
-        visible={showIcons}
       />
     </AppScreen>
   );
 }
 
-function FieldButton({
+function FormFieldError({ message }: Readonly<{ message?: string }>) {
+  const { colors, spacing, typography } = useTheme();
+  if (!message) return null;
+  return (
+    <Text
+      accessibilityRole="alert"
+      style={{
+        color: colors.status.error,
+        fontSize: typography.sizes.sm,
+        marginTop: spacing.xs,
+      }}
+    >
+      {message}
+    </Text>
+  );
+}
+
+function RetryData({
   label,
+  onRetry,
+}: Readonly<{ label: string; onRetry: () => void }>) {
+  const { colors, spacing, typography } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onRetry}
+      style={{ marginBottom: spacing.md }}
+    >
+      <Text
+        style={{ color: colors.status.error, fontSize: typography.sizes.sm }}
+      >
+        {label}. <Text style={{ color: colors.accent.primary }}>Try again</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
+function FieldButton({
+  disabled,
+  label,
+  leftSection,
   onPress,
   value,
 }: Readonly<{
+  disabled?: boolean;
   label: string;
+  leftSection?: ReactNode;
   onPress: () => void;
   value: string;
 }>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
-
   return (
-    <View style={{ marginBottom: spacing.md }}>
+    <View>
       <Text
         style={{
           color: colors.text.primary,
@@ -369,80 +560,51 @@ function FieldButton({
         {label}
       </Text>
       <Pressable
+        accessibilityLabel={`${label}, ${value}`}
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={onPress}
-        style={({ pressed }) => [
+        style={[
           styles.fieldButton,
           {
             backgroundColor: colors.surface.background.input,
             borderColor: colors.surface.border.input,
             borderRadius: borderRadius.lg,
-            opacity: getPressedOpacity(pressed),
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.md,
           },
         ]}
       >
+        {leftSection}
         <Text
-          style={{ color: colors.text.primary, fontSize: typography.sizes.md }}
+          numberOfLines={1}
+          style={{
+            color: colors.text.primary,
+            fontSize: typography.sizes.md,
+            flex: 1,
+          }}
         >
           {value}
         </Text>
-        <Text
-          style={{
-            color: colors.text.secondary,
-            fontSize: typography.sizes.md,
-          }}
-        >
-          ›
-        </Text>
+        <ChevronRightIcon color={colors.text.secondary} size={20} />
       </Pressable>
     </View>
   );
 }
 
-function getPressedOpacity(pressed: boolean): number {
-  if (pressed) return 0.7;
-  return 1;
-}
-
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    paddingBottom: 28,
-  },
-  formCard: {
-    borderWidth: 1,
-  },
-  colorGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 20,
-  },
-  colorSwatch: {
-    borderRadius: 18,
-    height: 36,
-    width: 36,
-  },
+  flex: { flex: 1 },
+  content: { flexGrow: 1 },
+  formCard: { borderWidth: 1, elevation: 1 },
+  fieldLabel: { fontWeight: '500' },
   fieldButton: {
     alignItems: 'center',
     borderWidth: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: 8,
     minHeight: 56,
   },
-  actions: {
-    flexDirection: 'row',
-    marginTop: 'auto',
-  },
-  actionButton: {
-    flex: 1,
-  },
-  centered: {
-    alignItems: 'center',
-    flex: 1,
-    justifyContent: 'center',
-  },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth },
+  loadingCard: { height: 460 },
 });

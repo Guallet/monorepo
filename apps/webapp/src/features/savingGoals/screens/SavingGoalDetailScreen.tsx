@@ -24,18 +24,35 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react';
 import { Money } from '@guallet/money';
+import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
+import type { TFunction } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 function getDaysRemainingText(
+  t: TFunction,
   daysRemaining: number,
   isCompleted: boolean,
 ): string {
   if (daysRemaining > 0) {
-    return `${daysRemaining} days remaining to reach your goal`;
+    return t('screens.savingGoals.details.daysRemaining', {
+      count: daysRemaining,
+      defaultValue_one: '{{count}} day remaining to reach your goal',
+      defaultValue_other: '{{count}} days remaining to reach your goal',
+    });
   }
   if (isCompleted) {
-    return "Congratulations! You've reached your goal!";
+    return t(
+      'screens.savingGoals.details.reached',
+      "Congratulations! You've reached your goal!",
+    );
   }
-  return `${Math.abs(daysRemaining)} days overdue`;
+  return t('screens.savingGoals.details.daysOverdue', {
+    count: Math.abs(daysRemaining),
+    defaultValue_one: '{{count}} day overdue',
+    defaultValue_other: '{{count}} days overdue',
+  });
 }
 
 interface SavingGoalDetailScreenProps {
@@ -49,14 +66,23 @@ export function SavingGoalDetailScreen({
   onEdit,
   onBack,
 }: Readonly<SavingGoalDetailScreenProps>) {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
   const { savingGoal, isLoading, error } = useSavingGoal(goalId);
   const { accounts } = useAccounts();
+  const defaultCurrency = useDefaultCurrency();
 
   if (error) {
     return (
       <BaseScreen>
-        <Alert color="red" title="Error">
-          Failed to load saving goal details
+        <Alert
+          color="red"
+          title={t('screens.savingGoals.details.error.title', 'Error')}
+        >
+          {t(
+            'screens.savingGoals.details.error.message',
+            'Failed to load saving goal details',
+          )}
         </Alert>
       </BaseScreen>
     );
@@ -88,6 +114,7 @@ export function SavingGoalDetailScreen({
   const linkedAccounts = accounts.filter((account) =>
     savingGoal.accounts.includes(account.id),
   );
+  const currency = linkedAccounts[0]?.currency ?? defaultCurrency;
 
   const getProgressColor = () => {
     if (isCompleted) return 'green';
@@ -101,24 +128,24 @@ export function SavingGoalDetailScreen({
     if (isCompleted)
       return (
         <Badge color="green" size="lg">
-          Completed
+          {t('screens.savingGoals.status.completed', 'Completed')}
         </Badge>
       );
     if (isOverdue)
       return (
         <Badge color="red" size="lg">
-          Overdue
+          {t('screens.savingGoals.status.overdue', 'Overdue')}
         </Badge>
       );
     if (daysRemaining !== null && daysRemaining <= 30)
       return (
         <Badge color="orange" size="lg">
-          Due Soon
+          {t('screens.savingGoals.status.dueSoon', 'Due soon')}
         </Badge>
       );
     return (
       <Badge color="blue" size="lg">
-        On Track
+        {t('screens.savingGoals.status.onTrack', 'On track')}
       </Badge>
     );
   };
@@ -130,7 +157,12 @@ export function SavingGoalDetailScreen({
       actions={
         <>
           {onBack && (
-            <ActionIcon variant="subtle" size="lg" onClick={onBack}>
+            <ActionIcon
+              variant="subtle"
+              size="lg"
+              onClick={onBack}
+              aria-label={t('common.back', 'Back')}
+            >
               <IconArrowLeft size={20} />
             </ActionIcon>
           )}
@@ -140,7 +172,7 @@ export function SavingGoalDetailScreen({
               leftSection={<IconEdit size={16} />}
               onClick={() => onEdit(savingGoal)}
             >
-              Edit Goal
+              {t('screens.savingGoals.details.editButton', 'Edit goal')}
             </Button>
           )}
         </>
@@ -152,10 +184,17 @@ export function SavingGoalDetailScreen({
           <Stack gap="md">
             <Group justify="space-between">
               <Text size="lg" fw={600}>
-                Progress Overview
+                {t(
+                  'screens.savingGoals.details.progressOverview',
+                  'Progress overview',
+                )}
               </Text>
               <Text size="sm" c="dimmed">
-                {progressPercentage.toFixed(1)}% complete
+                {t(
+                  'screens.savingGoals.percentComplete',
+                  '{{percentage}} complete',
+                  { percentage: formatPercentage(progressPercentage, locale) },
+                )}
               </Text>
             </Group>
 
@@ -173,13 +212,16 @@ export function SavingGoalDetailScreen({
                   <Group gap="xs">
                     <IconCurrencyDollar size={16} />
                     <Text size="sm" c="dimmed">
-                      Current Amount
+                      {t(
+                        'screens.savingGoals.details.currentAmount',
+                        'Current amount',
+                      )}
                     </Text>
                   </Group>
                   <Text size="lg" fw={600}>
                     {Money.fromCurrencyCode({
                       amount: currentAmount,
-                      currencyCode: 'GBP',
+                      currencyCode: currency,
                     }).format()}
                   </Text>
                 </Stack>
@@ -190,13 +232,16 @@ export function SavingGoalDetailScreen({
                   <Group gap="xs">
                     <IconPigMoney size={16} />
                     <Text size="sm" c="dimmed">
-                      Target Amount
+                      {t(
+                        'screens.savingGoals.details.targetAmount',
+                        'Target amount',
+                      )}
                     </Text>
                   </Group>
                   <Text size="lg" fw={600}>
                     {Money.fromCurrencyCode({
                       amount: targetAmount,
-                      currencyCode: 'GBP',
+                      currencyCode: currency,
                     }).format()}
                   </Text>
                 </Stack>
@@ -207,13 +252,20 @@ export function SavingGoalDetailScreen({
                   <Group gap="xs">
                     <IconCalendar size={16} />
                     <Text size="sm" c="dimmed">
-                      Target Date
+                      {t(
+                        'screens.savingGoals.details.targetDate',
+                        'Target date',
+                      )}
                     </Text>
                   </Group>
                   <Text size="lg" fw={600}>
                     {targetDate
-                      ? new Date(targetDate).toLocaleDateString()
-                      : 'No target date'}
+                      ? new Date(targetDate).toLocaleDateString(locale, {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : t('screens.savingGoals.noTargetDate', 'No target date')}
                   </Text>
                 </Stack>
               </Grid.Col>
@@ -223,7 +275,7 @@ export function SavingGoalDetailScreen({
                   <Group gap="xs">
                     <IconCurrencyDollar size={16} />
                     <Text size="sm" c="dimmed">
-                      Remaining
+                      {t('screens.savingGoals.details.remaining', 'Remaining')}
                     </Text>
                   </Group>
                   <Text
@@ -233,7 +285,7 @@ export function SavingGoalDetailScreen({
                   >
                     {Money.fromCurrencyCode({
                       amount: remainingAmount,
-                      currencyCode: 'GBP',
+                      currencyCode: currency,
                     }).format()}
                   </Text>
                 </Stack>
@@ -247,7 +299,7 @@ export function SavingGoalDetailScreen({
           <Card withBorder shadow="sm" radius="lg" p="lg">
             <Stack gap="md">
               <Text size="lg" fw={600}>
-                Description
+                {t('screens.savingGoals.details.description', 'Description')}
               </Text>
               <Text>{savingGoal.description}</Text>
             </Stack>
@@ -258,21 +310,24 @@ export function SavingGoalDetailScreen({
         <Card withBorder shadow="sm" radius="lg" p="lg">
           <Stack gap="md">
             <Text size="lg" fw={600}>
-              Insights
+              {t('screens.savingGoals.details.insights', 'Insights')}
             </Text>
 
             {!isCompleted && daysRemaining !== null && daysRemaining > 0 && (
               <Group>
                 <IconInfoCircle size={16} />
                 <Text size="sm">
-                  You need to save approximately{' '}
-                  <Text span fw={600}>
-                    {Money.fromCurrencyCode({
-                      amount: monthlySavingsNeeded,
-                      currencyCode: 'GBP',
-                    }).format()}
-                  </Text>{' '}
-                  per month to reach your goal.
+                  <Trans
+                    i18nKey="screens.savingGoals.details.monthlySavings"
+                    defaults="You need to save approximately <amount>{{amount}}</amount> per month to reach your goal."
+                    values={{
+                      amount: Money.fromCurrencyCode({
+                        amount: monthlySavingsNeeded,
+                        currencyCode: currency,
+                      }).format(),
+                    }}
+                    components={{ amount: <Text span fw={600} /> }}
+                  />
                 </Text>
               </Group>
             )}
@@ -281,7 +336,7 @@ export function SavingGoalDetailScreen({
               <Group>
                 <IconCalendar size={16} />
                 <Text size="sm">
-                  {getDaysRemainingText(daysRemaining, isCompleted)}
+                  {getDaysRemainingText(t, daysRemaining, isCompleted)}
                 </Text>
               </Group>
             )}
@@ -294,7 +349,10 @@ export function SavingGoalDetailScreen({
             <Group>
               <IconBuildingBank size={20} />
               <Text size="lg" fw={600}>
-                Linked Accounts
+                {t(
+                  'screens.savingGoals.details.linkedAccounts',
+                  'Linked accounts',
+                )}
               </Text>
             </Group>
 
@@ -316,8 +374,10 @@ export function SavingGoalDetailScreen({
               </List>
             ) : (
               <Text size="sm" c="dimmed" fs="italic">
-                No accounts linked to this goal. Link accounts to automatically
-                track your progress.
+                {t(
+                  'screens.savingGoals.details.noLinkedAccounts',
+                  'No accounts linked to this goal. Link accounts to automatically track your progress.',
+                )}
               </Text>
             )}
           </Stack>

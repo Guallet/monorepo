@@ -10,24 +10,45 @@ import {
   Label,
   OtpInput,
   Stack,
+  useAlert,
   useTheme,
 } from '@guallet/luna-mobile';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, AppState, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { openInbox } from 'react-native-email-link';
+import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
+import { z } from 'zod';
 
 const RESEND_DELAY_SECONDS = 30;
+const otpSchema = z.object({
+  code: z.string().length(6, 'Enter the 6-digit code.'),
+});
 
 export function OtpScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string }>();
   const email = params.email ?? '';
   const { getOtpCode, verifyOtpCode } = useAuth();
+  const showAlert = useAlert();
   const { colors, spacing } = useTheme();
-  const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const form = useForm({
+    defaultValues: { code: '' },
+    validationLogic: revalidateLogic(),
+    validators: { onDynamic: otpSchema },
+    listeners: { onChange: () => setError(null) },
+    onSubmit: async ({ value }) => {
+      if (!email) return;
+      setError(null);
+      const result = await verifyOtpCode(email, otpSchema.parse(value).code);
+      if (!result.success) {
+        setError(result.error?.message ?? 'That code is not valid. Try again.');
+      }
+    },
+  });
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
   const [resendAvailableAt, setResendAvailableAt] = useState(
     () => Date.now() + RESEND_DELAY_SECONDS * 1000,
   );
@@ -56,24 +77,6 @@ export function OtpScreen() {
     };
   }, [resendAvailableAt]);
 
-  const handleVerifyCode = async () => {
-    if (code.length !== 6 || !email) {
-      return;
-    }
-
-    setError(null);
-    setIsLoading(true);
-    const result = await verifyOtpCode(email, code);
-    setIsLoading(false);
-
-    if (result.success) {
-      router.replace('/(tabs)');
-      return;
-    }
-
-    setError(result.error?.message ?? 'That code is not valid. Try again.');
-  };
-
   const handleResendCode = async () => {
     if (!email || resendSeconds > 0) {
       return;
@@ -85,9 +88,12 @@ export function OtpScreen() {
     setIsLoading(false);
 
     if (result.success) {
-      setCode('');
+      form.reset();
       setResendAvailableAt(Date.now() + RESEND_DELAY_SECONDS * 1000);
-      Alert.alert('New code sent', `Check ${email} for your new code.`);
+      showAlert({
+        title: 'New code sent',
+        message: `Check ${email} for your new code.`,
+      });
       return;
     }
 
@@ -98,7 +104,10 @@ export function OtpScreen() {
     try {
       await openInbox();
     } catch {
-      Alert.alert('Could not open your inbox', `Check ${email} for your code.`);
+      showAlert({
+        title: 'Could not open your inbox',
+        message: `Check ${email} for your code.`,
+      });
     }
   };
 
@@ -118,7 +127,7 @@ export function OtpScreen() {
   }
 
   return (
-    <AuthScreen headerTitle="Enter code" isLoading={isLoading}>
+    <AuthScreen headerTitle="Enter code" isLoading={isLoading || isSubmitting}>
       <AuthIntro
         align="center"
         description={`We sent a 6-digit code to ${email}`}
@@ -127,22 +136,38 @@ export function OtpScreen() {
       />
 
       <Stack gap={spacing.sm}>
-        <OtpInput
-          autoFocus
-          hasError={Boolean(error)}
-          length={6}
-          onCodeChanged={(value) => {
-            setCode(value);
-            setError(null);
-          }}
-          value={code}
-        />
+        <form.Field name="code">
+          {(field) => (
+            <OtpInput
+              autoFocus
+              hasError={Boolean(error || field.state.meta.errors.length)}
+              length={6}
+              onCodeChanged={field.handleChange}
+              value={field.state.value}
+            />
+          )}
+        </form.Field>
         {error ? <AuthNotice tone="error">{error}</AuthNotice> : null}
       </Stack>
 
-      <Button disabled={code.length !== 6} onClick={handleVerifyCode}>
-        Verify and sign in
-      </Button>
+      <form.Subscribe
+        selector={(state) =>
+          [state.canSubmit, state.isSubmitting, state.values.code] as const
+        }
+      >
+        {([canSubmit, isSubmitting, code]) => (
+          <Button
+            disabled={
+              !canSubmit || code.length !== 6 || isSubmitting || isLoading
+            }
+            onClick={() => {
+              if (!form.state.isSubmitting) void form.handleSubmit();
+            }}
+          >
+            {isSubmitting || isLoading ? 'Verifying…' : 'Verify and sign in'}
+          </Button>
+        )}
+      </form.Subscribe>
 
       <View style={styles.resendRow}>
         <Label color={colors.text.secondary} size="sm">

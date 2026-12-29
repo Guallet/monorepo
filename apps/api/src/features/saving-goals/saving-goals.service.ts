@@ -4,6 +4,9 @@ import { UpdateSavingGoalDto } from './dto/update-saving-goal.dto';
 import { SavingGoal } from './entities/saving-goal.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ACCOUNT_ORDER } from 'src/features/accounts/accounts.service';
+import { Account } from 'src/features/accounts/entities/account.entity';
+import { removeEntity } from 'src/database/remove-entity';
 
 @Injectable()
 export class SavingGoalsService {
@@ -12,7 +15,17 @@ export class SavingGoalsService {
   constructor(
     @InjectRepository(SavingGoal)
     private readonly repository: Repository<SavingGoal>,
+    @InjectRepository(Account)
+    private readonly accountRepository: Repository<Account>,
   ) {}
+
+  /** The accounts whose balances can count towards the user's goals. */
+  async findUserAccounts(userId: string): Promise<Account[]> {
+    return await this.accountRepository.find({
+      where: { user_id: userId },
+      order: ACCOUNT_ORDER,
+    });
+  }
 
   async create({
     userId,
@@ -83,7 +96,12 @@ export class SavingGoalsService {
       throw new NotFoundException('Saving goal not found');
     }
 
-    this.repository.merge(goal, request);
+    const { targetAmount, targetDate, ...fields } = request;
+    this.repository.merge(goal, fields);
+    goal.target_amount = targetAmount ?? goal.target_amount;
+    if (targetDate !== undefined) {
+      goal.target_date = targetDate ? new Date(targetDate) : null;
+    }
     return await this.repository.save(goal);
   }
 
@@ -98,6 +116,6 @@ export class SavingGoalsService {
     if (!goal) {
       throw new NotFoundException('Saving goal not found');
     }
-    return await this.repository.remove(goal);
+    return removeEntity(this.repository, goal);
   }
 }

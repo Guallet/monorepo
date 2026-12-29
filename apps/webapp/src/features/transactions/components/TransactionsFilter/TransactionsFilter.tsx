@@ -79,7 +79,7 @@ export function TransactionsFilter({
           }}
         />
         <Button
-          variant="outlined"
+          variant="default"
           leftSection={<IconFilterOff size={16} />}
           onClick={handleResetFilters}
           fullWidth
@@ -100,7 +100,7 @@ export function TransactionsFilter({
 
   // Desktop view: Show filters in a Card with horizontal layout and proper alignment
   return (
-    <Card withBorder radius="md" padding="md" shadow="sm">
+    <Card padding="md">
       <Group gap="md" align="flex-end">
         <Box style={{ minWidth: 200 }}>
           <AccountsPicker
@@ -149,7 +149,7 @@ export function TransactionsFilter({
         </Box>
         <Box>
           <Button
-            variant="outlined"
+            variant="default"
             leftSection={<IconFilterOff size={16} />}
             onClick={handleResetFilters}
           >

@@ -11,6 +11,7 @@ describe('SavingGoalsController', () => {
     create: vi.fn(),
     findAllUserSavingGoals: vi.fn(),
     findByIdForUser: vi.fn(),
+    findUserAccounts: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
   };
@@ -36,6 +37,9 @@ describe('SavingGoalsController', () => {
 
     // Clear all mocks before each test
     vi.clearAllMocks();
+    mockSavingGoalsService.findUserAccounts.mockResolvedValue([
+      { id: 'account-1', balance: '1250.00', currency: 'GBP' },
+    ]);
   });
 
   it('should be defined', () => {
@@ -71,10 +75,10 @@ describe('SavingGoalsController', () => {
       expect(result.id).toBe('goal-1');
       expect(result.name).toBe(createDto.name);
       expect(result.targetAmount).toBe(createDto.targetAmount);
-      expect(result.currentAmount).toBe(0);
-      expect(result.progressPercentage).toBe(0);
+      expect(result.currentAmount).toBe(1250);
+      expect(result.progressPercentage).toBe(25);
       expect(result.isCompleted).toBe(false);
-      expect(result.remainingAmount).toBe(createDto.targetAmount);
+      expect(result.remainingAmount).toBe(3750);
       expect(mockSavingGoalsService.create).toHaveBeenCalledWith({
         userId: mockUser.id,
         request: createDto,
@@ -97,7 +101,7 @@ describe('SavingGoalsController', () => {
           userId: mockUser.id,
           name: 'Emergency Fund',
           target_amount: 10000,
-          accounts: [],
+          accounts: ['account-1'],
         },
       ];
 
@@ -108,7 +112,10 @@ describe('SavingGoalsController', () => {
       const result = await controller.findAll(mockUser);
 
       expect(result).toBeDefined();
-      expect(result.length).toBe(2);
+      expect(result.map((goal) => goal.progressPercentage)).toEqual([0, 12.5]);
+      expect(
+        mockSavingGoalsService.findUserAccounts,
+      ).toHaveBeenCalledExactlyOnceWith(mockUser.id);
       expect(
         mockSavingGoalsService.findAllUserSavingGoals,
       ).toHaveBeenCalledWith({
@@ -199,6 +206,74 @@ describe('SavingGoalsController', () => {
         userId: mockUser.id,
         id: goalId,
       });
+    });
+  });
+
+  describe.each([
+    ['a personal token', { type: 'pat', keyId: 'key-1' }],
+    ['an OAuth app', { type: 'oauth', clientId: 'client-1' }],
+  ] as const)('with %s', (_name, auth) => {
+    const goal: Partial<SavingGoal> = {
+      id: 'goal-1',
+      name: 'Vacation',
+      target_amount: 1000,
+      target_date: new Date('2020-01-01'),
+      accounts: ['account-1'],
+    };
+    const tokenUser = (...scopes: string[]) =>
+      new UserPrincipal('user-123', 'test@example.com', [], {
+        ...auth,
+        scopes,
+      });
+    const callAll = async (user: UserPrincipal) => {
+      mockSavingGoalsService.create.mockResolvedValue(goal);
+      mockSavingGoalsService.findAllUserSavingGoals.mockResolvedValue([goal]);
+      mockSavingGoalsService.findByIdForUser.mockResolvedValue(goal);
+      mockSavingGoalsService.update.mockResolvedValue(goal);
+      mockSavingGoalsService.remove.mockResolvedValue(goal);
+      return [
+        await controller.create(user, {
+          name: 'Vacation',
+          targetAmount: 1000,
+          accounts: ['account-1'],
+        }),
+        ...(await controller.findAll(user)),
+        await controller.findOne(user, 'goal-1'),
+        await controller.update(user, 'goal-1', {}),
+        await controller.remove(user, 'goal-1'),
+      ];
+    };
+
+    it('hides everything that reveals balances without accounts:read', async () => {
+      const results = await callAll(tokenUser('budgets:read', 'budgets:write'));
+
+      expect(results).toHaveLength(5);
+      for (const result of results) {
+        expect(result).toMatchObject({
+          id: 'goal-1',
+          targetAmount: 1000,
+          accounts: ['account-1'],
+          currentAmount: null,
+          progressPercentage: null,
+          isCompleted: null,
+          isOverdue: null,
+          remainingAmount: null,
+        });
+      }
+      expect(mockSavingGoalsService.findUserAccounts).not.toHaveBeenCalled();
+    });
+
+    it('shows progress with accounts:read', async () => {
+      const results = await callAll(
+        tokenUser('budgets:read', 'budgets:write', 'accounts:read'),
+      );
+
+      for (const result of results) {
+        expect(result).toMatchObject({
+          currentAmount: 1250,
+          isCompleted: true,
+        });
+      }
     });
   });
 });

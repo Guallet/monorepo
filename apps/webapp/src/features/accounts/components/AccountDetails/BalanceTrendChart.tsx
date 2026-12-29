@@ -3,6 +3,7 @@ import { useTheme } from '@guallet/ui-react';
 import { LineChart } from '@mantine/charts';
 import { Card, Center, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 
 interface BalanceTrendChartProps {
   balanceHistory: BalanceHistoryPoint[];
@@ -10,7 +11,7 @@ interface BalanceTrendChartProps {
   isLoading?: boolean;
 }
 
-function formatDateOnlyLabel(dateOnly: string): string {
+function formatDateOnlyLabel(dateOnly: string, locale: string): string {
   const [yearStr, monthStr, dayStr] = dateOnly.split('-');
   const year = Number(yearStr);
   const month = Number(monthStr);
@@ -24,7 +25,7 @@ function formatDateOnlyLabel(dateOnly: string): string {
     return dateOnly;
   }
 
-  return new Date(year, month - 1, day).toLocaleDateString('default', {
+  return new Date(year, month - 1, day).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
   });
@@ -36,15 +37,16 @@ export function BalanceTrendChart({
   isLoading,
 }: Readonly<BalanceTrendChartProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
 
   const chartData = balanceHistory.map((point) => ({
-    date: formatDateOnlyLabel(point.date),
+    date: formatDateOnlyLabel(point.date, locale),
     balance: point.balance,
   }));
 
   return (
-    <Card withBorder shadow="sm" radius="lg" padding={{ base: 'md', sm: 'lg' }}>
+    <Card withBorder shadow="sm" radius="lg" p={{ base: 'md', sm: 'lg' }}>
       <Text fw={600} mb={spacing.sm}>
         {t('feature.accounts.details.balanceTrend.title', 'Balance over time')}
       </Text>

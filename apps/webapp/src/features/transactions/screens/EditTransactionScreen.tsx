@@ -1,33 +1,20 @@
-import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { FormScreen } from '@/components/Forms/FormScreen';
 import { DeleteDialogConfirmation } from '@/components/Dialogs/DeleteDialogConfirmation';
 import { UpdateTransactionRequest } from '@guallet/api-client';
 import { useTransaction, useTransactionMutations } from '@guallet/api-react';
-import { useTheme } from '@guallet/ui-react';
-import { Box, Button, Card, Group, Stack } from '@mantine/core';
+import { FormDangerZone } from '@/components/Forms/FormDangerZone';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import {
   TransactionFormData,
   TransactionFormFields,
 } from '../components/TransactionFormFields';
-
-const formSchema = z.object({
-  type: z.enum(['expense', 'income']),
-  accountId: z.string().min(2, { error: 'Account ID is invalid' }),
-  description: z
-    .string()
-    .min(2, { error: 'Description should have at least 2 letters' }),
-  notes: z.string().optional().nullable(),
-  amount: z.number().gte(0, { error: 'Amount must be zero or greater' }),
-  currency: z.string().nullable(),
-  date: z.date(),
-  categoryId: z.string().optional().nullable(),
-});
+import { createTransactionFormSchema } from '../models/transactionForm';
+import { TransactionPreview } from '../components/TransactionPreview';
 
 interface EditTransactionScreenProps {
   transactionId: string;
@@ -37,7 +24,6 @@ export function EditTransactionScreen({
   transactionId,
 }: Readonly<EditTransactionScreenProps>) {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
   const navigate = useNavigate();
   const { transaction, isLoading } = useTransaction(transactionId);
   const { updateTransactionMutation, deleteTransactionMutation } =
@@ -46,7 +32,7 @@ export function EditTransactionScreen({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const form = useForm<TransactionFormData>({
-    validate: zod4Resolver(formSchema),
+    validate: zod4Resolver(createTransactionFormSchema(t)),
     initialValues: {
       type: 'expense',
       accountId: '',
@@ -138,10 +124,32 @@ export function EditTransactionScreen({
     }
   }
 
+  const values = form.values;
+
   return (
-    <BaseScreen
-      isLoading={isLoading}
+    <FormScreen
+      eyebrow={t('screens.transactions.eyebrow', 'Transactions')}
       title={t('screens.transactions.edit.title', 'Edit transaction')}
+      onSubmit={form.onSubmit(onFormSubmit)}
+      onClose={() => navigate({ to: '/transactions' })}
+      submitLabel={t(
+        'screens.transactions.edit.form.submitButton.label',
+        'Save changes',
+      )}
+      isSubmitting={updateTransactionMutation.isPending}
+      isLoading={isLoading}
+      aside={
+        transaction && (
+          <TransactionPreview
+            accountId={values.accountId}
+            description={values.description}
+            amount={values.type === 'income' ? values.amount : -values.amount}
+            currency={values.currency ?? transaction.currency}
+            date={values.date}
+            categoryId={values.categoryId ?? null}
+          />
+        )
+      }
     >
       <DeleteDialogConfirmation
         isOpen={isDeleteDialogOpen}
@@ -156,96 +164,23 @@ export function EditTransactionScreen({
           'Are you sure you want to delete this transaction?',
         )}
       />
-
-      <Box maw={560} mx="auto">
-        <form onSubmit={form.onSubmit(onFormSubmit)}>
-          <Stack gap={spacing.md}>
-            <Card
-              withBorder
-              shadow="sm"
-              radius="lg"
-              padding={{ base: 'md', sm: 'lg' }}
-            >
-              <TransactionFormFields
-                form={form}
-                translationKeyPrefix="screens.transactions.edit"
-              />
-            </Card>
-
-            {/* Mobile: stack all actions */}
-            <Stack gap="xs" hiddenFrom="sm">
-              <Button
-                type="submit"
-                fullWidth
-                size="md"
-                loading={updateTransactionMutation.isPending}
-              >
-                {t(
-                  'screens.transactions.edit.form.submitButton.label',
-                  'Save changes',
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                fullWidth
-                size="md"
-                onClick={() => navigate({ to: '/transactions' })}
-              >
-                {t(
-                  'screens.transactions.edit.form.cancelButton.label',
-                  'Cancel',
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                color="red"
-                fullWidth
-                size="md"
-                onClick={() => setIsDeleteDialogOpen(true)}
-              >
-                {t(
-                  'screens.transactions.edit.form.deleteButton.label',
-                  'Delete',
-                )}
-              </Button>
-            </Stack>
-
-            {/* Desktop: delete left, cancel + save right */}
-            <Group justify="space-between" visibleFrom="sm">
-              <Button
-                variant="outline"
-                color="red"
-                onClick={() => setIsDeleteDialogOpen(true)}
-              >
-                {t(
-                  'screens.transactions.edit.form.deleteButton.label',
-                  'Delete',
-                )}
-              </Button>
-              <Group gap="xs">
-                <Button
-                  variant="outline"
-                  onClick={() => navigate({ to: '/transactions' })}
-                >
-                  {t(
-                    'screens.transactions.edit.form.cancelButton.label',
-                    'Cancel',
-                  )}
-                </Button>
-                <Button
-                  type="submit"
-                  loading={updateTransactionMutation.isPending}
-                >
-                  {t(
-                    'screens.transactions.edit.form.submitButton.label',
-                    'Save changes',
-                  )}
-                </Button>
-              </Group>
-            </Group>
-          </Stack>
-        </form>
-      </Box>
-    </BaseScreen>
+      <TransactionFormFields form={form} />
+      <FormDangerZone
+        title={t(
+          'screens.transactions.edit.dangerZone.title',
+          'Delete transaction',
+        )}
+        description={t(
+          'screens.transactions.edit.dangerZone.description',
+          'Removes it from your accounts and reports. This cannot be undone.',
+        )}
+        actionLabel={t(
+          'screens.transactions.edit.form.deleteButton.label',
+          'Delete',
+        )}
+        onAction={() => setIsDeleteDialogOpen(true)}
+        loading={deleteTransactionMutation.isPending}
+      />
+    </FormScreen>
   );
 }

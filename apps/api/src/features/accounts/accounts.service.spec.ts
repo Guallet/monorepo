@@ -2,12 +2,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AccountsService } from './accounts.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Account } from './entities/account.entity';
-import { Transaction } from '../transactions/entities/transaction.entity';
 import { NotFoundException } from '@nestjs/common';
 import { AccountType } from './entities/accountType.model';
 import { AccountSource } from './entities/accountSource.model';
 import { CreateAccountRequest } from './dto/create-account-request.dto';
 import { UpdateAccountRequest } from './dto/update-account-request.dto';
+import { InstitutionsService } from '../institutions/institutions.service';
 
 describe('AccountsService', () => {
   let service: AccountsService;
@@ -17,13 +17,28 @@ describe('AccountsService', () => {
     findOne: vi.fn(),
     save: vi.fn(),
     remove: vi.fn(),
+    manager: {
+      transaction: (work: (manager: unknown) => Promise<unknown>) =>
+        work({
+          getRepository: (entity: unknown) =>
+            entity === Account
+              ? mockAccountRepository
+              : mockTransactionRepository,
+        }),
+    },
   };
 
   const mockTransactionRepository = {
     save: vi.fn(),
   };
+  const mockInstitutionsService = {
+    findOne: vi.fn(),
+  };
 
   beforeEach(async () => {
+    mockInstitutionsService.findOne.mockImplementation(
+      async ({ id }: { id: string }) => ({ id }),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountsService,
@@ -31,10 +46,7 @@ describe('AccountsService', () => {
           provide: getRepositoryToken(Account),
           useValue: mockAccountRepository,
         },
-        {
-          provide: getRepositoryToken(Transaction),
-          useValue: mockTransactionRepository,
-        },
+        { provide: InstitutionsService, useValue: mockInstitutionsService },
       ],
     }).compile();
 
@@ -82,6 +94,7 @@ describe('AccountsService', () => {
         relations: {
           institution: true,
         },
+        order: { created_at: 'ASC', id: 'ASC' },
       });
     });
 
@@ -450,6 +463,72 @@ describe('AccountsService', () => {
         currency: dto.currency,
         type: dto.type,
       });
+      expect(mockTransactionRepository.save).not.toHaveBeenCalled();
+    });
+
+    describe('properties', () => {
+      const userId = 'user-123';
+      const accountId = 'account-1';
+      const storedProperties = {
+        accountNumber: '1234',
+        interestRate: 19.9,
+        creditLimit: 1000,
+        cycleDay: 1,
+      };
+      const existingAccount = {
+        id: accountId,
+        user_id: userId,
+        name: 'Card',
+        balance: 0,
+        currency: 'GBP',
+        type: AccountType.CREDIT_CARD,
+        properties: storedProperties,
+      };
+      const baseDto: UpdateAccountRequest = {
+        name: 'Card',
+        currency: 'GBP',
+        type: AccountType.CREDIT_CARD,
+      };
+
+      beforeEach(() => {
+        mockAccountRepository.findOne.mockResolvedValue(existingAccount);
+        mockAccountRepository.save.mockImplementation((payload: unknown) =>
+          Promise.resolve(payload),
+        );
+      });
+
+      it('saves new properties when provided', async () => {
+        const properties = { ...storedProperties, creditLimit: 2500 };
+        await service.update({
+          accountId,
+          dto: { ...baseDto, properties },
+          userId,
+        });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties }),
+        );
+      });
+
+      it('keeps the stored properties when omitted', async () => {
+        await service.update({ accountId, dto: baseDto, userId });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties: storedProperties }),
+        );
+      });
+
+      it('clears the properties when null is sent', async () => {
+        await service.update({
+          accountId,
+          dto: { ...baseDto, properties: null },
+          userId,
+        });
+
+        expect(mockAccountRepository.save).toHaveBeenCalledWith(
+          expect.objectContaining({ properties: null }),
+        );
+      });
     });
 
     it('should throw NotFoundException when account does not exist', async () => {
@@ -498,7 +577,7 @@ describe('AccountsService', () => {
       mockTransactionRepository.save.mockResolvedValue({
         id: 'transaction-1',
         accountId: accountId,
-        amount: -1000,
+        amount: 1000,
       });
 
       const result = await service.update({ accountId, dto, userId });
@@ -506,12 +585,72 @@ describe('AccountsService', () => {
       expect(result).toEqual(updatedAccount);
       expect(mockTransactionRepository.save).toHaveBeenCalledWith({
         accountId: accountId,
-        amount: -1000,
+        amount: 1000,
         currency: existingAccount.currency,
         date: expect.any(Date),
         description: 'Manual balance adjustment',
         notes: 'Created due to manual account balance update',
       });
+    });
+
+    it('should record a negative adjustment when the balance goes down', async () => {
+      const existingAccount = {
+        id: 'account-1',
+        user_id: 'user-123',
+        name: 'Account',
+        balance: 1000,
+        currency: 'GBP',
+        type: AccountType.CURRENT_ACCOUNT,
+      };
+      mockAccountRepository.findOne.mockResolvedValue(existingAccount);
+      mockAccountRepository.save.mockResolvedValue(existingAccount);
+      mockTransactionRepository.save.mockResolvedValue({ id: 'transaction-1' });
+
+      await service.update({
+        accountId: 'account-1',
+        userId: 'user-123',
+        dto: {
+          name: 'Account',
+          type: AccountType.CURRENT_ACCOUNT,
+          currency: 'GBP',
+          balance: 400,
+          create_balance_transaction: true,
+        },
+      });
+
+      expect(mockTransactionRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ accountId: 'account-1', amount: -600 }),
+      );
+    });
+
+    it('should not create an adjustment when the currency changes too', async () => {
+      const existingAccount = {
+        id: 'account-1',
+        user_id: 'user-123',
+        name: 'Account',
+        balance: 50,
+        currency: 'GBP',
+        type: AccountType.CURRENT_ACCOUNT,
+      };
+      mockAccountRepository.findOne.mockResolvedValue(existingAccount);
+      mockAccountRepository.save.mockResolvedValue(existingAccount);
+
+      await service.update({
+        accountId: 'account-1',
+        userId: 'user-123',
+        dto: {
+          name: 'Account',
+          type: AccountType.CURRENT_ACCOUNT,
+          currency: 'EUR',
+          balance: 60,
+          create_balance_transaction: true,
+        },
+      });
+
+      expect(mockTransactionRepository.save).not.toHaveBeenCalled();
+      expect(mockAccountRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ balance: 60, currency: 'EUR' }),
+      );
     });
 
     it('should not create adjustment transaction when balance difference is zero', async () => {

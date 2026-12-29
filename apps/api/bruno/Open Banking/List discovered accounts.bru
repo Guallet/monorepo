@@ -1,0 +1,17 @@
+meta {
+  name: List discovered accounts
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/accounts
+  body: none
+  auth: none
+}
+
+docs {
+  The accounts found by the last refresh. linkedAccountId is the Guallet
+  account an imported provider account syncs into, or null. Copy an id
+  into remoteAccountId to import or unlink it.
+}

@@ -1,8 +1,8 @@
-import { AdminApi } from './admin';
+import { ClassificationApi } from './classification';
+import { OpenbankingApi } from './openbanking';
 import { AccountsApi } from './accounts';
 import { BudgetsApi } from './budgets';
 import { CategoriesApi } from './categories';
-import { ConnectionsApi } from './connections';
 import { InstitutionsApi } from './institutions';
 import { TransactionsApi } from './transactions';
 import { UserApi } from './user';
@@ -14,12 +14,13 @@ import { NotificationsApi } from './notifications';
 import { ReportsApi } from './reports';
 import { RulesApi } from './rules';
 import { AiApi } from './ai';
+import { PersonalTokensApi } from './personalTokens';
+import { DeveloperAppsApi } from './developerApps';
+import { ConnectedAppsApi } from './connectedApps';
 
 export interface GualletClient {
-  admin: AdminApi;
   accounts: AccountsApi;
   categories: CategoriesApi;
-  connections: ConnectionsApi;
   institutions: InstitutionsApi;
   transactions: TransactionsApi;
   budgets: BudgetsApi;
@@ -32,11 +33,17 @@ export interface GualletClient {
   reports: ReportsApi;
   rules: RulesApi;
   ai: AiApi;
+  openbanking: OpenbankingApi;
+  classification: ClassificationApi;
+  personalTokens: PersonalTokensApi;
+  developerApps: DeveloperAppsApi;
+  connectedApps: ConnectedAppsApi;
 }
 
 export interface CookieHelper {
   getCookie(): Promise<string | null> | string | null;
 }
+
 /**
  * Creates an instance of GualletClient.
  *
@@ -53,24 +60,27 @@ export interface CookieHelper {
 export function createClient({
   baseUrl,
   cookieHelper,
+  getLanguage,
 }: {
   baseUrl: string;
   cookieHelper?: CookieHelper;
+  /** The app's language, or an `Accept-Language` list of them. */
+  getLanguage?: () => string | undefined;
 }): GualletClient {
   return new GualletClientImpl({
     baseUrl: baseUrl,
     cookieHelper: cookieHelper,
+    getLanguage,
   });
 }
 
 export class GualletClientImpl implements GualletClient {
   private readonly baseUrl: string;
   private readonly cookieHelper?: CookieHelper;
+  private readonly getLanguage?: () => string | undefined;
 
-  admin: AdminApi;
   accounts: AccountsApi;
   categories: CategoriesApi;
-  connections: ConnectionsApi;
   institutions: InstitutionsApi;
   transactions: TransactionsApi;
   budgets: BudgetsApi;
@@ -83,21 +93,27 @@ export class GualletClientImpl implements GualletClient {
   reports: ReportsApi;
   rules: RulesApi;
   ai: AiApi;
+  openbanking: OpenbankingApi;
+  classification: ClassificationApi;
+  personalTokens: PersonalTokensApi;
+  developerApps: DeveloperAppsApi;
+  connectedApps: ConnectedAppsApi;
 
   constructor({
     baseUrl,
     cookieHelper,
+    getLanguage,
   }: {
     baseUrl: string;
     cookieHelper?: CookieHelper;
+    getLanguage?: () => string | undefined;
   }) {
     this.baseUrl = baseUrl;
     this.cookieHelper = cookieHelper;
+    this.getLanguage = getLanguage;
 
-    this.admin = new AdminApi(this);
     this.accounts = new AccountsApi(this);
     this.categories = new CategoriesApi(this);
-    this.connections = new ConnectionsApi(this);
     this.institutions = new InstitutionsApi(this);
     this.transactions = new TransactionsApi(this);
     this.budgets = new BudgetsApi(this);
@@ -109,7 +125,12 @@ export class GualletClientImpl implements GualletClient {
     this.notifications = new NotificationsApi(this);
     this.reports = new ReportsApi(this);
     this.rules = new RulesApi(this);
+    this.personalTokens = new PersonalTokensApi(this);
+    this.developerApps = new DeveloperAppsApi(this);
+    this.connectedApps = new ConnectedAppsApi(this);
     this.ai = new AiApi(this);
+    this.openbanking = new OpenbankingApi(this);
+    this.classification = new ClassificationApi(this);
   }
 
   async get<TDto>({
@@ -254,6 +275,9 @@ export class GualletClientImpl implements GualletClient {
 
     const response = await fetch(`${this.baseUrl}/${path}`, requestOptions);
     this.handleHttpErrors(response);
+    if (response.status === 204) {
+      return undefined as TDto;
+    }
     const json = await response.json();
     return json as TDto;
   }
@@ -264,6 +288,11 @@ export class GualletClientImpl implements GualletClient {
   }> {
     const headers = new Headers(requestHeaders);
     headers.set('Content-Type', 'application/json');
+
+    const language = this.getLanguage?.();
+    if (language) {
+      headers.set('Accept-Language', language);
+    }
 
     const cookie = await this.cookieHelper?.getCookie();
     if (cookie) {
@@ -278,7 +307,7 @@ export class GualletClientImpl implements GualletClient {
 
   private handleHttpErrors(response: Response) {
     if (!response.ok) {
-      throw new ApiError(response.statusText, response.status);
+      throw new ApiError(response.statusText, response.status, response);
     }
   }
 }
@@ -287,7 +316,31 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    private readonly response?: Response,
   ) {
     super(message);
+  }
+
+  /**
+   * The server's own explanation, in English, if it gave one. The body is only
+   * read here, for the callers that show it.
+   */
+  async readDetail(): Promise<string | undefined> {
+    // NestJS sends one message, or a list of them.
+    const { message } = await this.readBody<{ message?: unknown }>();
+    const detail = Array.isArray(message) ? message.join('. ') : message;
+    return typeof detail === 'string' && detail ? detail : undefined;
+  }
+
+  /** The JSON object the server answered with, or an empty one. */
+  async readBody<T extends object>(): Promise<Partial<T>> {
+    if (!this.response || this.response.bodyUsed) {
+      return {};
+    }
+    try {
+      return ((await this.response.json()) as T | null) ?? {};
+    } catch {
+      return {};
+    }
   }
 }

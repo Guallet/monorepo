@@ -8,6 +8,7 @@ import {
   StringOperator,
   StringOperatorType,
 } from './field-types';
+import { compileRulePattern, RulePattern } from './rule-pattern';
 
 /**
  * Evaluate account field conditions
@@ -40,12 +41,15 @@ export function evaluateAccountCondition(
 }
 
 /**
- * Evaluate string field conditions
+ * Evaluate string field conditions.
+ *
+ * Pass `getPattern` to reuse a compiled pattern across transactions.
  */
 export function evaluateStringCondition(
   fieldValue: string | null | undefined,
   operator: StringOperatorType,
   value: string,
+  getPattern: () => RulePattern | null = () => compileRulePattern(value),
 ): boolean {
   if (fieldValue === null || fieldValue === undefined) {
     return false;
@@ -62,13 +66,8 @@ export function evaluateStringCondition(
     case StringOperator.CONTAINS:
       return normalizedFieldValue.includes(normalizedValue);
     case StringOperator.MATCHES:
-      try {
-        const regex = new RegExp(value, 'i');
-        return regex.test(fieldValue);
-      } catch {
-        // Invalid regex pattern
-        return false;
-      }
+      // A pattern that can't be used never matches.
+      return getPattern()?.test(fieldValue) ?? false;
     default:
       return false;
   }
@@ -78,7 +77,7 @@ export function evaluateStringCondition(
  * Evaluate number field conditions
  */
 export function evaluateNumberCondition(
-  fieldValue: number | null | undefined,
+  fieldValue: number | string | null | undefined,
   operator: NumberOperatorType,
   value: string,
 ): boolean {
@@ -86,27 +85,64 @@ export function evaluateNumberCondition(
     return false;
   }
 
-  const numericValue = Number.parseFloat(value);
-  if (Number.isNaN(numericValue)) {
+  const comparison = compareDecimalValues(fieldValue, value);
+  if (comparison === null) {
     return false;
   }
 
   switch (operator) {
     case NumberOperator.EQUALS:
-      return fieldValue === numericValue;
+      return comparison === 0;
     case NumberOperator.NOT_EQUALS:
-      return fieldValue !== numericValue;
+      return comparison !== 0;
     case NumberOperator.GREATER_THAN:
-      return fieldValue > numericValue;
+      return comparison > 0;
     case NumberOperator.LESS_THAN:
-      return fieldValue < numericValue;
+      return comparison < 0;
     case NumberOperator.GREATER_THAN_OR_EQUALS:
-      return fieldValue >= numericValue;
+      return comparison >= 0;
     case NumberOperator.LESS_THAN_OR_EQUALS:
-      return fieldValue <= numericValue;
+      return comparison <= 0;
     default:
       return false;
   }
+}
+
+/** Compare decimal text exactly, without converting PostgreSQL decimals to floats. */
+function compareDecimalValues(
+  left: number | string,
+  right: string,
+): number | null {
+  const leftDecimal = parseDecimal(left);
+  const rightDecimal = parseDecimal(right);
+  if (!leftDecimal || !rightDecimal) return null;
+
+  const scale = Math.max(leftDecimal.scale, rightDecimal.scale);
+  const leftInteger =
+    leftDecimal.coefficient * 10n ** BigInt(scale - leftDecimal.scale);
+  const rightInteger =
+    rightDecimal.coefficient * 10n ** BigInt(scale - rightDecimal.scale);
+  return leftInteger < rightInteger ? -1 : leftInteger > rightInteger ? 1 : 0;
+}
+
+function parseDecimal(
+  value: number | string,
+): { coefficient: bigint; scale: number } | null {
+  const text = String(value).trim();
+  const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text);
+  if (!match) return null;
+
+  const fraction = match[3] ?? '';
+  const exponent = Number(match[4] ?? 0);
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 1000) return null;
+  const digits = `${match[2]}${fraction}`;
+  let coefficient = BigInt(digits) * (match[1] === '-' ? -1n : 1n);
+  let scale = fraction.length - exponent;
+  if (scale < 0) {
+    coefficient *= 10n ** BigInt(-scale);
+    scale = 0;
+  }
+  return { coefficient, scale };
 }
 
 /**
@@ -118,12 +154,22 @@ function parseDate(dateStr: string): Date | null {
 }
 
 /**
- * Compare dates at day precision (ignoring time)
+ * Compare dates at UTC calendar-day precision (ignoring time). Bank dates are
+ * calendar days stored at midnight UTC, so the server's time zone must not
+ * shift them onto a different day.
  */
 function compareDatesAtDayPrecision(date1: Date, date2: Date): number {
-  const d1 = new Date(date1.getFullYear(), date1.getMonth(), date1.getDate());
-  const d2 = new Date(date2.getFullYear(), date2.getMonth(), date2.getDate());
-  return d1.getTime() - d2.getTime();
+  const d1 = Date.UTC(
+    date1.getUTCFullYear(),
+    date1.getUTCMonth(),
+    date1.getUTCDate(),
+  );
+  const d2 = Date.UTC(
+    date2.getUTCFullYear(),
+    date2.getUTCMonth(),
+    date2.getUTCDate(),
+  );
+  return d1 - d2;
 }
 
 /**

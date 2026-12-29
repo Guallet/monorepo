@@ -10,6 +10,7 @@ import {
   Button,
 } from '@mantine/core';
 import { Link, Navigate, createFileRoute } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
 /*
@@ -45,6 +46,7 @@ export const Route = createFileRoute('/login/callback')({
 });
 
 function LoginCallbackPage() {
+  const { t } = useTranslation();
   const { isLoading: isAuthLoading, isAuthenticated } = useAuth();
   const { error, error_code, error_description, redirectTo } =
     Route.useSearch();
@@ -64,14 +66,22 @@ function LoginCallbackPage() {
         <Stack justify="center" align="center" h="100%">
           <Paper withBorder shadow="md" p={30} mt={20} radius="md">
             <Stack>
-              <Title>Authentication error</Title>
+              <Title>
+                {t('screens.loginCallback.error.title', 'Authentication error')}
+              </Title>
               <Text>{error_code}</Text>
               <Text>
                 {error_description?.replaceAll('+', ' ') ??
-                  'An unknown error occurred.'}
+                  t(
+                    'screens.loginCallback.error.unknown',
+                    'An unknown error occurred.',
+                  )}
               </Text>
               <Button component={Link} to="/login">
-                Go back to login screen
+                {t(
+                  'screens.loginCallback.error.backButton',
+                  'Go back to login screen',
+                )}
               </Button>
             </Stack>
           </Paper>

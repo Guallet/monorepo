@@ -1,0 +1,15 @@
+meta {
+  name: Get institution
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/institutions/{{manualInstitutionId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Returns 404 for an unknown id or another user's institution.
+}

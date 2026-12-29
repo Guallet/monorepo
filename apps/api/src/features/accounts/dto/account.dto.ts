@@ -40,7 +40,6 @@ export class AccountDto {
   @ApiProperty({
     type: () => BalanceDto,
     description: 'The balance of the account',
-    nullable: true,
   })
   balance: BalanceDto;
 
@@ -51,12 +50,12 @@ export class AccountDto {
   type: string;
 
   @ApiProperty({
-    required: false,
+    type: String,
     description:
       'The institution id of the account, if it belongs to an institution',
     nullable: true,
   })
-  institutionId?: string | null;
+  institutionId: string | null;
 
   @ApiProperty({
     required: false,
@@ -94,7 +93,7 @@ export class AccountDto {
       name: domain.name,
       currency: domain.currency,
       balance: {
-        amount: domain.balance,
+        amount: Number(domain.balance),
         currency: domain.currency,
       },
       type: domain.type,

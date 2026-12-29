@@ -1,9 +1,8 @@
-import { SavingGoalForm } from '@/features/savingGoals/components/SavingGoalForm';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { SavingGoalForm } from '@/features/savingGoals/components/SavingGoalForm';
 import { useSavingGoal } from '@guallet/api-react';
+import { Alert, Box } from '@mantine/core';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { SavingGoalDto } from '@guallet/api-client/src/savingGoals';
-import { Alert } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 export const Route = createFileRoute('/_app/saving-goals/$id_/edit')({
@@ -15,43 +14,41 @@ function EditSavingGoalPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const { savingGoal, isLoading, error } = useSavingGoal(id);
-
-  const title = t('screens.savingGoals.edit.title', 'Edit saving goal');
-
-  const handleSuccess = (goal: SavingGoalDto) => {
-    console.log('Updated goal:', goal.id);
-    navigate({ to: '/saving-goals' });
-  };
-
-  const handleCancel = () => {
-    navigate({ to: '/saving-goals' });
-  };
+  const goToGoals = () => navigate({ to: '/saving-goals' });
 
   if (error) {
     return (
-      <BaseScreen title={title}>
-        <Alert color="red" title="Error">
-          Failed to load saving goal
+      <BaseScreen
+        title={t('screens.savingGoals.edit.title', 'Edit saving goal')}
+      >
+        <Alert
+          color="red"
+          title={t('screens.savingGoals.edit.error.title', 'Error')}
+        >
+          {t(
+            'screens.savingGoals.edit.error.message',
+            'Failed to load saving goal',
+          )}
         </Alert>
       </BaseScreen>
     );
   }
 
   if (isLoading || !savingGoal) {
+    // The overlay needs a box with height to show in.
     return (
-      <BaseScreen isLoading={isLoading} title={title}>
-        <div />
+      <BaseScreen isLoading>
+        <Box mih={240} />
       </BaseScreen>
     );
   }
 
   return (
-    <BaseScreen title={title}>
-      <SavingGoalForm
-        savingGoal={savingGoal}
-        onSuccess={handleSuccess}
-        onCancel={handleCancel}
-      />
-    </BaseScreen>
+    <SavingGoalForm
+      key={savingGoal.id}
+      savingGoal={savingGoal}
+      onSuccess={goToGoals}
+      onCancel={goToGoals}
+    />
   );
 }

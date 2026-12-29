@@ -34,17 +34,17 @@ export class CreateSavingGoalDto {
 
   @ApiProperty({
     required: false,
-    description: 'The target date for the saving goal',
+    description: 'The target date as an ISO 8601 date or date-time string',
     nullable: true,
   })
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   targetDate?: string;
 
   @ApiProperty({
     required: false,
     description:
-      'The priority of the saving goal (higher number means higher priority)',
+      'The priority of the saving goal (lower number means higher priority)',
     nullable: true,
   })
   @IsOptional()

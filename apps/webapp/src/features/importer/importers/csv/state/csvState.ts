@@ -1,5 +1,11 @@
-import { AccountDto, CategoryDto } from '@guallet/api-client';
+import {
+  AccountDto,
+  AmountFormat,
+  CategoryDto,
+  CsvRowData,
+} from '@guallet/api-client';
 import { CsvInfoType, FieldMappings } from '../models';
+import { getAccountKeys } from '../models/csvAccount';
 import { create } from 'zustand';
 
 type CsvRow = Record<string, unknown>;
@@ -20,6 +26,8 @@ function isDefined<T>(value: T | undefined): value is T {
 interface CsvState {
   csvInfo: CsvInfoType;
   csvMappings: FieldMappings;
+  /** Null when the amounts are read without a format. */
+  amountFormat: AmountFormat | null;
   accountMappings: AccountMappings;
   categoriesMappings: CategoriesMappings;
 }
@@ -27,6 +35,7 @@ interface CsvState {
 interface CsvActions {
   setCsvInfo: (info: CsvInfoType) => void;
   setCsvMappings: (mappings: FieldMappings) => void;
+  setAmountFormat: (amountFormat: AmountFormat | null) => void;
   setAccountMappings: (mappings: AccountMappings) => void;
   setCategoriesMappings: (mappings: CategoriesMappings) => void;
   reset: () => void;
@@ -45,6 +54,7 @@ const initialState: CsvState = {
     notes: '',
     category: '',
   },
+  amountFormat: null,
   accountMappings: {},
   categoriesMappings: {},
 };
@@ -61,6 +71,8 @@ const useCsvStore = create<CsvStoreState>(
     actions: {
       setCsvInfo: (csvInfo: CsvInfoType) => set({ csvInfo }),
       setCsvMappings: (csvMappings: FieldMappings) => set({ csvMappings }),
+      setAmountFormat: (amountFormat: AmountFormat | null) =>
+        set({ amountFormat }),
       setAccountMappings: (accountMappings: AccountMappings) =>
         set({ accountMappings }),
       setCategoriesMappings: (categoriesMappings: CategoriesMappings) =>
@@ -75,6 +87,8 @@ export const useCsvInfo = () =>
   useCsvStore((state: CsvStoreState) => state.csvInfo);
 export const useCsvMappings = () =>
   useCsvStore((state: CsvStoreState) => state.csvMappings);
+export const useAmountFormat = () =>
+  useCsvStore((state: CsvStoreState) => state.amountFormat);
 export const useAccountMappings = () =>
   useCsvStore((state: CsvStoreState) => state.accountMappings);
 export const useCategoriesMappings = () =>
@@ -90,22 +104,11 @@ export const useCsvFields = () => {
   return csvInfo.properties;
 };
 
+/** The keys of the accounts in the CSV. See `getAccountKey`. */
 export const useCsvAccounts = (): string[] => {
   const csvInfo = useCsvInfo();
   const csvMappings = useCsvMappings();
-  const rows = csvInfo.data as CsvRow[];
-
-  const accounts = rows
-    .map((row: CsvRow) => row[csvMappings.account] as CsvFieldValue)
-    // Remove Undefined and empty accounts
-    .filter(isDefined)
-    // Force the conversion to string
-    .map((value: CsvFieldValue) => String(value))
-    // Remove empty name accounts. I don't think this is required
-    .filter((value: string) => value.length > 0);
-
-  // Remove duplicates
-  return [...new Set(accounts)];
+  return getAccountKeys(csvInfo.data as CsvRowData[], csvMappings.account);
 };
 
 export const useCsvCategories = (): string[] => {

@@ -1,5 +1,6 @@
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, PrimaryGeneratedColumn, ForeignKey } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 
 @Entity('saving_goals')
 export class SavingGoal extends BaseDbEntity {
@@ -12,11 +13,11 @@ export class SavingGoal extends BaseDbEntity {
   @Column({ nullable: true })
   description?: string;
 
-  @Column()
+  @Column({ type: 'decimal' })
   target_amount: number;
 
-  @Column({ nullable: true })
-  target_date?: Date;
+  @Column({ type: 'timestamp', nullable: true })
+  target_date?: Date | null;
 
   @Column({ nullable: true })
   priority?: number;
@@ -27,10 +28,10 @@ export class SavingGoal extends BaseDbEntity {
   @Column('simple-array')
   accounts: string[];
 
-  // Relations
-  //   @ManyToOne(() => User, (user) => user.saving_goals, { onDelete: 'CASCADE' })
-  //   user: Relation<User>;
-
+  @ForeignKey(() => User, 'id', {
+    name: 'saving_goals_owner',
+    onDelete: 'CASCADE',
+  })
   @Column()
   userId: string;
 }

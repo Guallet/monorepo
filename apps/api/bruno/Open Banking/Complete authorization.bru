@@ -1,0 +1,20 @@
+meta {
+  name: Complete authorization
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/authorizations/{{authorizationId}}/complete
+  body: none
+  auth: none
+}
+
+vars:post-response {
+  jobId: res.body.jobId
+}
+
+docs {
+  Verifies the bank approval and queues account discovery. Returns 202
+  with a jobId; poll Get job, then run List discovered accounts.
+}

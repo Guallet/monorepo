@@ -1,3 +1,5 @@
+import type { MoneyFormatOptions } from '@guallet/money';
+import { Money } from '@guallet/money';
 import { AppSection } from '@/components/Cards/AppSection';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { RecurringPaymentType, RecurrenceCadence } from '@guallet/api-client';
@@ -15,7 +17,9 @@ import {
 import { notifications } from '@mantine/notifications';
 import { useNavigate, notFound } from '@tanstack/react-router';
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 
 interface SubscriptionDetailsScreenProps {
   subscriptionId: string;
@@ -34,47 +38,57 @@ function getPaymentTypeBadgeColor(type: RecurringPaymentType): string {
   }
 }
 
-function getPaymentTypeLabel(type: RecurringPaymentType): string {
+function getPaymentTypeLabel(t: TFunction, type: RecurringPaymentType): string {
   switch (type) {
     case RecurringPaymentType.SUBSCRIPTION:
-      return 'Subscription';
+      return t('screens.subscriptions.list.types.subscription', 'Subscription');
     case RecurringPaymentType.REGULAR_PAYMENT:
-      return 'Regular Payment';
+      return t(
+        'screens.subscriptions.list.types.regularPayment',
+        'Regular Payment',
+      );
     case RecurringPaymentType.REGULAR_INCOME:
-      return 'Regular Income';
+      return t(
+        'screens.subscriptions.list.types.regularIncome',
+        'Regular Income',
+      );
     default:
-      return 'Unknown';
+      return t('screens.subscriptions.list.types.unknown', 'Unknown');
   }
 }
 
-function getCadenceLabel(cadence: RecurrenceCadence): string {
+function getCadenceLabel(t: TFunction, cadence: RecurrenceCadence): string {
   switch (cadence) {
     case RecurrenceCadence.WEEKLY:
-      return 'Weekly';
+      return t('screens.subscriptions.list.cadence.weekly', 'Weekly');
     case RecurrenceCadence.BIWEEKLY:
-      return 'Bi-weekly';
+      return t('screens.subscriptions.list.cadence.biweekly', 'Bi-weekly');
     case RecurrenceCadence.MONTHLY:
-      return 'Monthly';
+      return t('screens.subscriptions.list.cadence.monthly', 'Monthly');
     case RecurrenceCadence.QUARTERLY:
-      return 'Quarterly';
+      return t('screens.subscriptions.list.cadence.quarterly', 'Quarterly');
     case RecurrenceCadence.YEARLY:
-      return 'Yearly';
+      return t('screens.subscriptions.list.cadence.yearly', 'Yearly');
     default:
-      return 'Unknown';
+      return t('screens.subscriptions.list.cadence.unknown', 'Unknown');
   }
 }
 
-function formatCurrency(amount: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: currency,
-  }).format(amount);
+function formatCurrency(
+  amount: number,
+  currency: string,
+  options?: MoneyFormatOptions,
+): string {
+  return Money.fromCurrencyCode({ amount, currencyCode: currency }).format(
+    options,
+  );
 }
 
 export function SubscriptionDetailsScreen({
   subscriptionId,
 }: Readonly<SubscriptionDetailsScreenProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const navigation = useNavigate();
   const { subscription, isLoading } = useSubscription(subscriptionId);
   const { deleteSubscriptionMutation } = useSubscriptionsMutations();
@@ -93,16 +107,25 @@ export function SubscriptionDetailsScreen({
     try {
       await deleteSubscriptionMutation.mutateAsync({ id: subscriptionId });
       notifications.show({
-        title: 'Subscription deleted',
-        message: 'The subscription has been deleted',
+        title: t(
+          'screens.subscriptions.details.delete.success.title',
+          'Subscription deleted',
+        ),
+        message: t(
+          'screens.subscriptions.details.delete.success.message',
+          'The subscription has been deleted',
+        ),
         color: 'green',
       });
       navigation({ to: '/subscriptions' });
     } catch (error) {
       console.error('Error deleting subscription', error);
       notifications.show({
-        title: 'Error',
-        message: 'Failed to delete subscription',
+        title: t('screens.subscriptions.details.delete.error.title', 'Error'),
+        message: t(
+          'screens.subscriptions.details.delete.error.message',
+          'Failed to delete subscription',
+        ),
         color: 'red',
       });
     }
@@ -128,24 +151,35 @@ export function SubscriptionDetailsScreen({
         centered
         opened={isDeleteModalOpen}
         onClose={hideModal}
-        title="Delete subscription"
+        title={t(
+          'screens.subscriptions.details.delete.confirm.title',
+          'Delete subscription',
+        )}
         size="auto"
       >
         <Stack>
-          <Text>Are you sure you want to delete this subscription?</Text>
+          <Text>
+            {t(
+              'screens.subscriptions.details.delete.confirm.message',
+              'Are you sure you want to delete this subscription?',
+            )}
+          </Text>
           <Text size="sm" c="dimmed">
-            This action cannot be undone.
+            {t(
+              'components.dialogs.delete.subWarning.text',
+              'This action cannot be undone.',
+            )}
           </Text>
           <Group justify="flex-end">
             <Button variant="outline" onClick={hideModal}>
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               color="red"
               onClick={handleDelete}
               loading={deleteSubscriptionMutation.isPending}
             >
-              Delete
+              {t('screens.subscriptions.details.deleteButton', 'Delete')}
             </Button>
           </Group>
         </Stack>
@@ -165,46 +199,74 @@ export function SubscriptionDetailsScreen({
               size="md"
               color={getPaymentTypeBadgeColor(subscription.type)}
             >
-              {getPaymentTypeLabel(subscription.type)}
+              {getPaymentTypeLabel(t, subscription.type)}
             </Badge>
           </Stack>
         </Group>
 
         {/* Details Section */}
-        <AppSection title="Details">
+        <AppSection
+          title={t('screens.subscriptions.details.section', 'Details')}
+        >
           <Stack gap="md">
             <Group justify="space-between">
-              <Text c="dimmed">Amount</Text>
+              <Text c="dimmed">
+                {t('screens.subscriptions.details.amount', 'Amount')}
+              </Text>
               <Text fw={600} size="lg">
                 {formatCurrency(subscription.amount, subscription.currency)}
               </Text>
             </Group>
             <Group justify="space-between">
-              <Text c="dimmed">Frequency</Text>
-              <Text fw={500}>{getCadenceLabel(subscription.cadence)}</Text>
+              <Text c="dimmed">
+                {t('screens.subscriptions.details.frequency', 'Frequency')}
+              </Text>
+              <Text fw={500}>{getCadenceLabel(t, subscription.cadence)}</Text>
             </Group>
             <Group justify="space-between">
-              <Text c="dimmed">Start Date</Text>
+              <Text c="dimmed">
+                {t('screens.subscriptions.details.startDate', 'Start Date')}
+              </Text>
               <Text fw={500}>
-                {new Date(subscription.startDate).toLocaleDateString()}
+                {subscription.startDate
+                  ? new Date(subscription.startDate).toLocaleDateString(
+                      locale,
+                      {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      },
+                    )
+                  : '—'}
               </Text>
             </Group>
             <Group justify="space-between">
-              <Text c="dimmed">Currency</Text>
+              <Text c="dimmed">
+                {t('screens.subscriptions.details.currency', 'Currency')}
+              </Text>
               <Text fw={500}>{subscription.currency}</Text>
             </Group>
             <Group justify="space-between">
-              <Text c="dimmed">Type</Text>
-              <Text fw={500}>{getPaymentTypeLabel(subscription.type)}</Text>
+              <Text c="dimmed">
+                {t('screens.subscriptions.details.type', 'Type')}
+              </Text>
+              <Text fw={500}>{getPaymentTypeLabel(t, subscription.type)}</Text>
             </Group>
           </Stack>
         </AppSection>
 
         {/* Cost Summary */}
-        <AppSection title="Cost Summary">
+        <AppSection
+          title={t('screens.subscriptions.details.costSummary', 'Cost summary')}
+        >
           <Stack gap="md">
             <Group justify="space-between">
-              <Text c="dimmed">Monthly estimate</Text>
+              <Text c="dimmed">
+                {t(
+                  'screens.subscriptions.details.monthlyEstimate',
+                  'Monthly estimate',
+                )}
+              </Text>
               <Text fw={500}>
                 {formatCurrency(
                   calculateMonthlyAmount(
@@ -216,7 +278,12 @@ export function SubscriptionDetailsScreen({
               </Text>
             </Group>
             <Group justify="space-between">
-              <Text c="dimmed">Yearly estimate</Text>
+              <Text c="dimmed">
+                {t(
+                  'screens.subscriptions.details.yearlyEstimate',
+                  'Yearly estimate',
+                )}
+              </Text>
               <Text fw={500}>
                 {formatCurrency(
                   calculateYearlyAmount(
@@ -241,7 +308,7 @@ export function SubscriptionDetailsScreen({
               });
             }}
           >
-            Edit
+            {t('screens.subscriptions.details.editButton', 'Edit')}
           </Button>
           <Button
             fullWidth
@@ -249,7 +316,7 @@ export function SubscriptionDetailsScreen({
             variant="outline"
             onClick={showDeleteModal}
           >
-            Delete
+            {t('screens.subscriptions.details.deleteButton', 'Delete')}
           </Button>
           <Button
             fullWidth
@@ -258,7 +325,7 @@ export function SubscriptionDetailsScreen({
               navigation({ to: '/subscriptions' });
             }}
           >
-            Back to list
+            {t('screens.subscriptions.details.backButton', 'Back to list')}
           </Button>
         </Stack>
       </Stack>

@@ -1,43 +1,57 @@
 import { SavingGoalDto } from '@guallet/api-client/src/savingGoals';
 import { useAccounts, useSavingGoalMutations } from '@guallet/api-react';
-import { useTheme } from '@guallet/ui-react';
-import {
-  Box,
-  Button,
-  Card,
-  Group,
-  MultiSelect,
-  NumberInput,
-  Stack,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
+import { Currency, Money } from '@guallet/money';
+import { Group, Text, Textarea, TextInput } from '@mantine/core';
+import { AmountInput } from '@/components/Forms/AmountInput';
+import { FormCard } from '@/components/Forms/FormCard';
+import { FormHintCard } from '@/components/Forms/FormHintCard';
+import { FormScreen } from '@/components/Forms/FormScreen';
+import { FormSection } from '@/components/Forms/FormSection';
+import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
+import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { GoalDate, isSameGoalDate, targetDateUpdate } from '../models/goalDate';
+import { descriptionUpdate } from '../models/goalDescription';
+import { SavingGoalAccountPicker } from './SavingGoalAccountPicker';
+import { SavingGoalPreview } from './SavingGoalPreview';
 
 interface SavingGoalFormProps {
   savingGoal?: SavingGoalDto;
+  isLoading?: boolean;
   onSuccess?: (goal: SavingGoalDto) => void;
-  onCancel?: () => void;
+  onCancel: () => void;
 }
 
 interface FormValues {
   name: string;
   description: string;
   target_amount: number;
-  target_date: Date;
+  target_date: GoalDate;
   accounts: string[];
+}
+
+/** Full-window form for a new or existing saving goal. */
+function parseCurrency(code: string) {
+  try {
+    return Currency.fromISOCode(code);
+  } catch {
+    return null;
+  }
 }
 
 export function SavingGoalForm({
   savingGoal,
+  isLoading = false,
   onSuccess,
   onCancel,
 }: Readonly<SavingGoalFormProps>) {
   const { t } = useTranslation();
-  const { spacing } = useTheme();
+  const { locale } = useLocale();
+  const defaultCurrency = useDefaultCurrency();
   const { accounts } = useAccounts();
   const { createSavingGoalMutation, updateSavingGoalMutation } =
     useSavingGoalMutations();
@@ -48,9 +62,11 @@ export function SavingGoalForm({
     initialValues: {
       name: savingGoal?.name ?? '',
       description: savingGoal?.description ?? '',
-      target_amount: savingGoal?.target_amount ?? 0,
-      target_date: savingGoal?.target_date
-        ? new Date(savingGoal.target_date)
+      target_amount: savingGoal?.targetAmount ?? 0,
+      target_date: savingGoal
+        ? savingGoal.targetDate
+          ? new Date(savingGoal.targetDate)
+          : null
         : new Date(),
       accounts: savingGoal?.accounts ?? [],
     },
@@ -59,17 +75,63 @@ export function SavingGoalForm({
         value.trim() === ''
           ? t('screens.savingGoals.form.fields.name.error', 'Name is required')
           : null,
-      target_amount: (value) =>
-        value <= 0
-          ? t(
-              'screens.savingGoals.form.fields.targetAmount.error',
-              'Target amount must be greater than 0',
-            )
-          : null,
+      target_amount: (value, values) => {
+        if (!Number.isFinite(value) || value <= 0) {
+          return t(
+            'screens.savingGoals.form.fields.targetAmount.error',
+            'Target amount must be greater than 0',
+          );
+        }
+        const code = accounts.find((account) =>
+          values.accounts.includes(account.id),
+        )?.currency;
+        if (!code) return null;
+        try {
+          const currency = Currency.fromISOCode(code);
+          if (
+            Money.from({ amount: value, currency }).round().amount !== value
+          ) {
+            return t('screens.savingGoals.form.fields.targetAmount.precision', {
+              defaultValue:
+                'Enter no more than {{precision}} decimal places for {{currency}}.',
+              precision: currency.decimalPlaces,
+              currency: code,
+            });
+          }
+        } catch {
+          return t(
+            'screens.savingGoals.form.fields.accounts.unsupported',
+            'Select accounts with a supported currency.',
+          );
+        }
+        return null;
+      },
+      accounts: (ids) => {
+        const selected = accounts.filter((account) => ids.includes(account.id));
+        if (!ids.length || selected.length !== ids.length) {
+          return t(
+            'screens.savingGoals.form.fields.accounts.required',
+            'Select at least one available account.',
+          );
+        }
+        if (new Set(selected.map((account) => account.currency)).size !== 1) {
+          return t(
+            'screens.savingGoals.form.fields.accounts.currency',
+            'Linked accounts must use the same currency.',
+          );
+        }
+        return null;
+      },
       target_date: (value) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        return value < today
+        // An existing goal can have no date, or keep one that has passed.
+        if (
+          value === null ||
+          (isEditing &&
+            isSameGoalDate(value, form.getInitialValues().target_date))
+        ) {
+          return null;
+        }
+        return dayjs(value).isBefore(dayjs(), 'day')
           ? t(
               'screens.savingGoals.form.fields.targetDate.error',
               'Target date cannot be in the past',
@@ -79,10 +141,37 @@ export function SavingGoalForm({
     },
   });
 
-  const accountOptions = accounts.map((account) => ({
-    value: account.id,
-    label: `${account.name} (${account.sourceName || account.source || 'Manual'})`,
-  }));
+  const selectedCurrency = accounts.find((account) =>
+    form.values.accounts.includes(account.id),
+  )?.currency;
+  const currencyCode = selectedCurrency ?? defaultCurrency;
+  // Either code can be unsupported (settings accept any three letters), so
+  // fall back step by step; validation explains it before submission.
+  const currency =
+    parseCurrency(currencyCode) ??
+    parseCurrency(defaultCurrency) ??
+    Currency.fromISOCode('GBP');
+
+  // Older goals can have accounts in other currencies, which can't be added
+  // without conversion. Validation asks to remove them before saving.
+  const linkedTotal = accounts
+    .filter(
+      (account) =>
+        form.values.accounts.includes(account.id) &&
+        account.currency === currencyCode,
+    )
+    .reduce((total, account) => total + Number(account.balance.amount), 0);
+  const target = Number(form.values.target_amount) || 0;
+  const months = Math.max(
+    1,
+    Math.ceil(dayjs(form.values.target_date).diff(dayjs(), 'month', true)),
+  );
+  const perMonth = Money.from({
+    amount: Math.max(0, target - linkedTotal) / months,
+    currency,
+  })
+    .round()
+    .format();
 
   const handleSubmit = async (values: FormValues) => {
     try {
@@ -92,9 +181,15 @@ export function SavingGoalForm({
           id: savingGoal.id,
           request: {
             name: values.name,
-            description: values.description || undefined,
+            ...descriptionUpdate(
+              values.description,
+              form.getInitialValues().description,
+            ),
             targetAmount: values.target_amount,
-            targetDate: values.target_date,
+            ...targetDateUpdate(
+              values.target_date,
+              form.getInitialValues().target_date,
+            ),
             accounts: values.accounts,
           },
         });
@@ -111,7 +206,9 @@ export function SavingGoalForm({
             name: values.name,
             description: values.description || undefined,
             targetAmount: values.target_amount,
-            targetDate: values.target_date,
+            targetDate: values.target_date
+              ? dayjs(values.target_date).toDate()
+              : undefined,
             accounts: values.accounts,
           },
         });
@@ -141,126 +238,175 @@ export function SavingGoalForm({
     createSavingGoalMutation.isPending || updateSavingGoalMutation.isPending;
 
   return (
-    <Box maw={560} mx="auto">
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack gap={spacing.md}>
-          <Card
-            withBorder
-            shadow="sm"
-            radius="lg"
-            padding={{ base: 'md', sm: 'lg' }}
-          >
-            <Stack gap={spacing.md}>
-              <TextInput
-                required
-                label={t(
-                  'screens.savingGoals.form.fields.name.label',
-                  'Goal name',
-                )}
-                placeholder={t(
-                  'screens.savingGoals.form.fields.name.placeholder',
-                  'e.g. Emergency Fund, Vacation, New Car',
-                )}
-                {...form.getInputProps('name')}
-              />
-              <Textarea
-                label={t(
+    <FormScreen
+      eyebrow={t('screens.savingGoals.eyebrow', 'Saving goals')}
+      title={
+        isEditing
+          ? t('screens.savingGoals.edit.title', 'Edit saving goal')
+          : t('screens.savingGoals.create.title', 'New saving goal')
+      }
+      description={
+        isEditing
+          ? undefined
+          : t(
+              'screens.savingGoals.create.description',
+              'Put money aside for something specific and see how close you are.',
+            )
+      }
+      onSubmit={form.onSubmit(handleSubmit)}
+      onClose={onCancel}
+      submitLabel={
+        isEditing
+          ? t('screens.savingGoals.form.updateButton', 'Save changes')
+          : t('screens.savingGoals.form.createButton', 'Create goal')
+      }
+      isSubmitting={isSubmitting}
+      isLoading={isLoading}
+      aside={
+        <>
+          <SavingGoalPreview
+            name={form.values.name}
+            saved={linkedTotal}
+            target={target}
+            currency={currency.code}
+          />
+          {target > 0 && (form.values.target_date || linkedTotal >= target) && (
+            <FormHintCard
+              variant="info"
+              title={
+                linkedTotal >= target
+                  ? t(
+                      'screens.savingGoals.form.hint.reached',
+                      'You have already reached this goal',
+                    )
+                  : t('screens.savingGoals.form.hint.perMonth', {
+                      defaultValue: 'Put aside {{amount}} a month',
+                      amount: perMonth,
+                    })
+              }
+            >
+              {linkedTotal < target &&
+                t('screens.savingGoals.form.hint.perMonthDescription', {
+                  defaultValue:
+                    'That gets you to the target by {{date}}, {{count}} months from now.',
+                  date: dayjs(form.values.target_date)
+                    .toDate()
+                    .toLocaleDateString(locale, {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    }),
+                  count: months,
+                })}
+            </FormHintCard>
+          )}
+        </>
+      }
+    >
+      <FormCard>
+        <FormSection>
+          <TextInput
+            required
+            label={t(
+              'screens.savingGoals.form.fields.name.label',
+              'What are you saving for?',
+            )}
+            placeholder={t(
+              'screens.savingGoals.form.fields.name.placeholder',
+              'For example, emergency fund or new car',
+            )}
+            {...form.getInputProps('name')}
+          />
+          <Group align="flex-end" gap="lg" wrap="wrap">
+            <AmountInput
+              required
+              label={t(
+                'screens.savingGoals.form.fields.targetAmount.label',
+                'Target amount',
+              )}
+              currency={currency}
+              min={0}
+              fixedDecimalScale={false}
+              style={{ flex: '1 1 220px' }}
+              {...form.getInputProps('target_amount')}
+            />
+            <DateInput
+              required={!isEditing}
+              clearable={isEditing}
+              clearButtonProps={{
+                'aria-label': t(
+                  'screens.savingGoals.form.fields.targetDate.clear',
+                  'Remove the date',
+                ),
+              }}
+              label={
+                <>
+                  {t(
+                    'screens.savingGoals.form.fields.targetDate.label',
+                    'Reach it by',
+                  )}
+                  {isEditing && (
+                    <Text span size="sm" c="dimmed" fw={400}>
+                      {' '}
+                      {t(
+                        'screens.savingGoals.form.fields.optional',
+                        '(optional)',
+                      )}
+                    </Text>
+                  )}
+                </>
+              }
+              minDate={new Date()}
+              style={{ flex: '0 1 220px' }}
+              {...form.getInputProps('target_date')}
+            />
+          </Group>
+          <Textarea
+            label={
+              <>
+                {t(
                   'screens.savingGoals.form.fields.description.label',
                   'Description',
-                )}
-                placeholder={t(
-                  'screens.savingGoals.form.fields.description.placeholder',
-                  'Optional description of your saving goal',
-                )}
-                rows={3}
-                {...form.getInputProps('description')}
-              />
-              <NumberInput
-                required
-                label={t(
-                  'screens.savingGoals.form.fields.targetAmount.label',
-                  'Target amount',
-                )}
-                placeholder={t(
-                  'screens.savingGoals.form.fields.targetAmount.placeholder',
-                  'Enter target amount',
-                )}
-                min={0}
-                step={0.01}
-                thousandSeparator=","
-                decimalScale={2}
-                {...form.getInputProps('target_amount')}
-              />
-              <DateInput
-                required
-                label={t(
-                  'screens.savingGoals.form.fields.targetDate.label',
-                  'Target date',
-                )}
-                placeholder={t(
-                  'screens.savingGoals.form.fields.targetDate.placeholder',
-                  'When do you want to reach this goal?',
-                )}
-                minDate={new Date()}
-                {...form.getInputProps('target_date')}
-              />
-              <MultiSelect
-                label={t(
-                  'screens.savingGoals.form.fields.accounts.label',
-                  'Linked accounts',
-                )}
-                description={t(
-                  'screens.savingGoals.form.fields.accounts.description',
-                  'Progress is calculated from the balance of these accounts.',
-                )}
-                placeholder={t(
-                  'screens.savingGoals.form.fields.accounts.placeholder',
-                  'Select accounts',
-                )}
-                data={accountOptions}
-                searchable
-                clearable
-                {...form.getInputProps('accounts')}
-              />
-            </Stack>
-          </Card>
-
-          <Stack gap="xs" hiddenFrom="sm">
-            <Button type="submit" fullWidth size="md" loading={isSubmitting}>
-              {isEditing
-                ? t('screens.savingGoals.form.updateButton', 'Update goal')
-                : t('screens.savingGoals.form.createButton', 'Create goal')}
-            </Button>
-            {onCancel && (
-              <Button
-                variant="outline"
-                fullWidth
-                size="md"
-                onClick={onCancel}
-                disabled={isSubmitting}
-              >
-                {t('screens.savingGoals.form.cancelButton', 'Cancel')}
-              </Button>
+                )}{' '}
+                <Text span size="sm" c="dimmed" fw={400}>
+                  {t('screens.savingGoals.form.fields.optional', '(optional)')}
+                </Text>
+              </>
+            }
+            placeholder={t(
+              'screens.savingGoals.form.fields.description.placeholder',
+              'For example, three months of essential spending',
             )}
-          </Stack>
-          <Group justify="flex-end" gap="xs" visibleFrom="sm">
-            {onCancel && (
-              <Button
-                variant="outline"
-                onClick={onCancel}
-                disabled={isSubmitting}
-              >
-                {t('screens.savingGoals.form.cancelButton', 'Cancel')}
-              </Button>
-            )}
-            <Button type="submit" loading={isSubmitting}>
-              {isEditing
-                ? t('screens.savingGoals.form.updateButton', 'Update goal')
-                : t('screens.savingGoals.form.createButton', 'Create goal')}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </Box>
+            autosize
+            minRows={2}
+            {...form.getInputProps('description')}
+          />
+        </FormSection>
+        <FormSection
+          title={t(
+            'screens.savingGoals.form.fields.accounts.label',
+            'Linked accounts',
+          )}
+          description={t(
+            'screens.savingGoals.form.fields.accounts.description',
+            'Progress is the balance of these accounts.',
+          )}
+          meta={
+            form.values.accounts.length > 0 &&
+            t('screens.savingGoals.form.fields.accounts.linkedTotal', {
+              defaultValue: '{{amount}} linked',
+              amount: Money.from({ amount: linkedTotal, currency }).format(),
+            })
+          }
+        >
+          <SavingGoalAccountPicker
+            accounts={accounts}
+            value={form.values.accounts}
+            onChange={(ids) => form.setFieldValue('accounts', ids)}
+            error={form.errors.accounts}
+          />
+        </FormSection>
+      </FormCard>
+    </FormScreen>
   );
 }

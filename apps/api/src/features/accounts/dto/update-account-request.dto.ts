@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  IsUUID,
   ValidateNested,
 } from 'class-validator';
 import { AccountType } from '../entities/accountType.model';
@@ -20,6 +21,7 @@ import {
   PROPERTIES_DTO_MAP,
   SavingAccountPropertiesDto,
 } from './account-properties.dto';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 @ApiExtraModels(
   CurrentAccountPropertiesDto,
@@ -46,6 +48,7 @@ export class UpdateAccountRequest {
   @IsString()
   @IsNotEmpty()
   @Length(3, 3)
+  @UpperCaseCurrency()
   currency: string;
 
   @ApiProperty({
@@ -81,11 +84,23 @@ export class UpdateAccountRequest {
 
   @ApiProperty({
     required: false,
-    description: 'Whether to create a transaction for the balance change',
+    description:
+      'Whether to create a transaction for the balance change. None is created when the currency changes too. Tokens also need the transactions:write scope for this',
     default: false,
     nullable: true,
   })
   @IsOptional()
   @IsBoolean()
   create_balance_transaction?: boolean;
+
+  @ApiProperty({
+    type: String,
+    required: false,
+    format: 'uuid',
+    description: 'The institution id, or null to remove the institution',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID()
+  institution_id?: string | null;
 }

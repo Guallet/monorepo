@@ -17,9 +17,11 @@ import {
   useCsvActions,
 } from '../state/csvState';
 import { useCategories } from '@guallet/api-react';
+import { useTranslation } from 'react-i18next';
 import { CsvStepper } from '../components/CsvStepper';
 
 export function CsvCategoriesScreen() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const { categories: remoteCategories } = useCategories();
@@ -37,9 +39,14 @@ export function CsvCategoriesScreen() {
     <Container size="xl" py="xl">
       <Stack gap="xl">
         <Stack gap="xs">
-          <Title order={2}>Map Categories</Title>
+          <Title order={2}>
+            {t('screens.importer.csv.categories.title', 'Map categories')}
+          </Title>
           <Text c="dimmed" size="sm">
-            Map your CSV categories to existing categories or leave untagged.
+            {t(
+              'screens.importer.csv.categories.description',
+              'Map your CSV categories to existing categories or leave them uncategorised.',
+            )}
           </Text>
         </Stack>
 
@@ -72,18 +79,36 @@ export function CsvCategoriesScreen() {
         <Paper shadow="sm" p="md" withBorder>
           <Stack gap="md">
             <Group justify="space-between">
-              <Text fw={500}>Category Mappings</Text>
+              <Text fw={500}>
+                {t(
+                  'screens.importer.csv.categories.mappings',
+                  'Category mappings',
+                )}
+              </Text>
               <Badge color="blue">
-                {csvCategories.length}{' '}
-                {csvCategories.length === 1 ? 'category' : 'categories'}
+                {t('screens.importer.csv.categories.count', {
+                  count: csvCategories.length,
+                  defaultValue_one: '{{count}} category',
+                  defaultValue_other: '{{count}} categories',
+                })}
               </Badge>
             </Group>
 
             <Table striped highlightOnHover withTableBorder>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>CSV Category</Table.Th>
-                  <Table.Th>Map to Category</Table.Th>
+                  <Table.Th>
+                    {t(
+                      'screens.importer.csv.categories.csvCategory',
+                      'CSV category',
+                    )}
+                  </Table.Th>
+                  <Table.Th>
+                    {t(
+                      'screens.importer.csv.categories.mapTo',
+                      'Map to category',
+                    )}
+                  </Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -97,7 +122,10 @@ export function CsvCategoriesScreen() {
                         <Select
                           searchable
                           clearable
-                          placeholder="Leave untagged"
+                          placeholder={t(
+                            'screens.importer.csv.categories.placeholder',
+                            'Leave uncategorised',
+                          )}
                           data={remoteCategories.map((x) => {
                             return { value: x.id, label: x.name };
                           })}
@@ -118,8 +146,10 @@ export function CsvCategoriesScreen() {
             </Table>
 
             <Text size="xs" c="dimmed">
-              Tip: Leave categories untagged if you want to categorize them
-              later
+              {t(
+                'screens.importer.csv.categories.tip',
+                'Tip: leave categories unmapped if you want to categorise the transactions later',
+              )}
             </Text>
           </Stack>
         </Paper>
@@ -133,7 +163,7 @@ export function CsvCategoriesScreen() {
               });
             }}
           >
-            Back
+            {t('common.back', 'Back')}
           </Button>
           <Button
             onClick={() => {
@@ -142,7 +172,10 @@ export function CsvCategoriesScreen() {
               });
             }}
           >
-            Continue to Review
+            {t(
+              'screens.importer.csv.categories.continueButton',
+              'Continue to review',
+            )}
           </Button>
         </Group>
       </Stack>

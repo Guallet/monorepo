@@ -1,7 +1,9 @@
-import { TransactionDto } from '@guallet/api-client';
+import type { MoneyFormatOptions } from '@guallet/money';
+import { formatMoney } from '@/utils/formatMoney';
+import type { DateFormat } from '@guallet/api-client';
+import type { Transaction } from '@guallet/api-react';
 import { DateRangePreset } from './models';
-
-export type MobileTransaction = TransactionDto & { date: Date };
+import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
 
 export function startOfDay(date: Date): Date {
   const result = new Date(date);
@@ -40,42 +42,35 @@ export function getDateRange(
 export function formatDateRange(
   startDate: Date | null,
   endDate: Date | null,
+  dateFormat: DateFormat,
 ): string {
   if (!startDate || !endDate) return 'Date';
+  return `${formatPreferenceDate(startDate, dateFormat)} – ${formatPreferenceDate(endDate, dateFormat)}`;
+}
 
-  const format = new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
+export function formatTransactionDate(
+  date: Date,
+  dateFormat: DateFormat,
+): string {
+  return formatPreferenceDate(date, dateFormat);
+}
+
+export function formatCurrency(
+  amount: number,
+  currency: string,
+  options?: MoneyFormatOptions,
+): string {
+  return formatMoney(Math.abs(amount), currency, {
+    locale: 'en-GB',
+    ...options,
   });
-
-  return `${format.format(startDate)} – ${format.format(endDate)}`;
-}
-
-export function formatTransactionDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
-}
-
-export function formatCurrency(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('en-GB', {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 2,
-    }).format(Math.abs(amount));
-  } catch {
-    return `${Math.abs(amount).toFixed(2)} ${currency}`;
-  }
 }
 
 export function groupTransactionsByDate(
-  transactions: MobileTransaction[],
-): Array<{ title: string; data: MobileTransaction[] }> {
-  const grouped = new Map<string, MobileTransaction[]>();
+  transactions: Transaction[],
+  dateFormat: DateFormat,
+): Array<{ title: string; data: Transaction[] }> {
+  const grouped = new Map<string, Transaction[]>();
 
   for (const transaction of transactions) {
     const key = [
@@ -95,6 +90,7 @@ export function groupTransactionsByDate(
         Number(key.split('-')[1]),
         Number(key.split('-')[2]),
       ),
+      dateFormat,
     ),
     data,
   }));

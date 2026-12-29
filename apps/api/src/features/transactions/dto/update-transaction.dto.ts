@@ -8,6 +8,7 @@ import {
   IsUUID,
   Length,
 } from 'class-validator';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 export class UpdateTransactionDto {
   @ApiProperty({ required: false, format: 'uuid' })
@@ -21,7 +22,7 @@ export class UpdateTransactionDto {
   @IsNotEmpty()
   description?: string;
 
-  @ApiProperty({ required: false, nullable: true })
+  @ApiProperty({ type: String, required: false, nullable: true })
   @IsOptional()
   @IsString()
   notes?: string | null;
@@ -35,14 +36,23 @@ export class UpdateTransactionDto {
   @IsOptional()
   @IsString()
   @Length(3, 3)
+  @UpperCaseCurrency()
   currency?: string;
 
-  @ApiProperty({ required: false, format: 'date-time' })
+  @ApiProperty({
+    description: 'The transaction date as an ISO 8601 date or date-time string',
+    required: false,
+  })
   @IsOptional()
   @IsDateString()
   date?: string;
 
-  @ApiProperty({ required: false, format: 'uuid', nullable: true })
+  @ApiProperty({
+    type: String,
+    required: false,
+    format: 'uuid',
+    nullable: true,
+  })
   @IsOptional()
   @IsUUID()
   categoryId?: string | null;

@@ -11,16 +11,20 @@ import { useForm } from '@mantine/form';
 import { z } from 'zod';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { IconAlertCircle, IconLock, IconMailCheck } from '@tabler/icons-react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 import { AuthLayout } from '../components/AuthLayout';
 import { useTheme } from '@guallet/ui-react';
 
-const formSchema = z.object({
-  email: z.email({ message: 'Invalid email address' }),
-});
+const createFormSchema = (t: TFunction) =>
+  z.object({
+    email: z.email({
+      message: t('common.validation.email', 'Invalid email address'),
+    }),
+  });
 
-type FormData = z.infer<typeof formSchema>;
+type FormData = z.infer<ReturnType<typeof createFormSchema>>;
 
 interface ForgotPasswordScreenProps {
   onSubmit: (email: string) => Promise<void>;
@@ -41,7 +45,7 @@ export function ForgotPasswordScreen({
 
   const form = useForm<FormData>({
     initialValues: { email: '' },
-    validate: zod4Resolver(formSchema),
+    validate: zod4Resolver(createFormSchema(t)),
   });
 
   const handleBack = () => {

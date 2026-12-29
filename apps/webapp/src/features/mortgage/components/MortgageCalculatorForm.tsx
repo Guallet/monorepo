@@ -1,9 +1,11 @@
 import { Card, Grid, NumberInput, Stack, Text } from '@mantine/core';
 import { useTheme } from '@guallet/ui-react';
+import { Currency } from '@guallet/money';
 import { useTranslation } from 'react-i18next';
 import { MortgageCalculatorValues } from '../models/mortgage';
 
 interface MortgageCalculatorFormProps {
+  /** ISO 4217 code. */
   currency: string;
   values: MortgageCalculatorValues;
   onChange: <K extends keyof MortgageCalculatorValues>(
@@ -19,6 +21,7 @@ export function MortgageCalculatorForm({
 }: Readonly<MortgageCalculatorFormProps>) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const { decimalPlaces, symbol } = Currency.fromISOCode(currency);
   const alignedFieldStyles = {
     root: { height: '100%' },
     description: { minHeight: spacing.xl },
@@ -48,8 +51,8 @@ export function MortgageCalculatorForm({
                 min={0}
                 step={1000}
                 thousandSeparator=","
-                decimalScale={2}
-                leftSection={currency}
+                decimalScale={decimalPlaces}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>
@@ -74,8 +77,8 @@ export function MortgageCalculatorForm({
                 min={0}
                 step={1000}
                 thousandSeparator=","
-                decimalScale={2}
-                leftSection={currency}
+                decimalScale={decimalPlaces}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>
@@ -148,8 +151,8 @@ export function MortgageCalculatorForm({
                 min={0}
                 step={50}
                 thousandSeparator=","
-                decimalScale={2}
-                leftSection={currency}
+                decimalScale={decimalPlaces}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>
@@ -171,8 +174,8 @@ export function MortgageCalculatorForm({
                 min={0}
                 step={500}
                 thousandSeparator=","
-                decimalScale={2}
-                leftSection={currency}
+                decimalScale={decimalPlaces}
+                leftSection={symbol}
                 styles={alignedFieldStyles}
               />
             </Grid.Col>

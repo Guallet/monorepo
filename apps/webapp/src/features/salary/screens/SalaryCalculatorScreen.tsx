@@ -1,3 +1,5 @@
+import type { MoneyFormatOptions } from '@guallet/money';
+import { Money } from '@guallet/money';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { useTheme } from '@guallet/ui-react';
 import { Alert, Card, Grid, Group, Stack, Tabs, Text } from '@mantine/core';
@@ -11,16 +13,17 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
 import { SalaryBreakdownTable } from '../components/SalaryBreakdownTable';
 import { SalaryForm } from '../components/SalaryForm';
 import { calculateSalary, type SalaryValues } from '../models/salary';
 
-function fmtCurrency(value: number): string {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP',
-    maximumFractionDigits: 2,
-  }).format(value);
+function fmtCurrency(value: number, options?: MoneyFormatOptions): string {
+  return Money.fromCurrencyCode({ amount: value, currencyCode: 'GBP' }).format({
+    locale: 'en-GB',
+    ...options,
+  });
 }
 
 interface MetricCardProps {
@@ -81,6 +84,7 @@ const DEFAULT_VALUES: SalaryValues = {
 
 export function SalaryCalculatorScreen() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
 
   const [values, setValues] = useState<SalaryValues>(DEFAULT_VALUES);
@@ -98,7 +102,7 @@ export function SalaryCalculatorScreen() {
           <Text size="sm">
             {t(
               'screens.tools.salary.disclaimer',
-              'Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.',
+              'Based on 2026/27 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.',
             )}
           </Text>
         </Alert>
@@ -110,8 +114,11 @@ export function SalaryCalculatorScreen() {
             <Text size="sm">
               {t(
                 'screens.tools.salary.reliefAtSourceNote',
-                'Relief at source: HMRC will add {{amount}} basic-rate tax relief directly into your pension pot.',
-                { amount: fmtCurrency(result.pensionTaxRelief) },
+                'Relief at source: you pay {{paid}} and HMRC adds {{amount}} basic-rate tax relief to your pension pot.',
+                {
+                  paid: fmtCurrency(result.pensionDeduction),
+                  amount: fmtCurrency(result.pensionTaxRelief),
+                },
               )}
             </Text>
           </Alert>
@@ -176,7 +183,17 @@ export function SalaryCalculatorScreen() {
                     value={fmtCurrency(result.totalIncomeTax)}
                     sublabel={
                       result.grossAnnual > 0
-                        ? `${((result.totalIncomeTax / result.grossAnnual) * 100).toFixed(1)}% effective rate`
+                        ? t(
+                            'screens.tools.salary.metrics.effectiveRate',
+                            '{{rate}} effective rate',
+                            {
+                              rate: formatPercentage(
+                                (result.totalIncomeTax / result.grossAnnual) *
+                                  100,
+                                locale,
+                              ),
+                            },
+                          )
                         : undefined
                     }
                   />

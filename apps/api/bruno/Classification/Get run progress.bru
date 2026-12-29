@@ -1,0 +1,11 @@
+meta {
+  name: Get run progress
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/classification/runs/{{classificationRunId}}
+  body: none
+  auth: none
+}

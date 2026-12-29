@@ -17,7 +17,7 @@ cp webapp.env.sample webapp.env
 
 # 2. Edit .env files and configure:
 #    - webapp.env: BETTER_AUTH_BASE_URL
-#    - api.env: NORDIGEN_SECRET_ID, NORDIGEN_SECRET_KEY
+#    - api.env: WEBAPP_URL, the webapp's public URL, used for links in emails
 #    - database.env: Change default passwords (optional for dev)
 
 # 3. Start all services
@@ -28,6 +28,14 @@ docker-compose up -d
 # - API: http://localhost:5000
 # - pgAdmin: http://localhost:5050
 ```
+
+Optional MCP server for AI clients: set `MCP_RESOURCE_URL`,
+`MCP_INTERNAL_API_KEY` and `WEBAPP_URL` in `api.env`, run
+`cp mcp.env.sample mcp.env` with the same values, then
+`docker compose --profile mcp up -d`. It listens on port 5100; see
+[DOCKER.md](./DOCKER.md#optional-mcp-server).
+
+Configure banking provider credentials in the signed-in user's settings.
 
 ## Default Credentials
 

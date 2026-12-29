@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -18,12 +19,14 @@ import {
   ApiBody,
   ApiCreatedResponse,
   ApiParam,
-  ApiResponse,
+  ApiOkResponse,
   ApiTags,
   ApiOperation,
 } from '@nestjs/swagger';
 import { SavingGoalDto } from './dto/saving-goal.dto';
+import { SavingGoal } from './entities/saving-goal.entity';
 import { RequestUser } from 'src/auth/request-user.decorator';
+import { hasScope } from 'src/auth/token-scopes';
 import { UserPrincipal } from 'src/auth/user-principal';
 
 @ApiTags('Saving Goals')
@@ -40,6 +43,7 @@ export class SavingGoalsController {
     type: SavingGoalDto,
   })
   @HttpCode(HttpStatus.CREATED)
+  @ApiScopes('budgets:write')
   @Post()
   async create(
     @RequestUser() user: UserPrincipal,
@@ -49,20 +53,22 @@ export class SavingGoalsController {
       userId: user.id,
       request: createSavingGoalDto,
     });
-    return SavingGoalDto.fromDomain(savingGoal);
+    return this.toDto(user, savingGoal);
   }
 
   @ApiOperation({ summary: 'findAll' })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'A list of saving goals for the user',
     type: [SavingGoalDto],
   })
+  @ApiScopes('budgets:read')
   @Get()
   async findAll(@RequestUser() user: UserPrincipal): Promise<SavingGoalDto[]> {
     const goals = await this.savingGoalsService.findAllUserSavingGoals({
       userId: user.id,
     });
-    return goals.map((x) => SavingGoalDto.fromDomain(x));
+    const accounts = await this.findVisibleAccounts(user);
+    return goals.map((goal) => SavingGoalDto.fromDomain(goal, accounts));
   }
 
   @ApiOperation({ summary: 'findOne' })
@@ -72,10 +78,11 @@ export class SavingGoalsController {
     format: 'uuid',
     description: 'The ID of the saving goal to retrieve',
   })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'The requested saving goal',
     type: SavingGoalDto,
   })
+  @ApiScopes('budgets:read')
   @Get(':id')
   async findOne(
     @RequestUser() user: UserPrincipal,
@@ -85,7 +92,7 @@ export class SavingGoalsController {
       id: id,
       userId: user.id,
     });
-    return SavingGoalDto.fromDomain(goal);
+    return this.toDto(user, goal);
   }
 
   @ApiOperation({ summary: 'update' })
@@ -95,11 +102,12 @@ export class SavingGoalsController {
     format: 'uuid',
     description: 'The ID of the saving goal to update',
   })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'The Updated saving goal',
     type: SavingGoalDto,
   })
   @ApiBody({ type: UpdateSavingGoalDto })
+  @ApiScopes('budgets:write')
   @Patch(':id')
   async update(
     @RequestUser() user: UserPrincipal,
@@ -111,7 +119,7 @@ export class SavingGoalsController {
       savingGoalId: id,
       request: updateSavingGoalDto,
     });
-    return SavingGoalDto.fromDomain(goal);
+    return this.toDto(user, goal);
   }
 
   @ApiOperation({ summary: 'remove' })
@@ -121,10 +129,11 @@ export class SavingGoalsController {
     format: 'uuid',
     description: 'The ID of the saving goal to delete',
   })
-  @ApiResponse({
+  @ApiOkResponse({
     description: 'The deleted saving goal',
     type: SavingGoalDto,
   })
+  @ApiScopes('budgets:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,
@@ -134,6 +143,17 @@ export class SavingGoalsController {
       userId: user.id,
       id,
     });
-    return SavingGoalDto.fromDomain(goal);
+    return this.toDto(user, goal);
+  }
+
+  private async toDto(user: UserPrincipal, goal: SavingGoal) {
+    return SavingGoalDto.fromDomain(goal, await this.findVisibleAccounts(user));
+  }
+
+  /** The user's accounts, or null if the caller may not see their balances. */
+  private async findVisibleAccounts(user: UserPrincipal) {
+    return hasScope(user, 'accounts:read')
+      ? await this.savingGoalsService.findUserAccounts(user.id)
+      : null;
   }
 }

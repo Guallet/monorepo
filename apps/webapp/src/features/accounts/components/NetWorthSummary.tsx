@@ -5,6 +5,8 @@ import { Card, Divider, Group, Stack, Text } from '@mantine/core';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SummaryBlock } from './SummaryBlock';
+import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { sumByCurrency } from '@/utils/sumMoney';
 
 function formatMoney(amount: number, currency: string): string {
   return Money.fromCurrencyCode({ amount, currencyCode: currency }).format();
@@ -17,34 +19,31 @@ interface NetWorthSummaryProps {
 export function NetWorthSummary({ accounts }: Readonly<NetWorthSummaryProps>) {
   const { spacing } = useTheme();
   const { t } = useTranslation();
+  const defaultCurrency = useDefaultCurrency();
 
   const { totals, assets, liabilities, primary, currencies } = useMemo(() => {
-    const totals: Record<string, number> = {};
-    const assets: Record<string, number> = {};
-    const liabilities: Record<string, number> = {};
+    const balances = accounts.map((account) => ({
+      currency: account.currency.toUpperCase(),
+      amount: Number(account.balance.amount),
+    }));
+    const totals = sumByCurrency(balances);
     const counts: Record<string, number> = {};
-
-    for (const account of accounts) {
-      const { currency } = account;
-      const amount = Number(account.balance.amount);
-      totals[currency] = (totals[currency] ?? 0) + amount;
+    for (const { currency } of balances) {
       counts[currency] = (counts[currency] ?? 0) + 1;
-      if (amount > 0) assets[currency] = (assets[currency] ?? 0) + amount;
-      else if (amount < 0)
-        liabilities[currency] = (liabilities[currency] ?? 0) + Math.abs(amount);
     }
 
     const primary =
-      Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'GBP';
+      Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ??
+      defaultCurrency;
 
     return {
       totals,
-      assets,
-      liabilities,
+      assets: sumByCurrency(balances.filter((b) => b.amount > 0)),
+      liabilities: sumByCurrency(balances.filter((b) => b.amount < 0)),
       primary,
       currencies: Object.keys(totals),
     };
-  }, [accounts]);
+  }, [accounts, defaultCurrency]);
 
   const primaryTotal = totals[primary] ?? 0;
   const secondaryCurrencies = currencies.filter((c) => c !== primary);

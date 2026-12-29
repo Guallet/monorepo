@@ -22,6 +22,7 @@ import {
   PROPERTIES_DTO_MAP,
   SavingAccountPropertiesDto,
 } from './account-properties.dto';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 @ApiExtraModels(
   CurrentAccountPropertiesDto,
@@ -48,7 +49,7 @@ export class CreateAccountRequest {
   @ApiProperty({
     required: false,
     description:
-      'If true, creates an initial transaction to reflect the starting balance when non-zero',
+      'If true, creates an initial transaction to reflect the starting balance when non-zero. Tokens also need the transactions:write scope for this',
     nullable: true,
     default: false,
   })
@@ -84,14 +85,15 @@ export class CreateAccountRequest {
   source_name?: string;
 
   @ApiProperty({
+    type: String,
     required: false,
     format: 'uuid',
-    description: 'The institution id',
+    description: 'The institution id, or null for no institution',
     nullable: true,
   })
   @IsOptional()
   @IsUUID()
-  institution_id?: string;
+  institution_id?: string | null;
 
   @ApiProperty({
     description: 'The account currency (3 letters code)',
@@ -100,6 +102,7 @@ export class CreateAccountRequest {
   @IsString()
   @IsNotEmpty()
   @Length(3, 3)
+  @UpperCaseCurrency()
   currency: string;
 
   @ApiProperty({

@@ -1,3 +1,4 @@
+import { ApiScopes } from 'src/auth/api-scopes.decorator';
 import {
   Controller,
   Get,
@@ -51,7 +52,7 @@ export class TransactionsController {
     name: 'pageSize',
     type: Number,
     example: '50',
-    description: 'The number of items to return. Default is 50',
+    description: 'The number of items to return, at most 1000. Default is 50',
     required: false,
   })
   @ApiQuery({
@@ -69,6 +70,33 @@ export class TransactionsController {
     description: 'The category ids to filter by, separated by commas',
     required: false,
   })
+  @ApiQuery({
+    name: 'startDate',
+    type: String,
+    format: 'date',
+    example: '2026-12-01',
+    description:
+      'First day of the range, as a calendar day (YYYY-MM-DD) read in UTC: from 00:00:00.000Z. A full timestamp is reduced to its UTC day. Applied only together with endDate',
+    required: false,
+  })
+  @ApiQuery({
+    name: 'endDate',
+    type: String,
+    format: 'date',
+    example: '2026-12-31',
+    description:
+      'Last day of the range, inclusive, as a calendar day (YYYY-MM-DD) read in UTC: to 23:59:59.999Z. A full timestamp is reduced to its UTC day. Applied only together with startDate',
+    required: false,
+  })
+  @ApiQuery({
+    name: 'includeTotals',
+    type: Boolean,
+    example: 'true',
+    description:
+      'When true, meta.totals holds income and spending per currency for every matching transaction. Default is false',
+    required: false,
+  })
+  @ApiScopes('transactions:read')
   @Get()
   async getTransactions(
     @RequestUser() user: UserPrincipal,
@@ -85,6 +113,7 @@ export class TransactionsController {
       endDate,
       accounts,
       categories,
+      includeTotals = false,
     } = query;
 
     this.logger.log(`Transaction Query: ${JSON.stringify(query)}`);
@@ -95,14 +124,21 @@ export class TransactionsController {
       );
     }
 
-    if (startDate) startDate.setHours(0, 0, 0, 0);
-    if (endDate) endDate.setHours(23, 59, 59, 999);
+    // Dates are calendar days in UTC, whatever the server's timezone.
+    if (startDate) startDate.setUTCHours(0, 0, 0, 0);
+    if (endDate) endDate.setUTCHours(23, 59, 59, 999);
 
     if (accounts?.every((x) => x === '')) {
       throw new BadRequestException('Query Param `accounts` is not valid');
     }
 
-    const [transactions, total] = await Promise.all([
+    const filters = {
+      accounts: accounts,
+      categories: categories,
+      startDate: startDate,
+      endDate: endDate,
+    };
+    const [transactions, total, totals] = await Promise.all([
       this.transactionsService.getUserTransactions({
         userId: user.id,
         page: page,
@@ -114,18 +150,20 @@ export class TransactionsController {
       }),
       this.transactionsService.getUserTransactionsCount({
         userId: user.id,
-        filters: {
-          accounts: accounts,
-          categories: categories,
-          startDate: startDate,
-          endDate: endDate,
-        },
+        filters: filters,
       }),
+      includeTotals
+        ? this.transactionsService.getUserTransactionsTotals({
+            userId: user.id,
+            filters: filters,
+          })
+        : Promise.resolve(undefined),
     ]);
 
     return TransactionsResultDto.fromDomain({
       transactions: transactions,
       total: total,
+      totals: totals,
       hasMore: total >= page * pageSize,
       query: query,
     });
@@ -147,6 +185,8 @@ export class TransactionsController {
     description: 'The number of items to return. Default is 50',
     required: false,
   })
+  // Suggestions come from the user's rules and name categories.
+  @ApiScopes('transactions:read', 'categories:read')
   @Get('/inbox')
   async getUserTransactionInbox(
     @RequestUser() user: UserPrincipal,
@@ -201,6 +241,7 @@ export class TransactionsController {
   @ApiOperation({ summary: 'create' })
   @ApiCreatedResponse({ type: () => TransactionDto })
   @ApiBody({ type: () => CreateTransactionDto })
+  @ApiScopes('transactions:write')
   @Post()
   async create(
     @RequestUser() user: UserPrincipal,
@@ -219,6 +260,7 @@ export class TransactionsController {
   @ApiOperation({ summary: 'findOne' })
   @ApiOkResponse({ type: () => TransactionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('transactions:read')
   @Get(':id')
   async findOne(
     @RequestUser() user: UserPrincipal,
@@ -235,6 +277,7 @@ export class TransactionsController {
   @ApiOkResponse({ type: () => TransactionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateTransactionDto })
+  @ApiScopes('transactions:write')
   @Patch(':id')
   async async(
     @RequestUser() user: UserPrincipal,
@@ -252,6 +295,7 @@ export class TransactionsController {
   @ApiOperation({ summary: 'remove' })
   @ApiOkResponse({ type: () => TransactionDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiScopes('transactions:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,

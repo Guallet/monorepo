@@ -1,3 +1,5 @@
+import type { MoneyFormatOptions } from '@guallet/money';
+import { Money } from '@guallet/money';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { useTheme } from '@guallet/ui-react';
 import { Alert, Badge, Card, Grid, Group, Stack, Text } from '@mantine/core';
@@ -10,18 +12,19 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
 import { StampDutyBandTable } from '../components/StampDutyBandTable';
 import { StampDutyForm } from '../components/StampDutyForm';
 import { calculateStampDuty, type StampDutyValues } from '../models/stampDuty';
 
 const CURRENCY = 'GBP';
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: CURRENCY,
-    maximumFractionDigits: 2,
-  }).format(amount);
+function formatCurrency(amount: number, options?: MoneyFormatOptions): string {
+  return Money.fromCurrencyCode({ amount, currencyCode: CURRENCY }).format({
+    locale: 'en-GB',
+    ...options,
+  });
 }
 
 interface MetricCardProps {
@@ -52,6 +55,7 @@ function MetricCard({ icon, label, value }: Readonly<MetricCardProps>) {
 
 export function StampDutyCalculatorScreen() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
 
   const [values, setValues] = useState<StampDutyValues>({
@@ -131,7 +135,10 @@ export function StampDutyCalculatorScreen() {
                 'screens.tools.stampDuty.metrics.effectiveRate',
                 'Effective rate',
               )}
-              value={`${result.effectiveRate}%`}
+              value={formatPercentage(result.effectiveRate, locale, {
+                min: 0,
+                max: 2,
+              })}
             />
           </Grid.Col>
         </Grid>

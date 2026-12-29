@@ -5,6 +5,7 @@ import {
 } from '@guallet/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from '../GualletClientProvider';
+import { primeQueryCache } from '../primeQueryCache';
 
 export const AI_PROVIDER_CONNECTIONS_QUERY_KEY = 'ai-provider-connections';
 export const AI_AGENTS_QUERY_KEY = 'ai-agents';
@@ -16,14 +17,12 @@ export function useAiProviderConnections() {
 
   const query = useQuery({
     queryKey: [AI_PROVIDER_CONNECTIONS_QUERY_KEY],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const connections = await gualletClient.ai.getProviderConnections();
-      connections.forEach((connection) => {
-        queryClient.setQueryData(
-          [AI_PROVIDER_CONNECTIONS_QUERY_KEY, connection.id],
-          connection,
-        );
-      });
+      primeQueryCache(queryClient, signal, connections, (connection) => [
+        AI_PROVIDER_CONNECTIONS_QUERY_KEY,
+        connection.id,
+      ]);
       return connections;
     },
   });
@@ -62,11 +61,12 @@ export function useAiAgents() {
 
   const query = useQuery({
     queryKey: [AI_AGENTS_QUERY_KEY],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const agents = await gualletClient.ai.getAgents();
-      agents.forEach((agent) => {
-        queryClient.setQueryData([AI_AGENTS_QUERY_KEY, agent.id], agent);
-      });
+      primeQueryCache(queryClient, signal, agents, (agent) => [
+        AI_AGENTS_QUERY_KEY,
+        agent.id,
+      ]);
       return agents;
     },
   });

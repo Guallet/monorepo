@@ -8,19 +8,14 @@ export class CategoryDto {
   @ApiProperty({ description: 'The name of the category' })
   name: string;
 
-  @ApiProperty({
-    nullable: true,
-    description: 'The icon of the category',
-  })
-  icon: string | null;
+  @ApiProperty({ description: 'The icon of the category' })
+  icon: string;
+
+  @ApiProperty({ description: 'The color of the category' })
+  colour: string;
 
   @ApiProperty({
-    nullable: true,
-    description: 'The color of the category',
-  })
-  colour: string | null;
-
-  @ApiProperty({
+    type: String,
     description: 'The parent of the category',
     nullable: true,
   })
@@ -30,8 +25,8 @@ export class CategoryDto {
     return {
       id: domain.id,
       name: domain.name,
-      icon: domain.icon ?? null,
-      colour: domain.colour ?? null,
+      icon: domain.icon,
+      colour: domain.colour,
       parentId: domain.parentId ?? null,
     };
   }

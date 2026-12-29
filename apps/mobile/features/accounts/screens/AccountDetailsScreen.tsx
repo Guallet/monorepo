@@ -1,12 +1,5 @@
 import { useMemo } from 'react';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@guallet/api-client';
 import {
@@ -15,11 +8,13 @@ import {
   useAccountMutations,
   useAccountTransactions,
 } from '@guallet/api-react';
-import { Button, useTheme } from '@guallet/luna-mobile';
+import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
 import { AppScreen } from '@/components/layout/AppScreen';
-import { AccountAvatar } from '../components/AccountAvatar';
+import { InstitutionAvatar } from '../components/InstitutionAvatar';
 import { AccountTypeIcon } from '../components/AccountTypeIcon';
 import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
 
 function getId(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
@@ -30,6 +25,8 @@ export default function AccountDetailsScreen() {
   const id = getId(rawId);
   const router = useRouter();
   const { colors, borderRadius, spacing, typography } = useTheme();
+  const showAlert = useAlert();
+  const { dateFormat } = useMobileUserPreferences();
   const { account, error, isError, isLoading, refetch } = useAccount(id);
   const { data: chartData, isLoading: isChartLoading } = useAccountCharts(id);
   const { transactions } = useAccountTransactions(id);
@@ -47,10 +44,11 @@ export default function AccountDetailsScreen() {
 
   function confirmDelete() {
     if (!account) return;
-    Alert.alert(
-      `Delete ${account.name}?`,
-      'This removes the account and its transactions. This action cannot be undone.',
-      [
+    showAlert({
+      title: `Delete ${account.name}?`,
+      message:
+        'This removes the account and its transactions. This action cannot be undone.',
+      actions: [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete account',
@@ -58,17 +56,17 @@ export default function AccountDetailsScreen() {
           onPress: () => {
             void deleteAccountMutation
               .mutateAsync({ id })
-              .then(() => router.replace('/(tabs)/accounts'))
+              .then(() => router.replace('/(protected)/(tabs)/accounts'))
               .catch(() =>
-                Alert.alert(
-                  'Couldn’t delete account',
-                  'Please try again in a moment.',
-                ),
+                showAlert({
+                  title: 'Couldn’t delete account',
+                  message: 'Please try again in a moment.',
+                }),
               );
           },
         },
       ],
-    );
+    });
   }
 
   if (
@@ -168,7 +166,11 @@ export default function AccountDetailsScreen() {
             ]}
           >
             <View style={styles.heroHeader}>
-              <AccountAvatar account={account} size={58} />
+              <InstitutionAvatar
+                fallbackName={account.name}
+                institutionId={account.institutionId}
+                size={58}
+              />
               <View style={styles.heroDetails}>
                 <Text
                   style={[
@@ -331,12 +333,9 @@ export default function AccountDetailsScreen() {
                         },
                       ]}
                     >
-                      {new Date(`${point.date}T12:00:00`).toLocaleDateString(
-                        'en-GB',
-                        {
-                          day: 'numeric',
-                          month: 'short',
-                        },
+                      {formatPreferenceDate(
+                        `${point.date}T12:00:00`,
+                        dateFormat,
                       )}
                     </Text>
                   </View>
@@ -422,10 +421,7 @@ export default function AccountDetailsScreen() {
                           },
                         ]}
                       >
-                        {new Date(transaction.date).toLocaleDateString(
-                          'en-GB',
-                          { day: 'numeric', month: 'short' },
-                        )}
+                        {formatPreferenceDate(transaction.date, dateFormat)}
                       </Text>
                     </View>
                     <Text

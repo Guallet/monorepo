@@ -1,3 +1,4 @@
+import { ClassificationLimits } from '../classification/classification-limits.service';
 import {
   ConflictException,
   Injectable,
@@ -7,7 +8,11 @@ import {
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Account } from '../accounts/entities/account.entity';
+import { BankConnection } from '../openbanking/entities/bank-connection.entity';
+import { Transaction } from '../transactions/entities/transaction.entity';
 import { User } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserRole } from 'src/auth/user-principal';
@@ -27,6 +32,8 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly repository: Repository<User>,
+    private readonly classificationLimits: ClassificationLimits,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async upsertUser({
@@ -91,6 +98,16 @@ export class UsersService {
     });
   }
 
+  /** The given ids that still belong to a user. */
+  async findExistingIds(userIds: string[]): Promise<Set<string>> {
+    const users = await this.repository.find({
+      select: { id: true },
+      where: { id: In(userIds) },
+      withDeleted: true,
+    });
+    return new Set(users.map(({ id }) => id));
+  }
+
   async findUserData(user_id: string): Promise<User | null> {
     return this.repository.findOne({
       where: {
@@ -114,31 +131,51 @@ export class UsersService {
       throw new NotFoundException();
     }
 
-    dbEntity.email = dto.email ?? dbEntity.email;
     dbEntity.name = dto.name ?? dbEntity.name;
     dbEntity.profile_image_url = dto.profile_src ?? dbEntity.profile_image_url;
 
     return await this.repository.save(dbEntity);
   }
 
-  async removeUser(
-    userId: string,
-    options: { deleteFromAuthService: boolean },
-  ): Promise<User> {
-    const user = await this.repository.findOne({ where: { id: userId } });
-    if (!user) {
-      this.logger.warn(`User not found: ${userId}`);
-      throw new NotFoundException('User not found');
+  /**
+   * Deletes the user and everything they own. The rows of a table with an owner
+   * foreign key cascade; transactions belong to an account instead.
+   */
+  async removeUser(userId: string): Promise<User> {
+    const removed = await this.repository.manager.transaction(
+      async (manager) => {
+        const owned = { where: { user_id: userId }, withDeleted: true };
+        const lock = { mode: 'pessimistic_write' } as const;
+        // Bank jobs hold this lock while they write through other connections.
+        // Waiting for them here, before locking anything else, avoids a
+        // deadlock PostgreSQL cannot see.
+        await manager.find(BankConnection, { ...owned, lock });
+        const user = await manager.findOne(User, {
+          where: { id: userId },
+          lock,
+        });
+        if (!user) {
+          this.logger.warn(`User not found: ${userId}`);
+          throw new NotFoundException('User not found');
+        }
+        // Locked, so nobody adds transactions to them in the meantime.
+        const accounts = await manager.find(Account, { ...owned, lock });
+        await manager.delete(Transaction, {
+          accountId: In(accounts.map(({ id }) => id)),
+        });
+        return await manager.remove(user);
+      },
+    );
+    // Database cascades purge durable classification data even if Redis is down.
+    try {
+      await this.classificationLimits.clear({ userId });
+    } catch {
+      this.logger.warn(
+        'Classification rate-limit cleanup unavailable; keys expire automatically',
+      );
     }
-    const removed = await this.repository.remove(user);
+    await this.eventEmitter.emitAsync('user.deleted', { userId });
     this.logger.log(`User removed from DB: ${userId}`);
-
-    // TODO: Remove from auth service
-    if (options.deleteFromAuthService === true) {
-      // Call auth service to remove user
-      this.logger.log(`User removed from auth service: ${userId}`);
-    }
-
     return removed;
   }
 
@@ -163,10 +200,19 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
-    user.default_currency =
-      dto.currencies?.default_currency ?? user.default_currency;
-    user.preferred_currencies =
-      dto.currencies?.preferred_currencies ?? user.preferred_currencies;
+    // Only what the request has, so that it can't undo a simultaneous one.
+    const changes: Partial<
+      Pick<
+        User,
+        'default_currency' | 'preferred_currencies' | 'date_format' | 'language'
+      >
+    > = {};
+    if (dto.currencies?.default_currency) {
+      changes.default_currency = dto.currencies.default_currency;
+    }
+    if (dto.currencies?.preferred_currencies) {
+      changes.preferred_currencies = dto.currencies.preferred_currencies;
+    }
 
     if (dto.date_format !== undefined && dto.date_format !== null) {
       const value = dto.date_format;
@@ -175,9 +221,27 @@ export class UsersService {
           `Invalid date_format. Allowed values: ${UsersService.ALLOWED_DATE_FORMATS.join(', ')}`,
         );
       }
-      user.date_format = value;
+      changes.date_format = value;
     }
 
-    return await this.repository.save(user);
+    if (dto.language) {
+      changes.language = dto.language;
+    }
+
+    if (Object.keys(changes).length > 0) {
+      await this.repository.update({ id: userId }, changes);
+    }
+    if (dto.initial_language) {
+      await this.repository.update(
+        { id: userId, language: IsNull() },
+        { language: dto.initial_language },
+      );
+    }
+
+    const updated = await this.repository.findOne({ where: { id: userId } });
+    if (!updated) {
+      throw new NotFoundException('User not found');
+    }
+    return updated;
   }
 }

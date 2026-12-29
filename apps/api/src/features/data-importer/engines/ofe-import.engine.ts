@@ -1,3 +1,4 @@
+import { Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AccountsService } from '../../accounts/accounts.service';
@@ -7,6 +8,8 @@ import { DataImportRequestDto } from '../dto/data-import-request.dto';
 import { DEFAULT_CURRENCY } from '../constants/import-defaults';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
+import { parseOfxAmount } from '../utils/import-amount';
+import { RejectedRows } from '../utils/rejected-rows';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
 
 interface ParsedOfeTransaction {
@@ -38,40 +41,44 @@ export class OfeImportEngine implements ImportEngine {
       throw new Error('OFE import requires ofeContent');
     }
 
-    const defaultCurrency = await this.getUserDefaultCurrency(userId);
-    const accountId = await this.resolveAccountId(userId, ofeContent);
-    const parsedTransactions = this.parseOfeTransactions(ofeContent);
+    const account = await this.resolveAccount(userId, ofeContent);
+    const currency = Currency.fromISOCode(account.currency);
+    const rejected = new RejectedRows();
+    const validTransactions = this.parseOfeTransactions(
+      ofeContent,
+      currency,
+      rejected,
+    );
 
-    let failedCount = 0;
-    const validTransactions = parsedTransactions.filter((tx) => {
-      if (Number.isNaN(tx.amount) || Number.isNaN(tx.date.getTime())) {
-        failedCount++;
-        return false;
-      }
-      return true;
-    });
+    if (rejected.total > 0) {
+      this.logger.warn(rejected.toString());
+    }
 
     if (validTransactions.length > 0) {
       const repository = this.dataSource.getRepository(Transaction);
       await repository.save(
         validTransactions.map((tx) => ({
-          accountId,
+          accountId: account.id,
           description: tx.description,
           notes: tx.notes,
           amount: tx.amount,
-          currency: defaultCurrency,
+          currency: currency.code,
           date: tx.date,
           categoryId: null,
         })),
       );
     }
 
-    return { processed: validTransactions.length, failed: failedCount };
+    return { processed: validTransactions.length, failed: rejected.total };
   }
 
   // ── OFE parsing (extracted from OfeImportProcessor) ──────────────────
 
-  private parseOfeTransactions(ofeContent: string): ParsedOfeTransaction[] {
+  private parseOfeTransactions(
+    ofeContent: string,
+    currency: Currency,
+    rejected: RejectedRows,
+  ): ParsedOfeTransaction[] {
     const statementRegex = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
     const matches = ofeContent.matchAll(statementRegex);
 
@@ -86,8 +93,19 @@ export class OfeImportEngine implements ImportEngine {
 
       const description = name || memo || trnType || 'Imported transaction';
       const notes = memo || '';
-      const amount = Number.parseFloat(amountRaw ?? '');
       const date = this.parseOfeDate(dateRaw);
+      if (Number.isNaN(date.getTime())) {
+        rejected.add('invalid_date');
+        continue;
+      }
+
+      let amount: number;
+      try {
+        amount = parseOfxAmount(amountRaw, currency);
+      } catch (error) {
+        rejected.addAmountError(error);
+        continue;
+      }
 
       transactions.push({ date, amount, description, notes });
     }
@@ -112,10 +130,11 @@ export class OfeImportEngine implements ImportEngine {
     return match?.[1]?.trim() ?? null;
   }
 
-  private async resolveAccountId(
+  /** The account of the file and its currency, created if it doesn't exist. */
+  private async resolveAccount(
     userId: string,
     ofeContent: string,
-  ): Promise<string> {
+  ): Promise<{ id: string; currency: string }> {
     const accountKey =
       this.extractTag(ofeContent, 'ACCTID') ??
       this.extractTag(ofeContent, 'BANKID') ??
@@ -127,21 +146,28 @@ export class OfeImportEngine implements ImportEngine {
     );
 
     if (existingAccount) {
-      return existingAccount.id;
+      return {
+        id: existingAccount.id,
+        currency:
+          existingAccount.currency ||
+          (await this.getUserDefaultCurrency(userId)),
+      };
     }
+
+    const currency = await this.getUserDefaultCurrency(userId);
 
     const account = await this.accountsService.create({
       user_id: userId,
       dto: {
         name: accountName,
-        currency: await this.getUserDefaultCurrency(userId),
+        currency,
         type: AccountType.CURRENT_ACCOUNT,
         source: AccountSource.IMPORTED,
         source_name: 'OFE Import - API',
       },
     });
 
-    return account.id;
+    return { id: account.id, currency };
   }
 
   private async getUserDefaultCurrency(userId: string): Promise<string> {

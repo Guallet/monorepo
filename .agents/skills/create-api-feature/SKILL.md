@@ -26,19 +26,47 @@ apps/api/src/features/{name}/
 
 `apps/api/src/app.module.ts` – add import and add to the `// APP MODULES` list.
 
+Whenever you add, edit, or remove a TypeORM database entity, generate a TypeORM
+migration as part of the same change. From the monorepo root, run this against
+a database at the current migration version:
+
+```bash
+pnpm --filter api db:migrations:generate src/database/migrations/DescriptiveChange
+```
+
+Review the generated migration and commit it with the entity change. If the CLI
+reports no schema changes, verify that the entity edit does not change persisted
+schema and record why no migration file was produced. The script builds the API
+and uses the compiled `dist/database/data-source.js`; the argument selects the
+output path under `src/database/migrations/`. The TypeORM CLI data source is
+separate from Nest's runtime configuration. The API applies pending migrations
+at startup, so migrations must be safe for deployed data and must not rely on
+an empty database. Never rewrite an already released migration to change
+deployed schema.
+
 ---
 
 ## 1. Entity – `entities/{name}.entity.ts`
 
 ```typescript
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import {
+  Column,
+  Entity,
+  ForeignKey,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
+import { User } from 'src/features/users/entities/user.entity';
 
 @Entity('{names}')
 export class {Name} extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: '{names}_owner',
+    onDelete: 'CASCADE',
+  })
   @Column()
   user_id: string;
 
@@ -57,6 +85,8 @@ export class {Name} extends BaseDbEntity {
 
 **Column rules:**
 
+- Keep the cascading foreign key on `user_id`: closing an account must delete
+  the user's rows in every table.
 - Use snake_case for column names matching the DB (`user_id`, `created_at`).
 - Money/prices: `type: 'decimal'`.
 - Free-form text: `type: 'text'`.

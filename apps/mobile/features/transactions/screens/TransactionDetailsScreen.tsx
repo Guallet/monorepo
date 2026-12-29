@@ -1,6 +1,3 @@
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import {
   useAccounts,
@@ -9,18 +6,20 @@ import {
   useTransactionMutations,
 } from '@guallet/api-react';
 import { UpdateTransactionRequest } from '@guallet/api-client';
+import { ISO4217Currencies } from '@guallet/money';
 import {
   Button,
+  DateInput,
   Label,
   Stack,
   TextInput,
+  useAlert,
   useTheme,
 } from '@guallet/luna-mobile';
 import { useRouter } from 'expo-router';
 import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -31,9 +30,12 @@ import {
   View,
 } from 'react-native';
 import { AppScreen } from '@/components/layout/AppScreen';
-import { BottomSheet } from '@/components/ui/BottomSheet';
-import { SelectionSheet } from '../components/SelectionSheet';
+import { CategoryPicker } from '@/components/category-picker/CategoryPicker';
+import { SelectionSheet } from '@/components/ui/SelectionSheet';
 import { formatTransactionDate } from '../utils';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
+import { z } from 'zod';
 
 type FormState = {
   type: 'expense' | 'income';
@@ -46,6 +48,33 @@ type FormState = {
   categoryId: string | null;
 };
 
+const transactionFormSchema = z.object({
+  type: z.enum(['expense', 'income']),
+  accountId: z.string().min(1, 'Select an account.'),
+  description: z
+    .string()
+    .trim()
+    .min(1, 'Add a description for this transaction.'),
+  notes: z.string(),
+  amount: z
+    .string()
+    .regex(/^\d+(?:[.,]\d+)?$/, 'Enter a valid amount above zero.')
+    .refine(
+      (amount) => Number(amount.replace(',', '.')) > 0,
+      'Enter a valid amount above zero.',
+    ),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine(
+      (currency) => Boolean(ISO4217Currencies[currency]),
+      'Choose a supported currency code, such as GBP.',
+    ),
+  date: z.date(),
+  categoryId: z.string().nullable(),
+});
+
 interface TransactionDetailsScreenProps {
   transactionId: string;
 }
@@ -55,20 +84,61 @@ export function TransactionDetailsScreen({
 }: Readonly<TransactionDetailsScreenProps>) {
   const { colors, spacing, typography, borderRadius } = useTheme();
   const router = useRouter();
+  const showAlert = useAlert();
   const navigation = useNavigation();
   const { transaction, isLoading, isError, refetch } =
     useTransaction(transactionId);
   const { accounts } = useAccounts();
   const { categories } = useCategories();
+  const { dateFormat, defaultCurrency } = useMobileUserPreferences();
   const { updateTransactionMutation } = useTransactionMutations();
   const initializedId = useRef<string | null>(null);
-  const [form, setForm] = useState<FormState | null>(null);
   const [initialForm, setInitialForm] = useState<FormState | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selection, setSelection] = useState<'account' | 'category' | null>(
-    null,
-  );
-  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [selection, setSelection] = useState<'account' | null>(null);
+
+  const tanstackForm = useForm({
+    defaultValues: {
+      type: 'expense' as FormState['type'],
+      accountId: '',
+      description: '',
+      notes: '',
+      amount: '',
+      currency: defaultCurrency,
+      date: new Date(),
+      categoryId: null as string | null,
+    },
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: transactionFormSchema,
+    },
+    listeners: { onChange: () => setError(null) },
+    onSubmit: async ({ value }) => {
+      const amount = Number(value.amount.trim().replace(',', '.'));
+      const request: UpdateTransactionRequest = {
+        accountId: value.accountId,
+        description: value.description.trim(),
+        notes: value.notes.trim() || null,
+        amount: value.type === 'income' ? amount : -amount,
+        currency: value.currency.trim().toUpperCase(),
+        date: value.date,
+        categoryId: value.categoryId,
+      };
+      Keyboard.dismiss();
+      setError(null);
+      try {
+        await updateTransactionMutation.mutateAsync({
+          id: transactionId,
+          request,
+        });
+        router.back();
+      } catch {
+        setError('We couldn’t save this transaction. Please try again.');
+      }
+    },
+  });
+  const values = useStore(tanstackForm.store, (state) => state.values);
+  const fieldMeta = useStore(tanstackForm.store, (state) => state.fieldMeta);
 
   useEffect(() => {
     if (!transaction || initializedId.current === transaction.id) return;
@@ -82,96 +152,33 @@ export function TransactionDetailsScreen({
       description: transaction.description,
       notes: transaction.notes ?? '',
       amount: Math.abs(transaction.amount).toString(),
-      currency: transaction.currency,
+      currency: transaction.currency || defaultCurrency,
       date: new Date(transaction.date),
       categoryId: transaction.categoryId,
     };
-    setForm(nextForm);
+    tanstackForm.reset(nextForm);
     setInitialForm(nextForm);
     initializedId.current = transaction.id;
-  }, [transaction]);
+  }, [transaction, defaultCurrency, tanstackForm]);
 
   const isDirty =
-    form !== null &&
     initialForm !== null &&
-    JSON.stringify(form) !== JSON.stringify(initialForm);
+    JSON.stringify(values) !== JSON.stringify(initialForm);
 
   usePreventRemove(isDirty, ({ data }) => {
-    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Discard',
-        style: 'destructive',
-        onPress: () => navigation.dispatch(data.action),
-      },
-    ]);
-  });
-
-  function updateForm(values: Partial<FormState>) {
-    setForm((current) => {
-      if (!current) return current;
-      return { ...current, ...values };
+    showAlert({
+      title: 'Discard changes?',
+      message: 'Your unsaved changes will be lost.',
+      actions: [
+        { text: 'Keep editing', style: 'cancel' },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: () => navigation.dispatch(data.action),
+        },
+      ],
     });
-    setError(null);
-  }
-
-  function handleDateChange(event: DateTimePickerEvent, date?: Date) {
-    setShowDatePicker(false);
-    if (event.type === 'set' && date) {
-      updateForm({ date });
-    }
-  }
-
-  async function save() {
-    if (!form) return;
-
-    const amountInput = form.amount.trim();
-    const amount = Number(amountInput);
-    const currency = form.currency.trim().toUpperCase();
-
-    if (!form.description.trim()) {
-      setError('Add a description for this transaction.');
-      return;
-    }
-    if (!form.accountId) {
-      setError('Select an account.');
-      return;
-    }
-    if (!amountInput || !Number.isFinite(amount) || amount <= 0) {
-      setError('Enter a valid amount.');
-      return;
-    }
-    if (!/^[A-Z]{3}$/.test(currency)) {
-      setError('Currency must be a three-letter code, such as GBP.');
-      return;
-    }
-
-    let signedAmount = -amount;
-    if (form.type === 'income') signedAmount = amount;
-
-    const request: UpdateTransactionRequest = {
-      accountId: form.accountId,
-      description: form.description.trim(),
-      notes: form.notes.trim() || null,
-      amount: signedAmount,
-      currency,
-      date: form.date,
-      categoryId: form.categoryId,
-    };
-
-    Keyboard.dismiss();
-    setError(null);
-
-    try {
-      await updateTransactionMutation.mutateAsync({
-        id: transactionId,
-        request,
-      });
-      router.back();
-    } catch {
-      setError('We couldn’t save this transaction. Please try again.');
-    }
-  }
+  });
 
   if (isError) {
     return (
@@ -199,11 +206,8 @@ export function TransactionDetailsScreen({
   }
 
   const accountName =
-    accounts.find((account) => account.id === form?.accountId)?.name ??
+    accounts.find((account) => account.id === values.accountId)?.name ??
     'Select an account';
-  const categoryName =
-    categories.find((category) => category.id === form?.categoryId)?.name ??
-    'Uncategorised';
   let loadingMessage: string | undefined;
   if (updateTransactionMutation.isPending) loadingMessage = 'Saving…';
   let keyboardBehavior: 'padding' | undefined;
@@ -223,7 +227,7 @@ export function TransactionDetailsScreen({
         ),
       }}
     >
-      {form && (
+      {transaction && !isLoading && (
         <KeyboardAvoidingView style={styles.flex} behavior={keyboardBehavior}>
           <ScrollView
             contentContainerStyle={{
@@ -251,7 +255,9 @@ export function TransactionDetailsScreen({
                     fontSize: typography.sizes.xs,
                   }}
                 >
-                  {formatTransactionDate(form.date)}
+                  {values.date
+                    ? formatTransactionDate(values.date, dateFormat)
+                    : 'Select date'}
                 </Text>
                 <Text
                   style={{
@@ -261,36 +267,42 @@ export function TransactionDetailsScreen({
                   }}
                   numberOfLines={2}
                 >
-                  {form.description || 'Transaction'}
+                  {values.description || 'Transaction'}
                 </Text>
               </View>
 
               <View style={styles.typeRow}>
                 <TypeButton
                   label="Expense"
-                  selected={form.type === 'expense'}
-                  onPress={() => updateForm({ type: 'expense' })}
+                  selected={values.type === 'expense'}
+                  onPress={() => tanstackForm.setFieldValue('type', 'expense')}
                 />
                 <TypeButton
                   label="Income"
-                  selected={form.type === 'income'}
-                  onPress={() => updateForm({ type: 'income' })}
+                  selected={values.type === 'income'}
+                  onPress={() => tanstackForm.setFieldValue('type', 'income')}
                 />
               </View>
 
               <TextInput
                 label="Description"
-                value={form.description}
-                onChangeText={(description) => updateForm({ description })}
+                value={values.description}
+                onChangeText={(description) =>
+                  tanstackForm.setFieldValue('description', description)
+                }
                 placeholder="Enter transaction description"
                 autoCapitalize="sentences"
+                error={fieldMeta.description?.errors[0]?.message}
               />
               <TextInput
                 label="Amount"
-                value={form.amount}
-                onChangeText={(amount) => updateForm({ amount })}
+                value={values.amount}
+                onChangeText={(amount) =>
+                  tanstackForm.setFieldValue('amount', amount)
+                }
                 placeholder="0.00"
                 keyboardType="decimal-pad"
+                error={fieldMeta.amount?.errors[0]?.message}
               />
 
               <FieldButton
@@ -298,28 +310,76 @@ export function TransactionDetailsScreen({
                 value={accountName}
                 onPress={() => setSelection('account')}
               />
-              <TextInput
-                label="Currency"
-                value={form.currency}
-                onChangeText={(currency) => updateForm({ currency })}
-                placeholder="GBP"
-                autoCapitalize="characters"
-                maxLength={3}
-              />
-              <FieldButton
+              {fieldMeta.accountId?.errors[0]?.message && (
+                <Text
+                  accessibilityRole="alert"
+                  style={{ color: colors.status.error }}
+                >
+                  {fieldMeta.accountId?.errors[0]?.message}
+                </Text>
+              )}
+              <tanstackForm.Field name="currency">
+                {(field) => (
+                  <TextInput
+                    label="Currency"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChangeText={field.handleChange}
+                    placeholder={defaultCurrency}
+                    autoCapitalize="characters"
+                    maxLength={3}
+                    error={field.state.meta.errors[0]?.message}
+                  />
+                )}
+              </tanstackForm.Field>
+              <DateInput
                 label="Date"
-                value={formatTransactionDate(form.date)}
-                onPress={() => setShowDatePicker(true)}
+                value={values.date}
+                maxDate={new Date()}
+                onChange={(date) => {
+                  if (date) tanstackForm.setFieldValue('date', date);
+                }}
+                formatValue={(date) => formatTransactionDate(date, dateFormat)}
+                error={fieldMeta.date?.errors[0]?.message}
               />
-              <FieldButton
-                label="Category"
-                value={categoryName}
-                onPress={() => setSelection('category')}
-              />
+              <View>
+                <Text
+                  style={{
+                    color: colors.text.primary,
+                    fontSize: typography.sizes.md,
+                    fontWeight: '500',
+                    marginBottom: spacing.xs,
+                  }}
+                >
+                  Category
+                </Text>
+                <CategoryPicker
+                  allowClear
+                  categories={categories}
+                  clearLabel="Uncategorised"
+                  onChange={(categoryId) =>
+                    tanstackForm.setFieldValue('categoryId', categoryId)
+                  }
+                  placeholder="Uncategorised"
+                  selectionMode="single"
+                  style={[
+                    styles.field,
+                    {
+                      backgroundColor: colors.surface.background.input,
+                      borderColor: colors.surface.border.input,
+                      borderRadius: borderRadius.lg,
+                      paddingHorizontal: spacing.md,
+                    },
+                  ]}
+                  value={values.categoryId}
+                />
+              </View>
               <TextInput
                 label="Notes"
-                value={form.notes}
-                onChangeText={(notes) => updateForm({ notes })}
+                value={values.notes}
+                onChangeText={(notes) =>
+                  tanstackForm.setFieldValue('notes', notes)
+                }
                 placeholder="Add a note"
                 multiline
                 numberOfLines={4}
@@ -338,12 +398,30 @@ export function TransactionDetailsScreen({
                 </Text>
               )}
 
-              <Button
-                onClick={save}
-                disabled={updateTransactionMutation.isPending}
+              <tanstackForm.Subscribe
+                selector={(state) =>
+                  [state.canSubmit, state.isSubmitting] as const
+                }
               >
-                Save changes
-              </Button>
+                {([canSubmit, isSubmitting]) => (
+                  <Button
+                    disabled={
+                      !canSubmit ||
+                      !isDirty ||
+                      isSubmitting ||
+                      updateTransactionMutation.isPending
+                    }
+                    onClick={() => {
+                      if (!tanstackForm.state.isSubmitting)
+                        void tanstackForm.handleSubmit();
+                    }}
+                  >
+                    {isSubmitting || updateTransactionMutation.isPending
+                      ? 'Saving…'
+                      : 'Save changes'}
+                  </Button>
+                )}
+              </tanstackForm.Subscribe>
               <Button variant="outline" onClick={() => router.back()}>
                 Cancel
               </Button>
@@ -359,52 +437,12 @@ export function TransactionDetailsScreen({
           id: account.id,
           label: account.name,
         }))}
-        selectedId={form?.accountId ?? null}
+        selectedId={values.accountId || null}
         onClose={() => setSelection(null)}
         onSelect={(accountId) => {
-          if (accountId) updateForm({ accountId });
+          if (accountId) tanstackForm.setFieldValue('accountId', accountId);
         }}
       />
-      <SelectionSheet
-        visible={selection === 'category'}
-        title="Select category"
-        options={categories.map((category) => ({
-          id: category.id,
-          label: category.name,
-        }))}
-        selectedId={form?.categoryId ?? null}
-        allowNone
-        noneLabel="Uncategorised"
-        onClose={() => setSelection(null)}
-        onSelect={(categoryId) => updateForm({ categoryId })}
-      />
-      <BottomSheet
-        contentPadding={0}
-        isPresented={showDatePicker}
-        onDismiss={() => setShowDatePicker(false)}
-        snapPoints={['full']}
-      >
-        <View style={[styles.dateModal, { padding: spacing.lg }]}>
-          <Text
-            style={{
-              color: colors.text.primary,
-              fontSize: typography.sizes.lg,
-              fontWeight: '700',
-            }}
-          >
-            Select date
-          </Text>
-          <DateTimePicker
-            value={form?.date ?? new Date()}
-            mode="date"
-            maximumDate={new Date()}
-            onChange={handleDateChange}
-          />
-          <Button variant="subtle" onClick={() => setShowDatePicker(false)}>
-            Done
-          </Button>
-        </View>
-      </BottomSheet>
     </AppScreen>
   );
 }
@@ -524,8 +562,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
     padding: 24,
-  },
-  dateModal: {
-    gap: 12,
   },
 });

@@ -1,5 +1,65 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { Account } from 'src/features/accounts/entities/account.entity';
+import { addExact, subtractExact } from 'src/utils/exact-decimal';
 import { SavingGoal } from '../entities/saving-goal.entity';
+
+type LinkedAccount = Pick<Account, 'balance' | 'currency' | 'id'>;
+
+/**
+ * The balance of a goal's accounts. New goals can only link accounts in one
+ * currency, but older ones may mix them. Those can't be added without an
+ * exchange rate, so only the first linked account's currency counts, which is
+ * also the one the apps show.
+ */
+function getCurrentAmount(
+  goal: SavingGoal,
+  userAccounts: readonly LinkedAccount[],
+): number {
+  const linked = userAccounts.filter(({ id }) => goal.accounts.includes(id));
+  return linked
+    .filter(
+      ({ currency }) =>
+        currency.toUpperCase() === linked[0].currency.toUpperCase(),
+    )
+    .reduce((total, { balance }) => addExact(total, balance), 0);
+}
+
+type Progress = Pick<
+  SavingGoalDto,
+  | 'currentAmount'
+  | 'progressPercentage'
+  | 'isCompleted'
+  | 'isOverdue'
+  | 'remainingAmount'
+>;
+
+const HIDDEN_PROGRESS: Progress = {
+  currentAmount: null,
+  progressPercentage: null,
+  isCompleted: null,
+  isOverdue: null,
+  remainingAmount: null,
+};
+
+function getProgress(
+  currentAmount: number,
+  targetAmount: number,
+  isPastTargetDate: boolean,
+): Progress {
+  const isCompleted = targetAmount > 0 && currentAmount >= targetAmount;
+  return {
+    currentAmount,
+    progressPercentage:
+      targetAmount > 0
+        ? Math.min(100, Math.max(0, (currentAmount / targetAmount) * 100))
+        : 0,
+    isCompleted,
+    isOverdue: isPastTargetDate && !isCompleted,
+    remainingAmount: Math.max(0, subtractExact(targetAmount, currentAmount)),
+  };
+}
+
+const NEEDS_ACCOUNTS_READ = 'Null for tokens without the accounts:read scope';
 
 export class SavingGoalDto {
   @ApiProperty({ description: 'The id for the saving goal' })
@@ -25,7 +85,7 @@ export class SavingGoalDto {
     format: 'date-time',
     nullable: true,
   })
-  targetDate?: Date;
+  targetDate?: Date | null;
 
   @ApiProperty({
     description: 'The account ids used as source for the saving goal',
@@ -34,49 +94,68 @@ export class SavingGoalDto {
   accounts: string[];
 
   @ApiProperty({
-    description: 'The current amount saved (sum of linked account balances)',
-  })
-  currentAmount: number;
-
-  @ApiProperty({
-    description: 'Progress towards the goal as a percentage (0-100)',
-  })
-  progressPercentage: number;
-
-  @ApiProperty({
-    description: 'Whether the goal has been reached',
-  })
-  isCompleted: boolean;
-
-  @ApiProperty({
+    type: Number,
+    nullable: true,
     description:
-      'Whether the target date has passed without completing the goal',
+      'The priority of the saving goal (lower number means higher priority)',
   })
-  isOverdue: boolean;
+  priority: number | null;
 
   @ApiProperty({
-    description: 'Amount still needed to reach the target',
+    type: Number,
+    nullable: true,
+    description: `The current amount saved: the sum of the linked account balances, negative if they are overdrawn. ${NEEDS_ACCOUNTS_READ}`,
   })
-  remainingAmount: number;
+  currentAmount: number | null;
 
   @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `Progress towards the goal as a percentage (0-100). ${NEEDS_ACCOUNTS_READ}`,
+  })
+  progressPercentage: number | null;
+
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description: `Whether the goal has been reached. ${NEEDS_ACCOUNTS_READ}`,
+  })
+  isCompleted: boolean | null;
+
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description: `Whether the target date has passed without completing the goal. ${NEEDS_ACCOUNTS_READ}`,
+  })
+  isOverdue: boolean | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: `Amount still needed to reach the target. ${NEEDS_ACCOUNTS_READ}`,
+  })
+  remainingAmount: number | null;
+
+  @ApiProperty({
+    type: Number,
     description:
       'Days remaining until the target date, negative if overdue, null if no target date',
     nullable: true,
   })
   daysRemaining: number | null;
 
-  static fromDomain(domain: SavingGoal): SavingGoalDto {
-    // TODO: compute currentAmount from linked account balances
-    const currentAmount = 0;
-    const targetAmount = domain.target_amount;
-    const progressPercentage =
-      targetAmount > 0 ? (currentAmount / targetAmount) * 100 : 0;
-    const isCompleted = progressPercentage >= 100;
-
+  /**
+   * `userAccounts` are all of the goal owner's accounts, or null if the caller
+   * may not see their balances. Every figure that depends on them is then null:
+   * the percentage alone would be enough to work out the balance.
+   */
+  static fromDomain(
+    domain: SavingGoal,
+    userAccounts: readonly LinkedAccount[] | null,
+  ): SavingGoalDto {
+    const targetAmount = Number(domain.target_amount);
     const now = new Date();
     const targetDate = domain.target_date ?? null;
-    const isOverdue = targetDate !== null && targetDate < now && !isCompleted;
     const daysRemaining = targetDate
       ? Math.ceil(
           (targetDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
@@ -90,11 +169,14 @@ export class SavingGoalDto {
       targetAmount: targetAmount,
       targetDate: domain.target_date,
       accounts: domain.accounts,
-      currentAmount: currentAmount,
-      progressPercentage: progressPercentage,
-      isCompleted: isCompleted,
-      isOverdue: isOverdue,
-      remainingAmount: Math.max(0, targetAmount - currentAmount),
+      priority: domain.priority ?? null,
+      ...(userAccounts
+        ? getProgress(
+            getCurrentAmount(domain, userAccounts),
+            targetAmount,
+            targetDate !== null && targetDate < now,
+          )
+        : HIDDEN_PROGRESS),
       daysRemaining: daysRemaining,
     };
   }

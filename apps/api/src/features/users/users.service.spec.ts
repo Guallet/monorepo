@@ -1,7 +1,13 @@
+import { ClassificationLimits } from '../classification/classification-limits.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersService } from './users.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { In, IsNull } from 'typeorm';
+import { Account } from '../accounts/entities/account.entity';
+import { BankConnection } from '../openbanking/entities/bank-connection.entity';
+import { Transaction } from '../transactions/entities/transaction.entity';
 import {
   ConflictException,
   NotFoundException,
@@ -11,17 +17,38 @@ import {
 describe('UsersService', () => {
   let service: UsersService;
 
+  const mockManager = {
+    find: vi.fn(),
+    findOne: vi.fn(),
+    delete: vi.fn(),
+    remove: vi.fn(),
+    transaction: vi.fn(
+      (work: (manager: unknown) => Promise<unknown>): Promise<unknown> =>
+        work(mockManager),
+    ),
+  };
+
   const mockUserRepository = {
+    manager: mockManager,
+    find: vi.fn(),
     findOne: vi.fn(),
     save: vi.fn(),
-    remove: vi.fn(),
+    update: vi.fn(),
     upsert: vi.fn(),
   };
+
+  const mockLimits = { clear: vi.fn() };
+  const mockEvents = { emitAsync: vi.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
+        {
+          provide: ClassificationLimits,
+          useValue: mockLimits,
+        },
+        { provide: EventEmitter2, useValue: mockEvents },
         {
           provide: getRepositoryToken(User),
           useValue: mockUserRepository,
@@ -133,6 +160,17 @@ describe('UsersService', () => {
     });
   });
 
+  it('findExistingIds also counts soft-deleted users', async () => {
+    mockUserRepository.find.mockResolvedValue([{ id: 'user-1' }]);
+
+    expect(await service.findExistingIds(['user-1', 'user-2'])).toEqual(
+      new Set(['user-1']),
+    );
+    expect(mockUserRepository.find).toHaveBeenCalledWith(
+      expect.objectContaining({ withDeleted: true }),
+    );
+  });
+
   describe('findUserData', () => {
     it('should return user data', async () => {
       const userId = 'user-123';
@@ -184,7 +222,6 @@ describe('UsersService', () => {
       const updatedUser: Partial<User> = {
         ...existingUser,
         name: updateData.dto.name,
-        email: updateData.dto.email,
         profile_image_url: updateData.dto.profile_src,
       };
 
@@ -194,7 +231,7 @@ describe('UsersService', () => {
       const result = await service.updateUser(updateData);
 
       expect(result).toEqual(updatedUser);
-      expect(mockUserRepository.save).toHaveBeenCalled();
+      expect(mockUserRepository.save).toHaveBeenCalledWith(updatedUser);
     });
 
     it('should throw NotFoundException when user not found', async () => {
@@ -214,32 +251,85 @@ describe('UsersService', () => {
   });
 
   describe('removeUser', () => {
-    it('should remove a user', async () => {
+    beforeEach(() => {
+      mockManager.find.mockImplementation((entity: unknown) =>
+        Promise.resolve(entity === Account ? [{ id: 'account-1' }] : []),
+      );
+    });
+
+    it('should wait for bank jobs, then remove transactions and the user', async () => {
+      const mockUser: Partial<User> = { id: 'user-123' };
+      mockManager.findOne.mockResolvedValue(mockUser);
+      mockManager.remove.mockResolvedValue(mockUser);
+
+      await service.removeUser('user-123');
+
+      const lock = { mode: 'pessimistic_write' };
+      const owned = { where: { user_id: 'user-123' }, withDeleted: true, lock };
+      expect(mockManager.find.mock.calls).toEqual([
+        [BankConnection, owned],
+        [Account, owned],
+      ]);
+      expect(mockManager.delete).toHaveBeenCalledExactlyOnceWith(Transaction, {
+        accountId: In(['account-1']),
+      });
+      const order = [
+        mockManager.find.mock.invocationCallOrder[0],
+        mockManager.findOne.mock.invocationCallOrder[0],
+        mockManager.find.mock.invocationCallOrder[1],
+        mockManager.delete.mock.invocationCallOrder[0],
+        mockManager.remove.mock.invocationCallOrder[0],
+        mockEvents.emitAsync.mock.invocationCallOrder[0],
+      ];
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      expect(mockEvents.emitAsync).toHaveBeenCalledExactlyOnceWith(
+        'user.deleted',
+        { userId: 'user-123' },
+      );
+    });
+
+    it('should remove a user and their classification limits', async () => {
       const userId = 'user-123';
       const mockUser: Partial<User> = {
         id: userId,
         email: 'test@example.com',
       };
 
-      mockUserRepository.findOne.mockResolvedValue(mockUser);
-      mockUserRepository.remove.mockResolvedValue(mockUser);
+      mockManager.findOne.mockResolvedValue(mockUser);
+      mockManager.remove.mockResolvedValue(mockUser);
 
-      const result = await service.removeUser(userId, {
-        deleteFromAuthService: true,
-      });
+      const result = await service.removeUser(userId);
 
       expect(result).toEqual(mockUser);
-      expect(mockUserRepository.remove).toHaveBeenCalledWith(mockUser);
+      expect(mockManager.remove).toHaveBeenCalledWith(mockUser);
+      expect(mockLimits.clear).toHaveBeenCalledExactlyOnceWith({ userId });
+    });
+
+    it('should remove a user when the limits cannot be cleared', async () => {
+      const mockUser: Partial<User> = { id: 'user-123' };
+      mockManager.findOne.mockResolvedValue(mockUser);
+      mockManager.remove.mockResolvedValue(mockUser);
+      mockLimits.clear.mockRejectedValueOnce(new Error('Redis is down'));
+
+      await service.removeUser('user-123');
+
+      expect(mockManager.remove).toHaveBeenCalledExactlyOnceWith(mockUser);
+      expect(mockLimits.clear).toHaveBeenCalledExactlyOnceWith({
+        userId: 'user-123',
+      });
     });
 
     it('should throw NotFoundException when user not found', async () => {
       const userId = 'non-existent';
 
-      mockUserRepository.findOne.mockResolvedValue(null);
+      mockManager.findOne.mockResolvedValue(null);
 
-      await expect(
-        service.removeUser(userId, { deleteFromAuthService: false }),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.removeUser(userId)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockManager.delete).not.toHaveBeenCalled();
+      expect(mockLimits.clear).not.toHaveBeenCalled();
+      expect(mockEvents.emitAsync).not.toHaveBeenCalled();
     });
   });
 
@@ -273,39 +363,23 @@ describe('UsersService', () => {
   });
 
   describe('updateUserSettings', () => {
-    it('should update user settings', async () => {
-      const settingsData = {
-        userId: 'user-123',
+    it('writes only the settings the request has', async () => {
+      const user = { id: 'user-123', language: 'en' };
+      mockUserRepository.findOne.mockResolvedValue(user);
+
+      const result = await service.updateUserSettings({
+        userId: user.id,
         dto: {
-          currencies: {
-            default_currency: 'EUR',
-            preferred_currencies: ['EUR', 'GBP'],
-          },
+          currencies: { default_currency: 'EUR' },
           date_format: 'DD/MM/YYYY',
         },
-      };
+      });
 
-      const mockUser: Partial<User> = {
-        id: settingsData.userId,
-        default_currency: 'GBP',
-        preferred_currencies: ['GBP'],
-        date_format: 'MM/DD/YYYY',
-      };
-
-      const updatedUser: Partial<User> = {
-        ...mockUser,
-        default_currency: 'EUR',
-        preferred_currencies: ['EUR', 'GBP'],
-        date_format: 'DD/MM/YYYY',
-      };
-
-      mockUserRepository.findOne.mockResolvedValue(mockUser);
-      mockUserRepository.save.mockResolvedValue(updatedUser);
-
-      const result = await service.updateUserSettings(settingsData);
-
-      expect(result).toEqual(updatedUser);
-      expect(mockUserRepository.save).toHaveBeenCalled();
+      expect(result).toBe(user);
+      expect(mockUserRepository.update).toHaveBeenCalledExactlyOnceWith(
+        { id: user.id },
+        { default_currency: 'EUR', date_format: 'DD/MM/YYYY' },
+      );
     });
 
     it('should throw NotFoundException when user not found', async () => {
@@ -320,6 +394,24 @@ describe('UsersService', () => {
 
       await expect(service.updateUserSettings(settingsData)).rejects.toThrow(
         NotFoundException,
+      );
+    });
+
+    it('writes nothing when the request is empty', async () => {
+      mockUserRepository.findOne.mockResolvedValue({ id: 'user-123' });
+      await service.updateUserSettings({ userId: 'user-123', dto: {} });
+      expect(mockUserRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('saves an initial language only for users without one', async () => {
+      mockUserRepository.findOne.mockResolvedValue({ id: 'user-123' });
+      await service.updateUserSettings({
+        userId: 'user-123',
+        dto: { initial_language: 'es' },
+      });
+      expect(mockUserRepository.update).toHaveBeenCalledExactlyOnceWith(
+        { id: 'user-123', language: IsNull() },
+        { language: 'es' },
       );
     });
 
@@ -358,17 +450,14 @@ describe('UsersService', () => {
           date_format: 'MM/DD/YYYY',
         };
 
-        const updatedUser: Partial<User> = {
-          ...mockUser,
-          date_format: format,
-        };
-
         mockUserRepository.findOne.mockResolvedValue(mockUser);
-        mockUserRepository.save.mockResolvedValue(updatedUser);
 
-        const result = await service.updateUserSettings(settingsData);
+        await service.updateUserSettings(settingsData);
 
-        expect(result.date_format).toBe(format);
+        expect(mockUserRepository.update).toHaveBeenLastCalledWith(
+          { id: settingsData.userId },
+          { date_format: format },
+        );
       }
     });
   });

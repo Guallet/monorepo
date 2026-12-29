@@ -12,7 +12,7 @@ import {
   Tooltip,
 } from '@mantine/core';
 import { CategoryTreeNode } from './CategoryTreeNode';
-import { useMemo, useState } from 'react';
+import { KeyboardEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCategories } from '@guallet/api-react';
 import { CategoryDto } from '@guallet/api-client';
@@ -106,6 +106,35 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
       initialCheckedState: props.selectedCategories.map((cat) => cat.id),
     }),
   });
+
+  const selectSingleCategory = (categoryId: string) => {
+    const selected = categories.find((cat) => cat.id === categoryId);
+    if (!selected) {
+      return;
+    }
+
+    (
+      props as Extract<CategoryPickerModalProps, { mode: 'single' }>
+    ).onSelectionChanged(selected);
+    close();
+  };
+
+  // Mantine focuses the tree item itself and does not handle Enter, so pick
+  // the focused category here. Arrow keys and Space keep their tree behavior.
+  const handleSingleTreeKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== 'Enter') {
+      return;
+    }
+
+    const target = event.target as HTMLElement;
+    const categoryId = target.dataset.value;
+    if (target.getAttribute('role') !== 'treeitem' || !categoryId) {
+      return;
+    }
+
+    event.preventDefault();
+    selectSingleCategory(categoryId);
+  };
 
   const handleSubmitMultiple = () => {
     const checkedCategories = tree
@@ -210,6 +239,7 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
 
       <Tree
         style={{ flexGrow: 1 }}
+        onKeyDown={mode === 'single' ? handleSingleTreeKeyDown : undefined}
         tree={tree}
         data={filteredData}
         levelOffset={23}
@@ -224,19 +254,8 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
                     onClick={() => {
                       tree.toggleExpanded(node.value);
 
-                      const selected = categories.find(
-                        (cat) => cat.id === node.value,
-                      );
-                      if (selected) {
-                        if (!hasChildren || expanded) {
-                          (
-                            props as Extract<
-                              CategoryPickerModalProps,
-                              { mode: 'single' }
-                            >
-                          ).onSelectionChanged(selected);
-                          close();
-                        }
+                      if (!hasChildren || expanded) {
+                        selectSingleCategory(node.value);
                       }
                     }}
                   >

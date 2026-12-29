@@ -16,6 +16,7 @@ import {
   TransactionField,
   TransactionFieldType,
 } from './field-types';
+import { patternOf } from './rule-pattern';
 import {
   CategorizationRule,
   ConditionLogic,
@@ -53,11 +54,17 @@ export function evaluateCondition(
       );
 
     case FieldDataType.STRING:
-      if (field === TransactionField.DESCRIPTION) {
+      if (
+        field === TransactionField.DESCRIPTION ||
+        field === TransactionField.NOTES
+      ) {
         return evaluateStringCondition(
-          transaction.description,
+          (field === TransactionField.NOTES
+            ? transaction.notes
+            : transaction.description) ?? '',
           operator as StringOperatorType,
           value,
+          () => patternOf(condition),
         );
       }
       return false;
@@ -206,6 +213,8 @@ export function getTransactionFieldValue(
   switch (field) {
     case TransactionField.ACCOUNT:
       return transaction.accountId;
+    case TransactionField.NOTES:
+      return transaction.notes ?? '';
     case TransactionField.DESCRIPTION:
       return transaction.description;
     case TransactionField.AMOUNT:

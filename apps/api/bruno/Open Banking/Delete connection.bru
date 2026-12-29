@@ -1,0 +1,16 @@
+meta {
+  name: Delete connection
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Disconnects the provider and deletes the saved credentials. Imported
+  accounts and transactions are kept. Returns 204.
+}

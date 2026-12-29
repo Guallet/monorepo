@@ -17,6 +17,8 @@ import { notifications } from '@mantine/notifications';
 import { IconCheck, IconExclamationMark } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import type { TFunction } from 'i18next';
+import { authErrorMessage } from '../authErrors';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { useAuth } from '@guallet/auth';
@@ -25,21 +27,35 @@ import { AuthLayout } from '../components/AuthLayout';
 import { GoogleButton } from '../components/GoogleButton';
 import { NavLinkButton } from '@/components/Buttons/NavLinkButton';
 
-const registerFormSchema = z
-  .object({
-    name: z
-      .string()
-      .min(2, { message: 'Name must have at least 2 characters' }),
-    email: z.email({ message: 'Invalid email' }),
-    password: z.string().min(8, { message: 'At least 8 characters' }),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
+const createRegisterFormSchema = (t: TFunction) =>
+  z
+    .object({
+      name: z.string().min(2, {
+        message: t(
+          'screens.register.validation.name',
+          'Name must have at least 2 characters',
+        ),
+      }),
+      email: z.email({
+        message: t('common.validation.email', 'Invalid email address'),
+      }),
+      password: z.string().min(8, {
+        message: t(
+          'screens.register.validation.password',
+          'At least 8 characters',
+        ),
+      }),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t(
+        'screens.register.validation.confirmPassword',
+        'Passwords do not match',
+      ),
+      path: ['confirmPassword'],
+    });
 
-type FormValues = z.infer<typeof registerFormSchema>;
+type FormValues = z.infer<ReturnType<typeof createRegisterFormSchema>>;
 
 function passwordStrength(pw: string): number {
   if (!pw) return 0;
@@ -52,13 +68,28 @@ function passwordStrength(pw: string): number {
   return score;
 }
 
-const STRENGTH_LEVELS = [
-  { label: 'Very weak', color: 'red' },
-  { label: 'Weak', color: 'orange' },
-  { label: 'Fair', color: 'yellow' },
-  { label: 'Good', color: 'lime' },
-  { label: 'Strong', color: 'green' },
-] as const;
+const getStrengthLevels = (t: TFunction) => [
+  {
+    label: t('screens.register.form.password.strength.veryWeak', 'Very weak'),
+    color: 'red',
+  },
+  {
+    label: t('screens.register.form.password.strength.weak', 'Weak'),
+    color: 'orange',
+  },
+  {
+    label: t('screens.register.form.password.strength.fair', 'Fair'),
+    color: 'yellow',
+  },
+  {
+    label: t('screens.register.form.password.strength.good', 'Good'),
+    color: 'lime',
+  },
+  {
+    label: t('screens.register.form.password.strength.strong', 'Strong'),
+    color: 'green',
+  },
+];
 
 export function RegisterScreen() {
   const {
@@ -83,43 +114,13 @@ export function RegisterScreen() {
 
   const form = useForm<FormValues>({
     mode: 'uncontrolled',
-    validate: zod4Resolver(registerFormSchema),
+    validate: zod4Resolver(createRegisterFormSchema(t)),
     initialValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
 
   const pwValue = form.getValues().password;
   const strength = passwordStrength(pwValue);
-  const strengthLevel = STRENGTH_LEVELS[Math.min(strength - 1, 4)];
-
-  const getErrorMessage = (code: string, defaultMessage: string): string => {
-    const errorMessages: Record<string, string> = {
-      user_already_exists: t(
-        'screens.register.errors.userAlreadyExists',
-        'An account with this email already exists.',
-      ),
-      weak_password: t(
-        'screens.register.errors.weakPassword',
-        'Password is too weak. Please use a stronger password.',
-      ),
-      invalid_email: t(
-        'screens.register.errors.invalidEmail',
-        'Please enter a valid email address.',
-      ),
-      email_confirmation_required: t(
-        'screens.register.errors.emailConfirmationRequired',
-        'Please check your email to confirm your account.',
-      ),
-      signup_disabled: t(
-        'screens.register.errors.signupDisabled',
-        'Registration is currently disabled.',
-      ),
-      login_error: t(
-        'screens.register.errors.loginError',
-        'Unable to log in. Please try again.',
-      ),
-    };
-    return errorMessages[code] ?? defaultMessage;
-  };
+  const strengthLevel = getStrengthLevels(t)[Math.min(strength - 1, 4)];
 
   const handleSubmit = async (values: FormValues) => {
     if (!agreed) {
@@ -148,15 +149,19 @@ export function RegisterScreen() {
       });
 
       if (createResult.error) {
-        const errorMessage = getErrorMessage(
-          createResult.error.code,
-          createResult.error.message,
-        );
         if (createResult.error.code === 'email_confirmation_required') {
           setShowEmailConfirmModal(true);
           form.reset();
           return;
         }
+        const errorMessage = authErrorMessage(
+          t,
+          createResult.error.code,
+          t(
+            'screens.register.errors.unknown',
+            'We could not create your account. Please try again.',
+          ),
+        );
         notifications.show({
           title: t(
             'screens.register.notifications.accountCreationFailed.title',
@@ -172,9 +177,13 @@ export function RegisterScreen() {
 
       const loginResult = await login(values.email, values.password);
       if (loginResult.error) {
-        const errorMessage = getErrorMessage(
+        const errorMessage = authErrorMessage(
+          t,
           loginResult.error.code,
-          loginResult.error.message,
+          t(
+            'screens.register.errors.loginError',
+            'Unable to log in. Please try again.',
+          ),
         );
         notifications.show({
           title: t(
@@ -320,10 +329,7 @@ export function RegisterScreen() {
                   />
                   {strengthLevel && (
                     <Text size="xs" c={strengthLevel.color} fw={600} mt={4}>
-                      {t(
-                        `screens.register.form.password.strength.${strengthLevel.label.toLowerCase().replace(' ', '_')}`,
-                        strengthLevel.label,
-                      )}
+                      {strengthLevel.label}
                     </Text>
                   )}
                 </Box>

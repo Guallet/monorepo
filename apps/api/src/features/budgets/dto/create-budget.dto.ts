@@ -9,6 +9,7 @@ import {
   Length,
   ArrayNotEmpty,
 } from 'class-validator';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 export class CreateBudgetDto {
   @ApiProperty()
@@ -24,6 +25,7 @@ export class CreateBudgetDto {
   @IsString()
   @IsNotEmpty()
   @Length(3, 3)
+  @UpperCaseCurrency()
   currency: string;
 
   @ApiProperty({ required: false })

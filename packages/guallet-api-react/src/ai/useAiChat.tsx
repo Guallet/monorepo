@@ -1,5 +1,6 @@
+import { useUserScopedMutation } from '../userScopedMutation';
 import { AiChatMessageDto, AiChatSessionDto } from '@guallet/api-client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from '../GualletClientProvider';
 
 export const AI_CHAT_SESSIONS_QUERY_KEY = 'ai-chat-sessions';
@@ -52,14 +53,14 @@ export function useAiChatMutations() {
     });
   };
 
-  const createChatSessionMutation = useMutation({
+  const createChatSessionMutation = useUserScopedMutation({
     mutationFn: async ({ agentId }: { agentId: string }) => {
       return await gualletClient.ai.createChatSession({ agentId });
     },
     onSuccess: invalidateSessions,
   });
 
-  const deleteChatSessionMutation = useMutation({
+  const deleteChatSessionMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteChatSession(id);
     },

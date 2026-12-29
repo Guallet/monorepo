@@ -2,25 +2,69 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
+import type SMTPTransport from 'nodemailer/lib/smtp-transport';
+import { randomUUID } from 'node:crypto';
 import Handlebars from 'handlebars';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AppConfig } from '../../configuration';
+import { DEFAULT_LANGUAGE, type SupportedLanguage } from '../../utils/language';
+import { EMAIL_TEXTS, type EmailTexts } from './locales';
+
+/** What every email needs, whatever its template. */
+interface EmailRecipient {
+  to: string;
+  /** Name for the greeting, if known. */
+  userName?: string;
+  /** Language to write in. English when unknown. */
+  language?: SupportedLanguage | null;
+}
 
 interface SendEmailOptions {
-  to: string;
-  subject: string;
+  recipient: EmailRecipient;
   template: string;
+  /** Picks the template's texts, which include the subject. */
+  texts: (texts: EmailTexts['emails']) => { subject: string };
   // oxlint-disable-next-line typescript/no-explicit-any
-  context: Record<string, any>;
+  context?: Record<string, any>;
   attachments?: nodemailer.SendMailOptions['attachments'];
 }
+
+/** Better Auth's code types with their own texts. The rest verify an address. */
+const OTP_TEXTS: Record<
+  string,
+  'auth-otp-sign-in' | 'auth-otp-reset-password' | undefined
+> = {
+  'sign-in': 'auth-otp-sign-in',
+  'forget-password': 'auth-otp-reset-password',
+};
+
+/**
+ * The name for the greeting, unless it could carry someone else's message.
+ * Anyone can sign up with another person's address and a name of their choice,
+ * and mail clients turn web and email addresses and phone numbers into links.
+ */
+const getGreetingName = (userName?: string): string | undefined => {
+  const name = userName?.trim();
+  if (!name || name.length > 60) return undefined;
+  const isSuspicious =
+    /\p{Cc}|[\u2028\u2029]|:\/\/|@|[^\s.][.。．｡]\p{L}{2}|(\d[\s().-]*){6}/u.test(
+      name,
+    );
+  return isSuspicious ? undefined : name;
+};
+
+const getNumberFormatter = (language: EmailRecipient['language']) => {
+  const formatter = new Intl.NumberFormat(language ?? DEFAULT_LANGUAGE);
+  return (value: number) => formatter.format(value);
+};
 
 @Injectable()
 export class EmailService implements OnModuleInit {
   private readonly logger = new Logger(EmailService.name);
-  private transporter: Transporter | null = null;
+  private transporter: Transporter<SMTPTransport.SentMessageInfo> | null = null;
   private readonly templatesDir = path.join(__dirname, 'templates');
+  private readonly handlebars = Handlebars.create();
   private readonly compiledTemplates: Map<string, Handlebars.TemplateDelegate> =
     new Map();
   private defaultFrom: string;
@@ -62,10 +106,60 @@ export class EmailService implements OnModuleInit {
             }
           : undefined,
     });
+    this.logger.log({
+      message: 'SMTP transport configured (connection not yet verified)',
+      ...this.getSmtpLogContext(),
+    });
+  }
+
+  private getSmtpLogContext() {
+    const smtp = this.configService.get('email', { infer: true })!.smtp;
+    return {
+      smtpHost: smtp.host,
+      smtpPort: smtp.port,
+      smtpSecure: smtp.secure,
+      smtpAuthConfigured: Boolean(smtp.user && smtp.pass),
+    };
+  }
+
+  private getErrorLogContext(error: unknown) {
+    const details =
+      error !== null && typeof error === 'object'
+        ? (error as Record<string, unknown>)
+        : {
+            message: typeof error === 'string' ? error : 'Unknown email error',
+          };
+    const password = this.configService.get('email', { infer: true })!.smtp
+      .pass;
+    const fields: Record<string, string | number> = {};
+
+    // Explicitly select diagnostics instead of serializing the transport,
+    // credentials, or message content attached to an error.
+    for (const field of [
+      'name',
+      'message',
+      'code',
+      'command',
+      'responseCode',
+      'response',
+      'errno',
+      'syscall',
+    ]) {
+      const value = details[field];
+      if (typeof value === 'string') {
+        fields[field] = password
+          ? value.replaceAll(password, '[REDACTED]')
+          : value;
+      } else if (typeof value === 'number') {
+        fields[field] = value;
+      }
+    }
+
+    return fields;
   }
 
   /**
-   * Load and compile all handlebars templates
+   * Load and compile all handlebars templates, and the partials they share
    */
   private loadTemplates(): void {
     if (!fs.existsSync(this.templatesDir)) {
@@ -73,10 +167,15 @@ export class EmailService implements OnModuleInit {
       return;
     }
 
-    const files = fs
-      .readdirSync(this.templatesDir)
-      .filter((file) => file.endsWith('.hbs'));
+    const partialsDir = path.join(this.templatesDir, 'partials');
+    for (const partialFile of this.listTemplateFiles(partialsDir)) {
+      this.handlebars.registerPartial(
+        path.basename(partialFile, '.hbs'),
+        fs.readFileSync(path.join(partialsDir, partialFile), 'utf-8'),
+      );
+    }
 
+    const files = this.listTemplateFiles(this.templatesDir);
     for (const templateFile of files) {
       try {
         const templatePath = path.join(this.templatesDir, templateFile);
@@ -84,7 +183,7 @@ export class EmailService implements OnModuleInit {
         const templateName = templateFile.replace('.hbs', '');
         this.compiledTemplates.set(
           templateName,
-          Handlebars.compile(templateContent),
+          this.handlebars.compile(templateContent),
         );
       } catch (error) {
         this.logger.error(
@@ -93,6 +192,16 @@ export class EmailService implements OnModuleInit {
       }
     }
     this.logger.log(`Loaded ${this.compiledTemplates.size} email templates`);
+  }
+
+  private listTemplateFiles(directory: string): string[] {
+    return fs.readdirSync(directory).filter((file) => file.endsWith('.hbs'));
+  }
+
+  /** A link into the webapp, when its URL is configured. */
+  private getWebappUrl(pathname: string): string | null {
+    const { webappUrl } = this.configService.get('email', { infer: true })!;
+    return webappUrl ? `${webappUrl}${pathname}` : null;
   }
 
   /**
@@ -111,94 +220,112 @@ export class EmailService implements OnModuleInit {
   }
 
   private async sendEmail(options: SendEmailOptions): Promise<void> {
+    const { recipient, template, context, attachments } = options;
+    const language = recipient.language ?? DEFAULT_LANGUAGE;
+    const { common, emails } = EMAIL_TEXTS[language];
+    const text = options.texts(emails);
+    const logContext = {
+      attemptId: randomUUID(),
+      template,
+      ...this.getSmtpLogContext(),
+    };
+
     if (!this.transporter) {
-      this.logger.warn('Email not sent - SMTP not configured');
+      this.logger.warn({
+        message: 'Email not sent - SMTP not configured',
+        ...logContext,
+      });
       return;
     }
 
-    const { to, subject, template, context, attachments } = options;
+    const startedAt = Date.now();
+    let stage: 'render' | 'smtp' = 'render';
+    this.logger.log({ message: 'Email send attempt started', ...logContext });
 
     try {
-      const html = this.renderTemplate(template, context);
+      const html = this.renderTemplate(template, {
+        language,
+        common,
+        text,
+        greeting: common.greeting(getGreetingName(recipient.userName)),
+        year: new Date().getFullYear(),
+        ...context,
+      });
+      stage = 'smtp';
 
-      await this.transporter.sendMail({
+      const result = await this.transporter.sendMail({
         from: this.defaultFrom,
-        to,
-        subject,
+        to: recipient.to,
+        subject: text.subject,
         html,
         attachments,
       });
 
-      this.logger.log(`${template} email sent to ${to}`);
+      this.logger.log({
+        message: 'Email accepted by SMTP server',
+        ...logContext,
+        messageId: result.messageId,
+        durationMs: Date.now() - startedAt,
+      });
     } catch (error) {
-      this.logger.error(`Failed to send ${template} email to ${to}`, error);
+      this.logger.error({
+        message: 'Email send attempt failed',
+        ...logContext,
+        stage,
+        durationMs: Date.now() - startedAt,
+        error: this.getErrorLogContext(error),
+      });
       // We don't throw here to avoid failing calling processes
     }
   }
 
   async sendImportCompletionEmail({
-    to,
-    userName,
     processedCount,
     failedCount,
-  }: {
-    to: string;
-    userName: string;
+    ...recipient
+  }: EmailRecipient & {
     processedCount: number;
     failedCount: number;
   }): Promise<void> {
-    const totalCount = processedCount + failedCount;
+    const format = getNumberFormatter(recipient.language);
+    const hasImported = processedCount > 0 || failedCount === 0;
     await this.sendEmail({
-      to,
-      subject: 'CSV Import Complete',
+      recipient,
       template: 'import-completion',
+      texts: (emails) => ({
+        ...emails['import-completion'],
+        ...(failedCount > 0 ? emails['import-completion-with-errors'] : {}),
+        ...(hasImported ? {} : emails['import-completion-empty']),
+      }),
       context: {
-        userName,
-        processedCount,
-        failedCount,
-        totalCount,
-        status:
-          failedCount === 0
-            ? 'successfully completed'
-            : 'completed with some errors',
-        showFailedCount: failedCount > 0,
-        year: new Date().getFullYear(),
+        totalCount: format(processedCount + failedCount),
+        processedCount: format(processedCount),
+        failedCount: failedCount > 0 ? format(failedCount) : null,
+        url: this.getWebappUrl(hasImported ? '/transactions' : '/importer'),
       },
     });
   }
 
   async sendImportErrorEmail({
-    to,
-    userName,
     errorMessage,
-  }: {
-    to: string;
-    userName: string;
-    errorMessage: string;
-  }): Promise<void> {
+    ...recipient
+  }: EmailRecipient & { errorMessage: string }): Promise<void> {
     await this.sendEmail({
-      to,
-      subject: 'CSV Import Failed',
+      recipient,
       template: 'import-error',
-      context: {
-        userName,
-        errorMessage,
-        year: new Date().getFullYear(),
-      },
+      texts: (emails) => emails['import-error'],
+      context: { errorMessage, url: this.getWebappUrl('/importer') },
     });
   }
 
   async sendExportCompletionEmail({
-    to,
-    userName,
     transactionCount,
     csvContent,
     attachmentContent,
     attachmentFilename,
-    exportFormatLabel,
-  }: {
-    to: string;
-    userName: string;
+    exportFormatLabel = 'CSV',
+    ...recipient
+  }: EmailRecipient & {
     transactionCount: number;
     csvContent?: string;
     attachmentContent?: string;
@@ -217,17 +344,17 @@ export class EmailService implements OnModuleInit {
     const finalAttachmentFilename =
       attachmentFilename ??
       `guallet-export-${new Date().toISOString().split('T')[0]}.csv`;
-    const finalExportFormatLabel = exportFormatLabel ?? 'CSV';
+    const { emails } = EMAIL_TEXTS[recipient.language ?? DEFAULT_LANGUAGE];
 
     await this.sendEmail({
-      to,
-      subject: 'Your Data Export is Ready',
+      recipient,
       template: 'export-completion',
+      texts: () => emails['export-completion'],
       context: {
-        userName,
-        transactionCount,
-        exportFormatLabel: finalExportFormatLabel,
-        year: new Date().getFullYear(),
+        attachment: emails['export-completion'].attachment(exportFormatLabel),
+        transactionCount: getNumberFormatter(recipient.language)(
+          transactionCount,
+        ),
       },
       attachments: [
         {
@@ -239,102 +366,84 @@ export class EmailService implements OnModuleInit {
   }
 
   async sendExportErrorEmail({
-    to,
-    userName,
     errorMessage,
-  }: {
-    to: string;
-    userName: string;
-    errorMessage: string;
-  }): Promise<void> {
+    ...recipient
+  }: EmailRecipient & { errorMessage: string }): Promise<void> {
     await this.sendEmail({
-      to,
-      subject: 'Data Export Failed',
+      recipient,
       template: 'export-error',
-      context: {
-        userName,
-        errorMessage,
-        year: new Date().getFullYear(),
-      },
+      texts: (emails) => emails['export-error'],
+      context: { errorMessage, url: this.getWebappUrl('/settings/export') },
     });
   }
 
   async sendAuthOtpEmail({
-    to,
     otp,
     type,
-  }: {
-    to: string;
-    otp: string;
-    type: string;
-  }): Promise<void> {
-    const action = type === 'sign-in' ? 'sign in to' : 'verify';
+    ...recipient
+  }: EmailRecipient & { otp: string; type: string }): Promise<void> {
     await this.sendEmail({
-      to,
-      subject: 'Your Verification Code',
+      recipient,
       template: 'auth-otp',
-      context: {
-        otp,
-        action,
-        year: new Date().getFullYear(),
-      },
+      texts: (emails) => ({
+        ...emails['auth-otp'],
+        ...emails[OTP_TEXTS[type] ?? 'auth-otp-verification'],
+      }),
+      context: { otp },
+    });
+  }
+
+  async sendVerificationEmail({
+    url,
+    ...recipient
+  }: EmailRecipient & { url: string }): Promise<void> {
+    await this.sendEmail({
+      recipient,
+      template: 'auth-verification',
+      texts: (emails) => emails['auth-verification'],
+      context: { url },
+    });
+  }
+
+  async sendEmailChangeNotice(recipient: EmailRecipient): Promise<void> {
+    await this.sendEmail({
+      recipient,
+      template: 'auth-email-change-notice',
+      texts: (emails) => emails['auth-email-change-notice'],
+      context: { url: this.getWebappUrl('/login/forgot-password') },
     });
   }
 
   async sendAuthMagicLinkEmail({
-    to,
     url,
-  }: {
-    to: string;
-    url: string;
-  }): Promise<void> {
+    ...recipient
+  }: EmailRecipient & { url: string }): Promise<void> {
     await this.sendEmail({
-      to,
-      subject: 'Sign in to Guallet',
+      recipient,
       template: 'auth-magic-link',
-      context: {
-        url,
-        year: new Date().getFullYear(),
-      },
+      texts: (emails) => emails['auth-magic-link'],
+      context: { url },
     });
   }
 
   async sendPasswordResetEmail({
-    to,
     url,
-    userName,
-  }: {
-    to: string;
-    url: string;
-    userName: string;
-  }): Promise<void> {
+    ...recipient
+  }: EmailRecipient & { url: string }): Promise<void> {
     await this.sendEmail({
-      to,
-      subject: 'Reset Your Password',
+      recipient,
       template: 'password-reset',
-      context: {
-        url,
-        userName,
-        year: new Date().getFullYear(),
-      },
+      texts: (emails) => emails['password-reset'],
+      context: { url },
     });
   }
 
-  async sendWelcomeEmail({
-    to,
-    userName,
-  }: {
-    to: string;
-    userName: string;
-  }): Promise<void> {
+  async sendWelcomeEmail(recipient: EmailRecipient): Promise<void> {
     await this.sendEmail({
-      to,
-      subject: 'Welcome to Guallet',
+      recipient,
       template: 'welcome',
-      context: {
-        userName,
-        year: new Date().getFullYear(),
-      },
+      texts: (emails) => emails.welcome,
+      context: { url: this.getWebappUrl('/dashboard') },
     });
   }
 }

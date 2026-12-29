@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  findPatternProblem,
+  PATTERN_PROBLEMS,
+  type PatternProblem,
+  StringOperator,
+} from '../engine';
+import {
   CategorizationRule,
   RuleCondition,
 } from '../entities/categorization-rule.entity';
@@ -8,7 +14,10 @@ export class RuleConditionDto {
   @ApiProperty({ description: 'Condition ID' })
   id: string;
 
-  @ApiProperty({ description: 'Transaction field to evaluate' })
+  @ApiProperty({
+    description: 'Transaction field to evaluate',
+    enum: ['account', 'description', 'notes', 'amount', 'date'],
+  })
   field: string;
 
   @ApiProperty({ description: 'Operator for evaluation' })
@@ -20,6 +29,14 @@ export class RuleConditionDto {
   @ApiProperty({ description: 'Order of the condition' })
   order: number;
 
+  @ApiProperty({
+    enum: PATTERN_PROBLEMS,
+    nullable: true,
+    description:
+      'Why the pattern of a "matches" condition can\'t be used, or null. Such a condition never matches until its value is changed.',
+  })
+  patternProblem: PatternProblem | null;
+
   static fromEntity(entity: RuleCondition): RuleConditionDto {
     return {
       id: entity.id,
@@ -27,6 +44,10 @@ export class RuleConditionDto {
       operator: entity.operator,
       value: entity.value,
       order: entity.order,
+      patternProblem:
+        entity.operator === StringOperator.MATCHES
+          ? findPatternProblem(entity.value)
+          : null,
     };
   }
 }
@@ -39,6 +60,7 @@ export class RuleDto {
   name: string;
 
   @ApiProperty({
+    type: String,
     nullable: true,
     description: 'Rule description',
   })

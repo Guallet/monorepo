@@ -10,6 +10,9 @@ import {
 } from '@mantine/core';
 import { IconPigMoney, IconEdit, IconTrash } from '@tabler/icons-react';
 import { Money } from '@guallet/money';
+import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
 
 function getProgressColor(isCompleted: boolean, isOverdue: boolean): string {
   if (isCompleted) return 'green';
@@ -19,6 +22,7 @@ function getProgressColor(isCompleted: boolean, isOverdue: boolean): string {
 
 interface SavingGoalRowProps {
   savingGoal: SavingGoalDto;
+  currency: string;
   onClick: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -26,10 +30,13 @@ interface SavingGoalRowProps {
 
 export function SavingGoalRow({
   savingGoal,
+  currency,
   onClick,
   onEdit,
   onDelete,
 }: Readonly<SavingGoalRowProps>) {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
   const {
     currentAmount,
     targetAmount,
@@ -66,12 +73,12 @@ export function SavingGoalRow({
         <Group gap="xs">
           {isCompleted && (
             <Badge color="green" size="sm">
-              Completed
+              {t('screens.savingGoals.status.completed', 'Completed')}
             </Badge>
           )}
           {isOverdue && (
             <Badge color="red" size="sm">
-              Overdue
+              {t('screens.savingGoals.status.overdue', 'Overdue')}
             </Badge>
           )}
           {onEdit && (
@@ -79,6 +86,10 @@ export function SavingGoalRow({
               variant="subtle"
               color="blue"
               size="sm"
+              aria-label={t(
+                'screens.savingGoals.row.editButton',
+                'Edit saving goal',
+              )}
               data-action-button
               onClick={(e) => {
                 e.stopPropagation();
@@ -93,6 +104,10 @@ export function SavingGoalRow({
               variant="subtle"
               color="red"
               size="sm"
+              aria-label={t(
+                'screens.savingGoals.row.deleteButton',
+                'Delete saving goal',
+              )}
               data-action-button
               onClick={(e) => {
                 e.stopPropagation();
@@ -114,17 +129,17 @@ export function SavingGoalRow({
       <Stack gap="xs">
         <Group justify="space-between">
           <Text size="sm" c="dimmed">
-            Progress
+            {t('screens.savingGoals.row.progress', 'Progress')}
           </Text>
           <Text size="sm" fw={500}>
             {Money.fromCurrencyCode({
               amount: currentAmount,
-              currencyCode: 'GBP',
+              currencyCode: currency,
             }).format()}{' '}
             /{' '}
             {Money.fromCurrencyCode({
               amount: targetAmount,
-              currencyCode: 'GBP',
+              currencyCode: currency,
             }).format()}
           </Text>
         </Group>
@@ -139,19 +154,32 @@ export function SavingGoalRow({
 
         <Group justify="space-between">
           <Text size="xs" c="dimmed">
-            {progressPercentage.toFixed(1)}% complete
+            {t(
+              'screens.savingGoals.percentComplete',
+              '{{percentage}} complete',
+              { percentage: formatPercentage(progressPercentage, locale) },
+            )}
           </Text>
           <Text size="xs" c="dimmed">
             {targetDate
-              ? `Target: ${new Date(targetDate).toLocaleDateString()}`
-              : 'No target date'}
+              ? t('screens.savingGoals.row.targetDate', 'Target: {{date}}', {
+                  date: new Date(targetDate).toLocaleDateString(locale, {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  }),
+                })
+              : t('screens.savingGoals.noTargetDate', 'No target date')}
           </Text>
         </Group>
 
         {savingGoal.accounts.length > 0 && (
           <Text size="xs" c="dimmed">
-            {savingGoal.accounts.length} account
-            {savingGoal.accounts.length !== 1 ? 's' : ''} linked
+            {t('screens.savingGoals.row.linkedAccounts', {
+              count: savingGoal.accounts.length,
+              defaultValue_one: '{{count}} account linked',
+              defaultValue_other: '{{count}} accounts linked',
+            })}
           </Text>
         )}
       </Stack>

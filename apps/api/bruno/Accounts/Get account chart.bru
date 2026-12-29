@@ -1,0 +1,22 @@
+meta {
+  name: Get account chart
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/accounts/{{accountId}}/charts?startDate=2026-01-01&endDate=2026-12-31
+  body: none
+  auth: none
+}
+
+params:query {
+  startDate: 2026-01-01
+  endDate: 2026-12-31
+}
+
+docs {
+  Monthly balance and transaction totals. startDate and endDate are
+  optional ISO dates; they default to the start of the month three months
+  ago and now. startDate must not be after endDate.
+}

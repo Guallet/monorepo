@@ -17,27 +17,33 @@ saveExact: true
 minimumReleaseAge: 1440
 
 overrides:
-  '@mantine/charts': 9.6.1
-  '@mantine/core': 9.6.1
-  '@mantine/dates': 9.6.1
-  '@mantine/dropzone': 9.6.1
-  '@mantine/form': 9.6.1
-  '@mantine/hooks': 9.6.1
-  '@mantine/modals': 9.6.1
-  '@mantine/notifications': 9.6.1
-  '@tabler/icons-react': 3.47.0
-  '@tabler/icons-react-native': 3.47.0
-  '@tanstack/react-query': 5.103.1
-  '@vitest/coverage-v8': 5.0.1
-  '@types/react': 19.2.14
-  '@types/react-dom': 19.2.3
-  better-auth: 1.7.4
-  postcss: 8.5.28
+  # Match the Angular DevKit and chokidar versions used by Nest CLI.
+  '@nestjs/cli>@nestjs/schematics': 12.0.17
+  # Worklets and the React Native CLI must use the Expo SDK 58 Metro version.
+  '@react-native/metro-config': 0.88.2
+  '@mantine/charts': 9.9.2
+  '@mantine/core': 9.9.2
+  '@mantine/dates': 9.9.2
+  '@mantine/dropzone': 9.9.2
+  '@mantine/form': 9.9.2
+  '@mantine/hooks': 9.9.2
+  '@mantine/modals': 9.9.2
+  '@mantine/notifications': 9.9.2
+  '@tabler/icons-react': 3.62.0
+  '@tabler/icons-react-native': 3.62.0
+  '@tanstack/react-query': 5.108.9
+  '@vitest/coverage-v8': 5.1.2
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
+  better-auth: 1.7.32
+  postcss: 8.5.35
   postcss-preset-mantine: 1.18.0
   postcss-simple-vars: 7.0.1
-  react: 19.2.3
-  react-dom: 19.2.3
-  unplugin-swc: 1.6.0
-  typescript: 7.0.2
-  vite: 8.1.2
-  vitest: 5.0.1
+  react: 19.3.0
+  react-dom: 19.3.0
+  zod: 4.6.7
+  unplugin-swc: 2.0.0
+  # Nest CLI requires the compiler API, which TypeScript 7.0 does not expose.
+  typescript: 6.0.3
+  vite: 8.4.6
+  vitest: 5.1.2

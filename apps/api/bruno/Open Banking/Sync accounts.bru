@@ -1,0 +1,20 @@
+meta {
+  name: Sync accounts
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/openbanking/connections/{{connectionId}}/sync
+  body: none
+  auth: none
+}
+
+vars:post-response {
+  jobId: res.body.jobId
+}
+
+docs {
+  Queues a sync of balances and transactions for every imported account.
+  Poll Get job for the result.
+}

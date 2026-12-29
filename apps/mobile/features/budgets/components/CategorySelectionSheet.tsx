@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CategoryDto } from '@guallet/api-client';
-import { TextInput, useTheme } from '@guallet/luna-mobile';
-import { CategoryIcon } from '@guallet/luna-mobile/icons';
-import { BottomSheet } from '@/components/ui/BottomSheet';
+import { TextInput, useTheme, BottomSheet } from '@guallet/luna-mobile';
+import { CategoryIcon, CheckIcon } from '@guallet/luna-mobile/icons';
 
 interface CategorySelectionSheetProps {
   categories: CategoryDto[];
@@ -23,6 +22,9 @@ export function CategorySelectionSheet({
   const { colors, spacing, typography } = useTheme();
   const [draftIds, setDraftIds] = useState<string[]>(selectedIds);
   const [query, setQuery] = useState('');
+  let categoryLabel = 'categories';
+  if (draftIds.length === 1) categoryLabel = 'category';
+  const applyLabel = `Apply ${draftIds.length} ${categoryLabel}`;
 
   useEffect(() => {
     if (visible) {
@@ -70,45 +72,23 @@ export function CategorySelectionSheet({
 
   return (
     <BottomSheet
-      isPresented={visible}
-      onDismiss={onDismiss}
+      isOpen={visible}
+      title="Select categories"
+      showCloseIcon
+      onClose={onDismiss}
       snapPoints={['full']}
       testID="budget-category-selection-sheet"
     >
       <View style={styles.sheet}>
-        <View style={[styles.header, { marginBottom: spacing.md }]}>
-          <View style={styles.headerCopy}>
-            <Text
-              style={{
-                color: colors.text.primary,
-                fontSize: typography.sizes.lg,
-                fontWeight: '700',
-              }}
-            >
-              Select categories
-            </Text>
-            <Text
-              style={{
-                color: colors.text.secondary,
-                fontSize: typography.sizes.sm,
-              }}
-            >
-              Choose the categories this budget should track.
-            </Text>
-          </View>
-          <Pressable accessibilityRole="button" onPress={onDismiss}>
-            <Text
-              style={{
-                color: colors.accent.primary,
-                fontSize: typography.sizes.sm,
-                fontWeight: '600',
-              }}
-            >
-              Close
-            </Text>
-          </Pressable>
-        </View>
-
+        <Text
+          style={{
+            color: colors.text.secondary,
+            fontSize: typography.sizes.sm,
+            marginBottom: spacing.md,
+          }}
+        >
+          Choose the categories this budget should track.
+        </Text>
         <TextInput
           autoCapitalize="none"
           autoCorrect={false}
@@ -119,6 +99,9 @@ export function CategorySelectionSheet({
         />
 
         <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: spacing.md }}
           showsVerticalScrollIndicator={false}
         >
@@ -156,6 +139,8 @@ export function CategorySelectionSheet({
           style={[styles.actions, { gap: spacing.sm, marginTop: spacing.sm }]}
         >
           <Pressable
+            accessibilityLabel="Cancel category selection"
+            accessibilityRole="button"
             onPress={onDismiss}
             style={[
               styles.action,
@@ -172,6 +157,8 @@ export function CategorySelectionSheet({
             </Text>
           </Pressable>
           <Pressable
+            accessibilityLabel={applyLabel}
+            accessibilityRole="button"
             onPress={() => {
               onApply(draftIds);
               onDismiss();
@@ -185,7 +172,7 @@ export function CategorySelectionSheet({
                 fontWeight: '600',
               }}
             >
-              Done ({draftIds.length})
+              {applyLabel}
             </Text>
           </Pressable>
         </View>
@@ -208,15 +195,9 @@ function CategoryOption({
   const { colors, spacing, typography } = useTheme();
   let paddingLeft = spacing.sm;
   if (indent) paddingLeft = spacing.xl;
-  let selectedColor = colors.text.secondary;
-  let selectedMark = '○';
-  if (selected) {
-    selectedColor = colors.accent.primary;
-    selectedMark = '✓';
-  }
-
   return (
     <Pressable
+      accessibilityLabel={category.name}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
@@ -253,14 +234,22 @@ function CategoryOption({
           {category.name}
         </Text>
       </View>
-      <Text
-        style={{
-          color: selectedColor,
-          fontSize: typography.sizes.lg,
-        }}
+      <View
+        accessible={false}
+        style={[
+          styles.checkbox,
+          {
+            backgroundColor: selected
+              ? colors.accent.primary
+              : colors.surface.background.primary,
+            borderColor: selected
+              ? colors.accent.primary
+              : colors.surface.border.input,
+          },
+        ]}
       >
-        {selectedMark}
-      </Text>
+        {selected && <CheckIcon color={colors.neutral.white} size={16} />}
+      </View>
     </Pressable>
   );
 }
@@ -274,20 +263,12 @@ const styles = StyleSheet.create({
   sheet: {
     flex: 1,
   },
-  header: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  headerCopy: {
-    flex: 1,
-    gap: 2,
-  },
   option: {
     alignItems: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    minHeight: 52,
   },
   optionCopy: {
     alignItems: 'center',
@@ -298,6 +279,14 @@ const styles = StyleSheet.create({
     height: 32,
     justifyContent: 'center',
     width: 32,
+  },
+  checkbox: {
+    alignItems: 'center',
+    borderRadius: 5,
+    borderWidth: 1.5,
+    height: 22,
+    justifyContent: 'center',
+    width: 22,
   },
   actions: {
     flexDirection: 'row',

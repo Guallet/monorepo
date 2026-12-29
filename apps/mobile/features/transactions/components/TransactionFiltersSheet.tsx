@@ -5,8 +5,8 @@ import { AccountDto, CategoryDto } from '@guallet/api-client';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { useTheme } from '@guallet/luna-mobile';
-import { BottomSheet } from '@/components/ui/BottomSheet';
+import { useTheme, BottomSheet } from '@guallet/luna-mobile';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import {
   DateRangePreset,
   TransactionFilterDraft,
@@ -45,6 +45,7 @@ export function TransactionFiltersSheet({
   onApply,
 }: Readonly<TransactionFiltersSheetProps>) {
   const { colors, spacing, typography } = useTheme();
+  const { dateFormat } = useMobileUserPreferences();
   const [draft, setDraft] = useState(() => createDraft(filters));
   const [datePickerTarget, setDatePickerTarget] = useState<
     'start' | 'end' | null
@@ -57,7 +58,7 @@ export function TransactionFiltersSheet({
     }
   }, [filters, visible]);
 
-  const dateLabel = formatDateRange(draft.startDate, draft.endDate);
+  const dateLabel = formatDateRange(draft.startDate, draft.endDate, dateFormat);
 
   const selectedAccountCount = draft.accountIds.length;
   const selectedCategoryCount = draft.categoryIds.length;
@@ -195,8 +196,10 @@ export function TransactionFiltersSheet({
   return (
     <BottomSheet
       contentPadding={0}
-      isPresented={visible}
-      onDismiss={onClose}
+      isOpen={visible}
+      title="Filter transactions"
+      showCloseIcon
+      onClose={onClose}
       snapPoints={['full']}
     >
       <View
@@ -208,30 +211,15 @@ export function TransactionFiltersSheet({
           },
         ]}
       >
-        <View style={styles.header}>
-          <View>
-            <Text
-              style={[
-                styles.title,
-                { color: colors.text.primary, fontSize: typography.sizes.lg },
-              ]}
-            >
-              Filter transactions
-            </Text>
-            <Text
-              style={{
-                color: colors.text.secondary,
-                fontSize: typography.sizes.xs,
-              }}
-            >
-              Choose one or more filters
-            </Text>
-          </View>
-          <Pressable onPress={onClose} hitSlop={12}>
-            <Ionicons name="close" size={24} color={colors.text.secondary} />
-          </Pressable>
-        </View>
-
+        <Text
+          style={{
+            color: colors.text.secondary,
+            fontSize: typography.sizes.xs,
+            marginBottom: spacing.md,
+          }}
+        >
+          Choose one or more filters
+        </Text>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
@@ -539,15 +527,6 @@ function SelectionList({
 const styles = StyleSheet.create({
   sheet: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  title: {
-    fontWeight: '700',
   },
   section: {
     gap: 10,

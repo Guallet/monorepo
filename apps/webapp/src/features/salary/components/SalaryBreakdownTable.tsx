@@ -1,18 +1,40 @@
+import type { MoneyFormatOptions } from '@guallet/money';
+import { Money } from '@guallet/money';
 import { Card, ScrollArea, Stack, Table, Text } from '@mantine/core';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { SalaryResult } from '../models/salary';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
+import {
+  TAX_BAND_LABELS,
+  type SalaryResult,
+  type TaxBandResult,
+} from '../models/salary';
 
 interface SalaryBreakdownTableProps {
   result: SalaryResult;
   showTaxBands: boolean;
 }
 
-function fmtCurrency(value: number): string {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP',
-    maximumFractionDigits: 2,
-  }).format(value);
+function fmtCurrency(value: number, options?: MoneyFormatOptions): string {
+  return Money.fromCurrencyCode({ amount: value, currencyCode: 'GBP' }).format({
+    locale: 'en-GB',
+    ...options,
+  });
+}
+
+function getBandLabel(
+  t: TFunction,
+  { band, rate }: TaxBandResult,
+  locale: string,
+): string {
+  return t(
+    `screens.tools.salary.breakdown.bands.${band}`,
+    TAX_BAND_LABELS[band],
+    {
+      rate: formatPercentage(rate, locale, { min: 0, max: 2 }),
+    },
+  );
 }
 
 interface BreakdownRow {
@@ -30,6 +52,7 @@ export function SalaryBreakdownTable({
   showTaxBands,
 }: Readonly<SalaryBreakdownTableProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
 
   const rows: BreakdownRow[] = [];
 
@@ -57,7 +80,7 @@ export function SalaryBreakdownTable({
   if (showTaxBands) {
     result.incomeTaxBands.forEach((band) => {
       rows.push({
-        label: `  ${band.label}`,
+        label: `  ${getBandLabel(t, band, locale)}`,
         annual: -band.taxDue,
         monthly: -band.taxDue / 12,
         weekly: -band.taxDue / 52,
@@ -85,7 +108,7 @@ export function SalaryBreakdownTable({
   if (showTaxBands) {
     result.niBands.forEach((band) => {
       rows.push({
-        label: `  NI ${band.label}`,
+        label: `  ${getBandLabel(t, band, locale)}`,
         annual: -band.taxDue,
         monthly: -band.taxDue / 12,
         weekly: -band.taxDue / 52,

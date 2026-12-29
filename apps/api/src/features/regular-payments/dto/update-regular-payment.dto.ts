@@ -14,6 +14,7 @@ import {
   RecurrenceCadence,
   RecurringPaymentType,
 } from '../entities/regular-payment.entity';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 export class UpdateRegularPaymentDto {
   @ApiProperty({ required: false })
@@ -31,6 +32,7 @@ export class UpdateRegularPaymentDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsISO4217CurrencyCode()
+  @UpperCaseCurrency()
   currency?: string;
 
   @ApiProperty({ required: false, format: 'uri' })
@@ -38,20 +40,30 @@ export class UpdateRegularPaymentDto {
   @IsString()
   imageUrl?: string;
 
-  @ApiProperty({ required: false, format: 'uuid' })
+  @ApiProperty({
+    required: false,
+    type: String,
+    format: 'uuid',
+    nullable: true,
+  })
   @IsOptional()
   @IsUUID()
-  categoryId?: string;
+  categoryId?: string | null;
 
   @ApiProperty({ required: false, enum: RecurrenceCadence })
   @IsOptional()
   @IsEnum(RecurrenceCadence)
   cadence?: RecurrenceCadence;
 
-  @ApiProperty({ required: false, format: 'date' })
+  @ApiProperty({
+    description: 'The start date as an ISO 8601 date or date-time string',
+    required: false,
+    type: String,
+    nullable: true,
+  })
   @IsOptional()
   @IsDateString()
-  startDate?: string;
+  startDate?: string | null;
 
   @ApiProperty({ required: false, enum: RecurringPaymentType })
   @IsOptional()

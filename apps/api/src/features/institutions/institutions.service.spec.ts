@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Institution } from './entities/institution.entity';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CreateInstitutionRequest } from './dto/create-institution-request.dto';
+import { IsNull } from 'typeorm';
 import { UpdateInstitutionRequest } from './dto/update-institution-request.dto';
 
 describe('InstitutionsService', () => {
@@ -16,6 +17,9 @@ describe('InstitutionsService', () => {
     save: vi.fn(),
     remove: vi.fn(),
     upsert: vi.fn(),
+    manager: {
+      getRepository: () => ({ existsBy: vi.fn().mockResolvedValue(false) }),
+    },
   };
 
   beforeEach(async () => {
@@ -98,7 +102,10 @@ describe('InstitutionsService', () => {
 
       expect(result).toEqual(mockInstitution);
       expect(mockInstitutionRepository.findOne).toHaveBeenCalledWith({
-        where: { id: institutionId },
+        where: [
+          { id: institutionId, user_id: userId },
+          { id: institutionId, user_id: IsNull() },
+        ],
       });
     });
 
@@ -175,35 +182,6 @@ describe('InstitutionsService', () => {
       mockInstitutionRepository.findOne.mockResolvedValue(null);
 
       await expect(service.findOneById(institutionId)).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-  });
-
-  describe('findOneByNordigenId', () => {
-    it('should return an institution by nordigen id', async () => {
-      const nordigenId = 'nordigen-123';
-      const mockInstitution = {
-        id: 'inst-1',
-        nordigen_id: nordigenId,
-        name: 'Bank A',
-      };
-
-      mockInstitutionRepository.findOne.mockResolvedValue(mockInstitution);
-
-      const result = await service.findOneByNordigenId(nordigenId);
-
-      expect(result).toEqual(mockInstitution);
-      expect(mockInstitutionRepository.findOne).toHaveBeenCalledWith({
-        where: { nordigen_id: nordigenId },
-      });
-    });
-
-    it('should throw NotFoundException when institution not found', async () => {
-      const nordigenId = 'non-existent';
-      mockInstitutionRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.findOneByNordigenId(nordigenId)).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -434,25 +412,6 @@ describe('InstitutionsService', () => {
       await expect(
         service.remove({ id: institutionId, user_id: userId }),
       ).rejects.toThrow(NotFoundException);
-    });
-  });
-
-  describe('saveAll', () => {
-    it('should upsert multiple institutions', async () => {
-      const institutions = [
-        { id: 'inst-1', name: 'Bank A', nordigen_id: 'nord-1' },
-        { id: 'inst-2', name: 'Bank B', nordigen_id: 'nord-2' },
-      ] as Institution[];
-
-      mockInstitutionRepository.upsert.mockResolvedValue(undefined);
-
-      const result = await service.saveAll(institutions);
-
-      expect(result).toEqual(institutions);
-      expect(mockInstitutionRepository.upsert).toHaveBeenCalledWith(
-        institutions,
-        ['nordigen_id'],
-      );
     });
   });
 });

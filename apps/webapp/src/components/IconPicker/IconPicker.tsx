@@ -10,6 +10,8 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconPickerModal } from './IconPickerModal';
 import { IconSelect } from '@tabler/icons-react';
 import { CategoryIcon } from '@guallet/luna/icons';
+import { useTranslation } from 'react-i18next';
+import { getIconLabel } from './iconLabels';
 
 interface IconPickerProps extends InputWrapperProps {
   value: string | null;
@@ -23,6 +25,7 @@ export function IconPicker({
   name,
   ...props
 }: Readonly<IconPickerProps>) {
+  const { t } = useTranslation();
   const [opened, { open, close }] = useDisclosure(false);
 
   return (
@@ -30,7 +33,7 @@ export function IconPicker({
       <ResponsiveModal
         opened={opened}
         onClose={close}
-        title="Select Icon"
+        title={t('components.iconPicker.title', 'Select icon')}
         size="lg"
       >
         <IconPickerModal
@@ -45,6 +48,7 @@ export function IconPicker({
         <Input
           name={name}
           component="button"
+          type="button"
           pointer
           onClick={open}
           rightSection={
@@ -58,10 +62,12 @@ export function IconPicker({
               <ThemeIcon variant="white">
                 <CategoryIcon name={value} />
               </ThemeIcon>
-              <Text>{value}</Text>
+              <Text>{getIconLabel(t, value)}</Text>
             </Group>
           ) : (
-            <Input.Placeholder>Select icon</Input.Placeholder>
+            <Input.Placeholder>
+              {t('components.iconPicker.title', 'Select icon')}
+            </Input.Placeholder>
           )}
         </Input>
       </Input.Wrapper>

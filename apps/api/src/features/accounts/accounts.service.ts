@@ -7,6 +7,15 @@ import { AccountType } from './entities/accountType.model';
 import { UpdateAccountRequest } from './dto/update-account-request.dto';
 import { AccountSource } from './entities/accountSource.model';
 import { Transaction } from '../transactions/entities/transaction.entity';
+import { InstitutionsService } from '../institutions/institutions.service';
+import { balanceAdjustment } from './balance-adjustment';
+import { removeEntity } from 'src/database/remove-entity';
+
+/**
+ * The order accounts are listed in. The apps show a saving goal in the currency
+ * of its first linked account, so the goal's balance must use this order too.
+ */
+export const ACCOUNT_ORDER = { created_at: 'ASC', id: 'ASC' } as const;
 
 @Injectable()
 export class AccountsService {
@@ -15,8 +24,7 @@ export class AccountsService {
   constructor(
     @InjectRepository(Account)
     private readonly repository: Repository<Account>,
-    @InjectRepository(Transaction)
-    private readonly transactionRepository: Repository<Transaction>,
+    private readonly institutionsService: InstitutionsService,
   ) {}
 
   async findAllUserAccounts(userId: string): Promise<Account[]> {
@@ -26,6 +34,7 @@ export class AccountsService {
       relations: {
         institution: true,
       },
+      order: ACCOUNT_ORDER,
     });
   }
 
@@ -53,6 +62,15 @@ export class AccountsService {
   }): Promise<Account> {
     const { user_id, dto } = args;
 
+    let institutionId: string | null = null;
+    if (dto.institution_id) {
+      const institution = await this.institutionsService.findOne({
+        id: dto.institution_id,
+        user_id,
+      });
+      institutionId = institution.id;
+    }
+
     let normalizedInitialBalance = dto.initial_balance ?? 0;
 
     // Depending on the account type, the balance would be negative or positive
@@ -72,36 +90,36 @@ export class AccountsService {
       }
     }
 
-    const savedAccount = await this.repository.save({
-      user_id: user_id,
-      name: dto.name,
-      balance: normalizedInitialBalance,
-      currency: dto.currency ?? 'GBP',
-      type: dto.type ?? AccountType.UNKNOWN,
-      source: (dto.source as AccountSource) ?? AccountSource.UNKNOWN,
-      source_name: dto.source_name,
-      institutionId: dto.institution_id ?? null,
-      properties: dto.properties ?? null,
-    });
-
-    const shouldCreateInitialBalanceTransaction =
-      !!dto.create_balance_transaction && normalizedInitialBalance !== 0;
-    if (shouldCreateInitialBalanceTransaction) {
-      this.logger.debug(
-        `Creating initial balance transaction for account ${savedAccount.id}`,
-      );
-
-      await this.transactionRepository.save({
-        accountId: savedAccount.id,
-        amount: normalizedInitialBalance,
-        currency: savedAccount.currency,
-        date: new Date(),
-        description: 'Initial balance',
-        notes: 'Created during account creation',
+    // Both or neither: a retry after a failure must not add a second account.
+    return this.repository.manager.transaction(async (manager) => {
+      const savedAccount = await manager.getRepository(Account).save({
+        user_id: user_id,
+        name: dto.name,
+        balance: normalizedInitialBalance,
+        currency: dto.currency ?? 'GBP',
+        type: dto.type ?? AccountType.UNKNOWN,
+        source: (dto.source as AccountSource) ?? AccountSource.UNKNOWN,
+        source_name: dto.source_name,
+        institutionId,
+        properties: dto.properties ?? null,
       });
-    }
 
-    return savedAccount;
+      if (dto.create_balance_transaction && normalizedInitialBalance !== 0) {
+        this.logger.debug(
+          `Creating initial balance transaction for account ${savedAccount.id}`,
+        );
+        await manager.getRepository(Transaction).save({
+          accountId: savedAccount.id,
+          amount: normalizedInitialBalance,
+          currency: savedAccount.currency,
+          date: new Date(),
+          description: 'Initial balance',
+          notes: 'Created during account creation',
+        });
+      }
+
+      return savedAccount;
+    });
   }
 
   async update(args: {
@@ -111,52 +129,64 @@ export class AccountsService {
   }): Promise<Account> {
     const { accountId, dto, userId } = args;
 
-    const dbEntity = await this.repository.findOne({
-      where: {
+    // Before the transaction, so the account is not locked meanwhile.
+    if (dto.institution_id) {
+      await this.institutionsService.findOne({
+        id: dto.institution_id,
+        user_id: userId,
+      });
+    }
+
+    return this.repository.manager.transaction(async (manager) => {
+      const accounts = manager.getRepository(Account);
+      // Locked, so two updates at once can't adjust from the same old balance.
+      const dbEntity = await accounts.findOne({
+        where: { id: accountId, user_id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!dbEntity) {
+        throw new NotFoundException();
+      }
+
+      const balance = dto.balance ?? dbEntity.balance;
+      const currency = dto.currency ?? dbEntity.currency;
+
+      if (typeof dto.balance === 'number' && dto.create_balance_transaction) {
+        const amount = balanceAdjustment(dbEntity, {
+          balance: dto.balance,
+          currency,
+        });
+        if (amount !== 0) {
+          this.logger.debug(
+            `Creating balance transaction for account ${accountId} due to balance update`,
+          );
+          await manager.getRepository(Transaction).save({
+            accountId: accountId,
+            amount,
+            currency: dbEntity.currency,
+            date: new Date(),
+            description: 'Manual balance adjustment',
+            notes: 'Created due to manual account balance update',
+          });
+        }
+      }
+
+      return accounts.save({
+        balance,
         id: accountId,
         user_id: userId,
-      },
+        name: dto.name ?? dbEntity.name,
+        currency,
+        type: dto.type ?? dbEntity.type,
+        // Omitted keeps the stored value; an explicit null clears it.
+        institutionId:
+          dto.institution_id === undefined
+            ? dbEntity.institutionId
+            : dto.institution_id,
+        properties:
+          dto.properties === undefined ? dbEntity.properties : dto.properties,
+      });
     });
-
-    if (!dbEntity) {
-      throw new NotFoundException();
-    }
-
-    if (typeof dto.balance === 'number' && dto.create_balance_transaction) {
-      // Create a new transaction if the balance is being updated
-      this.logger.debug(
-        `Creating balance transaction for account ${accountId} due to balance update`,
-      );
-
-      const balanceDifference = dbEntity.balance - dto.balance;
-      if (balanceDifference !== 0) {
-        this.logger.verbose(
-          `Balance difference is ${balanceDifference}, creating transaction`,
-        );
-
-        const diffTransactions = await this.transactionRepository.save({
-          accountId: accountId,
-          amount: balanceDifference,
-          currency: dbEntity.currency,
-          date: new Date(),
-          description: 'Manual balance adjustment',
-          notes: 'Created due to manual account balance update',
-        });
-        this.logger.debug(
-          `Created balance adjustment transaction ${diffTransactions.id} for account ${accountId}`,
-        );
-      }
-    }
-
-    const updatedAccount = await this.repository.save({
-      balance: dto.balance ?? dbEntity.balance,
-      id: accountId,
-      user_id: userId,
-      name: dto.name ?? dbEntity.name,
-      currency: dto.currency ?? dbEntity.currency,
-      type: dto.type ?? dbEntity.type,
-    });
-    return updatedAccount;
   }
 
   async findOneById(id: string): Promise<Account> {
@@ -195,8 +225,7 @@ export class AccountsService {
     });
 
     if (account) {
-      const result = await this.repository.remove(account);
-      return result;
+      return removeEntity(this.repository, account);
     }
 
     throw new NotFoundException();
@@ -205,8 +234,7 @@ export class AccountsService {
   async remove(id: string): Promise<Account> {
     const account = await this.repository.findOne({ where: { id: id } });
     if (account) {
-      const result = await this.repository.remove(account);
-      return result;
+      return removeEntity(this.repository, account);
     }
 
     throw new NotFoundException();

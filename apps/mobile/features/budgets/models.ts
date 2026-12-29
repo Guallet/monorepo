@@ -1,4 +1,8 @@
-import type { BudgetDto } from '@guallet/api-client';
+import type { MoneyFormatOptions } from '@guallet/money';
+import { formatMoney } from '../../utils/formatMoney';
+import { roundAmount, sumAmounts } from '../../utils/sumAmounts';
+import type { BudgetDto, DateFormat } from '@guallet/api-client';
+import { formatPreferenceDate } from '../../utils/formatPreferenceDate';
 
 export const MIN_BUDGET_YEAR = 2000;
 
@@ -49,8 +53,12 @@ export function formatMonth(date: Date): string {
 
 export function getBudgetMetrics(budget: BudgetDto): BudgetMetrics {
   const amount = Math.max(0, Number(budget.amount ?? 0));
-  const spent = Math.abs(Number(budget.spent ?? 0));
-  const remaining = amount - spent;
+  // The API adds plain numbers, so 0.1 + 0.2 arrives as 0.30000000000000004.
+  const spent = roundAmount(
+    Math.abs(Number(budget.spent ?? 0)),
+    budget.currency,
+  );
+  const remaining = sumAmounts([amount, -spent], budget.currency);
   let percent = 0;
   if (amount > 0) {
     percent = (spent / amount) * 100;
@@ -80,22 +88,20 @@ export function getProgressColor(
   return colors.support.primary;
 }
 
-export function formatBudgetCurrency(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('en-GB', {
-      style: 'currency',
-      currency: currency.toUpperCase(),
-      currencyDisplay: 'narrowSymbol',
-    }).format(amount);
-  } catch {
-    return `${currency.toUpperCase()} ${amount.toFixed(2)}`;
-  }
+export function formatBudgetCurrency(
+  amount: number,
+  currency: string,
+  options?: MoneyFormatOptions,
+): string {
+  return formatMoney(amount, currency, {
+    locale: 'en-GB',
+    ...options,
+  });
 }
 
-export function formatTransactionDate(value: Date | string): string {
-  return new Date(value).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+export function formatTransactionDate(
+  value: Date | string,
+  dateFormat: DateFormat,
+): string {
+  return formatPreferenceDate(value, dateFormat);
 }

@@ -1,9 +1,15 @@
 {
   "components": {
+    "passwordInput": {
+      "toggle": "Mostrar u ocultar la contraseña"
+    },
     "buttons": {
       "deleteIconButton": {
         "tooltip": "Eliminar"
       }
+    },
+    "colourSwatchPicker": {
+      "swatch": "Color {{colour}}"
     },
     "currencyPicker": {
       "modal": {
@@ -31,9 +37,24 @@
       }
     },
     "dateRangePicker": {
-      "selectRange": "Select range",
-      "cancel": "Cancel",
-      "apply": "Apply"
+      "selectRange": "Seleccionar intervalo",
+      "cancel": "Cancelar",
+      "apply": "Aplicar",
+      "presets": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "last-7-days": "Últimos 7 días",
+        "last-30-days": "Últimos 30 días",
+        "last-365-days": "Últimos 365 días",
+        "last-month": "Mes pasado",
+        "last-12-months": "Últimos 12 meses",
+        "last-year": "Año pasado",
+        "week-to-date": "Esta semana",
+        "month-to-date": "Este mes",
+        "quarter-to-date": "Este trimestre",
+        "year-to-date": "Este año",
+        "custom": "Personalizado"
+      }
     },
     "dialogs": {
       "delete": {
@@ -48,36 +69,97 @@
         }
       }
     },
-    "colorPicker": {
-      "label": "Color",
-      "placeholder": "Selecciona el color"
+    "formPreviewCard": {
+      "title": "Vista previa"
+    },
+    "formScreen": {
+      "close": "Cerrar"
+    },
+    "iconPicker": {
+      "otherIcon": "Icono seleccionado",
+      "title": "Seleccionar icono",
+      "icons": {
+        "IconCash": "Efectivo",
+        "IconBriefcase": "Maletín",
+        "IconHome": "Casa",
+        "IconBuildingBank": "Banco",
+        "IconPlug": "Enchufe",
+        "IconShield": "Escudo",
+        "IconShoppingCart": "Carrito de la compra",
+        "IconToolsKitchen3": "Cubiertos",
+        "IconCup": "Taza",
+        "IconBasket": "Cesta",
+        "IconCar": "Coche",
+        "IconMovie": "Película",
+        "IconPlane": "Avión",
+        "IconBalloon": "Globo",
+        "IconBike": "Bicicleta",
+        "IconShirt": "Camiseta",
+        "IconLego": "Juguete",
+        "IconBabyCarriage": "Cochecito",
+        "IconSchool": "Colegio",
+        "IconStethoscope": "Estetoscopio",
+        "IconPaw": "Huella",
+        "IconPigMoney": "Hucha",
+        "IconCreditCard": "Tarjeta de crédito",
+        "IconHeartHandshake": "Corazón y apretón de manos",
+        "IconGift": "Regalo",
+        "IconQuestionMark": "Interrogación"
+      }
+    },
+    "multiSelect": {
+      "selectedCount_one": "{{count}} seleccionado",
+      "selectedCount_many": "{{count}} seleccionados",
+      "selectedCount_other": "{{count}} seleccionados"
+    },
+    "pageNotFound": {
+      "title": "Has encontrado un lugar secreto.",
+      "description": "Por desgracia, solo es una página 404. Puede que hayas escrito mal la dirección o que la página se haya movido a otra URL.",
+      "homeButton": "Volver a la página de inicio"
+    },
+    "routeError": {
+      "title": "Algo ha salido mal",
+      "description": "No hemos podido cargar esta página. Inténtalo de nuevo."
     },
     "accountInput": {
       "label": "Cuenta",
       "placeholder": "Selecciona una cuenta",
       "nothingFoundMessage": "No se encontraron cuentas"
     },
+    "accountPicker": {
+      "search": {
+        "placeholder": "Buscar cuentas"
+      },
+      "empty": "No se han encontrado cuentas",
+      "selectButton": "Seleccionar",
+      "title": "Seleccionar cuentas",
+      "selectedOne": "{{name}} seleccionada",
+      "selectedAll": "Todas las cuentas seleccionadas",
+      "selectedCount_one": "{{count}} cuenta seleccionada",
+      "selectedCount_many": "{{count}} cuentas seleccionadas",
+      "selectedCount_other": "{{count}} cuentas seleccionadas"
+    },
     "categoryPicker": {
       "input": {
-        "valueAll": "All categories selected",
+        "valueAll": "Todas las categorías seleccionadas",
         "value_one": "{{count}} categoría seleccionada",
         "value_many": "{{count}} categorías seleccionadas",
         "value_other": "{{count}} categorías seleccionadas",
-        "placeholderSingle": "Select category",
-        "placeholderMultiple": "Select categories"
+        "placeholderSingle": "Seleccionar categoría",
+        "placeholderMultiple": "Seleccionar categorías"
       },
       "modal": {
         "title": "Seleccionar categoría",
-        "titleMultiple": "Select Categories",
+        "titleMultiple": "Seleccionar categorías",
         "searchBox": {
           "placeholder": "Buscar categorías",
           "emptyResults": "No se encontraron categorías"
         },
         "checkAllButton": {
-          "label": "Check all"
+          "label": "Marcar todas"
         },
         "uncheckAllButton": {
-          "label": "Uncheck all"
+          "label": "Desmarcar todas"
         },
         "expandAllButton": {
           "label": "Expandir todo"
@@ -86,20 +168,18 @@
           "label": "Colapsar todo"
         },
         "selectButton": {
-          "label": "Select categories"
+          "label": "Seleccionar categorías"
         }
       }
     },
-    "connectionCard": {
-      "status": {
-        "unknown": "desconocido"
-      },
-      "created": "Creado:",
-      "updated": "Actualizado:",
-      "accountsLinked_one": "",
-      "accountsLinked_many": "{{count}} cuentas vinculadas",
-      "accountsLinked_other": "",
-      "noAccountsLinked": "Sin cuentas vinculadas"
+    "transactionRow": {
+      "uncategorised": "Sin categoría"
+    },
+    "reportFilters": {
+      "accounts": "Todas las cuentas",
+      "allAccounts": "Todas las cuentas seleccionadas",
+      "categories": "Todas las categorías",
+      "allCategories": "Todas las categorías seleccionadas"
     },
     "preferredCurrenciesRow": {
       "notifications": {
@@ -122,360 +202,236 @@
         "value_other": "{{count}} seleccionadas"
       }
     },
+    "transactionPreview": {
+      "noDescription": "Descripción"
+    },
     "transactionsFilter": {
       "categories": {
         "label": "Categorías"
       },
-      "reset": "Reset filters",
-      "apply": "Apply filters"
-    }
-  },
-  "layout": {
-    "userMenu": {
-      "settings": "Settings",
-      "logout": "Log out"
-    }
-  },
-  "feature": {
-    "accounts": {
-      "details": {
-        "properties": {
-          "title": "Account details",
-          "edit": "Edit",
-          "accountNumber": "Account number",
-          "sortCode": "Sort code",
-          "overdraft": "Overdraft limit",
-          "interestRate": "Interest rate",
-          "creditLimit": "Credit limit",
-          "cycleDay": "Billing cycle day",
-          "propertyValue": "Property value",
-          "mortgageAmount": "Mortgage amount",
-          "termLength": "Term length",
-          "termLengthYears_one": "{{count}} years",
-          "termLengthYears_many": "{{count}} years",
-          "termLengthYears_other": "{{count}} years",
-          "loanAmount": "Loan amount"
-        },
-        "balanceTrend": {
-          "title": "Balance over time",
-          "empty": "No balance data for this period"
-        },
-        "dangerZone": {
-          "deleteSuccess": "Account deleted successfully.",
-          "deleteError": {
-            "title": "Error",
-            "message": "Failed to delete account. Please try again."
-          },
-          "deleteDialog": {
-            "title": "Delete account",
-            "message": "Are you sure you want to delete this account? This action cannot be undone."
-          },
-          "title": "Danger zone",
-          "deleteButton": "Delete account"
-        },
-        "monthlyInOut": {
-          "title": "Monthly income vs spending",
-          "empty": "No transaction data for this period",
-          "income": "Income",
-          "spending": "Spending"
-        },
-        "openBanking": {
-          "title": "Open Banking connection",
-          "synced": "Synced",
-          "lastSynced": "Last synced: {{date}}"
-        },
-        "transactions": {
-          "title": "Latest transactions",
-          "viewAll": "View all",
-          "empty": "No transactions for this period"
-        },
-        "title": "Account",
-        "editButton": "Edit"
-      },
-      "list": {
-        "row": {
-          "manualAccount": "Manual account"
-        },
-        "emptyState": {
-          "title": "No accounts yet",
-          "description": "Track all your bank accounts, credit cards and savings in one place. Connect through open banking, or add an account manually if your provider isn't supported.",
-          "connectBank": "Connect a bank",
-          "addManually": "Add manually",
-          "trait1": {
-            "title": "Read-only by design",
-            "body": "Guallet never moves money. We only read balances and transactions."
-          },
-          "trait2": {
-            "title": "Multi-currency",
-            "body": "Hold accounts in different currencies — totals stay separate, never converted behind your back."
-          },
-          "trait3": {
-            "title": "Self-host or cloud",
-            "body": "Your financial data stays yours. Use our hosted version or run Guallet on your own server."
-          }
-        },
-        "header": {
-          "multipleCurrencies": "Multiple currencies — totals hidden",
-          "accountCount_one": "{{count}} account",
-          "accountCount_many": "",
-          "accountCount_other": "{{count}} accounts",
-          "currencyCount_one": "{{count}} currency",
-          "currencyCount_many": "",
-          "currencyCount_other": "{{count}} currencies"
-        },
-        "summary": {
-          "netWorth": "Net worth",
-          "coverage_one": "Across {{accountCount}} account in {{currencyCount}} currencies",
-          "coverage_many": "",
-          "coverage_other": "Across {{accountCount}} accounts in {{currencyCount}} currencies",
-          "assets": "Assets",
-          "liabilities": "Liabilities"
-        },
-        "title": "Accounts",
-        "searchPlaceholder": "Search accounts...",
-        "addAccount": "Add account",
-        "emptyQuery": {
-          "title": "No matching accounts",
-          "description": "Try a different search term or clear the current filter to see all your accounts.",
-          "clearSearch": "Clear search"
-        }
-      },
-      "add": {
-        "errors": {
-          "currencyRequired": {
-            "title": "Currency required",
-            "message": "Please select a currency for the account."
-          },
-          "validation": {
-            "title": "Check your entries",
-            "message": "Please correct the highlighted fields before continuing."
-          }
-        },
-        "notifications": {
-          "success": "{{name}} created successfully.",
-          "error": {
-            "title": "Could not create account",
-            "message": "A network or server error occurred. Please try again."
-          }
-        },
-        "obRedirect": {
-          "error": {
-            "title": "Connection failed",
-            "message": "Could not start the bank connection. Please try again."
-          },
-          "title": "Connecting to {{bank}}",
-          "subtitle": "You'll be redirected to your bank's secure login page. Return to Guallet when done.",
-          "goToBank": "Go to {{bank}}"
-        },
-        "institutionPicker": {
-          "placeholder": "Search for a bank…",
-          "searchPlaceholder": "Type to search…",
-          "none": "No institution"
-        },
-        "chooseMethod": {
-          "title": "Add an account",
-          "subtitle": "Choose how you'd like to connect your account",
-          "openBanking": {
-            "title": "Connect via Open Banking",
-            "desc": "Securely link your bank account. Balances and transactions sync automatically. Read-only — Guallet never moves money."
-          },
-          "recommended": "Recommended",
-          "manual": {
-            "title": "Add manually",
-            "desc": "Enter your account details by hand. Perfect for cash wallets, crypto, foreign accounts or any bank not yet supported."
-          }
-        },
-        "fields": {
-          "accountNumber": {
-            "label": "Account number",
-            "placeholder": "Enter account number"
-          },
-          "sortCode": {
-            "label": "Sort code"
-          },
-          "overdraftLimit": {
-            "label": "Overdraft limit"
-          },
-          "interestRate": {
-            "label": "Interest rate"
-          },
-          "creditLimit": {
-            "label": "Credit limit"
-          },
-          "cycleDay": {
-            "label": "Cycle day"
-          },
-          "propertyValue": {
-            "label": "Property value"
-          },
-          "mortgageAmount": {
-            "label": "Mortgage amount"
-          },
-          "termLength": {
-            "label": "Term length",
-            "description": "Years"
-          },
-          "loanAmount": {
-            "label": "Loan amount"
-          },
-          "name": {
-            "label": "Account name",
-            "placeholder": "e.g. HSBC Current Account"
-          },
-          "institution": {
-            "label": "Institution"
-          },
-          "balance": {
-            "label": "Initial balance",
-            "description": "Current balance of the account"
-          },
-          "createInitialTransaction": {
-            "label": "Create an opening balance transaction",
-            "description": "Records the initial balance as the first transaction"
-          }
-        },
-        "steps": {
-          "type": "Type",
-          "details": "Details",
-          "done": "Done"
-        },
-        "detailsStep": {
-          "title": "Account details",
-          "subtitle": "Setting up a {{type}}"
-        },
-        "specificDetails": {
-          "title": "Account details"
-        },
-        "submitButton": "Create account",
-        "success": {
-          "title": "Account added!",
-          "subtitle": "\"{{name}}\" has been added to your Guallet.",
-          "newAccount": "New account",
-          "goToAccounts": "Go to Accounts",
-          "addAnother": "Add another account"
-        },
-        "typeStep": {
-          "title": "What type of account?",
-          "subtitle": "This helps Guallet categorise balances and transactions correctly."
-        },
-        "obSteps": {
-          "country": "Country",
-          "bank": "Bank",
-          "connecting": "Connecting"
-        },
-        "obBank": {
-          "title": "Select your bank",
-          "subtitle": "You'll be redirected to your bank's secure login. Guallet only requests read-only access.",
-          "searchPlaceholder": "Search bank…",
-          "noResults": "No banks found for \"{{search}}\"",
-          "noInstitutions": "No institutions available for this country",
-          "psd2Notice": "You'll be redirected to {{bank}}'s secure website. Guallet requests read-only access via PSD2 Open Banking and never sees your login credentials.",
-          "psd2NoticeGeneric": "Guallet requests read-only access via PSD2 Open Banking and never sees your login credentials.",
-          "connectTo": "Connect to {{bank}}",
-          "selectBank": "Select a bank to continue"
-        },
-        "obCountry": {
-          "title": "Where is your bank?",
-          "subtitle": "Select the country where your bank is based.",
-          "searchPlaceholder": "Search country…",
-          "noResults": "No results for \"{{search}}\"",
-          "continueWith": "Continue with {{name}}"
-        },
-        "typeDesc": {
-          "current": "Everyday spending & income",
-          "savings": "Pots, ISAs, easy-access",
-          "credit": "Revolving credit balance",
-          "investment": "ISA, broker, pension",
-          "pension": "Retirement pots & pensions",
-          "mortgage": "Property-secured loan",
-          "loan": "Personal, student, car",
-          "other": "Cash, crypto, or anything else"
-        },
-        "title": "New account"
-      },
-      "accountType": {
-        "currentAccounts": "Cuentas corrientes",
-        "creditCards": "Tarjetas de crédito",
-        "investmentAccounts": "Cuentas de inversión",
-        "loans": "Préstamos",
-        "mortgages": "Hipotecas",
-        "pensions": "Pensiones",
-        "savingsAccounts": "Cuentas de ahorro",
-        "unknown": "Otro",
-        "currentAccount": "Cuenta corriente",
-        "creditCard": "Tarjeta de crédito",
-        "investment": "Cuenta de inversiones",
-        "loan": "Préstamo",
-        "mortgage": "Hipoteca",
-        "pension": "Pensión",
-        "savingsAccount": "Cuenta de ahorro"
-      },
-      "edit": {
-        "notifications": {
-          "success": "{{name}} updated successfully.",
-          "error": {
-            "title": "Could not update account",
-            "message": "A network or server error occurred. Please try again."
-          }
-        },
-        "title": "Edit account",
-        "fields": {
-          "name": {
-            "label": "Account name",
-            "placeholder": "Enter account name"
-          },
-          "type": {
-            "label": "Account type"
-          },
-          "balance": {
-            "label": "Balance",
-            "description": "Current balance of the account"
-          },
-          "balanceTransaction": {
-            "label": "Create a transaction to sync the balance",
-            "description": "Records a transaction to match the new balance, keeping history accurate."
-          }
-        },
-        "submitButton": "Save changes",
-        "cancelButton": "Cancel"
-      }
+      "reset": "Restablecer filtros",
+      "apply": "Aplicar filtros",
+      "open": "Filtros",
+      "title": "Filtrar movimientos"
     }
   },
   "common": {
-    "back": "Back",
-    "optional": "Optional",
-    "continue": "Continue",
-    "startOver": "Start over"
+    "actions": {
+      "cancel": "Cancelar"
+    },
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "selectAll": "Seleccionar todo",
+    "clearAll": "Quitar todo",
+    "back": "Atrás",
+    "optional": "Opcional",
+    "continue": "Continuar",
+    "validation": {
+      "email": "Correo electrónico no válido"
+    },
+    "cadence": {
+      "weekly": "Semanal",
+      "biweekly": "Cada 2 semanas",
+      "monthly": "Mensual",
+      "quarterly": "Trimestral",
+      "yearly": "Anual"
+    },
+    "loading": "Cargando…",
+    "disabled": "desactivada",
+    "enabled": "activada",
+    "save": "Guardar"
+  },
+  "layout": {
+    "brand": {
+      "home": "Guallet, ir al panel"
+    },
+    "header": {
+      "toggleNavigation": "Mostrar u ocultar navegación"
+    },
+    "nav": {
+      "groups": {
+        "overview": "Resumen",
+        "plan": "Planificar",
+        "insights": "Análisis"
+      },
+      "dashboard": "Panel",
+      "accounts": "Cuentas",
+      "transactions": "Movimientos",
+      "inbox": "Bandeja de entrada",
+      "budgets": "Presupuestos",
+      "savingGoals": "Objetivos de ahorro",
+      "subscriptions": "Suscripciones",
+      "categories": "Categorías",
+      "manageCategories": "Gestionar categorías",
+      "rules": "Reglas",
+      "reports": "Informes",
+      "assistant": "Asistente de IA",
+      "toolsGroup": "Herramientas",
+      "tools": {
+        "loans": "Préstamos",
+        "mortgages": "Hipotecas",
+        "stampDuty": "Impuesto de timbre (Reino Unido)",
+        "salary": "Calculadora de salario (Reino Unido)"
+      },
+      "label": "Principal"
+    },
+    "userMenu": {
+      "open": "Abrir menú de la cuenta",
+      "settings": "Ajustes",
+      "logout": "Cerrar sesión"
+    }
   },
   "screens": {
+    "reports": {
+      "cashflow": {
+        "title": "Flujo de caja",
+        "year": "Año",
+        "total": "Total",
+        "category": "Categoría"
+      },
+      "moneyFlow": {
+        "title": "Flujo de dinero",
+        "viewAmounts": "Ver importes por categoría",
+        "category": "Categoría",
+        "moneyIn": "Entradas",
+        "moneyOut": "Salidas",
+        "cashFlow": "Flujo de caja",
+        "leftOver": "Excedente",
+        "shortfall": "Déficit",
+        "incomeAndShortfall": "Ingresos y déficit",
+        "incomeCategories": "Categorías de ingresos",
+        "spendingAndRemainder": "Gastos y excedente",
+        "spendingCategories": "Categorías de gastos",
+        "uncategorised": "Sin categoría",
+        "netCashFlow": "Flujo de caja neto",
+        "categoryLevel": "Nivel de categoría",
+        "loading": "Cargando el flujo de dinero",
+        "dateRange": "Intervalo de fechas",
+        "accounts": "Cuentas",
+        "allAccounts": "Todas las cuentas",
+        "noAccounts": "No se encontraron cuentas",
+        "currency": "Moneda",
+        "accountsError": "No se pudieron cargar las cuentas.",
+        "retry": "Reintentar",
+        "loadError": "No se pudo cargar el informe de flujo de dinero.",
+        "missingCurrency": "Las transacciones sin moneda se excluyen de los totales.",
+        "unsupportedCurrency": "No se pueden mostrar los importes en {{currency}}.",
+        "byCategory": "Flujo de caja por categoría",
+        "levelOne": "Nivel 1",
+        "levelTwo": "Nivel 2",
+        "empty": "No hubo movimientos en el periodo seleccionado."
+      },
+      "filters": {
+        "clearDateRange": "Limpiar intervalo de fechas"
+      },
+      "title": "Informes",
+      "eyebrow": "Informes"
+    },
     "assistant": {
       "composer": {
-        "placeholder": "Ask about your finances...",
-        "stopButton": "Stop",
-        "sendButton": "Send"
+        "placeholder": "Pregunta sobre tus finanzas...",
+        "stopButton": "Detener",
+        "sendButton": "Enviar"
       },
       "sessions": {
-        "deleteButton": "Delete chat",
-        "newChatButton": "New chat",
-        "empty": "Your chats from the last 30 days will appear here."
+        "deleteButton": "Eliminar chat",
+        "newChatButton": "Nuevo chat",
+        "empty": "Aquí aparecerán tus chats de los últimos 30 días."
       },
       "error": {
         "title": "Error",
-        "sendMessage": "Failed to send the message.",
-        "deleteSession": "Failed to delete the chat.",
-        "stream": "The assistant could not reply. Please try again."
+        "sendMessage": "No se pudo enviar el mensaje.",
+        "deleteSession": "No se pudo eliminar el chat.",
+        "stream": "El asistente no ha podido responder. Inténtalo de nuevo."
       },
-      "title": "AI Assistant",
+      "title": "Asistente de IA",
       "empty": {
-        "title": "No agents yet",
-        "description": "Create an AI agent in Settings before starting a chat.",
-        "createAgent": "Create agent"
+        "title": "Aún no hay agentes",
+        "description": "Crea un agente de IA en Ajustes antes de iniciar un chat.",
+        "createAgent": "Crear agente"
       },
       "newChat": {
-        "title": "New chat",
-        "agentLabel": "Agent",
-        "hint": "Ask anything about your finances — for example, \"Which category did I spend the most on last year?\""
+        "title": "Nuevo chat",
+        "agentLabel": "Agente",
+        "hint": "Pregunta lo que quieras sobre tus finanzas; por ejemplo: «¿En qué categoría gasté más el año pasado?»"
       }
+    },
+    "register": {
+      "errors": {
+        "invalidEmail": "Por favor, ingresa una dirección de correo electrónico válida.",
+        "userAlreadyExists": "Ya existe una cuenta con este correo electrónico.",
+        "loginError": "No se pudo iniciar sesión. Por favor, inténtalo de nuevo.",
+        "unknown": "No hemos podido crear tu cuenta. Inténtalo de nuevo."
+      },
+      "validation": {
+        "name": "El nombre debe tener al menos 2 caracteres",
+        "password": "Al menos 8 caracteres",
+        "confirmPassword": "Las contraseñas no coinciden"
+      },
+      "form": {
+        "password": {
+          "strength": {
+            "veryWeak": "Muy débil",
+            "weak": "Débil",
+            "fair": "Aceptable",
+            "good": "Buena",
+            "strong": "Fuerte"
+          },
+          "label": "Contraseña",
+          "placeholder": "Contraseña"
+        },
+        "googleButton": {
+          "label": "Registrarse con Google"
+        },
+        "divider": {
+          "label": "o regístrate con tu correo electrónico"
+        },
+        "name": {
+          "label": "Nombre",
+          "placeholder": "Ingresa tu nombre"
+        },
+        "email": {
+          "label": "Correo electrónico",
+          "placeholder": "Ingresa tu correo electrónico"
+        },
+        "confirmPassword": {
+          "label": "Confirmar contraseña",
+          "placeholder": "Confirma tu contraseña"
+        },
+        "termsAgreement": {
+          "prefix": "Acepto los",
+          "conjunction": "y la"
+        },
+        "termsLink": "términos de uso",
+        "privacyLink": "Política de privacidad",
+        "submitButton": "Crear nueva cuenta"
+      },
+      "notifications": {
+        "termsRequired": {
+          "title": "Debes aceptar los términos",
+          "message": "Debes aceptar los términos para continuar."
+        },
+        "accountCreationFailed": {
+          "title": "Error al crear la cuenta"
+        },
+        "loginFailed": {
+          "title": "Error al iniciar sesión",
+          "message": "Cuenta creada exitosamente, pero el inicio de sesión falló: {{error}}"
+        },
+        "success": {
+          "title": "¡Bienvenido!",
+          "message": "Tu cuenta ha sido creada exitosamente."
+        }
+      },
+      "emailConfirmModal": {
+        "title": "Revisa tu correo electrónico",
+        "message": "Por favor, revisa tu correo electrónico para confirmar tu cuenta. Necesitarás verificar tu dirección de correo electrónico antes de poder iniciar sesión.",
+        "button": "Ir a la página de inicio de sesión"
+      },
+      "title": "Crear nueva cuenta",
+      "subtitle": "Gratis para siempre · Sin tarjeta",
+      "alreadyHaveAccount": "¿Ya tienes una cuenta?",
+      "signInLink": "Iniciar sesión"
     },
     "forgotPassword": {
       "backButton": {
@@ -488,7 +444,8 @@
         "label": "Ingresa tu dirección de correo electrónico y te enviaremos un enlace para restablecer tu contraseña."
       },
       "error": {
-        "title": "Error"
+        "title": "Error",
+        "message": "No se pudo enviar el correo para restablecer la contraseña. Inténtalo de nuevo."
       },
       "form": {
         "email": {
@@ -503,18 +460,24 @@
     "resetPasswordSent": {
       "title": "Revisa tu correo electrónico",
       "description": "Hemos enviado un enlace de restablecimiento de contraseña a",
-      "expiry": "It expires in 30 minutes.",
-      "spamNote": "Didn't receive it? Check your spam or",
-      "tryAnother": "try another email",
+      "expiry": "Caduca en 30 minutos.",
+      "spamNote": "¿No lo has recibido? Revisa la carpeta de spam o",
+      "tryAnother": "prueba con otro correo",
       "backButton": "Volver a iniciar sesión",
       "instructions": "Haz clic en el enlace en el correo electrónico para restablecer tu contraseña. Si no lo ves, revisa tu carpeta de spam.",
-      "backToSignIn": "Back to sign in"
+      "backToSignIn": "Volver a iniciar sesión"
     },
     "login": {
+      "validation": {
+        "password": "La contraseña debe tener al menos 6 caracteres"
+      },
+      "errors": {
+        "sendCode": "No hemos podido enviar el código. Inténtalo de nuevo."
+      },
       "title": {
         "label": "Inicia sesión en tu cuenta"
       },
-      "subtitle": "Sign in to your Guallet account",
+      "subtitle": "Inicia sesión en tu cuenta de Guallet",
       "form": {
         "googleLoginButton": {
           "label": "Continuar con Google"
@@ -559,113 +522,70 @@
         "cta": "¡Regístrate!"
       }
     },
-    "register": {
-      "errors": {
-        "userAlreadyExists": "Ya existe una cuenta con este correo electrónico.",
-        "weakPassword": "La contraseña es demasiado débil. Por favor, usa una contraseña más segura.",
-        "invalidEmail": "Por favor, ingresa una dirección de correo electrónico válida.",
-        "emailConfirmationRequired": "Por favor, revisa tu correo electrónico para confirmar tu cuenta.",
-        "signupDisabled": "El registro está actualmente deshabilitado.",
-        "loginError": "No se pudo iniciar sesión. Por favor, inténtalo de nuevo."
-      },
-      "notifications": {
-        "termsRequired": {
-          "title": "Terms required",
-          "message": "You must agree to the terms to continue."
-        },
-        "accountCreationFailed": {
-          "title": "Error al crear la cuenta"
-        },
-        "loginFailed": {
-          "title": "Error al iniciar sesión",
-          "message": "Cuenta creada exitosamente, pero el inicio de sesión falló: {{error}}"
-        },
-        "success": {
-          "title": "¡Bienvenido!",
-          "message": "Tu cuenta ha sido creada exitosamente."
-        }
-      },
-      "emailConfirmModal": {
-        "title": "Revisa tu correo electrónico",
-        "message": "Por favor, revisa tu correo electrónico para confirmar tu cuenta. Necesitarás verificar tu dirección de correo electrónico antes de poder iniciar sesión.",
-        "button": "Ir a la página de inicio de sesión"
-      },
-      "title": "Crear nueva cuenta",
-      "subtitle": "Free forever · No card required",
+    "resetPassword": {
       "form": {
-        "googleButton": {
-          "label": "Sign up with Google"
-        },
-        "divider": {
-          "label": "or sign up with email"
-        },
-        "name": {
-          "label": "Nombre",
-          "placeholder": "Ingresa tu nombre"
-        },
-        "email": {
-          "label": "Correo electrónico",
-          "placeholder": "Ingresa tu correo electrónico"
-        },
         "password": {
-          "label": "Contraseña",
-          "placeholder": "Contraseña"
+          "error": "Usa al menos 8 caracteres",
+          "label": "Nueva contraseña"
         },
         "confirmPassword": {
-          "label": "Confirmar contraseña",
-          "placeholder": "Confirma tu contraseña"
+          "error": "Las contraseñas no coinciden",
+          "label": "Confirma la nueva contraseña"
         },
-        "termsAgreement": {
-          "prefix": "I agree to the",
-          "conjunction": "and"
-        },
-        "termsLink": "términos de uso",
-        "privacyLink": "Privacy Policy",
-        "submitButton": "Crear nueva cuenta"
+        "submitButton": "Cambiar contraseña"
       },
-      "alreadyHaveAccount": "¿Ya tienes una cuenta?",
-      "signInLink": "Iniciar sesión"
+      "success": {
+        "title": "Contraseña cambiada",
+        "description": "Ya puedes iniciar sesión con tu nueva contraseña.",
+        "button": "Iniciar sesión"
+      },
+      "invalidLink": {
+        "title": "Este enlace no funciona",
+        "description": "Puede que haya caducado o que ya se haya usado. Solicita otro para cambiar tu contraseña.",
+        "button": "Solicitar otro enlace"
+      },
+      "title": "Elige otra contraseña",
+      "description": "Usa al menos 8 caracteres. La necesitarás la próxima vez que inicies sesión.",
+      "error": {
+        "title": "Error",
+        "message": "No hemos podido cambiar tu contraseña. Puede que el enlace haya caducado. Solicita otro e inténtalo de nuevo."
+      }
     },
     "validateOtp": {
       "title": "Revisa tu correo electrónico",
       "description": "Hemos enviado un código de 6 dígitos a",
       "error": {
-        "title": "Error"
+        "title": "Error",
+        "verify": "No hemos podido comprobar el código. Inténtalo de nuevo.",
+        "resend": "No se pudo reenviar el código. Inténtalo de nuevo."
       },
-      "digitCounter": "{{filled}}/6 digits entered",
+      "digitLabel": "Dígito del código",
+      "digitCounter": "{{filled}}/6 dígitos introducidos",
       "form": {
         "verifyButton": {
           "label": "Verificar código"
         }
       },
       "resendCode": {
-        "sent": "Code resent!",
-        "countdown": "Resend code in",
+        "sent": "¡Código reenviado!",
+        "countdown": "Reenviar código en",
         "question": "¿No recibiste el código?",
         "resendButton": "Reenviar código"
       }
     },
     "budgets": {
       "card": {
-        "overBudget": "over budget",
-        "remaining": "left",
-        "categoryCount_one": "{{count}} category",
-        "categoryCount_many": "",
-        "categoryCount_other": "{{count}} categories",
-        "spentOf": "{{spent}} of {{budget}} spent"
-      },
-      "header": {
-        "title": "Budget overview",
-        "budgetCount_one": "{{count}} budget",
-        "budgetCount_many": "",
-        "budgetCount_other": "{{count}} budgets",
-        "used": "used",
-        "budgeted": "Budgeted",
-        "spent": "Spent",
-        "remaining": "Remaining"
+        "overBudget": "por encima del presupuesto",
+        "remaining": "restante",
+        "categoryCount_one": "{{count}} categoría",
+        "categoryCount_many": "{{count}} categorías",
+        "categoryCount_other": "{{count}} categorías",
+        "spentOf": "{{spent}} de {{budget}} gastados"
       },
       "details": {
-        "title": "Budget",
+        "loadError": "Error al cargar el presupuesto",
+        "notFound": "Presupuesto no encontrado",
+        "title": "Presupuesto",
         "editButton": {
           "tooltip": "Editar"
         },
@@ -693,175 +613,950 @@
           }
         }
       },
-      "list": {
-        "title": "Budgets",
-        "createBudgetButton": {
-          "label": "Crear nuevo presupuesto"
-        },
-        "emptyState": {
-          "title": "No budgets yet",
-          "description": "Create your first budget to start tracking and controlling your spending.",
-          "trait1": {
-            "title": "Set a limit",
-            "body": "Define a monthly spending cap for any category."
-          },
-          "trait2": {
-            "title": "Track progress",
-            "body": "See at a glance how much you have left to spend."
-          },
-          "trait3": {
-            "title": "Stay in control",
-            "body": "Get notified before you go over your limit."
-          }
-        }
-      },
       "create": {
         "form": {
           "name": {
-            "error": "Name is too short",
             "label": "Nombre",
-            "placeholder": "Nombre del presupuesto"
+            "placeholder": "Por ejemplo, comida y bebida",
+            "error": "El nombre es demasiado corto"
           },
           "amount": {
-            "error": "Amount must be positive",
-            "label": "Monto del presupuesto"
+            "label": "Importe del presupuesto",
+            "error": "El importe debe ser positivo"
           },
           "currency": {
-            "error": "Currency is required",
             "label": "Moneda",
-            "description": "Solo se muestran monedas disponibles de tus cuentas existentes.",
-            "placeholder": "Selecciona la moneda"
+            "error": "La moneda es obligatoria"
           },
-          "colorPicker": {
-            "error": "Colour is required",
-            "label": "Color",
-            "placeholder": "Selecciona el color de la categoría"
+          "sections": {
+            "categories": {
+              "title": "Categorías",
+              "description": "El gasto en estas categorías cuenta para el límite."
+            }
           },
           "categories": {
-            "error": "Select at least one category",
-            "label": "Categorías"
+            "selected_one": "{{count}} seleccionada",
+            "selected_many": "{{count}} seleccionadas",
+            "selected_other": "{{count}} seleccionadas",
+            "label": "Categorías",
+            "remove": "Quitar {{name}}",
+            "error": "Selecciona al menos una categoría"
           },
           "icon": {
-            "label": "Ícono",
-            "description": "Selecciona un ícono para el presupuesto"
+            "label": "Icono"
+          },
+          "colorPicker": {
+            "label": "Color",
+            "error": "El color es obligatorio"
           },
           "submitButton": {
             "label": "Crear presupuesto"
-          },
-          "cancelButton": {
-            "label": "Cancel"
           }
         },
         "notifications": {
           "success": {
-            "message": "Tu nuevo presupuesto ha sido creado exitosamente."
+            "message": "Presupuesto creado correctamente."
           },
           "error": {
-            "title": "Error al crear el presupuesto"
+            "title": "No se pudo crear el presupuesto",
+            "message": "Algo ha salido mal. Inténtalo de nuevo."
           }
         },
-        "title": "New budget"
+        "title": "Nuevo presupuesto",
+        "description": "Pon un límite de gasto para una o varias categorías.",
+        "hint": {
+          "title": "Los presupuestos se reinician cada mes",
+          "description": "El gasto en las categorías elegidas cuenta desde el primer día de cada mes. Pon el límite un poco por debajo de lo que sueles gastar para ahorrar más."
+        }
+      },
+      "header": {
+        "budgetCount_one": "{{count}} presupuesto",
+        "budgetCount_many": "{{count}} presupuestos",
+        "budgetCount_other": "{{count}} presupuestos",
+        "title": "Resumen de presupuestos",
+        "used": "usado",
+        "budgeted": "Presupuestado",
+        "spent": "Gastado",
+        "remaining": "Restante"
+      },
+      "preview": {
+        "noName": "Nombre del presupuesto",
+        "spentOf": "{{spent}} de {{amount}}",
+        "over": "{{amount}} por encima este mes",
+        "left": "Quedan {{amount}} este mes"
+      },
+      "list": {
+        "title": "Presupuestos",
+        "createBudgetButton": {
+          "label": "Crear nuevo presupuesto"
+        },
+        "emptyState": {
+          "title": "Aún no hay presupuestos",
+          "description": "Crea tu primer presupuesto para empezar a seguir y controlar tus gastos.",
+          "trait1": {
+            "title": "Define un límite",
+            "body": "Fija un gasto máximo mensual para cualquier categoría."
+          },
+          "trait2": {
+            "title": "Sigue tu progreso",
+            "body": "Ve de un vistazo cuánto te queda por gastar."
+          },
+          "trait3": {
+            "title": "Mantén el control",
+            "body": "Recibe un aviso antes de superar tu límite."
+          }
+        }
+      },
+      "eyebrow": "Presupuestos",
+      "edit": {
+        "title": "Editar presupuesto",
+        "notFound": "No se encontró el presupuesto.",
+        "notifications": {
+          "success": "Presupuesto actualizado correctamente.",
+          "error": {
+            "title": "No se pudo actualizar el presupuesto",
+            "message": "Algo ha salido mal. Inténtalo de nuevo."
+          }
+        },
+        "save": "Guardar cambios"
       }
     },
     "categories": {
+      "details": {
+        "subcategories": "Subcategorías",
+        "addSubcategory": "Añadir subcategoría",
+        "title": "Categoría",
+        "editButton": "Editar categoría"
+      },
       "add": {
-        "title": "New category",
         "fields": {
           "name": {
-            "label": "Name",
-            "placeholder": "Enter category name"
+            "label": "Nombre",
+            "placeholder": "Por ejemplo, comer fuera"
           },
           "icon": {
-            "label": "Icon",
-            "description": "Select an icon for the category"
+            "label": "Icono"
           },
           "colour": {
-            "label": "Colour"
+            "label": "Color"
           }
         },
-        "submitButton": "Create category",
-        "cancelButton": "Cancel"
+        "subcategoryTitle": "Nueva subcategoría",
+        "title": "Nueva categoría",
+        "description": "Agrupa transacciones para que los presupuestos y los informes puedan sumarlas.",
+        "submitButton": "Crear categoría"
       },
-      "details": {
-        "title": "Category"
+      "form": {
+        "sections": {
+          "appearance": {
+            "title": "Apariencia",
+            "description": "Cómo se ve la categoría junto a las transacciones."
+          }
+        },
+        "errors": {
+          "nameRequired": "El nombre de la categoría es obligatorio",
+          "iconRequired": "Selecciona un icono",
+          "colourRequired": "Selecciona un color"
+        }
       },
+      "preview": {
+        "noName": "Nombre de la categoría",
+        "parent": "En {{name}}"
+      },
+      "eyebrow": "Categorías",
       "list": {
-        "title": "Categories",
-        "addParentCategory": "Add new parent category",
+        "title": "Categorías",
+        "addParentCategory": "Añadir categoría principal",
         "emptyState": {
-          "title": "No categories yet",
-          "description": "Create your default categories to start organising your transactions.",
-          "primaryAction": "Create default categories"
+          "title": "Aún no hay categorías",
+          "description": "Crea las categorías predeterminadas para empezar a organizar tus transacciones.",
+          "primaryAction": "Crear categorías predeterminadas"
         }
       },
       "edit": {
-        "title": "Edit category"
+        "title": "Editar categoría",
+        "submitButton": "Guardar cambios"
       }
     },
-    "connections": {
-      "callback": {
-        "cancelled": {
-          "title": "Authorisation cancelled",
-          "description": "No accounts were connected. You cancelled the authorisation. You can try again or add an account manually.",
-          "retry": "Try connecting again",
-          "manual": "Add account manually"
+    "settings": {
+      "title": "Ajustes",
+      "connectedApps": {
+        "row": {
+          "api": "API",
+          "mcp": "Asistente de IA",
+          "createdBy": "Creada por {{name}}",
+          "returnsTo": "Vuelve a {{hosts}}",
+          "connectedOn": "Conectada el {{date}}",
+          "lastUsed": "Usada por última vez {{when}}",
+          "notUsed": "Aún sin usar",
+          "disconnect": "Desconectar",
+          "access_one": "{{count}} permiso",
+          "access_many": "{{count}} permisos",
+          "access_other": "{{count}} permisos"
+        },
+        "revoke": {
+          "success": "App desconectada.",
+          "error": "No se pudo desconectar la app. Inténtalo de nuevo.",
+          "title": "Desconectar app",
+          "message": "\"{{name}}\" perderá el acceso a tus datos de inmediato. Puedes volver a conectarla más tarde desde la app.",
+          "confirm": "Desconectar"
         },
         "error": {
-          "connectionFailed": "Connection failed",
-          "description": "Your bank rejected the connection request. This can happen if the session expired or the bank's Open Banking service is temporarily unavailable.",
-          "details": "Error details",
-          "whatToTry": "What to try next",
-          "tip1": "Check your bank app for any pending authorisation requests",
-          "tip2": "Make sure you completed the login process before returning",
-          "tip3": "Try again — the bank's service may now be available",
-          "retry": "Try again",
-          "manual": "Add account manually instead",
-          "title": "Link failed",
-          "message": "Could not link accounts. Please try again.",
-          "unknown": "Unknown error"
+          "title": "Error"
         },
-        "success": {
-          "title": "Accounts found!",
-          "subtitle_one": "Found {{count}} accounts. Choose which to import.",
-          "subtitle_many": "Found {{count}} accounts. Choose which to import.",
-          "subtitle_other": "Found {{count}} accounts. Choose which to import.",
-          "selectedCount": "{{selected}} of {{total}} accounts selected",
-          "import_one": "Import {{count}} account",
-          "import_many": "Import {{count}} account",
-          "import_other": "Import {{count}} accounts",
-          "importNone": "Select accounts to import",
-          "notification": "Accounts linked successfully",
-          "notificationCount_one": "{{count}} accounts linked",
-          "notificationCount_many": "{{count}} accounts linked",
-          "notificationCount_other": "{{count}} accounts linked"
-        },
-        "linking": "Linking accounts…",
-        "loading": "Loading accounts…"
-      },
-      "create": {
-        "title": "Connect a bank"
-      },
-      "details": {
-        "title": "Connection",
-        "refreshButton": {
-          "label": "Actualizar conexión"
-        },
-        "updateButton": {
-          "label": "Actualizar cuentas conectadas"
-        },
-        "deleteButton": {
-          "modalTitle": "Eliminar conexión",
-          "modalMessage": "¿Estás seguro de que deseas eliminar esta conexión?",
-          "label": "Eliminar"
+        "title": "Apps conectadas",
+        "description": "Apps y asistentes de IA a los que has dado acceso a tus datos de Guallet. Desconecta una para cortar su acceso de inmediato.",
+        "loadError": "No se han podido cargar tus apps conectadas.",
+        "empty": {
+          "title": "No hay apps conectadas",
+          "description": "Aquí aparecen las apps a las que das acceso a tus datos."
         }
       },
-      "list": {
-        "title": "Conexiones",
-        "addButton": "Agregar nueva conexión",
-        "emptyState": {
-          "title": "No connections yet",
-          "description": "Connect your bank accounts via open banking to automatically import transactions."
+      "developerApps": {
+        "credentials": {
+          "copied": "Copiado",
+          "copy": "Copiar",
+          "title": "Credenciales de tu app",
+          "warning": "Esta es la única vez que se muestra el secreto de cliente. Guárdalo en tu servidor, nunca en una app móvil o de navegador. Si lo pierdes, crea uno nuevo.",
+          "clientId": "ID de cliente",
+          "clientSecret": "Secreto de cliente",
+          "noSecret": "Las apps públicas no tienen secreto de cliente. Usa PKCE al pedir la autorización.",
+          "done": "Hecho"
+        },
+        "form": {
+          "name": {
+            "label": "Nombre",
+            "description": "Los usuarios ven este nombre, y el tuyo como creador, al conectar la app.",
+            "placeholder": "Sincronización de presupuestos",
+            "required": "El nombre es obligatorio",
+            "tooLong": "Usa como máximo {{max}} caracteres"
+          },
+          "type": {
+            "label": "Tipo de app",
+            "confidential": "App de servidor",
+            "confidentialDescription": "Se ejecuta en un servidor que puede guardar un secreto de cliente.",
+            "public": "App pública",
+            "publicDescription": "Una app móvil, de escritorio o de línea de comandos. No tiene secreto y usa PKCE."
+          },
+          "redirectUris": {
+            "title": "URI de redirección",
+            "publicDescription": "Una por línea, con coincidencia exacta. Usa https, http://127.0.0.1:<puerto> o el esquema propio de tu app.",
+            "confidentialDescription": "Una por línea, con coincidencia exacta. Las apps de servidor deben usar https.",
+            "required": "Añade al menos una URI de redirección",
+            "tooMany": "Usa como máximo {{max}} URI de redirección",
+            "invalid": "Cada línea debe ser una URI completa, como https://example.com/callback"
+          },
+          "links": {
+            "title": "Enlaces",
+            "description": "Opcional. Se muestran a los usuarios al conectar la app.",
+            "logoNotice": "Guallet no muestra logotipos de apps, para que no se pueda rastrear a los usuarios cuando abren la página de consentimiento."
+          },
+          "homepage": "Página principal",
+          "privacyPolicy": "Política de privacidad",
+          "terms": "Términos",
+          "url": {
+            "invalid": "Usa una dirección https:// completa"
+          },
+          "rejected": "No se ha podido registrar la app: {{reason}}",
+          "error": "No se pudo registrar la app. Inténtalo de nuevo."
+        },
+        "row": {
+          "public": "Pública",
+          "confidential": "Servidor",
+          "createdOn": "Creada el {{date}}"
+        },
+        "title": "Apps de desarrollador",
+        "description": "Registra apps OAuth que llaman a la API de Guallet en nombre de otros usuarios de Guallet, con su consentimiento.",
+        "addButton": "Registrar app",
+        "loadError": "No se han podido cargar tus apps.",
+        "disabled": {
+          "title": "Las apps externas no están activadas",
+          "description": "Este servidor no permite que los usuarios registren apps. Su administrador puede activarlas."
+        },
+        "empty": {
+          "title": "No hay apps de desarrollador",
+          "description": "Registra una app para que otras personas puedan conectarla a sus datos de Guallet. Para tus propios scripts, un token de API es más sencillo."
+        },
+        "limits": "Puedes registrar hasta {{max}} apps. Guallet no revisa las apps que registras: los usuarios lo verán, junto con tu nombre, al conectarlas.",
+        "error": {
+          "title": "Error"
+        },
+        "edit": {
+          "saved": "App guardada.",
+          "rejected": "No se ha podido guardar la app: {{reason}}",
+          "error": "No se pudo guardar la app. Inténtalo de nuevo.",
+          "title": "App de desarrollador",
+          "notFound": "Esta app no existe o no es tuya.",
+          "submit": "Guardar",
+          "loadError": "No se ha podido cargar esta app.",
+          "credentialsTitle": "Credenciales",
+          "secretHint": "El secreto de cliente solo se muestra al crearlo."
+        },
+        "rotate": {
+          "error": "No se pudo crear un secreto nuevo. Inténtalo de nuevo.",
+          "button": "Nuevo secreto de cliente",
+          "title": "¿Crear un secreto de cliente nuevo?",
+          "message": "El secreto actual deja de funcionar de inmediato. Actualiza tu servidor con el nuevo. Los usuarios siguen conectados.",
+          "confirm": "Crear secreto nuevo"
+        },
+        "delete": {
+          "success": "App eliminada.",
+          "error": "No se pudo eliminar la app. Inténtalo de nuevo.",
+          "title": "Eliminar app",
+          "description": "Todas las personas que conectaron la app se desconectan de inmediato.",
+          "button": "Eliminar app",
+          "message": "¿Eliminar \"{{name}}\"? Todas las personas que la conectaron pierden el acceso de inmediato. No se puede deshacer."
+        },
+        "new": {
+          "title": "Registrar app",
+          "description": "Tu app puede pedir a los usuarios acceso a la API de Guallet. Cada usuario decide si lo permite.",
+          "submitButton": "Registrar app"
         }
+      },
+      "personalTokens": {
+        "row": {
+          "access": {
+            "read": "{{resource}} (lectura)",
+            "write": "{{resource}} (lectura y escritura)",
+            "writeOnly": "{{resource}} (solo escritura)"
+          },
+          "expired": "Caducado",
+          "expiredOn": "Caducó el {{date}}",
+          "expiresOn": "Caduca el {{date}}",
+          "lastUsed": "Último uso: {{date}}",
+          "neverUsed": "Sin usar",
+          "revoke": "Revocar token"
+        },
+        "form": {
+          "scopes": {
+            "profile": "Tu nombre y perfil",
+            "email": "Tu dirección de correo electrónico",
+            "required": "Elige al menos un permiso",
+            "title": "Acceso",
+            "description": "Lectura y escritura permite al token cambiar datos además de leerlos.",
+            "emailRequiresProfile": "También necesita acceso a tu nombre y perfil."
+          },
+          "access": {
+            "none": "Sin acceso",
+            "read": "Lectura",
+            "write": "Lectura y escritura"
+          },
+          "resources": {
+            "accounts": "Cuentas",
+            "institutions": "Instituciones",
+            "transactions": "Transacciones",
+            "categories": "Categorías",
+            "budgets": "Presupuestos",
+            "reports": "Informes"
+          },
+          "resourceDescriptions": {
+            "categories": "Incluye tus reglas de categorización.",
+            "budgets": "Incluye tus objetivos de ahorro y pagos periódicos."
+          },
+          "name": {
+            "required": "El nombre es obligatorio",
+            "tooLong": "Usa como máximo {{max}} caracteres",
+            "label": "Nombre",
+            "placeholder": "Script de exportación mensual"
+          },
+          "rejected": "No se ha podido crear el token. Puede que ya tengas el máximo de 20 tokens.",
+          "error": "No se ha podido crear el token. Inténtalo de nuevo.",
+          "expiry": {
+            "label": "Caduca tras",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días"
+          }
+        },
+        "created": {
+          "title": "Copia tu token",
+          "warning": "Esta es la única vez que se muestra el token. Guárdalo en un lugar seguro, como un gestor de contraseñas. Cualquiera que lo tenga puede usar tus datos dentro de sus permisos.",
+          "usage": "Envíalo en la cabecera Authorization: Bearer <token>.",
+          "copied": "Copiado",
+          "copy": "Copiar token",
+          "done": "Hecho"
+        },
+        "error": {
+          "title": "Error"
+        },
+        "title": "Tokens de API",
+        "new": {
+          "title": "Nuevo token de API",
+          "description": "Da al token solo el acceso que necesita tu script.",
+          "submitButton": "Crear token"
+        },
+        "revoke": {
+          "success": "Token revocado.",
+          "error": "No se ha podido revocar el token. Inténtalo de nuevo.",
+          "title": "Revocar token",
+          "message": "Los scripts que usan \"{{name}}\" dejarán de funcionar de inmediato.",
+          "confirm": "Revocar"
+        },
+        "description": "Los tokens de acceso personal permiten que tus propios scripts y herramientas llamen a la API de Guallet en tu nombre. Cada token solo llega a los datos que permiten sus permisos.",
+        "addButton": "Crear token",
+        "loadError": "No se han podido cargar tus tokens de API.",
+        "empty": {
+          "title": "No hay tokens de API",
+          "description": "Crea un token para usar la API de Guallet desde tus propios scripts."
+        },
+        "limits": "Puedes tener hasta 20 tokens. Cada token puede hacer hasta 120 peticiones por minuto. Los tokens caducados se eliminan automáticamente.",
+        "manageRow": {
+          "label": "Gestionar tokens de API"
+        }
+      },
+      "ai": {
+        "agent": {
+          "loadError": "Error al cargar el agente",
+          "notFound": "Agente no encontrado",
+          "title": "Agente",
+          "configTitle": "Configuración del agente",
+          "configDescription": "Edita el proveedor, el modelo, el nombre y el prompt de este agente."
+        },
+        "providers": {
+          "detail": {
+            "loadError": "No se pudo cargar el proveedor de IA.",
+            "title": "Proveedor de IA",
+            "description": "Cambia el nombre de este proveedor de IA o reemplaza su token de API."
+          },
+          "form": {
+            "displayName": {
+              "error": "El nombre es obligatorio",
+              "label": "Nombre del proveedor",
+              "placeholder": "Clave personal de OpenAI"
+            },
+            "success": "Proveedor de IA guardado.",
+            "apiToken": {
+              "invalid": "El token de API no es válido",
+              "replaceLabel": "Reemplazar token de API",
+              "replacePlaceholder": "Déjalo en blanco para conservar el token actual",
+              "currentHint": "Token actual: {{hint}}",
+              "error": "El token de API es obligatorio",
+              "label": "Token de API",
+              "placeholder": "Pega el token de API",
+              "description": "Se guarda cifrado. Después de guardar solo se muestran sus últimos caracteres."
+            },
+            "error": "No se pudo guardar el proveedor de IA.",
+            "provider": {
+              "label": "Proveedor"
+            }
+          },
+          "delete": {
+            "success": "Proveedor de IA eliminado.",
+            "error": "No se pudo eliminar el proveedor de IA.",
+            "title": "Eliminar proveedor de IA",
+            "description_one": "Al eliminar este proveedor de IA también se elimina {{count}} agente vinculado.",
+            "description_many": "Al eliminar este proveedor de IA también se eliminan {{count}} agentes vinculados.",
+            "description_other": "Al eliminar este proveedor de IA también se eliminan {{count}} agentes vinculados.",
+            "confirmButton": "Eliminar proveedor de IA",
+            "button": "Eliminar proveedor de IA"
+          },
+          "backButton": "Proveedores de IA",
+          "configTitle": "Configuración del proveedor",
+          "tokenConfigured": "Token configurado",
+          "savedTitle": "Proveedores guardados",
+          "count_one": "{{count}} proveedor de IA",
+          "count_many": "{{count}} proveedores de IA",
+          "count_other": "{{count}} proveedores de IA",
+          "title": "Proveedores de IA",
+          "searchPlaceholder": "Buscar proveedores de IA...",
+          "addButton": "Añadir proveedor",
+          "empty": {
+            "title": "No hay proveedores de IA",
+            "description": "Crea un proveedor de IA antes de añadir agentes."
+          },
+          "emptyQuery": {
+            "title": "Ningún proveedor de IA coincide",
+            "description": "Prueba con otra búsqueda o borra el filtro actual para ver todos tus proveedores de IA.",
+            "clearSearch": "Borrar búsqueda"
+          },
+          "manageButton": "Proveedores de IA",
+          "modal": {
+            "title": "Añadir proveedor de IA"
+          },
+          "new": {
+            "title": "Nuevo proveedor de IA",
+            "description": "Elige un proveedor y añade un token de API que pueda listar modelos.",
+            "submitButton": "Guardar proveedor"
+          },
+          "manageRow": {
+            "label": "Gestionar proveedores de IA"
+          }
+        },
+        "agents": {
+          "form": {
+            "provider": {
+              "error": "El proveedor de IA es obligatorio",
+              "label": "Proveedor de IA"
+            },
+            "name": {
+              "error": "El nombre es obligatorio",
+              "label": "Nombre del agente",
+              "placeholder": "Ayudante de transacciones"
+            },
+            "model": {
+              "error": "El modelo es obligatorio",
+              "label": "Modelo",
+              "placeholder": "Selecciona un modelo"
+            },
+            "success": "Agente guardado.",
+            "error": "No se pudo guardar el agente.",
+            "customPrompt": {
+              "label": "Instrucciones personalizadas"
+            }
+          },
+          "savedTitle": "Agentes guardados",
+          "count_one": "{{count}} agente",
+          "count_many": "{{count}} agentes",
+          "count_other": "{{count}} agentes",
+          "empty": {
+            "title": "No hay agentes",
+            "description": "Crea un agente eligiendo un proveedor de IA, un modelo y un prompt."
+          },
+          "emptyQuery": {
+            "title": "Ningún agente coincide",
+            "description": "Prueba con otra búsqueda o borra el filtro actual para ver todos tus agentes.",
+            "clearSearch": "Borrar búsqueda"
+          },
+          "addButton": "Añadir agente"
+        },
+        "error": {
+          "title": "Error"
+        },
+        "backButton": "IA",
+        "cancelButton": "Cancelar",
+        "saveButton": "Guardar",
+        "title": "IA",
+        "searchPlaceholder": "Buscar agentes...",
+        "addAgentButton": "Añadir agente",
+        "new": {
+          "title": "Nuevo agente",
+          "details": {
+            "description": "Elige un modelo y escribe las instrucciones que debe seguir este agente.",
+            "title": "Detalles del agente"
+          },
+          "providers": {
+            "title": "Elige proveedor",
+            "description": "Selecciona el proveedor de IA que usará este agente."
+          }
+        },
+        "description": "Gestiona los proveedores de IA y los agentes.",
+        "manageRow": {
+          "label": "Gestionar IA"
+        }
+      },
+      "closeAccountModal": {
+        "confirmation": {
+          "phrase": "cerrar mi cuenta",
+          "prefix": "Escribe",
+          "suffix": "para continuar"
+        },
+        "title": "Cerrar cuenta",
+        "subtitle": "Esta acción es permanente y no se puede deshacer",
+        "warning": {
+          "strong": "Todos tus datos se eliminarán de forma permanente.",
+          "body": "Esto incluye todas las cuentas, transacciones, presupuestos y objetivos de ahorro. No hay forma de recuperarlos."
+        },
+        "keepAccountButton": {
+          "label": "Conservar mi cuenta"
+        },
+        "closeAccountButton": {
+          "label": "Cerrar cuenta"
+        },
+        "error": {
+          "title": "No se ha podido cerrar la cuenta",
+          "message": "Vuelve a intentarlo en un momento."
+        }
+      },
+      "preferences": {
+        "dateFormat": {
+          "success": {
+            "title": "Éxito",
+            "message": "Formato de fecha actualizado"
+          },
+          "error": {
+            "title": "Error",
+            "message": "No se pudo actualizar el formato de fecha"
+          },
+          "modal": {
+            "title": "Seleccionar formato de fecha"
+          },
+          "placeholder": "Seleccionar formato de fecha",
+          "cancelButton": "Cancelar",
+          "label": "Formato de fecha"
+        },
+        "defaultCurrency": {
+          "success": {
+            "title": "Éxito",
+            "message": "Moneda predeterminada actualizada correctamente"
+          },
+          "error": {
+            "title": "Error",
+            "message": "No se pudo actualizar la moneda predeterminada"
+          },
+          "modal": {
+            "title": "Seleccionar moneda predeterminada"
+          },
+          "label": "Moneda predeterminada"
+        },
+        "language": {
+          "options": {
+            "english": "Inglés",
+            "spanish": "Español"
+          },
+          "error": {
+            "title": "Error",
+            "message": "El idioma de la aplicación ha cambiado, pero no hemos podido actualizar el de tus correos. Inténtalo de nuevo."
+          },
+          "modal": {
+            "title": "Seleccionar idioma"
+          },
+          "label": "Idioma predeterminado"
+        },
+        "title": "Preferencias de usuario",
+        "description": "Configura tus preferencias regionales de moneda, idioma y fechas."
+      },
+      "profile": {
+        "title": "Información del usuario",
+        "description": "Consulta tu perfil y la sesión de tu cuenta.",
+        "logoutButton": {
+          "label": "Cerrar sesión"
+        }
+      },
+      "classification": {
+        "description": "Recibe sugerencias para las transacciones de la bandeja que no coinciden con ninguna de tus reglas.",
+        "manageRow": {
+          "label": "Gestionar el servicio de sugerencias"
+        }
+      },
+      "apiAccess": {
+        "title": "Apps y acceso a la API",
+        "summary": "Revisa las apps que has conectado y da acceso a la API de Guallet a tus propios scripts y apps.",
+        "connectedAppsRow": {
+          "label": "Apps conectadas"
+        },
+        "developerAppsRow": {
+          "label": "Apps de desarrollador"
+        }
+      },
+      "institutions": {
+        "title": "Instituciones",
+        "description": "Gestiona los bancos e instituciones con los que organizas tus cuentas.",
+        "manageRow": {
+          "label": "Gestionar instituciones"
+        }
+      },
+      "data": {
+        "title": "Importar y exportar datos",
+        "description": "Lleva tus datos financieros a Guallet o sácalos de aquí.",
+        "exportRow": {
+          "label": "Exportar datos"
+        },
+        "importRow": {
+          "label": "Importar datos"
+        }
+      },
+      "danger": {
+        "title": "Zona de peligro",
+        "description": "Aquí están las acciones permanentes de la cuenta.",
+        "closeAccountButton": {
+          "label": "Cerrar cuenta"
+        }
+      }
+    },
+    "dashboard": {
+      "dateRange": {
+        "select": "Seleccionar fechas",
+        "last7Days": "Últimos 7 días",
+        "last30Days": "Últimos 30 días",
+        "monthToDate": "Este mes",
+        "lastMonth": "Mes pasado",
+        "quarterToDate": "Este trimestre",
+        "last12Months": "Últimos 12 meses",
+        "yearToDate": "Este año",
+        "lastYear": "Año pasado"
+      },
+      "kpis": {
+        "unavailable": "No disponible",
+        "loadFailed": "No se pudo cargar esta cifra",
+        "vsPrevious": "frente al periodo anterior",
+        "comparisonFailed": "No se pudo cargar el periodo anterior",
+        "netWorth": "Patrimonio neto",
+        "netWorthOtherCurrencies_one": "Más cuentas en {{count}} otra divisa",
+        "netWorthOtherCurrencies_many": "Más cuentas en otras {{count}} divisas",
+        "netWorthOtherCurrencies_other": "Más cuentas en otras {{count}} divisas",
+        "netWorthAccounts_one": "En {{count}} cuenta",
+        "netWorthAccounts_many": "En {{count}} cuentas",
+        "netWorthAccounts_other": "En {{count}} cuentas",
+        "income": "Ingresos",
+        "spending": "Gastos",
+        "saved": "Ahorrado",
+        "ofIncome": "de los ingresos"
+      },
+      "widgets": {
+        "balanceTrend": {
+          "title": "Evolución del saldo",
+          "series": "Saldo"
+        },
+        "noData": "No hay datos de movimientos.",
+        "budgets": {
+          "title": "Presupuestos",
+          "usage": "{{name}}: {{percent}} % usado",
+          "more_one": "{{count}} presupuesto más",
+          "more_many": "{{count}} presupuestos más",
+          "more_other": "{{count}} presupuestos más",
+          "empty": "No hay presupuestos."
+        },
+        "viewAll": "Ver todo",
+        "currentAccounts": {
+          "title": "Cuentas corrientes",
+          "credit": "Tarjeta de crédito",
+          "current": "Cuenta corriente",
+          "more_one": "{{count}} cuenta más",
+          "more_many": "{{count}} cuentas más",
+          "more_other": "{{count}} cuentas más",
+          "empty": "Aún no hay cuentas corrientes."
+        },
+        "expenditureByCategory": {
+          "title": "Gastos por categoría",
+          "share": "Parte del gasto",
+          "empty": "No hay gastos categorizados en este periodo."
+        },
+        "inbox": {
+          "unknownAccount": "Cuenta",
+          "title": "Sin categoría",
+          "review": "Revisar",
+          "count_one": "{{count}} movimiento por categorizar",
+          "count_many": "{{count}} movimientos por categorizar",
+          "count_other": "{{count}} movimientos por categorizar",
+          "empty": "Todo está categorizado."
+        },
+        "recentTransactions": {
+          "title": "Movimientos recientes",
+          "empty": "No hay movimientos."
+        },
+        "incomeVsSpending": {
+          "title": "Ingresos y gastos",
+          "income": "Ingresos",
+          "spending": "Gastos"
+        },
+        "notifications": {
+          "title": "Notificaciones",
+          "unread_one": "{{count}} sin leer",
+          "unread_many": "{{count}} sin leer",
+          "unread_other": "{{count}} sin leer",
+          "empty": "Estás al día."
+        },
+        "recurringPayments": {
+          "title": "Pagos recurrentes",
+          "monthlyTotal": "Al mes",
+          "more_one": "{{count}} más",
+          "more_many": "{{count}} más",
+          "more_other": "{{count}} más",
+          "empty": "No hay pagos recurrentes."
+        },
+        "savingGoals": {
+          "title": "Objetivos de ahorro",
+          "progress": "{{current}} de {{target}}",
+          "more_one": "{{count}} objetivo más",
+          "more_many": "{{count}} objetivos más",
+          "more_other": "{{count}} objetivos más",
+          "empty": "Aún no hay objetivos de ahorro."
+        },
+        "currency": "Moneda"
+      },
+      "greeting": {
+        "morning": "Buenos días",
+        "afternoon": "Buenas tardes",
+        "evening": "Buenas noches"
+      },
+      "addTransaction": "Añadir movimiento"
+    },
+    "importer": {
+      "csv": {
+        "steps": {
+          "upload": {
+            "label": "Subir",
+            "description": "Archivo CSV"
+          },
+          "fields": {
+            "label": "Asignar campos",
+            "description": "Asignación de columnas"
+          },
+          "accounts": {
+            "label": "Cuentas",
+            "description": "Asignación de cuentas"
+          },
+          "categories": {
+            "label": "Categorías",
+            "description": "Asignación de categorías"
+          },
+          "review": {
+            "label": "Revisar",
+            "description": "Revisión final"
+          }
+        },
+        "upload": {
+          "errors": {
+            "parse": {
+              "atRow": "{{reason}} Revisa la fila {{row}}.",
+              "quotes": "El archivo CSV tiene un valor con comillas mal colocadas o sin cerrar.",
+              "delimiter": "No se pudo detectar cómo están separadas las columnas del archivo CSV.",
+              "tooFewFields": "El archivo CSV tiene una fila con menos columnas que el encabezado.",
+              "tooManyFields": "El archivo CSV tiene una fila con más columnas que el encabezado."
+            },
+            "unreadable": "No se pudo leer el archivo CSV. Comprueba que tenga un formato CSV válido.",
+            "empty": "El archivo CSV parece estar vacío o no tiene encabezados",
+            "title": "Error",
+            "tooLarge": "El archivo es demasiado grande. El tamaño máximo es de 5 MB.",
+            "invalidType": "Tipo de archivo no válido. Sube un archivo CSV."
+          },
+          "title": "Importar archivo CSV",
+          "description": "Sube tus transacciones en formato CSV. Te ayudaremos a asignar los campos e importaremos todo automáticamente.",
+          "dropzone": {
+            "title": "Arrastra aquí el archivo CSV o haz clic para seleccionarlo",
+            "maxSize": "El archivo no debe superar los 5 MB"
+          },
+          "requirements": {
+            "title": "Requisitos del CSV:",
+            "headers": "La primera fila debe contener los encabezados de las columnas",
+            "columns": "Debe incluir columnas de fecha e importe",
+            "format": "Formatos admitidos: solo archivos .csv",
+            "maxSize": "Tamaño máximo del archivo: 5 MB"
+          }
+        },
+        "accounts": {
+          "title": "Asignar cuentas",
+          "description": "Asigna las cuentas de tu CSV a cuentas existentes o crea cuentas nuevas.",
+          "hint": {
+            "title": "Asignación de cuentas",
+            "description": "Selecciona una cuenta existente o elige «Crear cuenta nueva». Todas las transacciones se importarán a las cuentas asignadas."
+          },
+          "mappings": "Asignación de cuentas",
+          "count_one": "{{count}} cuenta",
+          "count_many": "{{count}} cuentas",
+          "count_other": "{{count}} cuentas",
+          "csvAccount": "Cuenta del CSV",
+          "mapTo": "Asignar a la cuenta",
+          "default": "Cuenta predeterminada",
+          "allTransactions": "Todas las transacciones",
+          "withoutAccount": "Transacciones sin cuenta",
+          "placeholder": "Selecciona o crea una cuenta",
+          "createNew": "Crear cuenta nueva",
+          "continueButton": "Continuar a categorías",
+          "importedAccount": "Cuenta importada"
+        },
+        "categories": {
+          "title": "Asignar categorías",
+          "description": "Asigna las categorías de tu CSV a categorías existentes o déjalas sin categoría.",
+          "mappings": "Asignación de categorías",
+          "count_one": "{{count}} categoría",
+          "count_many": "{{count}} categorías",
+          "count_other": "{{count}} categorías",
+          "csvCategory": "Categoría del CSV",
+          "mapTo": "Asignar a la categoría",
+          "placeholder": "Dejar sin categoría",
+          "tip": "Consejo: deja categorías sin asignar si quieres categorizar las transacciones más tarde",
+          "continueButton": "Continuar a la revisión"
+        },
+        "fields": {
+          "dontMap": "No asignar",
+          "selectColumn": "Seleccionar columna",
+          "title": "Asignar campos del CSV",
+          "description": "Relaciona las columnas de tu CSV con los campos de las transacciones. Los campos obligatorios están marcados con *.",
+          "errors": {
+            "title": "Problemas de validación",
+            "date": "El campo FECHA seleccionado no tiene un formato de fecha válido",
+            "amount": "El campo IMPORTE seleccionado no es un número",
+            "ambiguousAmount": "Algunos importes se pueden leer de más de una forma. Elige el formato de importe de tu archivo."
+          },
+          "mappings": "Asignación de campos",
+          "amountFormat": {
+            "label": "Formato de importe",
+            "description": "Cómo escribe tu archivo los decimales y los miles",
+            "detect": "Detectar automáticamente"
+          },
+          "continueButton": "Continuar a cuentas"
+        },
+        "transactionCount_one": "{{count}} transacción",
+        "transactionCount_many": "{{count}} transacciones",
+        "transactionCount_other": "{{count}} transacciones",
+        "columns": {
+          "account": "Cuenta",
+          "date": "Fecha",
+          "amount": "Importe",
+          "description": "Descripción",
+          "notes": "Notas",
+          "category": "Categoría"
+        },
+        "preview_one": "Mostrando {{shown}} de {{count}} transacción",
+        "preview_many": "Mostrando {{shown}} de {{count}} transacciones",
+        "preview_other": "Mostrando {{shown}} de {{count}} transacciones",
+        "summary": {
+          "error": {
+            "message": "No hemos podido confirmar que la importación haya empezado. Revisa tus transacciones antes de volver a intentarlo.",
+            "title": "Error de importación"
+          },
+          "submitting": "Enviando tu solicitud de importación...",
+          "title": "Revisar e importar",
+          "description_one": "Revisa tus datos antes de importar. Se procesará {{count}} transacción en el servidor.",
+          "description_many": "Revisa tus datos antes de importar. Se procesarán las {{count}} transacciones en el servidor.",
+          "description_other": "Revisa tus datos antes de importar. Se procesarán las {{count}} transacciones en el servidor.",
+          "summaryTitle": "Resumen de la importación",
+          "transactions": "Transacciones",
+          "accounts": "Cuentas",
+          "categories": "Categorías",
+          "categoriesMapped_one": "Se asignará {{count}} categoría",
+          "categoriesMapped_many": "Se asignarán {{count}} categorías",
+          "categoriesMapped_other": "Se asignarán {{count}} categorías",
+          "noCategories": "No hay categorías que importar",
+          "next": {
+            "title": "¿Qué pasa ahora?",
+            "processing": "Tus datos se procesarán en segundo plano en el servidor",
+            "created": "Se crearán las cuentas y categorías que hagan falta",
+            "email": "Recibirás un correo electrónico cuando termine la importación",
+            "continue": "Mientras tanto, puedes seguir usando la aplicación"
+          },
+          "startButton": "Iniciar importación",
+          "mapsTo": "Se asigna a",
+          "newAccount": "Cuenta nueva",
+          "samplePreview": "Vista previa",
+          "invalidAmounts_one": "No se importará {{count}} transacción: su importe no es válido o tiene demasiados decimales para la moneda de su cuenta.",
+          "invalidAmounts_many": "No se importarán {{count}} transacciones: sus importes no son válidos o tienen demasiados decimales para la moneda de su cuenta.",
+          "invalidAmounts_other": "No se importarán {{count}} transacciones: sus importes no son válidos o tienen demasiados decimales para la moneda de su cuenta.",
+          "uncategorised": "Sin categoría",
+          "invalidAmount": "Importe no válido"
+        }
+      },
+      "status": {
+        "processing": "Procesando",
+        "queued": "En cola",
+        "partial": "Completada con errores",
+        "completed": "Completada",
+        "failed": "Fallida",
+        "statusUnavailable": "No disponible",
+        "background": "Tu importación se está procesando en segundo plano. Puedes seguir usando Guallet mientras se completa.",
+        "noLongerAvailable": "Ya no podemos consultar esta importación. Revisa tus transacciones para ver el resultado.",
+        "finished": "Tu importación ha terminado. Revisa los resultados a continuación.",
+        "stopped": "Tu importación se detuvo antes de terminar. Revisa tus transacciones antes de intentarlo de nuevo.",
+        "title": "Progreso de la importación",
+        "csvTitle": "Importación de CSV",
+        "waiting": "Esperando para empezar",
+        "progressLabel": "Progreso de la importación",
+        "result": "{{processed}} transacciones importadas; {{failed}} filas fallidas.",
+        "failure": "No se pudo completar la importación. Revisa tus transacciones antes de intentarlo de nuevo.",
+        "unavailable": "El estado de la importación no está disponible en este momento. Revisa tus transacciones o inténtalo de nuevo.",
+        "retry": "Reintentar",
+        "email": "Te enviaremos los resultados por correo electrónico cuando termine el procesamiento.",
+        "dashboard": "Ir al panel"
+      },
+      "home": {
+        "title": "Importar datos",
+        "selectImporter": "Selecciona el importador",
+        "csv": {
+          "name": "Importador de CSV",
+          "description": "Importa tus transacciones desde un archivo CSV"
+        },
+        "importButton": "Importar"
       }
     },
     "dataExport": {
@@ -904,217 +1599,234 @@
       },
       "exportButton": "Exportar Transacciones"
     },
-    "importer": {
-      "home": {
-        "title": "Import data"
-      }
-    },
     "tools": {
       "loan": {
         "amortization": {
-          "title": "Monthly schedule",
-          "month": "Month",
-          "payment": "Payment",
-          "interest": "Interest",
-          "principal": "Principal",
-          "balance": "Balance"
+          "title": "Calendario mensual",
+          "month": "Mes",
+          "payment": "Cuota",
+          "interest": "Intereses",
+          "principal": "Capital",
+          "balance": "Saldo"
         },
         "form": {
-          "amount": "Loan amount",
-          "interestRate": "Annual interest rate",
-          "termMonths": "Term (months)",
-          "arrangementFee": "Arrangement fee",
-          "arrangementFeeDescription": "One-off upfront fee"
+          "amount": "Importe del préstamo",
+          "interestRate": "Tipo de interés anual",
+          "termMonths": "Plazo (meses)",
+          "arrangementFee": "Comisión de apertura",
+          "arrangementFeeDescription": "Comisión única inicial"
         },
         "compare": {
-          "loanA": "Loan A",
-          "loanB": "Loan B",
+          "loanA": "Préstamo A",
+          "loanB": "Préstamo B",
           "chart": {
-            "monthlyPayment": "Monthly payment",
-            "totalInterest": "Total interest",
-            "totalCost": "Total cost"
+            "monthlyPayment": "Cuota mensual",
+            "totalInterest": "Intereses totales",
+            "totalCost": "Coste total"
           },
-          "winner": "{{label}} is cheaper overall",
-          "saving": "Save {{amount}}",
-          "equal": "Both loans have the same total cost",
-          "metric": "Metric",
-          "chartTitle": "Side-by-side comparison"
+          "winner": "{{label}} sale más barato en total",
+          "saving": "Ahorra {{amount}}",
+          "equal": "Ambos préstamos tienen el mismo coste total",
+          "metric": "Concepto",
+          "chartTitle": "Comparación"
         },
         "metrics": {
-          "monthlyPayment": "Monthly payment",
-          "totalInterest": "Total interest",
-          "totalRepayable": "Total repayable",
-          "totalCost": "Total cost (inc. fee)",
-          "termMonths": "Term (months)"
+          "monthlyPayment": "Cuota mensual",
+          "totalInterest": "Intereses totales",
+          "totalRepayable": "Total a devolver",
+          "totalCost": "Coste total (con comisión)",
+          "termMonths": "Plazo (meses)"
         },
-        "title": "Loan calculator",
+        "title": "Calculadora de préstamos",
         "tabs": {
-          "calculator": "Calculator",
-          "compare": "Compare loans"
+          "calculator": "Calculadora",
+          "compare": "Comparar préstamos"
+        },
+        "errors": {
+          "nonAmortizing": "Aumenta el importe del préstamo o acorta el plazo para que cada cuota reduzca el saldo."
         },
         "overview": {
-          "costBreakdown": "Interest as % of loan"
+          "costBreakdown": "Intereses como % del préstamo"
         }
       },
       "mortgage": {
         "inputs": {
-          "title": "Mortgage details",
-          "principal": "Remaining balance",
-          "principalDescription": "Current mortgage balance still outstanding.",
-          "propertyValue": "Property value",
-          "propertyValueDescription": "Optional. Used to estimate equity and loan-to-value.",
-          "rate": "Annual interest rate",
-          "rateDescription": "Fixed-rate annuity assumption for v1.",
-          "term": "Remaining term",
-          "termDescription": "Years left on the mortgage.",
-          "years": " years"
+          "title": "Datos de la hipoteca",
+          "principal": "Saldo pendiente",
+          "principalDescription": "Importe de la hipoteca que aún debes.",
+          "propertyValue": "Valor de la vivienda",
+          "propertyValueDescription": "Opcional. Sirve para estimar tu patrimonio en la vivienda y la relación préstamo-valor.",
+          "rate": "Tipo de interés anual",
+          "rateDescription": "Se supone un tipo fijo con cuotas constantes.",
+          "term": "Plazo restante",
+          "termDescription": "Años que quedan de hipoteca.",
+          "years": " años"
         },
         "repayment": {
-          "title": "Repayment strategy",
-          "monthlyOverpayment": "Extra monthly payment",
-          "monthlyOverpaymentDescription": "Additional amount paid every month.",
-          "oneOffOverpayment": "One-off overpayment",
-          "oneOffOverpaymentDescription": "Optional lump sum applied once.",
-          "oneOffMonth": "One-off payment month",
-          "oneOffMonthDescription": "Month number from today for the lump sum.",
+          "title": "Estrategia de amortización",
+          "monthlyOverpayment": "Pago mensual extra",
+          "monthlyOverpaymentDescription": "Importe adicional que pagas cada mes.",
+          "oneOffOverpayment": "Amortización anticipada puntual",
+          "oneOffOverpaymentDescription": "Pago único opcional que se aplica una vez.",
+          "oneOffMonth": "Mes del pago puntual",
+          "oneOffMonthDescription": "Número de mes, contando desde hoy, en que haces el pago único.",
           "metrics": {
-            "timeSaved": "Time saved",
-            "interestSaved": "Interest saved",
-            "paymentWithOverpay": "Monthly outgoing",
-            "payoffWithPlan": "Repayment payoff term"
+            "timeSaved": "Tiempo ahorrado",
+            "interestSaved": "Intereses ahorrados",
+            "paymentWithOverpay": "Desembolso mensual",
+            "payoffWithPlan": "Plazo hasta liquidarla"
           },
-          "summaryActive": "Your repayment plan shortens the mortgage and reduces lifetime interest. Use the charts to compare the remaining balance against the base mortgage.",
-          "summaryEmpty": "Add an extra monthly payment or a one-off overpayment to see how faster repayment changes your mortgage."
+          "summaryActive": "Tu plan de amortización acorta la hipoteca y reduce los intereses totales. Usa los gráficos para comparar el saldo pendiente con el de la hipoteca original.",
+          "summaryEmpty": "Añade un pago mensual extra o una amortización puntual para ver cómo cambia tu hipoteca si la pagas antes."
         },
         "charts": {
-          "balanceTitle": "Balance over time",
-          "balanceBaseline": "Base mortgage",
-          "balanceRepayment": "Repayment plan",
-          "breakdownTitle": "Annual payment mix",
-          "breakdownPrincipal": "Principal",
-          "breakdownInterest": "Interest",
-          "breakdownExtra": "Overpayment"
+          "start": "Inicio",
+          "year": "Año {{year}}",
+          "yearShort": "A{{year}}",
+          "balanceTitle": "Evolución del saldo",
+          "balanceBaseline": "Hipoteca original",
+          "balanceRepayment": "Plan de amortización",
+          "breakdownTitle": "Desglose anual de los pagos",
+          "breakdownPrincipal": "Capital",
+          "breakdownInterest": "Intereses",
+          "breakdownExtra": "Pago extra"
         },
         "term": {
-          "monthsOnly_one": "{{count}} months",
-          "monthsOnly_many": "{{count}} months",
-          "monthsOnly_other": "{{count}} months",
-          "yearsOnly_one": "{{count}} years",
-          "yearsOnly_many": "{{count}} years",
-          "yearsOnly_other": "{{count}} years",
-          "yearsMonths": "{{years}} years {{months}} months"
+          "monthsOnly_one": "{{count}} mes",
+          "monthsOnly_many": "{{count}} meses",
+          "monthsOnly_other": "{{count}} meses",
+          "yearsOnly_one": "{{count}} año",
+          "yearsOnly_many": "{{count}} años",
+          "yearsOnly_other": "{{count}} años",
+          "yearsMonths": "{{years}} años y {{months}} meses"
         },
         "amortization": {
-          "title": "Monthly amortization schedule",
-          "month": "Month",
-          "payment": "Payment",
-          "interest": "Interest",
-          "principal": "Principal",
+          "title": "Cuadro de amortización mensual",
+          "month": "Mes",
+          "payment": "Cuota",
+          "interest": "Intereses",
+          "principal": "Capital",
           "extra": "Extra",
-          "balance": "Balance",
-          "description": "This schedule reflects the repayment plan, including any recurring or one-off overpayments."
+          "balance": "Saldo",
+          "description": "Este cuadro refleja el plan de amortización, incluidos los pagos extra periódicos o puntuales."
         },
-        "title": "Mortgage calculator",
+        "title": "Calculadora de hipotecas",
         "tabs": {
-          "overview": "Overview",
-          "amortization": "Amortization",
-          "repayment": "Repayment"
+          "overview": "Resumen",
+          "amortization": "Amortización",
+          "repayment": "Pagos extra"
         },
         "metrics": {
-          "monthlyPayment": "Scheduled monthly payment",
-          "termRemaining": "Time to repay",
-          "totalInterest": "Total interest"
+          "monthlyPayment": "Cuota mensual prevista",
+          "termRemaining": "Tiempo hasta liquidarla",
+          "totalInterest": "Intereses totales",
+          "totalRepayable": "Total a devolver",
+          "loanToValue": "Relación préstamo-valor"
         },
         "overview": {
-          "equity": "Estimated equity based on the current property value."
+          "equity": "Patrimonio estimado según el valor actual de la vivienda."
         }
       },
       "salary": {
         "breakdown": {
-          "gross": "Gross income",
-          "pension": "Pension contribution",
-          "totalIncomeTax": "Income tax",
-          "incomeTax": "Income tax",
-          "nationalInsurance": "National Insurance",
-          "studentLoan": "Student loan",
-          "takeHome": "Take-home pay",
-          "title": "Pay breakdown",
-          "item": "Item",
-          "annual": "Annual",
-          "monthly": "Monthly",
-          "weekly": "Weekly"
+          "gross": "Ingresos brutos",
+          "pension": "Aportación a la pensión",
+          "totalIncomeTax": "Impuesto sobre la renta",
+          "incomeTax": "Impuesto sobre la renta",
+          "nationalInsurance": "Seguridad Social (National Insurance)",
+          "studentLoan": "Préstamo estudiantil",
+          "takeHome": "Salario neto",
+          "title": "Desglose del salario",
+          "item": "Concepto",
+          "annual": "Anual",
+          "monthly": "Mensual",
+          "weekly": "Semanal",
+          "bands": {
+            "basic": "Tipo básico ({{rate}})",
+            "higher": "Tipo alto ({{rate}})",
+            "additional": "Tipo adicional ({{rate}})",
+            "starter": "Tipo inicial ({{rate}})",
+            "intermediate": "Tipo intermedio ({{rate}})",
+            "advanced": "Tipo avanzado ({{rate}})",
+            "top": "Tipo máximo ({{rate}})",
+            "niStandard": "NI: tipo estándar ({{rate}})",
+            "niUpper": "NI: ingresos superiores ({{rate}})"
+          }
         },
         "form": {
           "frequency": {
-            "annual": "Annual",
-            "monthly": "Monthly",
-            "weekly": "Weekly"
+            "annual": "Anual",
+            "monthly": "Mensual",
+            "weekly": "Semanal"
           },
           "pension": {
-            "none": "None",
-            "salaryScrifice": "Salary sacrifice",
-            "reliefAtSource": "Relief at source",
+            "none": "Ninguna",
+            "salaryScrifice": "Reducción de salario (salary sacrifice)",
+            "reliefAtSource": "Desgravación en origen (relief at source)",
             "modePercent": "%",
-            "modeFixed": "£ / year",
-            "typeLabel": "Pension contribution",
-            "placeholderPercent": "e.g. 5",
-            "placeholderFixed": "e.g. 3000"
+            "modeFixed": "£ / año",
+            "typeLabel": "Aportación a la pensión",
+            "reliefAtSourceHint": "Introduce la aportación total, incluida la desgravación fiscal que añade HMRC.",
+            "placeholderPercent": "p. ej., 5",
+            "placeholderFixed": "p. ej., 3000"
           },
           "studentLoan": {
-            "none": "None",
-            "plan1": "Plan 1 (pre-2012)",
-            "plan2": "Plan 2 (post-2012 England/Wales)",
-            "plan4": "Plan 4 (Scotland)",
-            "plan5": "Plan 5 (from 2023)",
-            "postgrad": "Postgraduate loan",
-            "label": "Student loan repayment"
+            "none": "Ninguno",
+            "plan1": "Plan 1 (antes de 2012)",
+            "plan2": "Plan 2 (desde 2012, Inglaterra y Gales)",
+            "plan4": "Plan 4 (Escocia)",
+            "plan5": "Plan 5 (desde 2023)",
+            "postgrad": "Préstamo de posgrado",
+            "label": "Devolución del préstamo estudiantil"
           },
-          "incomeLabel": "Gross income",
-          "scotland": "I pay Scottish income tax"
+          "incomeLabel": "Ingresos brutos",
+          "scotland": "Pago el impuesto sobre la renta de Escocia"
         },
-        "title": "Salary calculator",
-        "disclaimer": "Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
-        "reliefAtSourceNote": "Relief at source: HMRC will add {{amount}} basic-rate tax relief directly into your pension pot.",
+        "title": "Calculadora de salario",
+        "disclaimer": "Basado en los tipos impositivos del Reino Unido de 2026/27. Supone un empleo con PAYE. Es solo una guía: consulta a HMRC o a un asesor fiscal para obtener cifras definitivas.",
+        "reliefAtSourceNote": "Desgravación en origen: tú pagas {{paid}} y HMRC añade {{amount}} de desgravación al tipo básico a tu fondo de pensiones.",
         "tabs": {
-          "overview": "Overview",
-          "breakdown": "Tax breakdown"
+          "overview": "Resumen",
+          "breakdown": "Desglose de impuestos"
         },
         "metrics": {
-          "takeHomeAnnual": "Take-home (annual)",
-          "takeHomeMonthly": "Take-home (monthly)",
-          "takeHomeWeekly": "Take-home (weekly)",
-          "incomeTax": "Income tax",
-          "nationalInsurance": "National Insurance",
-          "studentLoan": "Student loan",
-          "pension": "Pension contribution"
+          "takeHomeAnnual": "Salario neto (anual)",
+          "takeHomeMonthly": "Salario neto (mensual)",
+          "takeHomeWeekly": "Salario neto (semanal)",
+          "incomeTax": "Impuesto sobre la renta",
+          "effectiveRate": "Tipo efectivo del {{rate}}",
+          "nationalInsurance": "Seguridad Social (National Insurance)",
+          "studentLoan": "Préstamo estudiantil",
+          "pension": "Aportación a la pensión"
         }
       },
       "stampDuty": {
         "bandTable": {
-          "title": "Tax band breakdown",
-          "band": "Band",
-          "rate": "Rate",
-          "taxableAmount": "Taxable amount",
-          "taxDue": "Tax due",
+          "topBand": "Más de {{amount}}",
+          "title": "Desglose por tramos",
+          "band": "Tramo",
+          "rate": "Tipo",
+          "taxableAmount": "Importe imponible",
+          "taxDue": "Impuesto a pagar",
           "total": "Total"
         },
         "form": {
           "buyerType": {
-            "standard": "Standard",
-            "firstTimeBuyer": "First-time buyer",
-            "additionalProperty": "Additional property"
+            "standard": "Estándar",
+            "firstTimeBuyer": "Primera vivienda",
+            "additionalProperty": "Vivienda adicional"
           },
-          "propertyPrice": "Property price",
-          "buyerTypeLabel": "Buyer type"
+          "propertyPrice": "Precio de la vivienda",
+          "buyerTypeLabel": "Tipo de comprador"
         },
-        "title": "Stamp Duty calculator",
-        "disclaimer": "Rates apply to England and Northern Ireland only. Based on April 2025 stamp duty land tax (SDLT) bands.",
-        "ftbRelief": "First-time buyer relief applied — nil-rate band extended to £300,000.",
-        "ftbReliefBadge": "FTB relief",
-        "ftbReliefUnavailable": "Property price exceeds £500,000 — first-time buyer relief is not available. Standard rates apply.",
+        "title": "Calculadora del impuesto de timbre",
+        "disclaimer": "Los tipos solo se aplican en Inglaterra e Irlanda del Norte. Según los tramos del impuesto de timbre (SDLT) de abril de 2025.",
+        "ftbRelief": "Reducción por primera vivienda aplicada: el tramo exento se amplía hasta 300.000 £.",
+        "ftbReliefBadge": "Reducción por primera vivienda",
+        "ftbReliefUnavailable": "El precio supera las 500.000 £, por lo que no hay reducción por primera vivienda. Se aplican los tipos estándar.",
         "metrics": {
-          "totalDue": "Stamp duty due",
-          "effectiveRate": "Effective rate"
+          "totalDue": "Impuesto de timbre a pagar",
+          "effectiveRate": "Tipo efectivo"
         }
       }
     },
@@ -1153,12 +1865,12 @@
     "rules": {
       "form": {
         "details": {
-          "title": "Rule details",
-          "description": "Name the rule and choose whether it should run now."
+          "title": "Detalles de la regla",
+          "description": "Pon nombre a la regla y elige si debe ejecutarse ya."
         },
         "name": {
           "label": "Nombre de la regla",
-          "placeholder": "ej. Tiendas de comestibles"
+          "placeholder": "p. ej. Supermercados"
         },
         "description": {
           "label": "Descripción",
@@ -1169,17 +1881,17 @@
         },
         "conditions": {
           "title": "Condiciones",
-          "description": "Choose what a transaction must match before the category is assigned.",
+          "description": "Elige qué debe cumplir una transacción antes de asignarle la categoría.",
           "logic": {
-            "all": "Coincidir con TODAS",
-            "any": "Coincidir con CUALQUIERA",
-            "allDivider": "And",
-            "anyDivider": "Or"
+            "all": "Cumplir todas",
+            "any": "Cumplir alguna",
+            "allDivider": "Y",
+            "anyDivider": "O"
           },
-          "dragHandle": "Drag condition",
-          "itemTitle": "Condition {{index}}",
+          "dragHandle": "Arrastrar condición",
+          "itemTitle": "Condición {{index}}",
           "removeButton": {
-            "label": "Remove condition"
+            "label": "Quitar condición"
           },
           "field": {
             "label": "Campo",
@@ -1191,22 +1903,35 @@
           },
           "value": {
             "label": "Valor",
-            "placeholder": "Ingresar valor"
+            "placeholder": "Ingresar valor",
+            "regexHint": "Hasta 2000 caracteres y 1000 repeticiones. No distingue entre mayúsculas y minúsculas. No se admiten búsquedas anticipadas (lookahead) ni retrorreferencias.",
+            "patternProblem": {
+              "invalidSyntax": "No es una expresión regular válida.",
+              "tooLong": "Usa 2000 caracteres como máximo.",
+              "lookahead": "Quita la búsqueda anticipada: (?=…) y (?!…) no se admiten.",
+              "backreference": "Quita la retrorreferencia, como \\1: no se admite.",
+              "repeatLimit": "Repite 1000 veces como máximo. Las repeticiones anidadas se multiplican.",
+              "unsupported": "Este patrón usa una sintaxis que no se admite."
+            }
           },
           "addButton": {
-            "label": "Agregar condición"
+            "label": "Añadir condición"
           }
         },
         "category": {
           "title": "Luego asignar categoría",
-          "description": "Matching transactions will be moved into this category.",
+          "description": "Las transacciones que coincidan pasarán a esta categoría.",
           "label": "Categoría",
           "placeholder": "Seleccionar categoría a asignar"
         },
-        "buttons": {
-          "cancel": "Cancelar"
+        "patternErrorNotification": {
+          "title": "Revisa las condiciones",
+          "message": "Algunos patrones no se pueden usar. Corrige las condiciones marcadas y guarda de nuevo."
         },
-        "footerHint": "Rules apply to new matching transactions."
+        "footerHint": "Las reglas se aplican a las nuevas transacciones que coincidan.",
+        "hint": {
+          "description": "Las transacciones existentes conservan su categoría. Las reglas se aplican antes que las sugerencias de categoría."
+        }
       },
       "edit": {
         "notifications": {
@@ -1220,15 +1945,16 @@
           }
         },
         "title": "Editar regla",
-        "intro": {
-          "title": "Review rule behaviour",
-          "description": "Changes apply to future matching transactions. Existing transactions are not recategorised automatically."
-        },
+        "notFound": "Regla no encontrada.",
         "submitButton": {
-          "label": "Actualizar regla"
+          "label": "Guardar cambios"
         },
-        "notFound": "Regla no encontrada."
+        "intro": {
+          "title": "Revisa el comportamiento de la regla",
+          "description": "Los cambios se aplican a las próximas transacciones que coincidan. Las transacciones existentes no se recategorizan automáticamente."
+        }
       },
+      "eyebrow": "Reglas",
       "create": {
         "notifications": {
           "success": {
@@ -1240,16 +1966,32 @@
             "message": "Error al crear regla"
           }
         },
-        "title": "Crear nueva regla",
+        "title": "Nueva regla",
         "intro": {
-          "title": "Automate categorisation",
-          "description": "Define the transaction details to match, then choose the category Guallet should assign."
+          "description": "Define los datos de la transacción que deben coincidir y elige la categoría que Guallet debe asignar."
         },
         "submitButton": {
           "label": "Crear regla"
         }
       },
       "list": {
+        "rule": {
+          "unknownCategory": "Categoría desconocida",
+          "conditionCount_one": "{{count}} condición",
+          "conditionCount_many": "{{count}} condiciones",
+          "conditionCount_other": "{{count}} condiciones",
+          "conditions": {
+            "logic": {
+              "any": "CUALQUIERA",
+              "all": "TODAS"
+            }
+          },
+          "dragHandle": "Arrastra para reordenar",
+          "priority": "Prioridad {{index}}",
+          "active": "Activa",
+          "disabled": "Deshabilitada",
+          "patternProblem": "Corregir patrón"
+        },
         "notifications": {
           "reorder": {
             "success": {
@@ -1282,43 +2024,28 @@
             }
           }
         },
-        "rule": {
-          "conditions_one": "",
-          "conditions_many": "",
-          "conditions_other": "",
-          "conditions": {
-            "logic": {
-              "any": "CUALQUIERA",
-              "all": "TODAS"
-            }
-          },
-          "dragHandle": "Drag to reorder",
-          "priority": "Priority {{index}}",
-          "active": "Active",
-          "disabled": "Deshabilitada"
-        },
         "emptyState": {
           "title": "Aún no se han creado reglas.",
-          "description": "Create a rule to automatically categorise matching transactions.",
+          "description": "Crea una regla para categorizar automáticamente las transacciones que coincidan.",
           "createButton": {
             "label": "Crear tu primera regla"
           },
           "trait1": {
-            "title": "Match transactions",
-            "body": "Choose fields such as merchant, amount, or account."
+            "title": "Encuentra transacciones",
+            "body": "Elige campos como el comercio, el importe o la cuenta."
           },
           "trait2": {
-            "title": "Assign a category",
-            "body": "Send every match to the category you select."
+            "title": "Asigna una categoría",
+            "body": "Envía cada coincidencia a la categoría que elijas."
           },
           "trait3": {
-            "title": "Control priority",
-            "body": "Rules run from top to bottom, so order matters."
+            "title": "Controla la prioridad",
+            "body": "Las reglas se aplican de arriba abajo, así que el orden importa."
           }
         },
         "actions": {
-          "toggleActive": "Toggle rule active state",
-          "openMenu": "Open rule actions",
+          "toggleActive": "Activar o desactivar la regla",
+          "openMenu": "Abrir acciones de la regla",
           "edit": "Editar",
           "delete": "Eliminar"
         },
@@ -1327,13 +2054,13 @@
           "label": "Crear regla"
         },
         "intro": {
-          "title": "Rule order matters"
+          "title": "El orden de las reglas importa"
         },
         "description": "Las reglas se evalúan de arriba hacia abajo. Arrastra y suelta para reordenar. La primera regla que coincida se aplicará para categorizar las transacciones.",
         "summary": {
-          "total": "Total rules",
-          "active": "Active",
-          "inactive": "Inactive"
+          "total": "Total de reglas",
+          "active": "Activas",
+          "inactive": "Inactivas"
         }
       }
     },
@@ -1341,362 +2068,233 @@
       "form": {
         "fields": {
           "name": {
-            "error": "Name is required",
-            "label": "Goal name",
-            "placeholder": "e.g. Emergency Fund, Vacation, New Car"
+            "error": "El nombre es obligatorio",
+            "label": "¿Para qué ahorras?",
+            "placeholder": "Por ejemplo, fondo de emergencia o coche nuevo"
           },
           "targetAmount": {
-            "error": "Target amount must be greater than 0",
-            "label": "Target amount",
-            "placeholder": "Enter target amount"
-          },
-          "targetDate": {
-            "error": "Target date cannot be in the past",
-            "label": "Target date",
-            "placeholder": "When do you want to reach this goal?"
-          },
-          "description": {
-            "label": "Description",
-            "placeholder": "Optional description of your saving goal"
+            "error": "El objetivo debe ser mayor que 0",
+            "precision": "Introduce como máximo {{precision}} decimales para {{currency}}.",
+            "label": "Importe objetivo"
           },
           "accounts": {
-            "label": "Linked accounts",
-            "description": "Progress is calculated from the balance of these accounts.",
-            "placeholder": "Select accounts"
+            "unsupported": "Selecciona cuentas con una moneda compatible.",
+            "required": "Selecciona al menos una cuenta disponible.",
+            "currency": "Las cuentas vinculadas deben usar la misma moneda.",
+            "label": "Cuentas vinculadas",
+            "description": "El progreso es el saldo de estas cuentas.",
+            "linkedTotal": "{{amount}} vinculados"
+          },
+          "targetDate": {
+            "error": "La fecha objetivo no puede estar en el pasado",
+            "clear": "Quitar la fecha",
+            "label": "Conseguirlo antes de"
+          },
+          "optional": "(opcional)",
+          "description": {
+            "label": "Descripción",
+            "placeholder": "Por ejemplo, tres meses de gastos básicos"
           }
         },
         "notifications": {
-          "updated": "Saving goal updated successfully.",
-          "created": "Saving goal created successfully.",
+          "updated": "Objetivo de ahorro actualizado correctamente.",
+          "created": "Objetivo de ahorro creado correctamente.",
           "error": {
             "title": "Error",
-            "message": "Failed to save the saving goal. Please try again."
+            "message": "No se pudo guardar el objetivo de ahorro. Inténtalo de nuevo."
           }
         },
-        "updateButton": "Update goal",
-        "createButton": "Create goal",
-        "cancelButton": "Cancel"
+        "updateButton": "Guardar cambios",
+        "createButton": "Crear objetivo",
+        "hint": {
+          "reached": "Ya has alcanzado este objetivo",
+          "perMonth": "Aparta {{amount}} al mes",
+          "perMonthDescription_one": "Así llegas al objetivo el {{date}}, dentro de un mes.",
+          "perMonthDescription_many": "Así llegas al objetivo el {{date}}, dentro de {{count}} meses.",
+          "perMonthDescription_other": "Así llegas al objetivo el {{date}}, dentro de {{count}} meses."
+        }
       },
-      "list": {
-        "title": "Saving Goals",
-        "addButton": "New Saving Goal"
-      },
+      "eyebrow": "Objetivos de ahorro",
       "edit": {
-        "title": "Edit saving goal"
+        "title": "Editar objetivo de ahorro",
+        "error": {
+          "title": "Error",
+          "message": "No se pudo cargar el objetivo de ahorro"
+        }
       },
       "create": {
-        "title": "New saving goal"
-      }
-    },
-    "settings": {
-      "closeAccountModal": {
-        "title": "Close account",
-        "subtitle": "This action is permanent and cannot be undone",
-        "warning": {
-          "strong": "All your data will be permanently deleted.",
-          "body": "This includes all accounts, transactions, budgets, and goals. There is no recovery option."
-        },
-        "confirmation": {
-          "prefix": "Type",
-          "suffix": "to continue"
-        },
-        "keepAccountButton": {
-          "label": "Keep my account"
-        },
-        "closeAccountButton": {
-          "label": "Close account"
-        },
-        "error": {
-          "title": "Account could not be closed",
-          "message": "Please try again in a moment."
-        }
+        "title": "Nuevo objetivo de ahorro",
+        "description": "Aparta dinero para algo concreto y mira cuánto te falta."
       },
-      "preferences": {
-        "dateFormat": {
+      "preview": {
+        "noName": "Nombre del objetivo",
+        "savedOf": "{{saved}} de {{target}}"
+      },
+      "status": {
+        "completed": "Completado",
+        "overdue": "Vencido",
+        "dueSoon": "Vence pronto",
+        "onTrack": "En camino"
+      },
+      "row": {
+        "editButton": "Editar objetivo de ahorro",
+        "deleteButton": "Eliminar objetivo de ahorro",
+        "progress": "Progreso",
+        "targetDate": "Fecha objetivo: {{date}}",
+        "linkedAccounts_one": "{{count}} cuenta vinculada",
+        "linkedAccounts_many": "{{count}} cuentas vinculadas",
+        "linkedAccounts_other": "{{count}} cuentas vinculadas"
+      },
+      "percentComplete": "{{percentage}} completado",
+      "noTargetDate": "Sin fecha objetivo",
+      "details": {
+        "daysRemaining_one": "Queda {{count}} día para alcanzar tu objetivo",
+        "daysRemaining_many": "Quedan {{count}} días para alcanzar tu objetivo",
+        "daysRemaining_other": "Quedan {{count}} días para alcanzar tu objetivo",
+        "reached": "¡Enhorabuena! ¡Has alcanzado tu objetivo!",
+        "daysOverdue_one": "{{count}} día de retraso",
+        "daysOverdue_many": "{{count}} días de retraso",
+        "daysOverdue_other": "{{count}} días de retraso",
+        "error": {
+          "title": "Error",
+          "message": "No se pudieron cargar los detalles del objetivo de ahorro"
+        },
+        "editButton": "Editar objetivo",
+        "progressOverview": "Resumen del progreso",
+        "currentAmount": "Importe actual",
+        "targetAmount": "Importe objetivo",
+        "targetDate": "Fecha objetivo",
+        "remaining": "Restante",
+        "description": "Descripción",
+        "insights": "Análisis",
+        "monthlySavings": "Tienes que ahorrar aproximadamente <amount>{{amount}}</amount> al mes para alcanzar tu objetivo.",
+        "linkedAccounts": "Cuentas vinculadas",
+        "noLinkedAccounts": "No hay cuentas vinculadas a este objetivo. Vincula cuentas para seguir tu progreso automáticamente."
+      },
+      "list": {
+        "delete": {
           "success": {
-            "title": "Success",
-            "message": "Date format updated"
+            "title": "Objetivo de ahorro eliminado",
+            "message": "«{{name}}» se ha eliminado."
           },
           "error": {
             "title": "Error",
-            "message": "Failed to update date format"
+            "message": "No se pudo eliminar el objetivo de ahorro"
           },
-          "modal": {
-            "title": "Select date format"
-          },
-          "placeholder": "Select date format",
-          "cancelButton": "Cancel",
-          "label": "Date format"
-        },
-        "defaultCurrency": {
-          "success": {
-            "title": "Success",
-            "message": "Default currency updated successfully"
-          },
-          "error": {
-            "title": "Error",
-            "message": "Failed to update default currency"
-          },
-          "modal": {
-            "title": "Select default currency"
-          },
-          "label": "Default currency"
-        },
-        "language": {
-          "label": "Default language"
-        },
-        "title": "User preferences",
-        "description": "Set regional preferences for currencies, language, and dates."
-      },
-      "profile": {
-        "title": "User information",
-        "description": "Review your signed-in profile and account session.",
-        "logoutButton": {
-          "label": "Log out"
-        }
-      },
-      "ai": {
-        "agents": {
-          "form": {
-            "provider": {
-              "error": "AI provider is required",
-              "label": "AI provider"
-            },
-            "name": {
-              "error": "Name is required",
-              "label": "Agent name",
-              "placeholder": "Transaction helper"
-            },
-            "model": {
-              "error": "Model is required",
-              "label": "Model",
-              "placeholder": "Select model"
-            },
-            "success": "Agent saved.",
-            "error": "Failed to save agent.",
-            "customPrompt": {
-              "label": "Custom prompt"
-            }
-          },
-          "savedTitle": "Saved agents",
-          "count_one": "{{count}} agent",
-          "count_many": "",
-          "count_other": "{{count}} agents",
-          "empty": {
-            "title": "No agents",
-            "description": "Create an agent by choosing an AI provider, model, and prompt."
-          },
-          "emptyQuery": {
-            "title": "No matching agents",
-            "description": "Try a different search term or clear the current filter to see all your agents.",
-            "clearSearch": "Clear search"
-          },
-          "addButton": "Add agent"
-        },
-        "error": {
-          "title": "Error"
-        },
-        "agent": {
-          "title": "Agent",
-          "configTitle": "Agent configuration",
-          "configDescription": "Edit the provider, model, name, and prompt for this agent."
-        },
-        "backButton": "AI",
-        "cancelButton": "Cancel",
-        "saveButton": "Save",
-        "providers": {
-          "form": {
-            "displayName": {
-              "error": "Name is required",
-              "label": "Provider name",
-              "placeholder": "OpenAI personal key"
-            },
-            "success": "AI provider saved.",
-            "apiToken": {
-              "invalid": "API token is not valid",
-              "replaceLabel": "Replace API token",
-              "replacePlaceholder": "Leave blank to keep the existing token",
-              "currentHint": "Current token: {{hint}}",
-              "error": "API token is required",
-              "label": "API token",
-              "placeholder": "Paste API token"
-            },
-            "error": "Failed to save AI provider.",
-            "provider": {
-              "label": "Provider"
-            }
-          },
-          "delete": {
-            "success": "AI provider deleted.",
-            "error": "Failed to delete AI provider.",
-            "title": "Delete AI provider",
-            "description_one": "Deleting this AI provider also deletes {{count}} linked agents.",
-            "description_many": "Deleting this AI provider also deletes {{count}} linked agents.",
-            "description_other": "Deleting this AI provider also deletes {{count}} linked agents.",
-            "confirmButton": "Delete AI provider",
-            "button": "Delete AI provider"
-          },
-          "detail": {
-            "title": "AI provider",
-            "description": "Rename this AI provider or replace its API token."
-          },
-          "backButton": "AI providers",
-          "configTitle": "Provider configuration",
-          "savedTitle": "Saved providers",
-          "count_one": "{{count}} AI provider",
-          "count_many": "",
-          "count_other": "{{count}} AI providers",
-          "title": "AI providers",
-          "searchPlaceholder": "Search AI providers...",
-          "addButton": "Add provider",
-          "empty": {
-            "title": "No AI providers",
-            "description": "Create an AI provider before adding agents."
-          },
-          "emptyQuery": {
-            "title": "No matching AI providers",
-            "description": "Try a different search term or clear the current filter to see all your AI providers.",
-            "clearSearch": "Clear search"
-          },
-          "manageButton": "AI providers",
-          "tokenConfigured": "Token configured",
-          "modal": {
-            "title": "Add AI provider"
-          },
-          "new": {
-            "title": "New AI provider",
-            "description": "Choose a provider and add an API token that can list models."
-          },
-          "manageRow": {
-            "label": "Manage AI providers"
+          "confirm": {
+            "title": "Eliminar objetivo de ahorro",
+            "message": "¿Seguro que quieres eliminar el objetivo de ahorro «{{name}}»? Esta acción no se puede deshacer.",
+            "button": "Eliminar"
           }
         },
-        "title": "AI",
-        "searchPlaceholder": "Search agents...",
-        "addAgentButton": "Add agent",
-        "new": {
-          "title": "New agent",
-          "providers": {
-            "title": "Choose provider",
-            "description": "Select the AI provider this agent will use."
-          },
-          "details": {
-            "title": "Agent details",
-            "description": "Choose a model and write the prompt this agent should follow."
-          }
-        },
-        "description": "Manage AI providers and agents.",
-        "manageRow": {
-          "label": "Manage AI"
-        }
-      },
-      "title": "Settings",
-      "institutions": {
-        "title": "Institutions",
-        "description": "Manage banks and institutions used to organise your accounts.",
-        "manageRow": {
-          "label": "Manage institutions"
-        }
-      },
-      "data": {
-        "title": "Import and export data",
-        "description": "Move your financial data in or out of Guallet.",
-        "exportRow": {
-          "label": "Export data"
-        },
-        "importRow": {
-          "label": "Import data"
-        }
-      },
-      "danger": {
-        "title": "Danger zone",
-        "description": "Permanent account actions live here.",
-        "closeAccountButton": {
-          "label": "Close account"
+        "title": "Objetivos de ahorro",
+        "addButton": "Nuevo objetivo de ahorro",
+        "emptyState": {
+          "title": "Aún no hay objetivos de ahorro",
+          "description": "Crea tu primer objetivo de ahorro para empezar a seguir el progreso hacia tus objetivos financieros.",
+          "button": "Crear tu primer objetivo"
         }
       }
     },
     "subscriptions": {
+      "details": {
+        "loadError": "Error al cargar la suscripción",
+        "notFound": "Suscripción no encontrada",
+        "delete": {
+          "success": {
+            "title": "Suscripción eliminada",
+            "message": "La suscripción se ha eliminado"
+          },
+          "error": {
+            "title": "Error",
+            "message": "No se pudo eliminar la suscripción"
+          },
+          "confirm": {
+            "title": "Eliminar suscripción",
+            "message": "¿Seguro que quieres eliminar esta suscripción?"
+          }
+        },
+        "title": "Suscripción",
+        "deleteButton": "Eliminar",
+        "section": "Detalles",
+        "amount": "Importe",
+        "frequency": "Frecuencia",
+        "startDate": "Fecha de inicio",
+        "currency": "Moneda",
+        "type": "Tipo",
+        "costSummary": "Resumen de costes",
+        "monthlyEstimate": "Estimación mensual",
+        "yearlyEstimate": "Estimación anual",
+        "editButton": "Editar",
+        "backButton": "Volver a la lista"
+      },
+      "form": {
+        "type": {
+          "subscription": "Suscripción",
+          "regularPayment": "Pago periódico",
+          "regularIncome": "Ingreso periódico"
+        },
+        "amount": {
+          "label": "Importe"
+        },
+        "currency": {
+          "label": "Moneda"
+        },
+        "name": {
+          "label": "Nombre",
+          "placeholder": "Por ejemplo, Netflix o el gimnasio"
+        },
+        "cadence": {
+          "label": "Frecuencia",
+          "weekly": "Semanal",
+          "biweekly": "Cada dos semanas",
+          "monthly": "Mensual",
+          "quarterly": "Trimestral",
+          "yearly": "Anual"
+        },
+        "startDate": {
+          "label": "Primer pago",
+          "placeholder": "Selecciona una fecha"
+        },
+        "imageUrl": {
+          "label": "URL del logotipo"
+        },
+        "optional": "(opcional)",
+        "validation": {
+          "name": "El nombre es obligatorio",
+          "amount": "El importe debe ser positivo",
+          "startDate": "La fecha de inicio es obligatoria"
+        }
+      },
       "create": {
         "errors": {
           "currencyRequired": {
-            "title": "Currency required",
-            "message": "Please select a currency for the subscription."
+            "title": "Moneda obligatoria",
+            "message": "Selecciona una moneda para la suscripción."
           }
         },
         "notifications": {
-          "success": "{{name}} created successfully.",
+          "success": "{{name}} se creó correctamente.",
           "error": {
-            "title": "Could not create subscription",
-            "message": "A network or server error occurred. Please try again."
+            "title": "No se pudo crear la suscripción",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
           }
         },
-        "title": "New subscription",
-        "fields": {
-          "name": {
-            "label": "Name",
-            "placeholder": "e.g. Netflix, Spotify, Gym membership"
-          },
-          "type": {
-            "label": "Type"
-          },
-          "cadence": {
-            "label": "Frequency"
-          },
-          "amount": {
-            "label": "Amount",
-            "description": "The recurring payment amount"
-          },
-          "startDate": {
-            "label": "Start date",
-            "description": "When this payment starts or first occurs",
-            "placeholder": "Select a date"
-          },
-          "imageUrl": {
-            "label": "Image URL"
-          }
-        },
-        "submitButton": "Create subscription",
-        "cancelButton": "Cancel"
+        "title": "Nueva suscripción",
+        "description": "Sigue una factura, cuota o ingreso que se repite.",
+        "submitButton": "Crear suscripción"
       },
+      "eyebrow": "Suscripciones",
       "edit": {
         "notifications": {
-          "success": "{{name}} updated successfully.",
+          "success": "{{name}} se actualizó correctamente.",
           "error": {
-            "title": "Could not update subscription",
-            "message": "A network or server error occurred. Please try again."
+            "title": "No se pudo actualizar la suscripción",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
           }
         },
-        "title": "Edit subscription",
-        "fields": {
-          "name": {
-            "label": "Name",
-            "placeholder": "e.g. Netflix, Spotify, Gym membership"
-          },
-          "type": {
-            "label": "Type"
-          },
-          "cadence": {
-            "label": "Frequency"
-          },
-          "amount": {
-            "label": "Amount",
-            "description": "The recurring payment amount"
-          },
-          "startDate": {
-            "label": "Start date",
-            "description": "When this payment starts or first occurs",
-            "placeholder": "Select a date"
-          },
-          "imageUrl": {
-            "label": "Image URL"
-          }
-        },
-        "submitButton": "Save changes",
-        "cancelButton": "Cancel"
-      },
-      "details": {
-        "title": "Subscription"
+        "title": "Editar suscripción",
+        "submitButton": "Guardar cambios"
       },
       "list": {
         "types": {
@@ -1725,7 +2323,8 @@
         "addButton": {
           "label": "Agregar nuevo"
         },
-        "estimatedMonthly": "Estimación mensual:",
+        "estimatedMonthlyPayments": "Pagos mensuales estimados:",
+        "estimatedMonthlyIncome": "Ingresos mensuales estimados:",
         "emptyState": {
           "title": "Aún no hay suscripciones",
           "description": "Comienza a registrar tus pagos y suscripciones recurrentes",
@@ -1743,101 +2342,148 @@
     "transactions": {
       "inbox": {
         "card": {
-          "categoryUpdated": "Category updated",
+          "categoryUpdated": "Categoría actualizada",
           "categoryUpdateError": {
             "title": "Error",
-            "message": "Failed to update category. Please try again."
+            "message": "No se pudo actualizar la categoría. Inténtalo de nuevo."
           },
-          "uncategorised": "Uncategorised",
-          "autoBadge": "Suggested",
-          "editTooltip": "Edit",
-          "confirmButton": "Confirm"
+          "confirmed": "Transacción confirmada",
+          "uncategorised": "Sin categoría",
+          "editTooltip": "Editar",
+          "confirmDisabledTooltip": "Elige una categoría para confirmar esta transacción",
+          "confirmButton": "Confirmar"
         },
         "edit": {
           "notifications": {
-            "success": "Transaction updated",
+            "success": "Transacción actualizada",
             "error": {
               "title": "Error",
-              "message": "Failed to update transaction. Please try again."
+              "message": "No se pudo actualizar la transacción. Inténtalo de nuevo."
             }
           },
-          "title": "Edit transaction",
+          "title": "Editar transacción",
           "form": {
             "category": {
-              "label": "Category",
-              "placeholder": "Select a category"
+              "label": "Categoría",
+              "placeholder": "Selecciona una categoría",
+              "suggestion": "Sugerida por tus reglas: {{name}}",
+              "serviceSuggestion": "Sugerida por tu servicio de categorización: {{name}}"
             },
             "notes": {
-              "label": "Notes",
-              "placeholder": "Add a note…"
+              "label": "Notas",
+              "placeholder": "Añade una nota…"
             },
-            "cancelButton": "Cancel",
-            "saveButton": "Save"
+            "cancelButton": "Cancelar",
+            "saveButton": "Guardar"
           }
         },
-        "title": "Transactions Inbox",
+        "title": "Bandeja de transacciones",
         "emptyState": {
-          "title": "You're all caught up",
-          "description": "No transactions waiting for your review."
+          "title": "Estás al día",
+          "description": "No hay transacciones pendientes de revisar."
         },
-        "allLoaded": "All transactions loaded"
+        "allLoaded": "Todas las transacciones cargadas"
+      },
+      "form": {
+        "type": {
+          "moneyOut": "Salida",
+          "moneyIn": "Entrada"
+        },
+        "amount": {
+          "label": "Importe"
+        },
+        "currency": {
+          "label": "Moneda"
+        },
+        "description": {
+          "label": "Descripción",
+          "placeholder": "Por ejemplo, Mercadona"
+        },
+        "account": {
+          "label": "Cuenta",
+          "placeholder": "Selecciona una cuenta",
+          "description": "La moneda sigue a la cuenta."
+        },
+        "date": {
+          "label": "Fecha",
+          "placeholder": "Selecciona la fecha de la transacción"
+        },
+        "category": {
+          "label": "Categoría",
+          "placeholder": "Selecciona una categoría"
+        },
+        "notes": {
+          "label": "Notas",
+          "optional": "(opcional)",
+          "placeholder": "Lo que quieras recordar de este pago"
+        },
+        "validation": {
+          "account": "Selecciona una cuenta",
+          "description": "La descripción debe tener al menos 2 letras",
+          "amount": "El importe debe ser cero o mayor"
+        }
       },
       "create": {
         "notifications": {
           "success": {
-            "message": "Transacción creada correctamente"
+            "message": "Transacción creada correctamente."
           },
           "error": {
             "title": "Error",
-            "message": "No se pudo crear la transacción"
+            "message": "No se pudo crear la transacción."
           }
         },
-        "title": "Agregar transacción",
+        "title": "Añadir transacción",
+        "description": "Registra un pago o ingreso que tu banco no ha sincronizado.",
         "form": {
           "submitButton": {
-            "label": "Agregar transacción"
-          },
-          "cancelButton": {
-            "label": "Cancel"
+            "label": "Guardar transacción"
           }
+        },
+        "hint": {
+          "title": "Las cuentas conectadas se sincronizan solas",
+          "description": "Añade aquí transacciones en efectivo o de cuentas que llevas a mano. Las reglas que configures siguen sugiriendo una categoría.",
+          "link": "Conectar un banco"
         }
       },
+      "eyebrow": "Transacciones",
       "edit": {
         "notifications": {
           "update": {
             "success": {
-              "message": "Transacción actualizada correctamente"
+              "message": "Transacción actualizada correctamente."
             },
             "error": {
               "title": "Error",
-              "message": "No se pudo actualizar la transacción"
+              "message": "No se pudo actualizar la transacción."
             }
           },
           "delete": {
             "success": {
-              "message": "Transacción eliminada correctamente"
+              "message": "Transacción eliminada correctamente."
             },
             "error": {
               "title": "Error",
-              "message": "No se pudo eliminar la transacción"
+              "message": "No se pudo eliminar la transacción."
             }
           }
         },
         "title": "Editar transacción",
-        "deleteDialog": {
-          "title": "Eliminar transacción",
-          "message": "¿Estás seguro de que deseas eliminar esta transacción?"
-        },
         "form": {
           "submitButton": {
-            "label": "Actualizar transacción"
-          },
-          "cancelButton": {
-            "label": "Cancelar"
+            "label": "Guardar cambios"
           },
           "deleteButton": {
             "label": "Eliminar"
           }
+        },
+        "deleteDialog": {
+          "title": "Eliminar transacción",
+          "message": "¿Seguro que quieres eliminar esta transacción?"
+        },
+        "dangerZone": {
+          "title": "Eliminar transacción",
+          "description": "La elimina de tus cuentas e informes. No se puede deshacer."
         }
       },
       "list": {
@@ -1876,41 +2522,736 @@
         "header": {
           "title": "Transacciones",
           "add": {
-            "tooltip": "Agregar nueva transacción"
+            "label": "Añadir movimiento"
           }
         }
       }
     },
     "user": {
       "edit": {
-        "title": "Edit profile",
+        "title": "Editar perfil",
+        "submitButton": "Guardar cambios",
         "fields": {
           "name": {
-            "label": "Name",
-            "placeholder": "Enter your name"
+            "label": "Nombre",
+            "placeholder": "Introduce tu nombre"
           },
           "email": {
-            "label": "Email",
-            "placeholder": "Enter your email"
+            "label": "Correo electrónico",
+            "placeholder": "Introduce tu correo electrónico"
+          }
+        }
+      },
+      "eyebrow": "Perfil"
+    },
+    "loginCallback": {
+      "error": {
+        "title": "Error de autenticación",
+        "unknown": "Se ha producido un error desconocido.",
+        "backButton": "Volver a la pantalla de inicio de sesión"
+      }
+    },
+    "logout": {
+      "error": {
+        "title": "Error",
+        "message": "No hemos podido cerrar tu sesión. Inténtalo de nuevo."
+      },
+      "homeLink": "Ir a la página principal"
+    },
+    "userDeleted": {
+      "message": "Tu cuenta y todos tus datos se han eliminado",
+      "homeLink": "Ir a la página de inicio"
+    }
+  },
+  "feature": {
+    "accounts": {
+      "details": {
+        "properties": {
+          "title": "Datos de la cuenta",
+          "edit": "Editar",
+          "accountNumber": "Número de cuenta",
+          "sortCode": "Código de sucursal (sort code)",
+          "overdraft": "Límite de descubierto",
+          "interestRate": "Tipo de interés",
+          "creditLimit": "Límite de crédito",
+          "cycleDay": "Día de facturación",
+          "propertyValue": "Valor de la vivienda",
+          "mortgageAmount": "Importe de la hipoteca",
+          "termLength": "Plazo",
+          "termLengthYears_one": "{{count}} año",
+          "termLengthYears_many": "{{count}} años",
+          "termLengthYears_other": "{{count}} años",
+          "loanAmount": "Importe del préstamo"
+        },
+        "balanceTrend": {
+          "title": "Evolución del saldo",
+          "empty": "No hay datos de saldo para este periodo"
+        },
+        "dangerZone": {
+          "deleteSuccess": "Cuenta eliminada correctamente.",
+          "deleteError": {
+            "title": "Error",
+            "message": "No se pudo eliminar la cuenta. Inténtalo de nuevo."
+          },
+          "deleteDialog": {
+            "title": "Eliminar cuenta",
+            "message": "¿Seguro que quieres eliminar esta cuenta? Esta acción no se puede deshacer."
+          },
+          "title": "Zona de peligro",
+          "deleteButton": "Eliminar cuenta"
+        },
+        "monthlyInOut": {
+          "title": "Ingresos y gastos mensuales",
+          "empty": "No hay transacciones en este periodo",
+          "income": "Ingresos",
+          "spending": "Gastos"
+        },
+        "transactions": {
+          "title": "Últimas transacciones",
+          "viewAll": "Ver todas",
+          "empty": "No hay transacciones en este periodo"
+        },
+        "loadError": "Error al cargar la cuenta",
+        "notFound": "Cuenta no encontrada",
+        "title": "Cuenta",
+        "editButton": "Editar"
+      },
+      "list": {
+        "row": {
+          "manualAccount": "Cuenta manual"
+        },
+        "emptyState": {
+          "title": "Aún no hay cuentas",
+          "description": "Sigue tus cuentas bancarias, tarjetas de crédito y ahorros en un solo lugar. Importa cuentas de un proveedor compatible con tus propias credenciales o añade una cuenta manualmente.",
+          "connectBank": "Conectar un banco",
+          "addManually": "Añadir manualmente",
+          "trait1": {
+            "title": "Solo lectura por diseño",
+            "body": "Guallet nunca mueve dinero. Solo leemos saldos y transacciones."
+          },
+          "trait2": {
+            "title": "Multimoneda",
+            "body": "Ten cuentas en distintas monedas: los totales se muestran por separado y nunca se convierten sin avisarte."
+          },
+          "trait3": {
+            "title": "En tu servidor o en la nube",
+            "body": "Tus datos financieros siguen siendo tuyos. Usa nuestra versión alojada o ejecuta Guallet en tu propio servidor."
           }
         },
-        "submitButton": "Save changes",
-        "cancelButton": "Cancel"
+        "header": {
+          "multipleCurrencies": "Varias monedas: totales ocultos",
+          "accountCount_one": "{{count}} cuenta",
+          "accountCount_many": "{{count}} cuentas",
+          "accountCount_other": "{{count}} cuentas",
+          "currencyCount_one": "{{count}} moneda",
+          "currencyCount_many": "{{count}} monedas",
+          "currencyCount_other": "{{count}} monedas"
+        },
+        "summary": {
+          "netWorth": "Patrimonio neto",
+          "coverage_one": "En {{accountCount}} cuenta y {{currencyCount}} monedas",
+          "coverage_many": "En {{accountCount}} cuentas y {{currencyCount}} monedas",
+          "coverage_other": "En {{accountCount}} cuentas y {{currencyCount}} monedas",
+          "assets": "Activos",
+          "liabilities": "Pasivos"
+        },
+        "title": "Cuentas",
+        "searchPlaceholder": "Buscar cuentas...",
+        "addAccount": "Añadir cuenta",
+        "emptyQuery": {
+          "title": "Ninguna cuenta coincide",
+          "description": "Prueba con otra búsqueda o borra el filtro actual para ver todas tus cuentas.",
+          "clearSearch": "Borrar búsqueda"
+        }
+      },
+      "add": {
+        "errors": {
+          "currencyRequired": {
+            "title": "Moneda obligatoria",
+            "message": "Selecciona una moneda para la cuenta."
+          },
+          "validation": {
+            "title": "Revisa los datos",
+            "message": "Corrige los campos marcados antes de continuar."
+          }
+        },
+        "notifications": {
+          "success": "{{name}} se ha creado correctamente.",
+          "error": {
+            "title": "No se pudo crear la cuenta",
+            "message": "Se ha producido un error de red o del servidor. Inténtalo de nuevo."
+          }
+        },
+        "institutionPicker": {
+          "placeholder": "Busca un banco…",
+          "searchPlaceholder": "Escribe para buscar…",
+          "none": "Sin institución"
+        },
+        "chooseMethod": {
+          "title": "Añadir una cuenta",
+          "manual": {
+            "title": "Añadir manualmente"
+          }
+        },
+        "fields": {
+          "accountNumber": {
+            "label": "Número de cuenta",
+            "placeholder": "Introduce el número de cuenta"
+          },
+          "sortCode": {
+            "label": "Código de sucursal (sort code)"
+          },
+          "overdraftLimit": {
+            "label": "Límite de descubierto"
+          },
+          "interestRate": {
+            "label": "Tipo de interés"
+          },
+          "creditLimit": {
+            "label": "Límite de crédito"
+          },
+          "cycleDay": {
+            "label": "Día de facturación"
+          },
+          "propertyValue": {
+            "label": "Valor de la vivienda"
+          },
+          "mortgageAmount": {
+            "label": "Importe de la hipoteca"
+          },
+          "termLength": {
+            "label": "Plazo",
+            "description": "Años"
+          },
+          "loanAmount": {
+            "label": "Importe del préstamo"
+          },
+          "name": {
+            "label": "Nombre de la cuenta",
+            "placeholder": "p. ej., Cuenta corriente de BBVA"
+          },
+          "institution": {
+            "label": "Institución"
+          },
+          "balance": {
+            "label": "Saldo inicial",
+            "description": "Saldo actual de la cuenta"
+          },
+          "createInitialTransaction": {
+            "label": "Crear una transacción con el saldo inicial",
+            "description": "Registra el saldo inicial como primera transacción"
+          }
+        },
+        "steps": {
+          "type": "Tipo",
+          "details": "Datos",
+          "done": "Listo"
+        },
+        "detailsStep": {
+          "title": "Datos de la cuenta",
+          "subtitle": "Configurando: {{type}}"
+        },
+        "specificDetails": {
+          "title": "Datos de la cuenta"
+        },
+        "submitButton": "Crear cuenta",
+        "success": {
+          "title": "¡Cuenta añadida!",
+          "subtitle": "«{{name}}» se ha añadido a tu Guallet.",
+          "newAccount": "Cuenta nueva",
+          "goToAccounts": "Ir a Cuentas",
+          "addAnother": "Añadir otra cuenta"
+        },
+        "typeStep": {
+          "title": "¿Qué tipo de cuenta es?",
+          "subtitle": "Esto ayuda a Guallet a clasificar bien los saldos y las transacciones."
+        },
+        "typeDesc": {
+          "current": "Gastos e ingresos del día a día",
+          "savings": "Huchas, ISA, cuentas de ahorro",
+          "credit": "Saldo de crédito renovable",
+          "investment": "ISA, bróker, pensión",
+          "pension": "Planes de jubilación y pensiones",
+          "mortgage": "Préstamo con garantía inmobiliaria",
+          "loan": "Personal, de estudios, de coche",
+          "other": "Efectivo, criptomonedas o cualquier otra cosa"
+        },
+        "title": "Nueva cuenta",
+        "description": "Conecta un banco para sincronizar movimientos o lleva una cuenta a mano."
+      },
+      "accountType": {
+        "currentAccounts": "Cuentas corrientes",
+        "creditCards": "Tarjetas de crédito",
+        "investmentAccounts": "Cuentas de inversión",
+        "loans": "Préstamos",
+        "mortgages": "Hipotecas",
+        "pensions": "Pensiones",
+        "savingsAccounts": "Cuentas de ahorro",
+        "unknown": "Otro",
+        "currentAccount": "Cuenta corriente",
+        "creditCard": "Tarjeta de crédito",
+        "investment": "Cuenta de inversiones",
+        "loan": "Préstamo",
+        "mortgage": "Hipoteca",
+        "pension": "Pensión",
+        "savingsAccount": "Cuenta de ahorro"
+      },
+      "validation": {
+        "name": "El nombre de la cuenta es obligatorio",
+        "accountNumber": "El número de cuenta es obligatorio",
+        "sortCode": "El código de sucursal es obligatorio",
+        "interestRate": "El tipo de interés es obligatorio",
+        "creditLimit": "El límite de crédito es obligatorio",
+        "cycleDay": "El día de facturación es obligatorio",
+        "propertyValue": "El valor de la vivienda es obligatorio",
+        "mortgageAmount": "El importe de la hipoteca es obligatorio",
+        "termLength": "El plazo es obligatorio",
+        "loanAmount": "El importe del préstamo es obligatorio"
+      },
+      "eyebrow": "Cuentas",
+      "edit": {
+        "notifications": {
+          "success": "{{name}} se actualizó correctamente.",
+          "error": {
+            "title": "No se pudo actualizar la cuenta",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
+          }
+        },
+        "title": "Editar cuenta",
+        "submitButton": "Guardar cambios",
+        "fields": {
+          "name": {
+            "label": "Nombre de la cuenta",
+            "placeholder": "Por ejemplo, cuenta corriente conjunta"
+          },
+          "type": {
+            "label": "Tipo de cuenta"
+          },
+          "institution": {
+            "label": "Institución"
+          },
+          "optional": "(opcional)",
+          "balance": {
+            "description": "Lo que tiene la cuenta hoy.",
+            "label": "Saldo"
+          },
+          "currency": {
+            "label": "Moneda"
+          },
+          "balanceTransaction": {
+            "label": "Crear una transacción para ajustar el saldo",
+            "currencyChanged": "No disponible si cambias la moneda.",
+            "description": "Registra una transacción que cuadra el nuevo saldo, para que el historial siga siendo correcto."
+          }
+        },
+        "sections": {
+          "balance": {
+            "title": "Saldo"
+          }
+        }
       }
+    },
+    "auth": {
+      "errors": {
+        "invalidCredentials": "Correo electrónico o contraseña incorrectos",
+        "emailNotVerified": "Verifica tu correo electrónico antes de iniciar sesión.",
+        "passwordTooShort": "La contraseña es demasiado corta.",
+        "passwordTooLong": "La contraseña es demasiado larga.",
+        "invalidOtp": "Código no válido. Inténtalo de nuevo.",
+        "otpExpired": "Este código ha caducado. Solicita uno nuevo.",
+        "tooManyAttempts": "Demasiados intentos. Solicita un código nuevo.",
+        "tooManyRequests": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo."
+      }
+    },
+    "categories": {
+      "errors": {
+        "save": {
+          "invalid": "Revisa el nombre y la categoría principal, e inténtalo de nuevo.",
+          "notFound": "Esta categoría o su categoría principal ya no existe. Actualiza la página e inténtalo de nuevo.",
+          "conflict": "Mueve las subcategorías de esta categoría antes de cambiar su categoría principal.",
+          "generic": "No se ha podido guardar la categoría. Inténtalo de nuevo."
+        },
+        "delete": {
+          "invalid": "No se ha podido eliminar esta categoría. Actualiza la página e inténtalo de nuevo.",
+          "notFound": "Esta categoría ya no existe. Actualiza la página.",
+          "conflict": "Esta categoría tiene subcategorías o la usa un presupuesto o una regla de categorización. Muévelas o quítalas primero.",
+          "generic": "No se ha podido eliminar la categoría. Inténtalo de nuevo."
+        },
+        "tooManyRequests": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo."
+      },
+      "row": {
+        "noSubcategories": "Sin subcategorías",
+        "subcategoryCount_one": "{{count}} subcategoría",
+        "subcategoryCount_many": "{{count}} subcategorías",
+        "subcategoryCount_other": "{{count}} subcategorías"
+      },
+      "section": {
+        "collapse": "Ocultar subcategorías",
+        "expand": "Mostrar subcategorías"
+      },
+      "save": {
+        "error": {
+          "title": "No se ha podido guardar la categoría"
+        },
+        "success": {
+          "title": "Categoría actualizada",
+          "message": "Se ha actualizado {{name}}."
+        }
+      },
+      "delete": {
+        "success": {
+          "title": "Categoría eliminada",
+          "message": "Se ha eliminado {{name}}."
+        },
+        "error": {
+          "title": "No se ha podido eliminar la categoría"
+        },
+        "hasSubcategories": "Mueve o elimina las subcategorías de esta categoría antes de eliminarla.",
+        "confirm": {
+          "title": "Eliminar categoría",
+          "message": "¿Seguro que quieres eliminar esta categoría? Sus transacciones se conservan y quedan sin categoría."
+        },
+        "button": "Eliminar categoría"
+      }
+    },
+    "institutions": {
+      "form": {
+        "validation": {
+          "name": "El nombre es obligatorio",
+          "url": "Introduce una URL http(s)",
+          "country": "Usa un código de país de dos letras"
+        },
+        "notifications": {
+          "success": "{{name}} guardada.",
+          "error": {
+            "title": "No se pudo guardar la institución",
+            "shared": "Las instituciones compartidas no se pueden modificar.",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
+          }
+        },
+        "editTitle": "Editar institución",
+        "createTitle": "Nueva institución",
+        "fields": {
+          "name": {
+            "label": "Nombre",
+            "placeholder": "p. ej., cooperativa de crédito local"
+          },
+          "logo": {
+            "label": "URL del logotipo",
+            "editDescription": "Opcional. Vacía el campo para quitar el logotipo.",
+            "description": "Opcional."
+          },
+          "country": {
+            "addLabel": "Añadir país",
+            "label": "País",
+            "description": "Código opcional de dos letras, como ES.",
+            "current": "Países actuales: {{countries}}"
+          }
+        },
+        "cancel": "Cancelar",
+        "save": "Guardar cambios",
+        "create": "Crear institución"
+      },
+      "list": {
+        "owner": {
+          "yours": "Tuya",
+          "shared": "Compartida"
+        },
+        "edit": "Editar",
+        "editLabel": "Editar {{name}}",
+        "delete": "Eliminar",
+        "deleteLabel": "Eliminar {{name}}",
+        "columns": {
+          "name": "Nombre",
+          "countries": "Países",
+          "owner": "Propietario",
+          "actions": "Acciones"
+        },
+        "title": "Instituciones",
+        "searchPlaceholder": "Buscar por nombre o código de país",
+        "create": "Nueva institución",
+        "emptySearch": "Ninguna institución coincide con la búsqueda.",
+        "empty": "Aún no hay instituciones. Crea una para agrupar tus cuentas."
+      },
+      "delete": {
+        "success": "{{name}} eliminada.",
+        "error": {
+          "title": "No se pudo eliminar la institución",
+          "inUse": "Primero mueve sus cuentas a otra institución. Edita una cuenta para cambiar su institución.",
+          "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
+        },
+        "dialog": {
+          "title": "Eliminar institución",
+          "message": "¿Eliminar {{name}}? Primero hay que mover sus cuentas a otra institución."
+        }
+      }
+    }
+  },
+  "openbanking": {
+    "loadError": "No se pudieron cargar las conexiones bancarias.",
+    "import": {
+      "chooseAccounts": "Elegir cuentas",
+      "chooseHelp": "Elige qué cuentas quieres importar a Guallet.",
+      "loadError": "No se pudieron cargar las cuentas ni iniciar la operación. Inténtalo de nuevo.",
+      "noAccounts": "Aún no se han encontrado cuentas",
+      "empty": "Aún no hay cuentas. Conecta tus bancos con el proveedor y actualiza.",
+      "alreadyLinked": "Ya vinculada",
+      "unavailable": "Esta cuenta no está disponible. Revisa el consentimiento de tu banco, o desvincúlala y vuelve a autorizar el banco.",
+      "viewAccounts": "Ver cuentas",
+      "count_one": "Importar {{count}} cuenta",
+      "count_many": "Importar {{count}} cuentas",
+      "count_other": "Importar {{count}} cuentas",
+      "dailySync": "Las cuentas vinculadas se sincronizan a diario."
+    },
+    "credentials": {
+      "setup": "Configurar {{provider}}",
+      "deleteError": "No se pudo desconectar. Inténtalo de nuevo.",
+      "savedKey": "Clave guardada",
+      "hidden": "Oculta",
+      "noReveal": "Las claves guardadas no se pueden mostrar.",
+      "newApiKey": "Nueva clave de API",
+      "apiKey": "Clave de API o token de acceso personal",
+      "secretId": "ID secreto",
+      "secretKey": "Clave secreta",
+      "required": "Introduce una credencial válida.",
+      "saved": "Credenciales validadas y guardadas.",
+      "replacementHelp": "Tu clave actual sigue activa hasta que se valide la nueva.",
+      "help": "Usa credenciales de tu propia cuenta del proveedor. Se cifran antes de guardarse.",
+      "saveError": "No se pudieron guardar las credenciales. Revisa los datos del proveedor e inténtalo de nuevo.",
+      "replace": "Validar y reemplazar",
+      "continue": "Validar y continuar",
+      "save": "Guardar y validar"
+    },
+    "authorization": {
+      "connectBank": "Conectar un banco",
+      "redirectHelp": "Elige tu banco y autoriza el acceso en su web. Después volverás aquí para elegir las cuentas.",
+      "startError": "No se pudo iniciar la autorización del banco. Inténtalo de nuevo.",
+      "country": "País",
+      "bank": "Banco",
+      "loadError": "No se pudieron cargar los bancos.",
+      "connect": "Autorizar un banco",
+      "title": "Autorización del banco",
+      "invalid": "El enlace de autorización del banco no es válido. Empieza de nuevo.",
+      "returned": "Continúa para confirmar la autorización del banco y encontrar tus cuentas.",
+      "incomplete": "No se pudo confirmar la autorización. Complétala con tu banco o empieza de nuevo.",
+      "import": "Elegir cuentas para importar"
+    },
+    "refresh": "Actualizar cuentas",
+    "connections": {
+      "manageAll": "Gestionar conexiones",
+      "empty": "Ahora mismo no hay proveedores bancarios disponibles.",
+      "saved": "Credenciales guardadas",
+      "provider": "Proveedor",
+      "credentials": "Credenciales",
+      "accounts": "Cuentas",
+      "notConfigured": "Sin configurar",
+      "lastSynced": "Última sincronización",
+      "neverSynced": "Aún sin sincronizar",
+      "manageProvider": "Gestionar {{provider}}",
+      "manage": "Gestionar",
+      "setUp": "Configurar",
+      "addAccounts": "Añadir cuentas",
+      "security": "Las credenciales están cifradas. Las claves guardadas no se pueden mostrar.",
+      "linkedAccounts": "Cuentas vinculadas",
+      "accountsError": "No se pudieron cargar las cuentas vinculadas.",
+      "noLinkedAccounts": "Aún no se ha importado ninguna cuenta. Elige «Añadir cuentas» para empezar.",
+      "title": "Conexiones",
+      "back": "Volver a Ajustes",
+      "description": "Gestiona los proveedores que conectan tus cuentas bancarias."
+    },
+    "choose": {
+      "help": "Usa un proveedor guardado o configura uno nuevo.",
+      "secret": "Configurar con un ID y una clave secretos",
+      "apiKey": "Configurar con una clave de API",
+      "manualHelp": "Para efectivo y cuentas que controlas tú."
+    },
+    "disconnect": {
+      "success": "Proveedor desconectado. Tus datos importados se han conservado.",
+      "title": "¿Desconectar el proveedor bancario?",
+      "description": "Se eliminarán las credenciales guardadas y se detendrá la sincronización. Las cuentas y transacciones importadas seguirán en Guallet.",
+      "button": "Desconectar",
+      "provider": "Desconectar proveedor",
+      "summary": "Detiene la sincronización. Las cuentas y transacciones importadas se conservan."
+    },
+    "sync": "Sincronizar ahora",
+    "job": {
+      "startError": "No se pudo iniciar la operación. Inténtalo de nuevo.",
+      "requestError": "No se pudo comprobar la operación. Puede que siga en curso.",
+      "failed": "La operación ha fallado. Revisa la conexión con el proveedor, actualiza e inténtalo de nuevo.",
+      "running": "Conectando con tu proveedor bancario. Puede tardar unos minutos…",
+      "partial": "Algunas cuentas no se pudieron sincronizar. Revisa su estado con el proveedor e inténtalo de nuevo.",
+      "completed": "Operación completada."
+    },
+    "unlink": "Desvincular",
+    "unlinkTitle": "¿Desvincular esta cuenta?",
+    "unlinkDescription": "Esta cuenta dejará de sincronizarse. Se conservarán sus transacciones importadas y su historial.",
+    "unlinkError": "No se pudo desvincular la cuenta. Inténtalo de nuevo.",
+    "settings": {
+      "title": "Conexiones bancarias",
+      "description": "Conecta cuentas bancarias con tus propias credenciales de proveedor."
     }
   },
   "auth": {
     "layout": {
       "headline": {
-        "line1": "Your finances,",
-        "line2": "under control."
+        "line1": "Tus finanzas,",
+        "line2": "bajo control."
       },
-      "description": "Track every account, card and saving goal in one place — without giving anyone access to your money.",
-      "feature1": "Open Banking sync — read-only",
-      "feature2": "Multi-currency, multi-account",
-      "feature3": "Self-host or secure cloud",
-      "license": "Open source · Apache 2.0"
+      "description": "Controla todas tus cuentas, tarjetas y objetivos de ahorro en un solo lugar, sin dar a nadie acceso a tu dinero.",
+      "feature1": "Conéctate con tus propias credenciales de proveedor bancario",
+      "feature2": "Varias monedas y varias cuentas",
+      "feature3": "En tu servidor o en una nube segura",
+      "license": "Código abierto · Apache 2.0"
     }
+  },
+  "classification": {
+    "health": {
+      "active": "Activa",
+      "paused": "En pausa",
+      "attention": "Requiere atención"
+    },
+    "auth": {
+      "none": "Ninguna",
+      "bearer": "Token Bearer",
+      "header": "Cabecera de clave API",
+      "basic": "Usuario y contraseña",
+      "label": "Autenticación",
+      "method": "Método"
+    },
+    "summary": {
+      "address": "Dirección",
+      "model": "Modelo",
+      "authentication": "Autenticación",
+      "authWithHint": "{{type}} terminado en {{hint}}",
+      "notes": "Notas de las transacciones",
+      "notesShared": "Se comparten",
+      "notesNotShared": "No se comparten",
+      "lastTested": "Probada {{when}}",
+      "moreActions": "Más acciones",
+      "edit": "Editar conexión",
+      "attentionTitle": "Las sugerencias están en pausa",
+      "warningTitle": "La última prueba no se superó"
+    },
+    "delete": "Eliminar conexión",
+    "active": "Sugerir categorías para transacciones nuevas",
+    "testSaved": "Probar conexión",
+    "validation": {
+      "required": "Obligatorio",
+      "url": "Introduce una URL de API válida"
+    },
+    "headerHelp": "Usa una cabecera x- que termine en key o token, como x-api-key.",
+    "connect": "Conectar servicio",
+    "saveChanges": "Guardar y probar",
+    "savePaused": "Guardar cambios",
+    "form": {
+      "serviceTitle": "Servicio",
+      "serviceDescription": "El servicio de decisiones compatible con Jev que puntúa tus categorías.",
+      "authDescription": "Las credenciales se cifran y no se vuelven a mostrar después de guardarlas.",
+      "privacyTitle": "Privacidad",
+      "privacyDescription": "Solo sale de Guallet lo que se indica aquí.",
+      "qualityTitle": "Calidad de las sugerencias",
+      "qualitySummary": "Puntuación mínima {{score}} · diferencia mínima {{gap}}"
+    },
+    "name": "Nombre de la conexión",
+    "namePlaceholder": "Mi servicio de decisiones",
+    "url": "URL base de la API",
+    "urlHelp": "Introduce la URL base terminada en /v1.",
+    "model": "Modelo",
+    "header": "Nombre de la cabecera",
+    "username": "Usuario",
+    "secretSaved": "Guardado",
+    "password": "Contraseña",
+    "secret": "Credencial",
+    "secretHint": "Guardada, terminada en {{hint}}",
+    "secretKeep": "Déjalo vacío para conservar la credencial guardada.",
+    "privacy": "Para las transacciones sin categoría, Guallet envía la descripción, la divisa, si el dinero entró o salió y los nombres de tus categorías. Antes se ocultan números de tarjeta, IBAN, direcciones de correo y números largos. Las sugerencias nunca cambian una transacción hasta que las aceptas.",
+    "notes": "Compartir las notas de las transacciones",
+    "notesHelp": "Las notas pueden mejorar las sugerencias, pero pueden contener datos personales.",
+    "threshold": "Puntuación mínima de la sugerencia",
+    "thresholdHelp": "Los valores más altos muestran menos sugerencias, pero más seguras.",
+    "margin": "Diferencia mínima con la siguiente categoría",
+    "marginHelp": "Omite las transacciones en las que dos categorías obtienen una puntuación casi igual. Las puntuaciones son estimaciones del proveedor, no una precisión medida.",
+    "testOk": "La prueba de conexión ha funcionado",
+    "testFailed": "La prueba de conexión ha fallado",
+    "test": "Probar conexión",
+    "banner": {
+      "progress": "Revisadas {{processed}} de {{total}} · {{suggested}} sugeridas hasta ahora",
+      "doneNone": "Terminado: esta vez no hay sugerencias nuevas.",
+      "done_one": "Terminado: hay {{count}} sugerencia nueva para revisar.",
+      "done_many": "Terminado: hay {{count}} sugerencias nuevas para revisar.",
+      "done_other": "Terminado: hay {{count}} sugerencias nuevas para revisar.",
+      "rulesOnly": "Tus reglas sugieren categorías cuando coinciden.",
+      "connect": "Obtener sugerencias para el resto",
+      "attention": "{{name}} requiere atención, así que solo tus reglas sugieren categorías.",
+      "review": "Revisar conexión",
+      "paused": "Las sugerencias de {{name}} están en pausa. Tus reglas siguen sugiriendo categorías.",
+      "active": "Primero se aplican tus reglas y después {{name}} sugiere categorías para el resto.",
+      "title_one": "{{count}} transacción por revisar",
+      "title_many": "{{count}} transacciones por revisar",
+      "title_other": "{{count}} transacciones por revisar",
+      "retryProgress": "Volver a comprobar el progreso",
+      "close": "Cerrar resumen",
+      "failed_one": "No se ha podido revisar {{count}}.",
+      "failed_many": "No se han podido revisar {{count}}.",
+      "failed_other": "No se han podido revisar {{count}}.",
+      "progressError": "No se ha podido cargar el progreso. Las sugerencias siguen llegando a la bandeja."
+    },
+    "run": "Sugerir categorías",
+    "runError": "No se ha podido revisar la bandeja. Actualiza e inténtalo de nuevo.",
+    "stats": {
+      "accepted": "Aceptadas",
+      "corrected": "Corregidas",
+      "dismissed": "Descartadas",
+      "eyebrow": "Tus revisiones, últimos 30 días",
+      "empty": "Acepta, corrige o descarta sugerencias en la bandeja para ver con qué frecuencia acierta el servicio.",
+      "acceptanceRate": "de las sugerencias revisadas aceptadas",
+      "disclaimer": "Los recuentos muestran cómo respondiste, no una precisión medida."
+    },
+    "badge": {
+      "ruleTooltip": "Una de tus reglas de categorización coincide con esta transacción",
+      "rule": "Regla",
+      "serviceFallback": "tu servicio",
+      "serviceTooltip": "Sugerida por {{name}}. La puntuación es una estimación del propio servicio, no una precisión medida.",
+      "serviceWithScore": "Sugerida · {{score}}",
+      "service": "Sugerida"
+    },
+    "status": {
+      "ok": "El servicio ha respondido a la solicitud de prueba.",
+      "blocked": "Esta dirección no está permitida. Usa una dirección HTTPS pública o pide a tu administrador que la permita.",
+      "auth": "El servicio ha rechazado las credenciales. Revisa el método de autenticación y la credencial.",
+      "rateLimit": "El servicio está limitando las solicitudes. Las sugerencias se reanudarán automáticamente.",
+      "protocol": "El servicio ha respondido con un formato inesperado. Comprueba que la dirección termina en /v1 y que el modelo es correcto.",
+      "unavailable": "No se ha podido contactar con el servicio. Comprueba la dirección y que el servicio esté en funcionamiento.",
+      "untested": "Aún no se ha probado."
+    },
+    "savedPaused": "Conexión guardada.",
+    "saved": "Conexión guardada y probada.",
+    "testWarningTitle": "Guardada, pero la prueba no se superó",
+    "inactiveTitle": "Guardada, pero las sugerencias están en pausa",
+    "saveErrorTitle": "No se ha guardado la conexión",
+    "saveError": "Revisa la dirección y las credenciales e inténtalo de nuevo.",
+    "toggleError": "No se ha podido actualizar la conexión. Inténtalo de nuevo.",
+    "deleted": "Conexión eliminada.",
+    "deleteError": "No se ha podido eliminar la conexión.",
+    "how": {
+      "rulesTitle": "1. Primero, tus reglas",
+      "rulesBody": "Las transacciones que coinciden con una de tus reglas reciben esa categoría sin contactar con ningún servicio.",
+      "serviceTitle": "2. El servicio sugiere",
+      "serviceBody": "Para el resto, tu servicio puntúa cada una de tus categorías y Guallet solo conserva las claramente ganadoras.",
+      "reviewTitle": "3. Tú decides",
+      "reviewBody": "Las sugerencias esperan en la bandeja hasta que las aceptas, cambias o descartas."
+    },
+    "loadError": "No se han podido cargar los ajustes de sugerencias.",
+    "empty": {
+      "title": "Recibe sugerencias de categoría para tu bandeja",
+      "description": "Conecta tu propio servicio de decisiones compatible con Jev para sugerir categorías cuando ninguna de tus reglas coincida. Es opcional y nada cambia hasta que lo revisas.",
+      "connect": "Conectar un servicio",
+      "rules": "Gestionar reglas"
+    },
+    "title": "Sugerencias de categoría",
+    "deleteHelp": "Se eliminarán las credenciales guardadas y las sugerencias pendientes de este servicio. Tu historial de revisiones se conserva.",
+    "dismissError": "No se ha podido descartar la sugerencia. Inténtalo de nuevo.",
+    "dismissTooltip": "Descartar sugerencia"
   },
   "landing": {
     "footer": {
@@ -1946,16 +3287,16 @@
         "description": "No te pierdas ningún pago recurrente. Controla todas tus suscripciones en un solo lugar."
       },
       "savingGoals": {
-        "title": "Metas de ahorro",
-        "description": "Establece y sigue metas de ahorro — desde un fondo de emergencia hasta tus próximas vacaciones."
+        "title": "Objetivos de ahorro",
+        "description": "Establece y sigue objetivos de ahorro — desde un fondo de emergencia hasta tus próximas vacaciones."
       },
       "privacy": {
         "title": "Privacidad primero",
         "description": "Tus datos financieros son tuyos. Aloja Guallet tú mismo o usa nuestra nube segura."
       },
-      "openBanking": {
-        "title": "Banca abierta",
-        "description": "Conéctate a miles de bancos e instituciones a través de APIs de banca abierta."
+      "personalProviderKeys": {
+        "title": "Conéctate con tus propias credenciales de proveedor",
+        "supportedProviders": "Conéctate a través de BankSync, Lunch Flow, Synci o Nordigen con tus propias credenciales. Guallet las cifra para tu cuenta."
       },
       "badge": "Características",
       "title": "Todo lo que necesitas para gestionar tu dinero",
@@ -2082,6 +3423,69 @@
       "title": "9. Contacto",
       "body": "Si tienes alguna pregunta sobre estos Términos, por favor abre un problema en nuestro repositorio de GitHub.",
       "githubLink": "Abrir un problema en GitHub"
+    }
+  },
+  "oauth": {
+    "consent": {
+      "appInfoError": {
+        "title": "No hemos podido cargar los datos de esta aplicación",
+        "message": "Podrás permitir el acceso cuando veas quién ha creado la aplicación. Vuelve a intentarlo o deniega la solicitud.",
+        "retry": "Reintentar"
+      },
+      "unverified": {
+        "title": "App no verificada",
+        "message": "Un usuario de Guallet creó esta app. Guallet no la ha revisado. Permite el acceso solo si confías en su creador.",
+        "selfRegistered": "Guallet no puede confirmar quién ha creado esta app. Permite el acceso solo si has empezado desde una app en la que confías, y comprueba a dónde te devuelve.",
+        "app": "Aplicación:",
+        "creator": "Creador:"
+      },
+      "privacyPolicy": "Política de privacidad de la app",
+      "terms": "Términos de la app",
+      "title": "¿Permitir el acceso a tus datos de Guallet?",
+      "wantsTo": "Esta app quiere:",
+      "aiNotice": "La aplicación y el modelo de IA que utiliza podrán leer estos datos, incluidos los movimientos individuales. Permite el acceso solo a aplicaciones de confianza.",
+      "apiNotice": "La app podrá usar tus datos como se indica arriba hasta que la desconectes en Ajustes → Apps conectadas.",
+      "writeNotice": "Los cambios que haga se guardan en tu cuenta como si fueran tuyos.",
+      "deny": "Denegar",
+      "allow": "Permitir"
+    },
+    "client": {
+      "createdBy": "Creada por {{name}}",
+      "redirectsTo": "Te devolverá a {{host}}"
+    },
+    "error": {
+      "title": "No se pudo conectar",
+      "goToDashboard": "Ir a Guallet",
+      "stepFailed": "Algo ha salido mal. Inténtalo de nuevo o vuelve a empezar desde la aplicación que estás conectando."
+    },
+    "scopes": {
+      "changeHeading": "También podrá:",
+      "openid": "Confirmar quién eres",
+      "profile": "Ver tu nombre y foto de perfil",
+      "email": "Ver tu dirección de correo electrónico",
+      "offlineAccess": "Seguir conectada hasta que la desconectes",
+      "gualletRead": "Leer tus cuentas, movimientos, categorías, presupuestos, objetivos de ahorro y pagos recurrentes. No puede cambiar nada.",
+      "accountsRead": "Leer tus cuentas y sus saldos",
+      "accountsWrite": "Crear, cambiar y eliminar tus cuentas",
+      "institutionsRead": "Leer tus instituciones",
+      "institutionsWrite": "Crear, cambiar y eliminar tus instituciones",
+      "transactionsRead": "Leer tus transacciones",
+      "transactionsWrite": "Crear, cambiar y eliminar tus transacciones",
+      "categoriesRead": "Leer tus categorías y reglas de categorización",
+      "categoriesWrite": "Crear, cambiar y eliminar tus categorías y reglas de categorización",
+      "budgetsRead": "Leer tus presupuestos, objetivos de ahorro y pagos recurrentes",
+      "budgetsWrite": "Crear, cambiar y eliminar tus presupuestos, objetivos de ahorro y pagos recurrentes",
+      "reportsRead": "Ver informes sobre tus finanzas"
+    },
+    "authorize": {
+      "expired": "Esta solicitud de conexión no existe o ha caducado. Vuelve a empezar desde la aplicación que quieres conectar.",
+      "signOutFailed": "No hemos podido cerrar tu sesión. Inténtalo de nuevo.",
+      "title": "Conectar una aplicación a Guallet",
+      "signedInAs": "Has iniciado sesión como {{email}}.",
+      "signInAgainNotice": "Esta aplicación te pide que vuelvas a iniciar sesión antes de conectarla.",
+      "signInAgain": "Volver a iniciar sesión",
+      "continue": "Continuar",
+      "switchAccount": "Usar otra cuenta"
     }
   }
 }

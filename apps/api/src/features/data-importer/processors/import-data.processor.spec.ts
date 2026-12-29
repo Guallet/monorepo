@@ -84,6 +84,7 @@ describe('ImportDataProcessor', () => {
       id: mockUserId,
       email: mockUserEmail,
       name: 'Test User',
+      language: 'es',
       default_currency: 'GBP',
     } as any);
 
@@ -256,9 +257,31 @@ describe('ImportDataProcessor', () => {
       expect(emailService.sendImportCompletionEmail).toHaveBeenCalledWith({
         to: mockUserEmail,
         userName: 'Test User',
+        language: 'es',
         processedCount: 5,
         failedCount: 1,
       });
+    });
+
+    it('should use the request language when the user has not saved one', async () => {
+      usersService.findUserData.mockResolvedValue({
+        id: mockUserId,
+        email: mockUserEmail,
+        language: null,
+      } as any);
+      vi.spyOn(csvEngine, 'execute').mockResolvedValue({
+        processed: 1,
+        failed: 0,
+      });
+
+      await processor.process({
+        id: 'job',
+        data: { userId: mockUserId, dto: { format: 'csv' }, language: 'es' },
+      } as Job<ImportJobData>);
+
+      expect(emailService.sendImportCompletionEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ language: 'es' }),
+      );
     });
 
     it('should send error notification email when engine throws', async () => {
@@ -280,6 +303,7 @@ describe('ImportDataProcessor', () => {
       expect(emailService.sendImportErrorEmail).toHaveBeenCalledWith({
         to: mockUserEmail,
         userName: 'Test User',
+        language: 'es',
         errorMessage: 'Parse error',
       });
     });

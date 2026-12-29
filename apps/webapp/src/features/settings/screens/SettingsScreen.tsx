@@ -22,11 +22,15 @@ import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { TextRow, useTheme } from '@guallet/ui-react';
 import {
   IconAlertTriangle,
+  IconApi,
   IconBuildingBank,
+  IconCategory,
+  IconCode,
   IconDatabaseExport,
   IconDownload,
   IconKey,
   IconLanguage,
+  IconPlugConnected,
   IconRobot,
   IconTrash,
   IconUpload,
@@ -116,6 +120,41 @@ export function SettingsScreen() {
           </SettingsSection>
 
           <SettingsSection
+            title={t('openbanking.settings.title', 'Bank connections')}
+            description={t(
+              'openbanking.settings.description',
+              'Connect bank accounts using your own provider credentials.',
+            )}
+            icon={<IconKey size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'openbanking.connections.manageAll',
+                'Manage connections',
+              )}
+              onClick={() => void navigate({ to: '/settings/connections' })}
+            />
+          </SettingsSection>
+
+          <SettingsSection
+            title={t('classification.title', 'Category suggestions')}
+            description={t(
+              'screens.settings.classification.description',
+              'Get suggestions for inbox transactions that none of your rules match.',
+            )}
+            icon={<IconCategory size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'screens.settings.classification.manageRow.label',
+                'Manage suggestion service',
+              )}
+              leftSection={<IconPlugConnected size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/classification' })}
+            />
+          </SettingsSection>
+
+          <SettingsSection
             title={t('screens.settings.ai.title', 'AI')}
             description={t(
               'screens.settings.ai.description',
@@ -139,6 +178,40 @@ export function SettingsScreen() {
               onClick={() => {
                 navigate({ to: '/settings/ai/providers' });
               }}
+            />
+          </SettingsSection>
+
+          <SettingsSection
+            title={t('screens.settings.apiAccess.title', 'Apps and API access')}
+            description={t(
+              'screens.settings.apiAccess.summary',
+              'Review the apps you connected, and give your own scripts and apps access to the Guallet API.',
+            )}
+            icon={<IconApi size={24} strokeWidth={1.5} />}
+          >
+            <TextRow
+              label={t(
+                'screens.settings.personalTokens.manageRow.label',
+                'Manage API tokens',
+              )}
+              leftSection={<IconKey size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/api-tokens' })}
+            />
+            <TextRow
+              label={t(
+                'screens.settings.apiAccess.connectedAppsRow.label',
+                'Connected apps',
+              )}
+              leftSection={<IconPlugConnected size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/connected-apps' })}
+            />
+            <TextRow
+              label={t(
+                'screens.settings.apiAccess.developerAppsRow.label',
+                'Developer apps',
+              )}
+              leftSection={<IconCode size={20} strokeWidth={1.5} />}
+              onClick={() => void navigate({ to: '/settings/developer-apps' })}
             />
           </SettingsSection>
 

@@ -15,7 +15,6 @@ import {
   ThemeIcon,
 } from '@mantine/core';
 import {
-  IconArrowRight,
   IconGripVertical,
   IconListDetails,
   IconPlus,
@@ -23,12 +22,14 @@ import {
   IconTag,
   IconTrash,
 } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CategoryDto, FieldDefinitionDto } from '@guallet/api-client';
 import { CategoryPicker } from '@/features/categories/components/CategoryPicker/CategoryPicker';
 import { useCategory } from '@guallet/api-react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@guallet/ui-react';
+import { patternProblemMessage } from '@/features/rules/models/patternProblemMessage';
+import { PatternProblems } from '@/features/rules/models/patternProblems';
 
 export interface RuleFormData {
   name: string;
@@ -47,24 +48,27 @@ export interface ConditionFormData {
 }
 
 interface RuleFormProps {
+  /** Form id; the screen's Save buttons submit the form through it. */
+  id: string;
   initialData?: RuleFormData;
   fieldDefinitions: FieldDefinitionDto[];
+  /** Shown on the condition until its value changes. */
+  patternProblems?: PatternProblems;
   onSubmit: (data: RuleFormData) => void;
-  onCancel: () => void;
-  isSubmitting?: boolean;
-  submitLabel?: string;
+  /** Reports whether the rule can be saved, to enable the Save buttons. */
+  onValidityChange?: (isValid: boolean) => void;
 }
 
 let conditionIdCounter = 0;
 const generateConditionId = () => `temp-${++conditionIdCounter}`;
 
 export function RuleForm({
+  id,
   initialData,
   fieldDefinitions,
+  patternProblems = {},
   onSubmit,
-  onCancel,
-  isSubmitting = false,
-  submitLabel = 'Save',
+  onValidityChange,
 }: Readonly<RuleFormProps>) {
   const { t } = useTranslation();
   const { borderRadius, colors, spacing } = useTheme();
@@ -179,6 +183,14 @@ export function RuleForm({
     });
   };
 
+  const patternErrorOf = (condition: ConditionFormData) => {
+    const problem = patternProblems[condition.id];
+    return condition.operator === 'matches' &&
+      problem?.value === condition.value
+      ? patternProblemMessage(t, problem.reason)
+      : undefined;
+  };
+
   const isFormValid =
     name.trim() !== '' &&
     resultCategoryId !== '' &&
@@ -186,13 +198,17 @@ export function RuleForm({
       (c) => c.field !== '' && c.operator !== '' && c.value !== '',
     );
 
+  useEffect(() => {
+    onValidityChange?.(isFormValid);
+  }, [isFormValid, onValidityChange]);
+
   const fieldOptions = fieldDefinitions.map((f) => ({
     value: f.name,
     label: f.label,
   }));
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form id={id} onSubmit={handleSubmit}>
       <Stack gap={spacing.md}>
         <Card withBorder shadow="sm" radius="lg" p={spacing.lg}>
           <Stack gap={spacing.md}>
@@ -405,6 +421,21 @@ export function RuleForm({
                           'screens.rules.form.conditions.value.placeholder',
                           'Enter value',
                         )}
+                        description={
+                          condition.operator === 'matches'
+                            ? t(
+                                'screens.rules.form.conditions.value.regexHint',
+                                'Up to 2000 characters and 1000 repeats. Upper and lower case match alike. Lookaheads and backreferences are not supported.',
+                              )
+                            : undefined
+                        }
+                        error={patternErrorOf(condition)}
+                        inputWrapperOrder={[
+                          'label',
+                          'input',
+                          'description',
+                          'error',
+                        ]}
                         value={condition.value}
                         onChange={(e) =>
                           handleConditionChange(
@@ -469,50 +500,6 @@ export function RuleForm({
             />
           </Stack>
         </Card>
-
-        <Stack gap={spacing.xs} hiddenFrom="sm">
-          <Button
-            type="submit"
-            fullWidth
-            size="md"
-            loading={isSubmitting}
-            disabled={!isFormValid}
-          >
-            {submitLabel}
-          </Button>
-          <Button
-            variant="outline"
-            fullWidth
-            size="md"
-            onClick={onCancel}
-            disabled={isSubmitting}
-          >
-            {t('screens.rules.form.buttons.cancel', 'Cancel')}
-          </Button>
-        </Stack>
-        <Group justify="space-between" gap={spacing.xs} visibleFrom="sm">
-          <Group gap={spacing.xs} style={{ color: colors.neutral.midGrey }}>
-            <IconArrowRight size={16} strokeWidth={1.5} />
-            <Text size="sm">
-              {t(
-                'screens.rules.form.footerHint',
-                'Rules apply to new matching transactions.',
-              )}
-            </Text>
-          </Group>
-          <Group gap={spacing.xs}>
-            <Button variant="subtle" onClick={onCancel} disabled={isSubmitting}>
-              {t('screens.rules.form.buttons.cancel', 'Cancel')}
-            </Button>
-            <Button
-              type="submit"
-              loading={isSubmitting}
-              disabled={!isFormValid}
-            >
-              {submitLabel}
-            </Button>
-          </Group>
-        </Group>
       </Stack>
     </form>
   );

@@ -3,6 +3,7 @@ import { useTheme } from '@guallet/ui-react';
 import { BarChart } from '@mantine/charts';
 import { Card, Center, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 
 interface MonthlyInOutChartProps {
   chart: AccountChartData[];
@@ -23,10 +24,11 @@ export function MonthlyInOutChart({
   isLoading,
 }: Readonly<MonthlyInOutChartProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
 
   const chartData = [...chart].sort(compareChartItems).map((x) => ({
-    month: new Date(x.year, x.month, 1).toLocaleString('default', {
+    month: new Date(x.year, x.month, 1).toLocaleString(locale, {
       month: 'short',
       year: '2-digit',
     }),

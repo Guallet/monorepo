@@ -1,9 +1,27 @@
+/** Why the pattern of a "matches" condition can't be used. */
+export type RulePatternProblem =
+  | 'invalid_syntax'
+  | 'too_long'
+  | 'lookahead'
+  | 'backreference'
+  | 'repeat_limit'
+  | 'unsupported';
+
 export interface RuleConditionDto {
   id: string;
   field: string;
   operator: string;
   value: string;
   order: number;
+  /** Such a condition never matches until its value is changed. */
+  patternProblem: RulePatternProblem | null;
+}
+
+/** In the 400 response to creating or updating a rule. */
+export interface RulePatternErrorDto {
+  /** Position in the request's `conditions`. */
+  conditionIndex: number;
+  reason: RulePatternProblem;
 }
 
 export interface RuleDto {
