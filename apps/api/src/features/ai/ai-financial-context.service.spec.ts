@@ -182,5 +182,6 @@ describe('AiFinancialContextService', () => {
       },
     ]);
     expect(text).not.toContain('Secret');
+    expect(text).toContain('a separate total for each currency');
   });
 });

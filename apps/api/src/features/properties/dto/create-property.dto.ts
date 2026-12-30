@@ -10,7 +10,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsCalendarDay } from 'src/utils/calendar-day';
-import { PropertyMoneyRequest } from './money.dto';
+import { MoneyRequest } from './money.dto';
 import { CreatePropertyValuationDto } from './property-valuation.dto';
 
 export class CreatePropertyDto {
@@ -53,26 +53,26 @@ export class CreatePropertyDto {
   purchaseDate?: string | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyRequest,
+    type: () => MoneyRequest,
     required: false,
     nullable: true,
     description: 'The price paid. Needed if there is no valuation',
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => PropertyMoneyRequest)
-  purchasePrice?: PropertyMoneyRequest | null;
+  @Type(() => MoneyRequest)
+  purchasePrice?: MoneyRequest | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyRequest,
+    type: () => MoneyRequest,
     required: false,
     nullable: true,
     description: 'Fees and taxes paid when buying. Needs a purchase price',
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => PropertyMoneyRequest)
-  purchaseCosts?: PropertyMoneyRequest | null;
+  @Type(() => MoneyRequest)
+  purchaseCosts?: MoneyRequest | null;
 
   @ApiProperty({
     type: () => CreatePropertyValuationDto,

@@ -17,7 +17,7 @@ import {
   Money,
 } from 'src/utils/Money';
 import { CreatePropertyDto } from './dto/create-property.dto';
-import type { PropertyMoneyRequest } from './dto/money.dto';
+import type { MoneyRequest } from './dto/money.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { PropertyValuation } from './entities/property-valuation.entity';
 import { Property } from './entities/property.entity';
@@ -25,7 +25,7 @@ import { Property } from './entities/property.entity';
 const RELATIONS = { valuations: true, mortgages: true } as const;
 
 /** @throws BadRequestException unless the currency can hold the amount */
-function parseMoney({ amount, currency }: PropertyMoneyRequest): Money {
+function parseMoney({ amount, currency }: MoneyRequest): Money {
   try {
     const money = Money.from({
       amount,
@@ -48,7 +48,7 @@ function parseMoney({ amount, currency }: PropertyMoneyRequest): Money {
 }
 
 /** The values for a money value's two columns; undefined leaves them alone. */
-function toColumns(value: PropertyMoneyRequest | null | undefined) {
+function toColumns(value: MoneyRequest | null | undefined) {
   if (value === undefined) return { amount: undefined, currency: undefined };
   if (value === null) return { amount: null, currency: null };
   const money = parseMoney(value);
@@ -151,12 +151,12 @@ export class PropertiesService {
     id: string,
     dto: UpdatePropertyDto,
   ): Promise<Property> {
-    return this.change(userId, id, async (manager) => {
+    return this.change(userId, id, async (manager, propertyId) => {
       await manager
         .getRepository(Property)
-        .save({ id, ...this.toEntityFields(dto) });
+        .save({ id: propertyId, ...this.toEntityFields(dto) });
       if (dto.mortgageIds) {
-        await this.linkMortgages(manager, userId, id, dto.mortgageIds);
+        await this.linkMortgages(manager, userId, propertyId, dto.mortgageIds);
       }
     });
   }
@@ -166,10 +166,10 @@ export class PropertiesService {
     userId: string,
     id: string,
     date: string,
-    value: PropertyMoneyRequest,
+    value: MoneyRequest,
   ): Promise<Property> {
-    return this.change(userId, id, (manager) =>
-      this.saveValuation(manager, id, date, value),
+    return this.change(userId, id, (manager, propertyId) =>
+      this.saveValuation(manager, propertyId, date, value),
     );
   }
 
@@ -178,10 +178,10 @@ export class PropertiesService {
     id: string,
     date: string,
   ): Promise<Property> {
-    return this.change(userId, id, async (manager) => {
+    return this.change(userId, id, async (manager, propertyId) => {
       const { affected } = await manager
         .getRepository(PropertyValuation)
-        .delete({ propertyId: id, date });
+        .delete({ propertyId, date });
       if (!affected) {
         throw new NotFoundException('Valuation not found');
       }
@@ -197,12 +197,13 @@ export class PropertiesService {
   /**
    * Makes a change while holding the property's row, so two changes at once
    * can't each be valid alone and break a rule together. Nothing is saved if
-   * the result breaks one.
+   * the result breaks one. `work` gets the id as stored: a request can write it
+   * in upper case.
    */
   private async change(
     userId: string,
     id: string,
-    work: (manager: EntityManager) => Promise<void>,
+    work: (manager: EntityManager, propertyId: string) => Promise<void>,
   ): Promise<Property> {
     return this.repository.manager.transaction(async (manager) => {
       const property = await manager.getRepository(Property).findOne({
@@ -212,7 +213,7 @@ export class PropertiesService {
       if (!property) {
         throw new NotFoundException('Property not found');
       }
-      await work(manager);
+      await work(manager, property.id);
       return this.loadConsistent(manager, userId, id);
     });
   }
@@ -271,7 +272,7 @@ export class PropertiesService {
     manager: EntityManager,
     propertyId: string,
     date: string,
-    value: PropertyMoneyRequest,
+    value: MoneyRequest,
   ): Promise<void> {
     assertNotFuture(date, 'date');
     const { amount, currency } = parseMoney(value);
@@ -290,7 +291,8 @@ export class PropertiesService {
     propertyId: string,
     mortgageIds: string[],
   ): Promise<void> {
-    const ids = [...new Set(mortgageIds)];
+    // PostgreSQL returns ids in lower case; a request can write them either way.
+    const ids = [...new Set(mortgageIds.map((id) => id.toLowerCase()))];
     const repository = manager.getRepository(Account);
     // Locked, so their type, currency and link can't change meanwhile.
     const accounts = await repository.find({
