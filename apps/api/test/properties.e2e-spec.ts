@@ -1,0 +1,360 @@
+import { randomUUID } from 'node:crypto';
+import { ValidationPipe } from '@nestjs/common';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import { AddProperties1798622142670 } from '../src/database/migrations/1798622142670-AddProperties';
+import { AccountType } from '../src/features/accounts/entities/accountType.model';
+import { Account } from '../src/features/accounts/entities/account.entity';
+import type { PropertyDto } from '../src/features/properties/dto/property.dto';
+import { createTestApp, signUp, type TestApp } from './test-app';
+
+const gbp = (amount: number) => ({ amount, currency: 'GBP' });
+
+/** Needs Redis and a migrated database (`DATABASE_*` variables). */
+describe('Properties on PostgreSQL', () => {
+  let app: TestApp;
+  let dataSource: DataSource;
+  let user: Awaited<ReturnType<typeof signUp>>;
+  let other: Awaited<ReturnType<typeof signUp>>;
+
+  const send = (
+    method: 'get' | 'post' | 'patch' | 'put' | 'delete',
+    path: string,
+    body?: object,
+    as = user,
+  ) =>
+    request(app.getHttpServer())
+      [method](path)
+      .set('Cookie', as.cookie)
+      .send(body);
+  const create = async (body: object = {}) => {
+    const response = await send('post', '/properties', {
+      name: 'Home',
+      purchasePrice: gbp(200000),
+      ...body,
+    }).expect(201);
+    return response.body as PropertyDto;
+  };
+  const createAccount = async ({
+    owner = user,
+    type = AccountType.MORTGAGE,
+    currency = 'GBP',
+    balance = -150000,
+    properties = null as object | null,
+  } = {}) => {
+    const { id } = await dataSource.getRepository(Account).save({
+      user_id: owner.id,
+      name: 'Mortgage',
+      type,
+      currency,
+      balance,
+      properties: properties as Account['properties'],
+    });
+    return id;
+  };
+
+  beforeAll(async () => {
+    app = await createTestApp((testApp) =>
+      testApp.useGlobalPipes(
+        new ValidationPipe({
+          whitelist: true,
+          forbidNonWhitelisted: true,
+          transform: true,
+        }),
+      ),
+    );
+    dataSource = app.get(DataSource);
+    user = await signUp(app);
+    other = await signUp(app);
+  });
+
+  afterAll(async () => {
+    await user?.remove();
+    await other?.remove();
+    await app?.close();
+  });
+
+  it('creates a property with its value, debt and equity', async () => {
+    const mortgages = [
+      await createAccount({ balance: -100000.1 }),
+      await createAccount({ balance: -20000.2 }),
+    ];
+
+    const property = await create({
+      address: '1 Test Street',
+      purchaseDate: '2020-01-31',
+      purchaseCosts: { amount: 1500.5, currency: 'gbp' },
+      valuation: { date: '2025-06-01', value: gbp(250000) },
+      mortgageIds: mortgages,
+    });
+
+    expect(property).toMatchObject({
+      address: '1 Test Street',
+      purchaseDate: '2020-01-31',
+      purchasePrice: gbp(200000),
+      purchaseCosts: gbp(1500.5),
+      saleDate: null,
+      salePrice: null,
+      currentValue: gbp(250000),
+      valuedOn: '2025-06-01',
+      mortgageDebt: gbp(120000.3),
+      equity: gbp(129999.7),
+      gain: gbp(48499.5),
+    });
+    expect(property.mortgageIds.sort()).toEqual(mortgages.sort());
+    const { body } = await send('get', `/properties/${property.id}`);
+    expect(body).toEqual(property);
+  });
+
+  it.each([
+    ['no value at all', { purchasePrice: null }],
+    ['an unknown currency', { purchasePrice: { amount: 1, currency: 'ZZZ' } }],
+    ['too many decimals', { purchasePrice: { amount: 1.5, currency: 'JPY' } }],
+    ['a negative price', { purchasePrice: gbp(-1) }],
+    ['a price without a currency', { purchasePrice: { amount: 1 } }],
+    ['two currencies', { purchaseCosts: { amount: 1, currency: 'EUR' } }],
+    ['a purchase in the future', { purchaseDate: '2999-01-01' }],
+    ['a day that does not exist', { purchaseDate: '2023-02-30' }],
+    [
+      'costs without a price',
+      {
+        purchasePrice: null,
+        purchaseCosts: gbp(1),
+        valuation: { date: '2025-01-01', value: gbp(1) },
+      },
+    ],
+    ['null mortgages', { mortgageIds: null }],
+  ])('refuses %s', async (_name, body) => {
+    await send('post', '/properties', {
+      name: 'Home',
+      purchasePrice: gbp(200000),
+      ...body,
+    }).expect(400);
+  });
+
+  it('saves nothing when a rule is broken', async () => {
+    const before = (await send('get', '/properties')).body as PropertyDto[];
+
+    await send('post', '/properties', {
+      name: 'Broken',
+      purchasePrice: gbp(1),
+      valuation: { date: '2025-01-01', value: { amount: 1, currency: 'EUR' } },
+    }).expect(400);
+
+    const { body } = await send('get', '/properties');
+    expect(body).toEqual(before);
+  });
+
+  it('adds, replaces and deletes the valuation of a day', async () => {
+    const { id } = await create();
+    const path = `/properties/${id}/valuations`;
+
+    await send('put', `${path}/2025-01-01`, { value: gbp(210000) }).expect(200);
+    await send('put', `${path}/2026-01-01`, { value: gbp(220000) }).expect(200);
+    const { body } = await send('put', `${path}/2026-01-01`, {
+      value: gbp(230000),
+    }).expect(200);
+    expect(body).toMatchObject({
+      currentValue: gbp(230000),
+      valuations: [
+        { date: '2025-01-01', value: gbp(210000) },
+        { date: '2026-01-01', value: gbp(230000) },
+      ],
+    });
+
+    const removed = await send('delete', `${path}/2026-01-01`).expect(200);
+    expect(removed.body).toMatchObject({ currentValue: gbp(210000) });
+    await send('delete', `${path}/2026-01-01`).expect(404);
+    await send('put', `${path}/2999-01-01`, { value: gbp(1) }).expect(400);
+    await send('put', `${path}/2025-02-30`, { value: gbp(1) }).expect(400);
+    await send('put', `${path}/2025-02-01`, {}).expect(400);
+  });
+
+  it('keeps the last valuation of a property without a price', async () => {
+    const { id } = await create({
+      purchasePrice: null,
+      valuation: { date: '2025-01-01', value: gbp(1) },
+    });
+
+    await send('delete', `/properties/${id}/valuations/2025-01-01`).expect(400);
+  });
+
+  it('keeps what an update leaves out and clears nulls', async () => {
+    const mortgage = await createAccount();
+    const { id } = await create({
+      address: 'Old',
+      notes: 'Keep',
+      mortgageIds: [mortgage],
+    });
+
+    const { body } = await send('patch', `/properties/${id}`, {
+      name: 'New name',
+      address: null,
+    }).expect(200);
+
+    expect(body).toMatchObject({
+      name: 'New name',
+      address: null,
+      notes: 'Keep',
+      purchasePrice: gbp(200000),
+      mortgageIds: [mortgage],
+    });
+    await send('patch', `/properties/${id}`, { name: null }).expect(400);
+  });
+
+  it('marks a property as sold and undoes it', async () => {
+    const { id } = await create({ purchaseDate: '2020-01-01' });
+    const path = `/properties/${id}`;
+
+    await send('patch', path, { saleDate: '2025-01-01' }).expect(400);
+    await send('patch', path, {
+      saleDate: '2019-01-01',
+      salePrice: gbp(300000),
+    }).expect(400);
+    const sold = await send('patch', path, {
+      saleDate: '2025-01-01',
+      salePrice: gbp(300000),
+    }).expect(200);
+    expect(sold.body).toMatchObject({
+      saleDate: '2025-01-01',
+      equity: null,
+      gain: gbp(100000),
+    });
+
+    const undone = await send('patch', path, {
+      saleDate: null,
+      salePrice: null,
+    }).expect(200);
+    expect(undone.body).toMatchObject({ saleDate: null, gain: gbp(0) });
+  });
+
+  it('links a mortgage to one property only, and unlinks it', async () => {
+    const mortgage = await createAccount();
+    const first = await create({ mortgageIds: [mortgage] });
+    const second = await create();
+    const link = { mortgageIds: [mortgage] };
+
+    await send('patch', `/properties/${second.id}`, link).expect(409);
+    const { body } = await send('patch', `/properties/${first.id}`, {
+      mortgageIds: [],
+    }).expect(200);
+    expect(body).toMatchObject({ mortgageIds: [], equity: gbp(200000) });
+    await send('patch', `/properties/${second.id}`, link).expect(200);
+  });
+
+  it('refuses accounts that are not the right mortgage', async () => {
+    const { id } = await create();
+    const path = `/properties/${id}`;
+    const link = async (account: Promise<string>, status: number) =>
+      send('patch', path, { mortgageIds: [await account] }).expect(status);
+
+    await link(createAccount({ owner: other }), 404);
+    await link(createAccount({ type: AccountType.LOAN }), 400);
+    await link(createAccount({ currency: 'EUR' }), 400);
+  });
+
+  it('keeps the type and currency of a linked mortgage', async () => {
+    const mortgage = await createAccount();
+    await create({ mortgageIds: [mortgage] });
+    const account = { name: 'Renamed', type: 'mortgage', currency: 'GBP' };
+    const path = `/accounts/${mortgage}`;
+
+    await send('patch', path, account).expect(200);
+    await send('patch', path, { ...account, currency: 'EUR' }).expect(409);
+    await send('patch', path, { ...account, type: 'loan' }).expect(409);
+  });
+
+  it('keeps the mortgage when its property is deleted, and the reverse', async () => {
+    const mortgage = await createAccount();
+    const { id } = await create({ mortgageIds: [mortgage] });
+
+    const { body } = await send('delete', `/properties/${id}`).expect(200);
+    expect(body).toMatchObject({ id, mortgageIds: [mortgage] });
+    await send('get', `/properties/${id}`).expect(404);
+    await send('get', `/accounts/${mortgage}`).expect(200);
+
+    const next = await create({ mortgageIds: [mortgage] });
+    await send('delete', `/accounts/${mortgage}`).expect(200);
+    const left = await send('get', `/properties/${next.id}`).expect(200);
+    expect(left.body).toMatchObject({ mortgageIds: [] });
+  });
+
+  it("never shows or changes another user's property", async () => {
+    const { id } = await create();
+    const path = `/properties/${id}`;
+
+    const list = await send('get', '/properties', undefined, other);
+    expect(list.body).toEqual([]);
+    await send('get', path, undefined, other).expect(404);
+    await send('patch', path, { name: 'Mine' }, other).expect(404);
+    await send('delete', path, undefined, other).expect(404);
+    await send(
+      'put',
+      `${path}/valuations/2025-01-01`,
+      { value: gbp(1) },
+      other,
+    ).expect(404);
+  });
+
+  it('turns the property value of a mortgage into a property', async () => {
+    const migration = new AddProperties1798622142670();
+    const withValue = await createAccount({
+      properties: { propertyValue: 350000.5, interestRate: 4 },
+    });
+    const withoutValue = await createAccount({
+      properties: { propertyValue: null, interestRate: 5 },
+    });
+    const invalid = await createAccount({
+      properties: { propertyValue: 'lots' },
+    });
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.startTransaction();
+    const accounts = (): Promise<{ id: string; properties: object }[]> =>
+      queryRunner.query(
+        `SELECT "id", "properties" FROM "accounts" WHERE "user_id" = $1`,
+        [user.id],
+      );
+    const stored = async (id: string) =>
+      (await accounts()).find((account) => account.id === id)?.properties;
+    try {
+      await migration.down(queryRunner);
+      await migration.up(queryRunner);
+
+      const rows = await queryRunner.query(
+        `SELECT "account"."id", "property"."name", "valuation"."amount",
+                "valuation"."currency",
+                "valuation"."date" = CURRENT_DATE AS "today"
+         FROM "accounts" "account"
+         JOIN "properties" "property" ON "property"."id" = "account"."propertyId"
+         JOIN "property_valuations" "valuation"
+           ON "valuation"."propertyId" = "property"."id"
+         WHERE "account"."id" = ANY($1)`,
+        [[withValue, withoutValue, invalid]],
+      );
+      expect(rows).toEqual([
+        {
+          id: withValue,
+          name: 'Mortgage',
+          amount: '350000.5',
+          currency: 'GBP',
+          today: true,
+        },
+      ]);
+      expect(await stored(withValue)).toEqual({ interestRate: 4 });
+      expect(await stored(withoutValue)).toEqual({ interestRate: 5 });
+
+      await migration.down(queryRunner);
+      expect(await stored(withValue)).toEqual({
+        propertyValue: 350000.5,
+        interestRate: 4,
+      });
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it('ignores an id that does not exist', async () => {
+    await send('get', `/properties/${randomUUID()}`).expect(404);
+  });
+});

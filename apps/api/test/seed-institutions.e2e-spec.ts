@@ -3,6 +3,8 @@ import { DataSource, In, type QueryRunner } from 'typeorm';
 import { SeedInstitutions1798600000000 } from '../src/database/migrations/1798600000000-SeedInstitutions';
 import { institutions } from '../src/database/seeds/1798600000000-institutions';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { Property } from '../src/features/properties/entities/property.entity';
+import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
@@ -38,7 +40,16 @@ describe('Institutions seed on PostgreSQL', () => {
       database: process.env.DATABASE_NAME,
       username: process.env.DATABASE_USERNAME,
       password: process.env.DATABASE_PASSWORD,
-      entities: [Account, Budget, Category, Institution, Transaction, User],
+      entities: [
+        Account,
+        Property,
+        PropertyValuation,
+        Budget,
+        Category,
+        Institution,
+        Transaction,
+        User,
+      ],
     }).initialize();
     queryRunner = dataSource.createQueryRunner();
     // Rolled back at the end: the seed of the database stays as it was.

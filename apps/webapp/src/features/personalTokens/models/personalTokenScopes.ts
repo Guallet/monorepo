@@ -10,6 +10,7 @@ export const PERSONAL_TOKEN_RESOURCES = [
   'transactions',
   'categories',
   'budgets',
+  'properties',
   'reports',
 ] as const;
 
@@ -28,6 +29,7 @@ export const NO_RESOURCE_ACCESS: ResourceAccessMap = {
   transactions: 'none',
   categories: 'none',
   budgets: 'none',
+  properties: 'none',
   reports: 'none',
 };
 

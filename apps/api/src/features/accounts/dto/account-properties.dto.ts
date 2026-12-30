@@ -64,11 +64,6 @@ export class MortgageAccountPropertiesDto {
   @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
   @IsOptional()
-  propertyValue?: number | null;
-
-  @ApiProperty({ type: Number, required: false, nullable: true })
-  @IsNumber()
-  @IsOptional()
   mortgageAmount?: number | null;
 
   @ApiProperty({ type: Number, required: false, nullable: true })

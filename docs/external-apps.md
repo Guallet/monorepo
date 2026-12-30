@@ -134,6 +134,8 @@ both scopes get the normal response.
 | `categories:write`   | Category and rule writes (except `POST /categories/seed`)                 |
 | `budgets:read`       | `GET /budgets…`, `/saving-goals…`, `/regular-payments…`                   |
 | `budgets:write`      | Writes on budgets, saving goals and regular payments                      |
+| `properties:read`    | `GET /properties`, `/properties/:id`                                      |
+| `properties:write`   | `POST`, `PATCH`, `DELETE /properties…`, `PUT /properties/:id/valuations…` |
 | `reports:read`       | `GET /reports/cashflow`, `/reports/money-flow`                            |
 | `offline_access`     | Refresh tokens (OAuth only)                                               |
 
@@ -151,6 +153,9 @@ from the table above:
   `accounts:read` as well. Without it, `currentAmount`, `progressPercentage`,
   `isCompleted`, `isOverdue` and `remainingAmount` are `null`, because each of
   them says something about that balance.
+- Properties show `mortgageDebt` and `equity` only with `accounts:read` as well,
+  because either one gives the mortgage balance away. Setting `mortgageIds`
+  needs `accounts:read` too: the answer tells whether an account exists.
 - `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
   writes a transaction, so it also needs `transactions:write`. The API checks
   it before saving anything.

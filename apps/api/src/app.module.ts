@@ -14,6 +14,7 @@ import { UsersModule } from './features/users/users.module';
 import configuration, { AppConfig, environmentSchema } from './configuration';
 import { BudgetsModule } from './features/budgets/budgets.module';
 import { WebhooksModule } from './features/webhooks/webhooks.module';
+import { PropertiesModule } from './features/properties/properties.module';
 import { SavingGoalsModule } from './features/saving-goals/saving-goals.module';
 import { RegularPaymentsModule } from './features/regular-payments/regular-payments.module';
 import { DataImporterModule } from './features/data-importer/data-importer.module';
@@ -188,6 +189,7 @@ import { DataSource } from 'typeorm';
     BudgetsModule,
     WebhooksModule,
     SavingGoalsModule,
+    PropertiesModule,
     DataImporterModule,
     DataExporterModule,
     EmailModule,

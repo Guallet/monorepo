@@ -12,6 +12,7 @@ export * from './categories';
 export * from './institutions';
 export * from './transactions';
 export * from './user';
+export * from './properties';
 export * from './savingGoals';
 export * from './subscriptions';
 export * from './notifications';

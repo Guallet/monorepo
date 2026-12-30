@@ -1,0 +1,17 @@
+meta {
+  name: List properties
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/properties
+  body: none
+  auth: none
+}
+
+docs {
+  Returns your properties, sold ones included, with their valuations,
+  currentValue, gain, mortgageDebt and equity. The last two are null for
+  tokens without the accounts:read scope.
+}

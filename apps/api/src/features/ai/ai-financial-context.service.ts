@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThanOrEqual, Repository } from 'typeorm';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
+import { PropertiesService } from 'src/features/properties/properties.service';
+import { getPropertyFigures } from 'src/features/properties/property-figures';
 import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
 import { SavingGoal } from 'src/features/saving-goals/entities/saving-goal.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
@@ -24,6 +26,7 @@ export class AiFinancialContextService {
     private readonly savingGoalRepository: Repository<SavingGoal>,
     @InjectRepository(RegularPayment)
     private readonly regularPaymentRepository: Repository<RegularPayment>,
+    private readonly propertiesService: PropertiesService,
   ) {}
 
   /**
@@ -33,37 +36,59 @@ export class AiFinancialContextService {
   async buildSummary(userId: string): Promise<string> {
     const since = this.startOfMonthMonthsAgo(SUMMARY_MONTHS - 1);
 
-    const [accounts, transactions, budgets, savingGoals, regularPayments] =
-      await Promise.all([
-        this.accountRepository.find({ where: { user_id: userId } }),
-        this.transactionRepository.find({
-          relations: { category: true, account: true },
-          where: {
-            account: { user_id: userId },
-            date: MoreThanOrEqual(since),
-          },
-        }),
-        this.budgetRepository.find({
-          relations: { categories: true },
-          where: { user_id: userId },
-        }),
-        this.savingGoalRepository.find({ where: { userId } }),
-        this.regularPaymentRepository.find({
-          relations: { category: true },
-          where: { user_id: userId },
-        }),
-      ]);
+    const [
+      accounts,
+      transactions,
+      budgets,
+      savingGoals,
+      regularPayments,
+      properties,
+    ] = await Promise.all([
+      this.accountRepository.find({ where: { user_id: userId } }),
+      this.transactionRepository.find({
+        relations: { category: true, account: true },
+        where: {
+          account: { user_id: userId },
+          date: MoreThanOrEqual(since),
+        },
+      }),
+      this.budgetRepository.find({
+        relations: { categories: true },
+        where: { user_id: userId },
+      }),
+      this.savingGoalRepository.find({ where: { userId } }),
+      this.regularPaymentRepository.find({
+        relations: { category: true },
+        where: { user_id: userId },
+      }),
+      this.propertiesService.findAllUserProperties(userId),
+    ]);
 
     const summary = {
       generatedAt: new Date().toISOString(),
       notes:
-        'Amounts are signed: negative = money out (spending), positive = money in (income). Monthly aggregates cover the last 24 months.',
+        'Amounts are signed: negative = money out (spending), positive = money in (income). Monthly aggregates cover the last 24 months. Properties are what the user still owns; their mortgages are also in accounts, so net worth is the account balances plus the property values.',
       accounts: accounts.map((account) => ({
         name: account.name,
         type: account.type,
         balance: Number(account.balance),
         currency: account.currency,
       })),
+      // Addresses and notes never leave Guallet.
+      properties: properties
+        .map((property) => ({
+          name: property.name,
+          ...getPropertyFigures(property),
+        }))
+        .filter(({ isSold }) => !isSold)
+        .map(({ name, currentValue, valuedOn, mortgageDebt, equity }) => ({
+          name,
+          currentValue: currentValue.amount,
+          valuedOn,
+          mortgageDebt: mortgageDebt.amount,
+          equity: equity?.amount,
+          currency: currentValue.currency,
+        })),
       monthlyTotals: this.buildMonthlyTotals(transactions),
       monthlySpendingByCategory: this.buildMonthlyCategoryTotals(transactions),
       budgets: budgets.map((budget) => ({

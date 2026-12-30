@@ -13,7 +13,6 @@ const blankProperties = {
   },
   'savings-account': { interestRate: null },
   mortgage: {
-    propertyValue: null,
     mortgageAmount: null,
     interestRate: null,
     termLength: null,

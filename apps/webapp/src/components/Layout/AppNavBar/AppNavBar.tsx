@@ -3,6 +3,7 @@ import {
   IconPresentationAnalytics,
   IconBuildingBank,
   IconListDetails,
+  IconHome,
   IconInbox,
   IconSparkles,
   IconTools,
@@ -50,6 +51,12 @@ const getMenuGroups = (t: TFunction, inboxCount: number): MenuGroup[] => [
         label: t('layout.nav.accounts', 'Accounts'),
         icon: IconBuildingBank,
         link: '/accounts',
+      },
+      {
+        key: 'properties',
+        label: t('layout.nav.properties', 'Properties'),
+        icon: IconHome,
+        link: '/properties',
       },
       {
         key: 'transactions',

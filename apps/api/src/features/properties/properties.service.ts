@@ -1,0 +1,324 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { EntityManager, In, Not, Repository } from 'typeorm';
+import { removeEntity } from 'src/database/remove-entity';
+import { Account } from 'src/features/accounts/entities/account.entity';
+import { AccountType } from 'src/features/accounts/entities/accountType.model';
+import { isFutureDay } from 'src/utils/calendar-day';
+import {
+  Currency,
+  InvalidAmountError,
+  InvalidCurrencyError,
+  Money,
+} from 'src/utils/Money';
+import { CreatePropertyDto } from './dto/create-property.dto';
+import type { PropertyMoneyRequest } from './dto/money.dto';
+import { UpdatePropertyDto } from './dto/update-property.dto';
+import { PropertyValuation } from './entities/property-valuation.entity';
+import { Property } from './entities/property.entity';
+
+const RELATIONS = { valuations: true, mortgages: true } as const;
+
+/** @throws BadRequestException unless the currency can hold the amount */
+function parseMoney({ amount, currency }: PropertyMoneyRequest): Money {
+  try {
+    const money = Money.from({
+      amount,
+      currency: Currency.fromISOCode(currency),
+    });
+    const { code, decimalPlaces } = money.currency;
+    if (Number(amount.toFixed(decimalPlaces)) !== amount) {
+      throw new InvalidAmountError(`${code} has ${decimalPlaces} decimals.`);
+    }
+    return money;
+  } catch (error) {
+    if (
+      error instanceof InvalidAmountError ||
+      error instanceof InvalidCurrencyError
+    ) {
+      throw new BadRequestException(error.message);
+    }
+    throw error;
+  }
+}
+
+/** The values for a money value's two columns; undefined leaves them alone. */
+function toColumns(value: PropertyMoneyRequest | null | undefined) {
+  if (value === undefined) return { amount: undefined, currency: undefined };
+  if (value === null) return { amount: null, currency: null };
+  const money = parseMoney(value);
+  return { amount: money.amount, currency: money.currency.code };
+}
+
+function assertNotFuture(day: string | null | undefined, field: string) {
+  if (day && isFutureDay(day)) {
+    throw new BadRequestException(`${field} can't be in the future`);
+  }
+}
+
+/** Rules between fields, checked on the stored result of every change. */
+function assertConsistent(property: Property): void {
+  const {
+    purchase_price_currency: priceCurrency,
+    purchase_costs_currency: costsCurrency,
+    sale_price_currency: saleCurrency,
+    purchase_date: purchaseDate,
+    sale_date: saleDate,
+    valuations,
+    mortgages,
+  } = property;
+
+  if (!priceCurrency && valuations.length === 0) {
+    throw new BadRequestException(
+      'A property needs a purchase price or a valuation',
+    );
+  }
+  if (costsCurrency && !priceCurrency) {
+    throw new BadRequestException('Purchase costs need a purchase price');
+  }
+  if ((saleDate === null) !== (saleCurrency === null)) {
+    throw new BadRequestException(
+      'A sale needs both a sale date and a sale price',
+    );
+  }
+  if (saleDate && purchaseDate && saleDate < purchaseDate) {
+    throw new BadRequestException("The sale can't be before the purchase");
+  }
+
+  const currencies = new Set(
+    [
+      priceCurrency,
+      costsCurrency,
+      saleCurrency,
+      ...valuations.map(({ currency }) => currency),
+      ...mortgages.map(({ currency }) => currency.toUpperCase()),
+    ].filter((currency) => currency !== null),
+  );
+  if (currencies.size > 1) {
+    throw new BadRequestException(
+      'All amounts and mortgages of a property must be in the same currency',
+    );
+  }
+}
+
+@Injectable()
+export class PropertiesService {
+  constructor(
+    @InjectRepository(Property)
+    private readonly repository: Repository<Property>,
+  ) {}
+
+  /** The user's properties with their valuations and mortgages. */
+  async findAllUserProperties(userId: string): Promise<Property[]> {
+    return this.repository.find({
+      where: { user_id: userId },
+      relations: RELATIONS,
+      order: { created_at: 'ASC', id: 'ASC' },
+    });
+  }
+
+  async findUserProperty(userId: string, id: string): Promise<Property> {
+    return this.load(this.repository, userId, id);
+  }
+
+  async create(userId: string, dto: CreatePropertyDto): Promise<Property> {
+    return this.repository.manager.transaction(async (manager) => {
+      const { id } = await manager
+        .getRepository(Property)
+        .save({ user_id: userId, ...this.toEntityFields(dto) });
+      if (dto.valuation) {
+        await this.saveValuation(
+          manager,
+          id,
+          dto.valuation.date,
+          dto.valuation.value,
+        );
+      }
+      if (dto.mortgageIds) {
+        await this.linkMortgages(manager, userId, id, dto.mortgageIds);
+      }
+      return this.loadConsistent(manager, userId, id);
+    });
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    dto: UpdatePropertyDto,
+  ): Promise<Property> {
+    return this.change(userId, id, async (manager) => {
+      await manager
+        .getRepository(Property)
+        .save({ id, ...this.toEntityFields(dto) });
+      if (dto.mortgageIds) {
+        await this.linkMortgages(manager, userId, id, dto.mortgageIds);
+      }
+    });
+  }
+
+  /** Adds the valuation of a day, or replaces the one it has. */
+  async setValuation(
+    userId: string,
+    id: string,
+    date: string,
+    value: PropertyMoneyRequest,
+  ): Promise<Property> {
+    return this.change(userId, id, (manager) =>
+      this.saveValuation(manager, id, date, value),
+    );
+  }
+
+  async removeValuation(
+    userId: string,
+    id: string,
+    date: string,
+  ): Promise<Property> {
+    return this.change(userId, id, async (manager) => {
+      const { affected } = await manager
+        .getRepository(PropertyValuation)
+        .delete({ propertyId: id, date });
+      if (!affected) {
+        throw new NotFoundException('Valuation not found');
+      }
+    });
+  }
+
+  /** Deletes a property. Its mortgage accounts stay, without the link. */
+  async remove(userId: string, id: string): Promise<Property> {
+    const property = await this.findUserProperty(userId, id);
+    return removeEntity(this.repository, property);
+  }
+
+  /**
+   * Makes a change while holding the property's row, so two changes at once
+   * can't each be valid alone and break a rule together. Nothing is saved if
+   * the result breaks one.
+   */
+  private async change(
+    userId: string,
+    id: string,
+    work: (manager: EntityManager) => Promise<void>,
+  ): Promise<Property> {
+    return this.repository.manager.transaction(async (manager) => {
+      const property = await manager.getRepository(Property).findOne({
+        where: { id, user_id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!property) {
+        throw new NotFoundException('Property not found');
+      }
+      await work(manager);
+      return this.loadConsistent(manager, userId, id);
+    });
+  }
+
+  private async loadConsistent(
+    manager: EntityManager,
+    userId: string,
+    id: string,
+  ): Promise<Property> {
+    const property = await this.load(
+      manager.getRepository(Property),
+      userId,
+      id,
+    );
+    assertConsistent(property);
+    return property;
+  }
+
+  private async load(
+    repository: Repository<Property>,
+    userId: string,
+    id: string,
+  ): Promise<Property> {
+    const property = await repository.findOne({
+      where: { id, user_id: userId },
+      relations: RELATIONS,
+    });
+    if (!property) {
+      throw new NotFoundException('Property not found');
+    }
+    return property;
+  }
+
+  private toEntityFields(dto: Partial<CreatePropertyDto> & UpdatePropertyDto) {
+    assertNotFuture(dto.purchaseDate, 'purchaseDate');
+    assertNotFuture(dto.saleDate, 'saleDate');
+    const price = toColumns(dto.purchasePrice);
+    const costs = toColumns(dto.purchaseCosts);
+    const sale = toColumns(dto.salePrice);
+    return {
+      name: dto.name,
+      address: dto.address,
+      notes: dto.notes,
+      purchase_date: dto.purchaseDate,
+      purchase_price_amount: price.amount,
+      purchase_price_currency: price.currency,
+      purchase_costs_amount: costs.amount,
+      purchase_costs_currency: costs.currency,
+      sale_date: dto.saleDate,
+      sale_price_amount: sale.amount,
+      sale_price_currency: sale.currency,
+    };
+  }
+
+  private async saveValuation(
+    manager: EntityManager,
+    propertyId: string,
+    date: string,
+    value: PropertyMoneyRequest,
+  ): Promise<void> {
+    assertNotFuture(date, 'date');
+    const { amount, currency } = parseMoney(value);
+    await manager
+      .getRepository(PropertyValuation)
+      .upsert({ propertyId, date, amount, currency: currency.code }, [
+        'propertyId',
+        'date',
+      ]);
+  }
+
+  /** Links exactly these mortgages to the property, and unlinks the rest. */
+  private async linkMortgages(
+    manager: EntityManager,
+    userId: string,
+    propertyId: string,
+    mortgageIds: string[],
+  ): Promise<void> {
+    const ids = [...new Set(mortgageIds)];
+    const repository = manager.getRepository(Account);
+    // Locked, so their type, currency and link can't change meanwhile.
+    const accounts = await repository.find({
+      where: { id: In(ids), user_id: userId },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (accounts.length !== ids.length) {
+      throw new NotFoundException('Mortgage account not found');
+    }
+    if (accounts.some(({ type }) => type !== AccountType.MORTGAGE)) {
+      throw new BadRequestException(
+        'Only mortgage accounts can be linked to a property',
+      );
+    }
+    if (
+      accounts.some(
+        (account) => account.propertyId && account.propertyId !== propertyId,
+      )
+    ) {
+      throw new ConflictException(
+        'A mortgage is already linked to another property',
+      );
+    }
+    await repository.update(
+      { user_id: userId, propertyId, id: Not(In(ids)) },
+      { propertyId: null },
+    );
+    await repository.update({ user_id: userId, id: In(ids) }, { propertyId });
+  }
+}

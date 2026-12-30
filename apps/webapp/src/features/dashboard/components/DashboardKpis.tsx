@@ -1,4 +1,9 @@
-import { useAccounts, useTransactionTotals } from '@guallet/api-react';
+import {
+  ownedPropertyValues,
+  useAccounts,
+  useProperties,
+  useTransactionTotals,
+} from '@guallet/api-react';
 import type { TransactionTotalsDto } from '@guallet/api-client';
 import { Money } from '@guallet/money';
 import { SimpleGrid } from '@mantine/core';
@@ -7,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { useLocale } from '@/i18n/useLocale';
 import { StatCard, StatTrend } from './StatCard';
-import { sumMoney } from '@/utils/sumMoney';
+import { isSameCurrency, sumMoney } from '@/utils/sumMoney';
 
 interface DashboardKpisProps {
   startDate: string | null;
@@ -41,6 +46,12 @@ export function DashboardKpis({
     isLoading: accountsLoading,
     isError: accountsFailed,
   } = useAccounts();
+  const {
+    properties,
+    isLoading: propertiesLoading,
+    isError: propertiesFailed,
+  } = useProperties();
+  const netWorthFailed = accountsFailed || propertiesFailed;
 
   const start = startDate ? dayjs(startDate) : null;
   const end = endDate ? dayjs(endDate) : null;
@@ -84,10 +95,36 @@ export function DashboardKpis({
   const change = (now: number, before: number) =>
     bothLoaded && before > 0 ? (now - before) / before : null;
 
-  const accountsInCurrency = accounts.filter((a) => a.currency === currency);
+  const inCurrency = (item: { currency: string }) =>
+    isSameCurrency(item.currency, currency);
+  const propertyValues = ownedPropertyValues(properties);
+  const accountsInCurrency = accounts.filter(inCurrency);
+  const propertiesInCurrency = propertyValues.filter(inCurrency);
   const otherCurrencies = new Set(
-    accounts.filter((a) => a.currency !== currency).map((a) => a.currency),
+    [...accounts, ...propertyValues]
+      .filter((item) => !inCurrency(item))
+      .map((item) => item.currency.toUpperCase()),
   ).size;
+  const accountCount = t('screens.dashboard.kpis.accountCount', {
+    count: accountsInCurrency.length,
+    defaultValue_one: '{{count}} account',
+    defaultValue_other: '{{count}} accounts',
+  });
+  const netWorthSources =
+    propertiesInCurrency.length === 0
+      ? accountCount
+      : t(
+          'screens.dashboard.kpis.accountsAndProperties',
+          '{{accounts}}, {{properties}}',
+          {
+            accounts: accountCount,
+            properties: t('screens.dashboard.kpis.propertyCount', {
+              count: propertiesInCurrency.length,
+              defaultValue_one: '{{count}} property',
+              defaultValue_other: '{{count}} properties',
+            }),
+          },
+        );
 
   const now = totalsFor(current.totals, currency);
   const before = totalsFor(previous.totals, currency);
@@ -126,29 +163,27 @@ export function DashboardKpis({
       <StatCard
         label={t('screens.dashboard.kpis.netWorth', 'Net worth')}
         value={
-          accountsFailed
+          netWorthFailed
             ? unavailable
             : sumMoney(
-                accountsInCurrency.map((a) => Number(a.balance.amount)),
+                [
+                  ...accountsInCurrency.map((a) => Number(a.balance.amount)),
+                  ...propertiesInCurrency.map(({ amount }) => amount),
+                ],
                 currency,
               ).format()
         }
-        isLoading={accountsLoading}
+        isLoading={accountsLoading || propertiesLoading}
         note={
-          accountsFailed
+          netWorthFailed
             ? loadFailed
             : otherCurrencies > 0
-              ? t('screens.dashboard.kpis.netWorthOtherCurrencies', {
+              ? t('screens.dashboard.kpis.netWorthMoreCurrencies', {
                   count: otherCurrencies,
-                  defaultValue_one: 'Plus accounts in {{count}} other currency',
-                  defaultValue_other:
-                    'Plus accounts in {{count}} other currencies',
+                  defaultValue_one: 'Plus {{count}} other currency',
+                  defaultValue_other: 'Plus {{count}} other currencies',
                 })
-              : t('screens.dashboard.kpis.netWorthAccounts', {
-                  count: accountsInCurrency.length,
-                  defaultValue_one: 'Across {{count}} account',
-                  defaultValue_other: 'Across {{count}} accounts',
-                })
+              : netWorthSources
         }
       />
       <StatCard

@@ -25,6 +25,7 @@ import {
   ApiQuery,
   ApiNotFoundResponse,
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiExtraModels,
   getSchemaPath,
 } from '@nestjs/swagger';
@@ -296,6 +297,10 @@ export class AccountsController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateAccountRequest })
   @ApiNotFoundResponse({ description: 'Account or institution not found.' })
+  @ApiConflictResponse({
+    description:
+      'The type or currency of a mortgage linked to a property would change.',
+  })
   @ApiScopes('accounts:write')
   @Patch(':id')
   async update(

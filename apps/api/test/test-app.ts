@@ -11,8 +11,13 @@ import { UsersService } from '../src/features/users/users.service';
 
 export type TestApp = INestApplication<Server>;
 
-/** Starts the whole application. Needs Redis and a migrated database. */
-export async function createTestApp(): Promise<TestApp> {
+/**
+ * Starts the whole application. Needs Redis and a migrated database. Use
+ * `configure` for what `main.ts` sets up and the test relies on.
+ */
+export async function createTestApp(
+  configure?: (app: TestApp) => void,
+): Promise<TestApp> {
   const module = await Test.createTestingModule({ imports: [AppModule] })
     // The application runs its migrations on start. TypeORM would load the
     // TypeScript files with Node instead of Vitest, which fails.
@@ -31,6 +36,7 @@ export async function createTestApp(): Promise<TestApp> {
     })
     .compile();
   const app = module.createNestApplication<TestApp>();
+  configure?.(app);
   await app.init();
   return app;
 }

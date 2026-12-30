@@ -6,6 +6,8 @@ import { DataSource } from 'typeorm';
 import { UserPrincipal } from '../src/auth/user-principal';
 import { AccountsService } from '../src/features/accounts/accounts.service';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { Property } from '../src/features/properties/entities/property.entity';
+import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { AccountType } from '../src/features/accounts/entities/accountType.model';
 import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
@@ -39,6 +41,8 @@ describe('Idempotency keys on PostgreSQL', () => {
       password: process.env.DATABASE_PASSWORD,
       entities: [
         Account,
+        Property,
+        PropertyValuation,
         Budget,
         Category,
         IdempotencyKey,

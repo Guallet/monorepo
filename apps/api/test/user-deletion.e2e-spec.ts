@@ -8,6 +8,8 @@ import type {
   ObjectLiteral,
 } from 'typeorm';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { Property } from '../src/features/properties/entities/property.entity';
+import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { AiAgent } from '../src/features/ai/entities/ai-agent.entity';
 import { AiChatMessage } from '../src/features/ai/entities/ai-chat-message.entity';
 import { AiChatSession } from '../src/features/ai/entities/ai-chat-session.entity';
@@ -49,6 +51,7 @@ describe('User deletion on PostgreSQL', () => {
   /** Rows without an owner column, which cannot be found once orphaned. */
   const transactionIds: Record<string, string[]> = {};
   const ruleIds: Record<string, string[]> = {};
+  const propertyIds: Record<string, string> = {};
 
   const insertData = async (id: string) => {
     const insert = async <T extends { id: string }>(
@@ -60,8 +63,16 @@ describe('User deletion on PostgreSQL', () => {
     const money = { amount: 10, currency: 'GBP' };
 
     const institutionId = await insert(Institution, { user_id, name });
+    const propertyId = await insert(Property, { user_id, name });
+    await insert(PropertyValuation, {
+      propertyId,
+      date: '2026-01-01',
+      ...money,
+    });
+    propertyIds[id] = propertyId;
     const accountId = await insert(Account, {
       user_id,
+      propertyId,
       name,
       institutionId,
       balance: 10,
@@ -216,12 +227,14 @@ describe('User deletion on PostgreSQL', () => {
       DecisionConnection,
       Institution,
       Notification,
+      Property,
       RegularPayment,
       TransactionSuggestion,
     ]) {
       await count(entity as EntityTarget<{ user_id: string }>, { user_id: id });
     }
     await count(Transaction, { id: In(transactionIds[id]) });
+    await count(PropertyValuation, { propertyId: propertyIds[id] });
     await count(RuleCondition, { ruleId: In(ruleIds[id]) });
     return counts;
   };
@@ -236,6 +249,8 @@ describe('User deletion on PostgreSQL', () => {
       password: process.env.DATABASE_PASSWORD,
       entities: [
         Account,
+        Property,
+        PropertyValuation,
         AiAgent,
         AiChatMessage,
         AiChatSession,

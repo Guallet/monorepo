@@ -154,6 +154,17 @@ export const registerTools = (
   );
 
   server.registerTool(
+    'list_properties',
+    {
+      title: 'List properties',
+      description:
+        "The user's real estate, sold properties included (those have a saleDate), with the current value, purchase and sale figures, gain, mortgage debt and equity. Amounts are decimal strings in the property's currency; mortgageDebt is positive. The linked mortgages are also in list_accounts, so net worth is the account balances plus the current value of the unsold properties.",
+      annotations: READ_ONLY,
+    },
+    () => call(() => api.get('properties')),
+  );
+
+  server.registerTool(
     'list_saving_goals',
     {
       title: 'List saving goals',

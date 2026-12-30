@@ -3,6 +3,7 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
+  Index,
   ManyToOne,
   OneToMany,
   ForeignKey,
@@ -10,6 +11,7 @@ import {
 import { User } from 'src/features/users/entities/user.entity';
 import type { Relation } from 'typeorm';
 import { Institution } from 'src/features/institutions/entities/institution.entity';
+import { Property } from 'src/features/properties/entities/property.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
 import {
   CreditCardProperties,
@@ -86,4 +88,15 @@ export class Account extends BaseDbEntity {
 
   @Column({ type: 'uuid', nullable: true })
   institutionId: string | null;
+
+  /** For mortgages: the property it is secured on. */
+  @ManyToOne(() => Property, (property) => property.mortgages, {
+    onDelete: 'SET NULL',
+  })
+  property: Relation<Property> | null;
+
+  /** Only `PropertiesService` writes it, which checks the property's rules. */
+  @Index()
+  @Column({ type: 'uuid', nullable: true })
+  propertyId: string | null;
 }

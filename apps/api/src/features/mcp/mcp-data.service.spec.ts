@@ -5,6 +5,7 @@ import { Account } from 'src/features/accounts/entities/account.entity';
 import { BudgetsService } from 'src/features/budgets/budgets.service';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
 import { Category } from 'src/features/categories/entities/category.entity';
+import { PropertiesService } from 'src/features/properties/properties.service';
 import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
 import { SavingGoal } from 'src/features/saving-goals/entities/saving-goal.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
@@ -55,6 +56,7 @@ describe('McpDataService', () => {
     savingGoal: { find: vi.fn() },
     regularPayment: { find: vi.fn() },
   };
+  const propertiesService = { findAllUserProperties: vi.fn() };
   const budgetsService = { getMonthlySpending: vi.fn() };
 
   beforeEach(async () => {
@@ -62,6 +64,7 @@ describe('McpDataService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         McpDataService,
+        { provide: PropertiesService, useValue: propertiesService },
         { provide: BudgetsService, useValue: budgetsService },
         { provide: getRepositoryToken(User), useValue: repositories.user },
         {
@@ -289,5 +292,50 @@ describe('McpDataService', () => {
 
   it('escapes LIKE wildcards in search terms', () => {
     expect(escapeLikePattern('50%_off\\')).toBe('50\\%\\_off\\\\');
+  });
+
+  it('returns properties without their address and notes', async () => {
+    propertiesService.findAllUserProperties.mockResolvedValue([
+      {
+        id: 'p1',
+        name: 'Home',
+        address: 'Secret street',
+        notes: 'Secret note',
+        purchase_date: '2020-01-01',
+        purchase_price_amount: '200000.50',
+        purchase_price_currency: 'GBP',
+        purchase_costs_amount: null,
+        purchase_costs_currency: null,
+        sale_date: null,
+        sale_price_amount: null,
+        sale_price_currency: null,
+        valuations: [],
+        mortgages: [{ id: 'm1', balance: '-150000', currency: 'GBP' }],
+      },
+    ]);
+
+    const result = await service.getProperties('user-1');
+
+    expect(propertiesService.findAllUserProperties).toHaveBeenCalledWith(
+      'user-1',
+    );
+    expect(result).toEqual([
+      {
+        id: 'p1',
+        name: 'Home',
+        currency: 'GBP',
+        currentValue: '200000.5',
+        valuedOn: '2020-01-01',
+        purchaseDate: '2020-01-01',
+        purchasePrice: '200000.50',
+        purchaseCosts: null,
+        saleDate: null,
+        salePrice: null,
+        gain: '0',
+        mortgageDebt: '150000',
+        equity: '50000.5',
+        mortgageAccountIds: ['m1'],
+      },
+    ]);
   });
 });

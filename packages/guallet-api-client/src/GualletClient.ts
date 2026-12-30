@@ -6,6 +6,7 @@ import { CategoriesApi } from './categories';
 import { InstitutionsApi } from './institutions';
 import { TransactionsApi } from './transactions';
 import { UserApi } from './user';
+import { PropertiesApi } from './properties';
 import { SavingGoalsApi } from './savingGoals';
 import { SubscriptionsApi } from './subscriptions';
 import { DataImporterApi } from './data-importer';
@@ -25,6 +26,7 @@ export interface GualletClient {
   transactions: TransactionsApi;
   budgets: BudgetsApi;
   user: UserApi;
+  properties: PropertiesApi;
   savingGoals: SavingGoalsApi;
   subscriptions: SubscriptionsApi;
   dataImporter: DataImporterApi;
@@ -85,6 +87,7 @@ export class GualletClientImpl implements GualletClient {
   transactions: TransactionsApi;
   budgets: BudgetsApi;
   user: UserApi;
+  properties: PropertiesApi;
   savingGoals: SavingGoalsApi;
   subscriptions: SubscriptionsApi;
   dataImporter: DataImporterApi;
@@ -118,6 +121,7 @@ export class GualletClientImpl implements GualletClient {
     this.transactions = new TransactionsApi(this);
     this.budgets = new BudgetsApi(this);
     this.user = new UserApi(this);
+    this.properties = new PropertiesApi(this);
     this.savingGoals = new SavingGoalsApi(this);
     this.subscriptions = new SubscriptionsApi(this);
     this.dataImporter = new DataImporterApi(this);
