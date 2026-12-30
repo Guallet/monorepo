@@ -37,6 +37,12 @@ ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SENTRY_ENABLED=$VITE_SENTRY_ENABLED
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 
+# Without the API's address the webapp would build, but never work
+RUN if [ -z "$VITE_API_URL" ]; then \
+      echo "VITE_API_URL is not set. With Docker Compose, add --env-file webapp.env" >&2; \
+      exit 1; \
+    fi
+
 # Build the webapp
 WORKDIR /app/apps/webapp
 RUN pnpm run build

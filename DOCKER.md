@@ -6,9 +6,9 @@ This guide explains how to deploy the Guallet application using Docker and Docke
 
 The Docker setup includes the following services:
 
-- **PostgreSQL**: Database for storing application data (not exposed externally)
-- **Redis**: Message queue for background jobs (not exposed externally)
-- **pgAdmin**: Web-based GUI for database management (accessible on port 5050)
+- **PostgreSQL**: Database for storing application data (reachable from this machine only)
+- **Redis**: Message queue for background jobs (reachable from this machine only)
+- **pgAdmin**: Web-based GUI for database management (port 5050, from this machine only)
 - **API**: NestJS backend API (accessible on port 5000)
 - **Webapp**: React frontend application (accessible on port 3000)
 - **MCP server** (optional, `mcp` profile): read-only Model Context Protocol server for AI clients (accessible on port 5100)
@@ -38,20 +38,26 @@ The Docker setup includes the following services:
 
 3. **Configure environment variables**
 
-   Edit the `.env` files and fill in the required values:
+   Edit the files and fill in the required values:
 
    **`webapp.env`**:
+   - `VITE_API_URL`: the API's public URL. It's built into the webapp, so
+     rebuild the image after you change it
+
    **`api.env`**:
+   - `BETTER_AUTH_SECRET` and `DATABASE_CREDENTIALS_ENCRYPTION_KEY`: generate
+     each one with `openssl rand -base64 32`
    - `WEBAPP_URL`: the webapp's public URL, used for links in emails. Emails
      leave those links out while it is a `localhost` URL and the API's isn't
 
    **`database.env`**:
-   - Database and Redis credentials (change defaults for production)
+   - Database and Redis credentials. `DATABASE_PASSWORD` must be the same as
+     `POSTGRES_PASSWORD`, and `REDISCLI_AUTH` the same as `REDIS_PASSWORD`
 
 4. **Start the application**
 
    ```bash
-   docker-compose up -d
+   docker compose --env-file webapp.env up -d
    ```
 
    or the shortcut
@@ -59,6 +65,11 @@ The Docker setup includes the following services:
    ```bash
    pnpm docker:compose:up
    ```
+
+   Compose needs `--env-file webapp.env` to build the webapp: without it, the
+   build stops because `VITE_API_URL` is not set. With that option Compose no
+   longer reads a `.env` file in this folder, so export any other variable for
+   Compose itself, such as `GUALLET_AUTH_ISSUER`, in your shell.
 
 5. **Access the application**
    - **Webapp**: http://localhost:3000
@@ -83,13 +94,16 @@ consents in the webapp. It is off by default.
 3. Start Compose with the `mcp` profile:
 
    ```bash
-   docker compose --profile mcp up -d
+   docker compose --env-file webapp.env --profile mcp up -d
    ```
 
 Compose points the MCP server at the API over the internal network and sets
 `GUALLET_AUTH_ISSUER` to `http://localhost:5000/auth`. When the API is served
 at another public URL, export `GUALLET_AUTH_ISSUER` as that URL plus `/auth`
-before starting. AI clients connect to `http://localhost:5100/mcp`. See
+before starting. Setting it in `.env` or `mcp.env` has no effect: the first
+isn't read with `--env-file`, and Compose overrides the second.
+
+AI clients connect to `http://localhost:5100/mcp`. See
 [docs/mcp-server.md](./docs/mcp-server.md) for the design.
 
 ## Configuration
@@ -99,12 +113,12 @@ before starting. AI clients connect to `http://localhost:5100/mcp`. See
 The PostgreSQL database is configured with environment variables in `database.env` that can be customized:
 
 - **Host**: `postgres` (internal Docker network)
-- **Port**: `5432` (not exposed externally)
+- **Port**: `5432` (published on `127.0.0.1` only)
 - **Database**: `${POSTGRES_DB:-guallet}`
 - **Username**: `${POSTGRES_USER:-guallet}`
 - **Password**: `${POSTGRES_PASSWORD:-guallet_password}`
 
-**⚠️ Security Note**: The database is NOT exposed to the host machine. It's only accessible from other containers within the Docker network. This is by design for security purposes.
+**⚠️ Security Note**: Only the machine that runs Docker and the other containers can connect to the database, Redis and pgAdmin. Other machines on the network cannot.
 
 **⚠️ Production Security**: The default passwords shown above are for development only. For production deployments, you MUST change these passwords in your `database.env` file.
 
@@ -113,7 +127,7 @@ The PostgreSQL database is configured with environment variables in `database.en
 Redis is used for background job processing with BullMQ. Configuration is in `database.env`:
 
 - **Host**: `redis` (internal Docker network)
-- **Port**: `6379` (not exposed externally)
+- **Port**: `6379` (published on `127.0.0.1` only)
 - **Password**: `${REDIS_PASSWORD:-guallet_redis_password}`
 
 **⚠️ Production Security**: Change the Redis password in your `database.env` file for production deployments.
@@ -136,7 +150,7 @@ To connect to the database from pgAdmin:
 
 ### Environment Variables
 
-All environment variables can be configured in the `.env` file:
+Set these in `database.env`, `api.env` and `webapp.env`:
 
 #### Required Variables
 
@@ -144,15 +158,15 @@ All environment variables can be configured in the `.env` file:
 - `POSTGRES_PASSWORD`: PostgreSQL password (default: `guallet_password`)
 - `POSTGRES_DB`: PostgreSQL database name (default: `guallet`)
 - `REDIS_PASSWORD`: Redis password (default: `guallet_redis_password`)
-- `PGADMIN_EMAIL`: pgAdmin login email (default: `admin@guallet.io`)
-- `PGADMIN_PASSWORD`: pgAdmin login password (default: `admin`)
+- `PGADMIN_DEFAULT_EMAIL`: pgAdmin login email (default: `admin@guallet.io`)
+- `PGADMIN_DEFAULT_PASSWORD`: pgAdmin login password (default: `admin`)
 
 Banking provider credentials are configured per user in Guallet settings and
 are not required as server environment variables.
 
 #### Optional Variables
 
-- `RESEND_API_KEY`: For email notifications
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`: The SMTP server for emails
 - `EMAIL_FROM`: Email sender address
 - `VITE_SENTRY_ENABLED`: Enable Sentry error tracking (true/false)
 - `VITE_SENTRY_DSN`: Sentry DSN
@@ -168,93 +182,68 @@ You can also use the npm scripts defined in `package.json`:
 
 ```bash
 pnpm docker:compose:up
-# Or standard docker-compose
-docker-compose up -d
+# Or with Docker Compose directly
+docker compose --env-file webapp.env up -d
 ```
 
 ### Start and rebuild all services
 
 ```bash
 pnpm docker:compose:up:build
-# Or standard docker-compose
-docker-compose up -d --build
+# Or with Docker Compose directly
+docker compose --env-file webapp.env up -d --build
 ```
 
 ### Stop all services
 
 ```bash
 pnpm docker:compose:down
-# Or standard docker-compose
-docker-compose down
+# Or with Docker Compose directly
+docker compose down
 ```
 
 ### View logs
 
 ```bash
 # All services
-docker-compose logs -f
+docker compose logs -f
 
 # Specific service
-docker-compose logs -f api
-docker-compose logs -f webapp
-docker-compose logs -f mcp   # when started with --profile mcp
+docker compose logs -f api
+docker compose logs -f webapp
+docker compose logs -f mcp   # when started with --profile mcp
 ```
 
 ### Restart a service
 
 ```bash
-docker-compose restart api
-docker-compose restart webapp
+docker compose restart api
+docker compose restart webapp
 ```
 
 ### Rebuild a service
 
 ```bash
-docker-compose build api
-docker-compose build webapp
+docker compose --env-file webapp.env build api
+docker compose --env-file webapp.env build webapp
 ```
 
 ### Remove all data (including database)
 
 ```bash
-docker-compose down -v
+docker compose down -v
 ```
 
 ## Production Deployment
 
 For production deployment, consider the following:
 
-1. **Change default passwords**: Update all default passwords in the `docker-compose.yml` file
+1. **Change default passwords**: Update all default passwords in `database.env`
 2. **Use secrets management**: Store sensitive data using Docker secrets or external secret managers
 3. **Enable SSL/TLS**: Use a reverse proxy like Nginx or Traefik with SSL certificates
 4. **Backup database**: Set up regular database backups
 5. **Monitor resources**: Use monitoring tools to track CPU, memory, and disk usage
 6. **Update regularly**: Keep Docker images and dependencies up to date
-
-### Recommended docker-compose.override.yml for production
-
-Create a `docker-compose.override.yml` file:
-
-```yaml
-version: '3.8'
-
-services:
-  postgres:
-    environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} # Use strong password
-
-  redis:
-    command: redis-server --requirepass ${REDIS_PASSWORD} # Use strong password
-
-  api:
-    environment:
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
-    restart: always
-
-  webapp:
-    restart: always
-```
 
 ## Troubleshooting
 
@@ -265,16 +254,16 @@ If the API cannot connect to the database:
 1. Check if PostgreSQL is healthy:
 
    ```bash
-   docker-compose ps postgres
+   docker compose ps postgres
    ```
 
 2. View PostgreSQL logs:
 
    ```bash
-   docker-compose logs postgres
+   docker compose logs postgres
    ```
 
-3. Verify the database credentials in `.env` match those in `docker-compose.yml`
+3. Verify that `DATABASE_PASSWORD` and `POSTGRES_PASSWORD` match in `database.env`
 
 ### Port conflicts
 
@@ -303,7 +292,7 @@ If the build fails:
 1. Clean Docker build cache:
 
    ```bash
-   docker-compose build --no-cache
+   docker compose --env-file webapp.env build --no-cache
    ```
 
 2. Ensure you have enough disk space:
