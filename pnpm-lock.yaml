@@ -165,6 +165,7 @@ settings:
 overrides:
   '@nestjs/cli>@nestjs/schematics': 12.0.17
   '@react-native/metro-config': 0.88.2
+  '@sentry/node>@sentry/bundler-plugins': '-'
   '@mantine/charts': 9.9.2
   '@mantine/core': 9.9.2
   '@mantine/dates': 9.9.2
@@ -472,7 +473,7 @@ importers:
         version: 2.6.0
       '@sentry/node':
         specifier: 11.29.0
-        version: 11.29.0(webpack@5.114.4(@swc/html@1.16.32)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.35)(svgo@3.3.5)(uglify-js@3.19.3))
+        version: 11.29.0
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(pg@8.23.1)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.21)(vitest@5.1.2)
@@ -18961,18 +18962,14 @@ snapshots:
     dependencies:
       '@sentry/core': 11.29.0
 
-  '@sentry/node@11.29.0(webpack@5.114.4(@swc/html@1.16.32)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.35)(svgo@3.3.5)(uglify-js@3.19.3))':
+  '@sentry/node@11.29.0':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.29.0(webpack@5.114.4(@swc/html@1.16.32)(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.35)(svgo@3.3.5)(uglify-js@3.19.3))
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.29.0
       '@sentry/opentelemetry': 11.29.0(@opentelemetry/api@1.9.1)
       '@sentry/server-runtime-injection': 11.29.0
       '@sentry/server-utils': 11.29.0
-    transitivePeerDependencies:
-      - rollup
-      - webpack
 
   '@sentry/opentelemetry@11.29.0(@opentelemetry/api@1.9.1)':
     dependencies:
