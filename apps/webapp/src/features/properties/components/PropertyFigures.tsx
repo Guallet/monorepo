@@ -98,7 +98,17 @@ export function PropertyFigures({
       {hasMortgage && equity && mortgageDebt && (
         <StatCard
           label={t('feature.properties.figures.equity', 'Equity')}
-          value={toMoney(equity).format()}
+          value={
+            // A balance, not a change: only money owed is worth a colour.
+            <AmountLabel
+              colored={equity.amount < 0}
+              span
+              fz="inherit"
+              lh="inherit"
+              amount={equity.amount}
+              currencyCode={equity.currency}
+            />
+          }
           note={t(
             'feature.properties.figures.debt',
             '{{amount}} left on mortgages',
