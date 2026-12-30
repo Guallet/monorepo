@@ -7,22 +7,14 @@ import {
 } from '@guallet/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
-import { PROPERTIES_QUERY_KEY } from './useProperties';
+import { cacheSavedProperty, forgetDeletedProperty } from './propertyCache';
 
 export function usePropertyMutations() {
   const queryClient = useQueryClient();
   const gualletClient = useGualletClient();
 
-  const refreshList = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: [PROPERTIES_QUERY_KEY],
-      exact: true,
-    });
-  };
-  const saveProperty = async (property: PropertyDto) => {
-    queryClient.setQueryData([PROPERTIES_QUERY_KEY, property.id], property);
-    await refreshList();
-  };
+  const saveProperty = (property: PropertyDto) =>
+    cacheSavedProperty(queryClient, property);
   const onError = (error: Error) => {
     console.error(error);
   };
@@ -49,10 +41,7 @@ export function usePropertyMutations() {
   const deletePropertyMutation = useUserScopedMutation({
     mutationFn: async ({ id }: { id: string }) =>
       await gualletClient.properties.delete(id),
-    onSuccess: async (_data, { id }) => {
-      queryClient.removeQueries({ queryKey: [PROPERTIES_QUERY_KEY, id] });
-      await refreshList();
-    },
+    onSuccess: (_data, { id }) => forgetDeletedProperty(queryClient, id),
     onError,
   });
 
