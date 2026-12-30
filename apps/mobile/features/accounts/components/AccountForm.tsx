@@ -1,5 +1,5 @@
 import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
-import { AccountDto, AccountTypeDto } from '@guallet/api-client';
+import { AccountDto, AccountTypeDto, ApiError } from '@guallet/api-client';
 import { useAccountMutations, useInstitutions } from '@guallet/api-react';
 import {
   BottomSheet,
@@ -86,9 +86,13 @@ export function AccountForm({
               },
             });
         onSaved(savedAccount);
-      } catch {
+      } catch (error) {
+        const isLinked =
+          account && error instanceof ApiError && error.status === 409;
         setError(
-          `Couldn’t ${account ? 'update' : 'create'} this account. Please try again.`,
+          isLinked
+            ? 'This mortgage is linked to a property. Unlink it in the web app before you change its type or currency.'
+            : `Couldn’t ${account ? 'update' : 'create'} this account. Please try again.`,
         );
       }
     },
