@@ -141,6 +141,24 @@ describe('OfeExportEngine', () => {
     expect(output).toContain('<TRNAMT>99.99</TRNAMT>');
   });
 
+  it.each([
+    ['KWD', 1.234, '1.234'],
+    ['BHD', '-1.234', '-1.234'],
+    ['GBP', 1.2, '1.20'],
+    ['JPY', 123, '123'],
+    ['UNKNOWN', 1.2, '1.20'],
+  ])(
+    'should write %s amounts with the decimals of the currency',
+    (currency, amount, expected) => {
+      const params = baseParams();
+      params.transactions = [{ ...params.transactions[0], currency, amount }];
+
+      const output = engine.generateContent(params);
+
+      expect(output).toContain(`<TRNAMT>${expected}</TRNAMT>`);
+    },
+  );
+
   it('should default missing currency to GBP', () => {
     const params: ExportEngineParams = {
       ...baseParams(),
