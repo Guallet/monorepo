@@ -4,7 +4,9 @@ import { Anchor, Card, CardProps, Group, Stack, Text } from '@mantine/core';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AmountLabel } from '@/components/Amount/AmountLabel';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { AccountAvatar } from '@/features/accounts/components/AccountAvatar';
+import { isUnavailable } from '@/utils/isUnavailable';
 
 interface PropertyMortgagesProps extends CardProps {
   property: PropertyDto;
@@ -16,7 +18,8 @@ export function PropertyMortgages({
   ...props
 }: Readonly<PropertyMortgagesProps>) {
   const { t } = useTranslation();
-  const { accounts } = useAccounts();
+  const accountsQuery = useAccounts();
+  const { accounts } = accountsQuery;
   const mortgages = accounts.filter(({ id }) =>
     property.mortgageIds.includes(id),
   );
@@ -33,6 +36,15 @@ export function PropertyMortgages({
             'No mortgage linked. Edit the property to link one and see your equity.',
           )}
         </Text>
+      ) : mortgages.length === 0 && isUnavailable(accountsQuery) ? (
+        <LoadErrorAlert
+          message={t(
+            'feature.accounts.list.accountsError',
+            "Couldn't load your accounts.",
+          )}
+          isRetrying={accountsQuery.isRefetching}
+          onRetry={() => void accountsQuery.refetch()}
+        />
       ) : (
         <Stack gap="sm">
           {mortgages.map((mortgage) => (

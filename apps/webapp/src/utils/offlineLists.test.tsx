@@ -25,6 +25,8 @@ import {
 } from 'vitest';
 import { AccountListScreen } from '@/features/accounts/screens/AccountListScreen';
 import { DashboardKpis } from '@/features/dashboard/components/DashboardKpis';
+import { PropertyForm } from '@/features/properties/components/PropertyForm';
+import { PropertyMortgages } from '@/features/properties/components/PropertyMortgages';
 import { PropertyListScreen } from '@/features/properties/screens/PropertyListScreen';
 
 vi.mock('@tanstack/react-router', () => ({
@@ -135,5 +137,32 @@ describe('the properties list, offline', () => {
 
     const empty = openOffline(<PropertyListScreen />, { properties: [] });
     expect(empty).toContain('No properties yet');
+  });
+});
+
+describe('the mortgages of a property, offline', () => {
+  const error = "Couldn't load your accounts";
+
+  it('does not take missing accounts for none in the form', () => {
+    const form = <PropertyForm onSaved={vi.fn()} onCancel={vi.fn()} />;
+    const none = 'You have no free mortgage accounts';
+
+    const missing = openOffline(form, {});
+    expect(missing).toContain(error);
+    expect(missing).not.toContain(none);
+
+    const empty = openOffline(form, { accounts: [] });
+    expect(empty).not.toContain(error);
+    expect(empty).toContain(none);
+  });
+
+  it('says that the linked ones could not be loaded', () => {
+    const [home] = properties;
+    const card = (
+      <PropertyMortgages property={{ ...home, mortgageIds: ['mortgage'] }} />
+    );
+
+    expect(openOffline(card, {})).toContain(error);
+    expect(openOffline(card, { accounts })).not.toContain(error);
   });
 });

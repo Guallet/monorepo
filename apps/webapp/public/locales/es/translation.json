@@ -2822,6 +2822,7 @@
           "success": "{{name}} se actualizó correctamente.",
           "error": {
             "title": "No se pudo actualizar la cuenta",
+            "linkedToProperty": "Esta hipoteca está vinculada a una propiedad. Desvincúlala allí antes de cambiar el tipo o la divisa.",
             "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
           }
         },

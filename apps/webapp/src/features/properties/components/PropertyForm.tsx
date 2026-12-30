@@ -8,7 +8,7 @@ import {
   useProperties,
   usePropertyMutations,
 } from '@guallet/api-react';
-import { SimpleGrid, Text, Textarea, TextInput } from '@mantine/core';
+import { SimpleGrid, Skeleton, Text, Textarea, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
@@ -17,8 +17,10 @@ import { CurrencyPicker } from '@/components/CurrencyPicker/CurrencyPicker';
 import { FormCard } from '@/components/Forms/FormCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { FormSection } from '@/components/Forms/FormSection';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { AccountCardsPicker } from '@/features/accounts/components/AccountCardsPicker';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { isUnavailable } from '@/utils/isUnavailable';
 import { isSameCurrency } from '@/utils/sumMoney';
 import { today } from '../models/propertyDays';
 import {
@@ -74,7 +76,8 @@ export function PropertyForm({
 }: Readonly<PropertyFormProps>) {
   const { t } = useTranslation();
   const defaultCurrency = useDefaultCurrency();
-  const { accounts } = useAccounts();
+  const accountsQuery = useAccounts();
+  const { accounts } = accountsQuery;
   const { properties } = useProperties();
   const { createPropertyMutation, updatePropertyMutation } =
     usePropertyMutations();
@@ -327,10 +330,24 @@ export function PropertyForm({
         >
           {mortgages.length > 0 ? (
             <AccountCardsPicker
+              // The list is filtered already. A linked mortgage in another
+              // currency must not disable the ones that match the property.
+              allowMixedCurrencies
               accounts={mortgages}
               value={form.values.mortgageIds}
               onChange={(ids) => form.setFieldValue('mortgageIds', ids)}
             />
+          ) : isUnavailable(accountsQuery) ? (
+            <LoadErrorAlert
+              message={t(
+                'feature.accounts.list.accountsError',
+                "Couldn't load your accounts.",
+              )}
+              isRetrying={accountsQuery.isRefetching}
+              onRetry={() => void accountsQuery.refetch()}
+            />
+          ) : accountsQuery.isLoading ? (
+            <Skeleton h={56} radius="md" />
           ) : (
             <Text size="sm" c="dimmed">
               {t('feature.properties.form.mortgages.empty', {

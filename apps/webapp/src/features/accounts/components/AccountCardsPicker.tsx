@@ -15,16 +15,19 @@ interface AccountCardsPickerProps extends Omit<InputWrapperProps, 'onChange'> {
   accounts: AccountDto[];
   value: string[];
   onChange: (accountIds: string[]) => void;
+  /** For a list that holds only accounts that can go together. */
+  allowMixedCurrencies?: boolean;
 }
 
 /**
- * Account cards to tick. Once one account is ticked, only
- * accounts in the same currency can join it.
+ * Account cards to tick. Once one account is ticked, only accounts in the same
+ * currency can join it, unless `allowMixedCurrencies` is set.
  */
 export function AccountCardsPicker({
   accounts,
   value,
   onChange,
+  allowMixedCurrencies = false,
   ...props
 }: Readonly<AccountCardsPickerProps>) {
   const selectedCurrency = accounts.find((account) =>
@@ -42,6 +45,7 @@ export function AccountCardsPicker({
               radius="md"
               p="sm"
               disabled={
+                !allowMixedCurrencies &&
                 !!selectedCurrency &&
                 account.currency !== selectedCurrency &&
                 !value.includes(account.id)
