@@ -34,6 +34,9 @@ export default defineConfig({
     sentryVitePlugin({
       org: 'guallet',
       project: 'webapp',
+      telemetry: false,
+      // Without a token there is nothing to upload to.
+      disable: !process.env.SENTRY_AUTH_TOKEN,
     }),
   ],
 

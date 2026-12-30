@@ -126,6 +126,9 @@ optional.
 | `VITE_SENTRY_ENABLED` | `true` to report errors to Sentry |
 | `VITE_SENTRY_DSN`     | Your Sentry DSN                   |
 
+Reports leave out cookies, request bodies, query strings and IP addresses, and the
+screen is not recorded.
+
 :::note
 
 These are built into the webapp's files. After a change, build the webapp again;
