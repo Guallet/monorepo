@@ -19,6 +19,7 @@ This Turborepo includes the following packages/apps:
 - `webapp`: a Vite+React app
 - `mobile`: an Expo app for iOS and Android
 - `mcp`: an optional [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI clients read-only access to a user's data after they sign in and consent with OAuth (see [docs/mcp-server.md](./docs/mcp-server.md))
+- `docs`: the [Docusaurus](https://docusaurus.io) documentation site for [docs.guallet.io](https://docs.guallet.io)
 
 Each package/app aims to be 100% [TypeScript](https://www.typescriptlang.org/).
 
