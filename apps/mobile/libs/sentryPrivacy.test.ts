@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { cleanReport, removeQueryStrings } from './sentryPrivacy';
+import { cleanBreadcrumb, cleanReport } from './sentryPrivacy';
 
-describe('removeQueryStrings', () => {
+describe('cleanBreadcrumb', () => {
   it('keeps only the path of the addresses', () => {
     expect(
-      removeQueryStrings({
+      cleanBreadcrumb({
         category: 'xhr',
         data: {
           url: 'https://api.example.com/transactions?search=rent#x',
@@ -23,7 +23,7 @@ describe('removeQueryStrings', () => {
   it('leaves a breadcrumb without data as it is', () => {
     const breadcrumb = { category: 'touch', message: 'button' };
 
-    expect(removeQueryStrings(breadcrumb)).toEqual(breadcrumb);
+    expect(cleanBreadcrumb(breadcrumb)).toEqual(breadcrumb);
   });
 });
 
@@ -59,6 +59,20 @@ describe('cleanReport', () => {
         trace: { ...ids, data: clean },
       },
     });
+  });
+
+  it('drops what was logged to the console', () => {
+    const logged = {
+      category: 'console',
+      message: 'Failed: https://api.test/login?token=secret',
+      data: { arguments: ['https://api.test/login?token=secret'] },
+    };
+    const touch = { category: 'touch', message: 'button' };
+
+    expect(cleanBreadcrumb(logged)).toBeNull();
+    const report = cleanReport({ breadcrumbs: [logged, touch] });
+    expect(report.breadcrumbs).toEqual([touch]);
+    expect(JSON.stringify(report)).not.toContain('secret');
   });
 
   it('leaves a report without any of them as it is', () => {

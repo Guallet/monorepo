@@ -22,9 +22,13 @@ function cleanData<T extends Record<string, unknown>>(data: T): T {
 
 /**
  * Removes query strings from the addresses in a breadcrumb: they can hold what
- * the user searched for, or a token.
+ * the user searched for, or a token. Console breadcrumbs are dropped, because
+ * they hold whatever was logged.
  */
-export function removeQueryStrings(breadcrumb: Breadcrumb): Breadcrumb {
+export function cleanBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
+  if (breadcrumb.category === 'console') {
+    return null;
+  }
   return breadcrumb.data
     ? { ...breadcrumb, data: cleanData(breadcrumb.data) }
     : breadcrumb;
@@ -40,7 +44,9 @@ export function cleanReport<T extends Event>(event: T): T {
   return {
     ...event,
     ...(event.breadcrumbs && {
-      breadcrumbs: event.breadcrumbs.map(removeQueryStrings),
+      breadcrumbs: event.breadcrumbs
+        .map(cleanBreadcrumb)
+        .filter((breadcrumb) => breadcrumb !== null),
     }),
     ...(event.spans && {
       spans: event.spans.map((span) => ({

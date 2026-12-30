@@ -2,7 +2,8 @@ import { isRunningInExpoGo } from 'expo';
 import * as Updates from 'expo-updates';
 import * as Sentry from '@sentry/react-native';
 import { BuildConfig } from '@/BuildConfig';
-import { cleanReport, removeQueryStrings } from './sentryPrivacy';
+import { cleanBreadcrumb, cleanReport } from './sentryPrivacy';
+import { getTraceTargets } from './sentryTraceTargets';
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
@@ -11,7 +12,7 @@ Sentry.init({
   // debug: __DEV__,
   // Keeps IP addresses, headers and the ids in routes out of the reports.
   sendDefaultPii: false,
-  beforeBreadcrumb: removeQueryStrings,
+  beforeBreadcrumb: cleanBreadcrumb,
   beforeSend: cleanReport,
   beforeSendTransaction: cleanReport,
   enabled: Boolean(dsn) && !__DEV__,
@@ -20,9 +21,7 @@ Sentry.init({
   environment: Updates.channel || 'local',
   // Links an error here with the one in the API that caused it. By default
   // every address would get the trace headers.
-  tracePropagationTargets: BuildConfig.BASE_API_URL
-    ? [BuildConfig.BASE_API_URL]
-    : [],
+  tracePropagationTargets: getTraceTargets(BuildConfig.BASE_API_URL),
   integrations: [
     Sentry.expoRouterIntegration({
       enableTimeToInitialDisplay: !isRunningInExpoGo(),
