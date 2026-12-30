@@ -1,5 +1,5 @@
 import type { PropertyDto } from '@guallet/api-client';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { primeQueryCache } from '../primeQueryCache';
 import { startUserCacheScope } from '../userScopedMutation';
@@ -56,6 +56,23 @@ describe('property cache', () => {
     await answerOlderReads();
 
     expect(queryClient.getQueryData(detailKey)).toEqual(property(2));
+  });
+
+  it('ends with the latest value when an older save answers last', async () => {
+    const queryClient = new QueryClient();
+    const observer = new QueryObserver(queryClient, {
+      queryKey: detailKey,
+      queryFn: async () => property(2),
+      initialData: property(0),
+      staleTime: Infinity,
+    });
+    const stopWatching = observer.subscribe(() => {});
+
+    await cacheSavedProperty(queryClient, property(2));
+    await cacheSavedProperty(queryClient, property(1));
+
+    expect(observer.getCurrentResult().data).toEqual(property(2));
+    stopWatching();
   });
 
   it('does not bring back a deleted property', async () => {
