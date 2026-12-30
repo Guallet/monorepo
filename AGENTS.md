@@ -30,9 +30,9 @@ pnpm build                        # build everything
 pnpm lint                         # lint all packages
 pnpm check-types                  # TypeScript check all packages
 pnpm format                       # format supported files with Oxfmt
-pnpm docker:compose:up            # start PostgreSQL, Redis, and pgAdmin
-pnpm docker:compose:down          # stop development services
-pnpm docker:compose:reset         # stop services and remove volumes
+pnpm docker:compose:up            # start every service with Docker
+pnpm docker:compose:down          # stop every service
+pnpm docker:compose:reset         # recreate the services; keeps the data
 pnpm --filter api dev             # API watch mode
 pnpm --filter api build           # compile API
 pnpm --filter api lint            # type-aware Oxlint

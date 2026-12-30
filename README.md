@@ -43,7 +43,7 @@ cp database.env.sample database.env
 cp api.env.sample api.env
 cp webapp.env.sample webapp.env
 
-# Edit .env files with your configuration (API keys, etc.)
+# Edit the three files: see DOCKER.md for the values you must set
 
 # Start all services
 pnpm docker:compose:up
@@ -57,8 +57,8 @@ pnpm docker:compose:down
 
 This will start:
 
-- PostgreSQL database (internal network only)
-- Redis for background jobs (internal network only)
+- PostgreSQL database (reachable from this machine only)
+- Redis for background jobs (reachable from this machine only)
 - API server on http://localhost:5000
 - Web app on http://localhost:3000
 - pgAdmin for database management on http://localhost:5050
