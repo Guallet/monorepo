@@ -3055,7 +3055,7 @@
       },
       "row": {
         "sold": "Sold {{date}}",
-        "equity": "Equity {{amount}}"
+        "equity": "Equity <amount/>"
       },
       "sale": {
         "undone": "The property is yours again.",

@@ -2,11 +2,11 @@ import type { PropertyDto } from '@guallet/api-client';
 import { Group, Stack, Text, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { IconHome } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { AmountLabel } from '@/components/Amount/AmountLabel';
 import { useLocale } from '@/i18n/useLocale';
 import { formatDay } from '../models/propertyDays';
-import { propertyWorth, toMoney } from '../models/propertyMoney';
+import { propertyWorth } from '../models/propertyMoney';
 
 interface PropertyRowProps {
   property: PropertyDto;
@@ -17,15 +17,7 @@ export function PropertyRow({ property }: Readonly<PropertyRowProps>) {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const worth = propertyWorth(property);
-  const detail = property.saleDate
-    ? t('feature.properties.row.sold', 'Sold {{date}}', {
-        date: formatDay(property.saleDate, locale),
-      })
-    : property.mortgageIds.length > 0 && property.equity
-      ? t('feature.properties.row.equity', 'Equity {{amount}}', {
-          amount: toMoney(property.equity).format(),
-        })
-      : null;
+  const equity = property.mortgageIds.length > 0 ? property.equity : null;
 
   return (
     <UnstyledButton
@@ -55,9 +47,32 @@ export function PropertyRow({ property }: Readonly<PropertyRowProps>) {
             currencyCode={worth.currency}
             size="md"
           />
-          {detail && (
+          {property.saleDate && (
             <Text size="xs" c="dimmed" className="gu-money" fw={400}>
-              {detail}
+              {t('feature.properties.row.sold', 'Sold {{date}}', {
+                date: formatDay(property.saleDate, locale),
+              })}
+            </Text>
+          )}
+          {!property.saleDate && equity && (
+            <Text size="xs" c="dimmed" className="gu-money" fw={400}>
+              <Trans
+                i18nKey="feature.properties.row.equity"
+                defaults="Equity <amount/>"
+                components={{
+                  // As in PropertyFigures: only money owed is worth a colour.
+                  amount: (
+                    <AmountLabel
+                      colored={equity.amount < 0}
+                      span
+                      size="xs"
+                      fw={400}
+                      amount={equity.amount}
+                      currencyCode={equity.currency}
+                    />
+                  ),
+                }}
+              />
             </Text>
           )}
         </Stack>

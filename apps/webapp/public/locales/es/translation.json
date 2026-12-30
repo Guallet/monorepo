@@ -3098,7 +3098,7 @@
       },
       "row": {
         "sold": "Vendida el {{date}}",
-        "equity": "Capital propio: {{amount}}"
+        "equity": "Capital propio: <amount/>"
       },
       "sale": {
         "undone": "La propiedad vuelve a ser tuya.",
