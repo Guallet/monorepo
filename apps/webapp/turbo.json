@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "passThroughEnv": ["SENTRY_AUTH_TOKEN"]
+      "env": ["SENTRY_AUTH_TOKEN"]
     }
   }
 }
