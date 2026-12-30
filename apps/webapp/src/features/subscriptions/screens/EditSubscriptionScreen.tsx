@@ -16,6 +16,7 @@ import { SubscriptionFormFields } from '../components/SubscriptionFormFields';
 import {
   SubscriptionFormValues,
   createSubscriptionFormSchema,
+  fromApiDate,
   toApiDate,
 } from '../models/subscriptionForm';
 
@@ -58,7 +59,7 @@ export function EditSubscriptionScreen({
         cadence: subscription.cadence,
         type: subscription.type,
         startDate: subscription.startDate
-          ? new Date(subscription.startDate)
+          ? fromApiDate(subscription.startDate)
           : null,
         imageUrl: subscription.imageUrl ?? '',
       });
@@ -68,7 +69,7 @@ export function EditSubscriptionScreen({
   async function onFormSubmit(data: SubscriptionFormValues) {
     const startDate = data.startDate ? toApiDate(data.startDate) : undefined;
     const originalStartDate = subscription?.startDate
-      ? toApiDate(new Date(subscription.startDate))
+      ? toApiDate(fromApiDate(subscription.startDate))
       : undefined;
     const request: UpdateSubscriptionRequest = {
       name: data.name,
