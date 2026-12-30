@@ -104,7 +104,8 @@ export interface McpProperty {
   saleDate: string | null;
   salePrice: string | null;
   gain: string | null;
-  mortgageDebt: string;
+  /** Null, as the equity, when a mortgage is in another currency. */
+  mortgageDebt: string | null;
   equity: string | null;
   mortgageAccountIds: string[];
 }

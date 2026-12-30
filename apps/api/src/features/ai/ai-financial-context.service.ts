@@ -67,7 +67,7 @@ export class AiFinancialContextService {
     const summary = {
       generatedAt: new Date().toISOString(),
       notes:
-        'Amounts are signed: negative = money out (spending), positive = money in (income). Monthly aggregates cover the last 24 months. Properties are what the user still owns; their mortgages are also in accounts, so net worth is the account balances plus the property values. Never add amounts in different currencies: give a separate total for each currency, unless you have a conversion rate.',
+        'Amounts are signed: negative = money out (spending), positive = money in (income). Monthly aggregates cover the last 24 months. Properties are what the user still owns; their mortgages are also in accounts, so net worth is the account balances plus the property values. The mortgage debt and equity of a property are null when one of its mortgages is in another currency. Never add amounts in different currencies: give a separate total for each currency, unless you have a conversion rate.',
       accounts: accounts.map((account) => ({
         name: account.name,
         type: account.type,
@@ -85,8 +85,8 @@ export class AiFinancialContextService {
           name,
           currentValue: currentValue.amount,
           valuedOn,
-          mortgageDebt: mortgageDebt.amount,
-          equity: equity?.amount,
+          mortgageDebt: mortgageDebt?.amount ?? null,
+          equity: equity?.amount ?? null,
           currency: currentValue.currency,
         })),
       monthlyTotals: this.buildMonthlyTotals(transactions),

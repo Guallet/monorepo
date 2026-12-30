@@ -338,4 +338,22 @@ describe('McpDataService', () => {
       },
     ]);
   });
+
+  it('returns no debt or equity for a mortgage in another currency', async () => {
+    propertiesService.findAllUserProperties.mockResolvedValue([
+      {
+        id: 'p1',
+        purchase_date: null,
+        purchase_price_amount: '200000',
+        purchase_price_currency: 'GBP',
+        sale_date: null,
+        valuations: [],
+        mortgages: [{ id: 'm1', balance: '-150000', currency: 'EUR' }],
+      },
+    ]);
+
+    await expect(service.getProperties('user-1')).resolves.toMatchObject([
+      { mortgageDebt: null, equity: null, mortgageAccountIds: ['m1'] },
+    ]);
+  });
 });
