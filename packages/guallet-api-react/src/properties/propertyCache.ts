@@ -22,7 +22,7 @@ async function cancelOlderReads(
 }
 
 /**
- * Changes the cache of one property, and refreshes the list. Does nothing if
+ * Changes the cache of one property, and refreshes it and the list. Does nothing if
  * the signed-in user changes meanwhile: the cache is then another user's.
  */
 async function changeCache(
@@ -34,13 +34,18 @@ async function changeCache(
   await cancelOlderReads(queryClient, id);
   if (!isSameUser()) return;
   change([PROPERTIES_QUERY_KEY, id]);
-  await queryClient.invalidateQueries({
-    queryKey: [PROPERTIES_QUERY_KEY],
-    exact: true,
-  });
+  // The property too: when two changes overlap, the older one can answer last.
+  // A deleted property is no longer in the cache, so it is not read again.
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: [PROPERTIES_QUERY_KEY, id] }),
+    queryClient.invalidateQueries({
+      queryKey: [PROPERTIES_QUERY_KEY],
+      exact: true,
+    }),
+  ]);
 }
 
-/** Caches a property as the API saved it, and refreshes the list. */
+/** Caches a property as the API saved it, and refreshes it and the list. */
 export async function cacheSavedProperty(
   queryClient: QueryClient,
   property: PropertyDto,

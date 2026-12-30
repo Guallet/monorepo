@@ -28,6 +28,7 @@ export function useProperty(id: string) {
 
   const query = useQuery({
     queryKey: [PROPERTIES_QUERY_KEY, id],
+    enabled: !!id,
     queryFn: async () => await gualletClient.properties.get(id),
   });
 
