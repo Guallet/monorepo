@@ -15,7 +15,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AccountDto, AccountTypeDto } from '@guallet/api-client';
-import { useAccounts } from '@guallet/api-react';
+import {
+  ownedPropertyValues,
+  useAccounts,
+  useProperties,
+} from '@guallet/api-react';
 import { AccountRow } from '../components/AccountRow';
 import { AccountsSummary } from '../components/AccountsSummary';
 import { AccountTypeIcon } from '../components/AccountTypeIcon';
@@ -33,7 +37,29 @@ type AccountGroup = {
 export default function AccountsScreen() {
   const { colors, borderRadius, spacing, typography } = useTheme();
   const router = useRouter();
-  const { accounts, isLoading, isError, isRefetching, refetch } = useAccounts();
+  const {
+    accounts,
+    isLoading: accountsLoading,
+    isError,
+    isRefetching,
+    refetch,
+  } = useAccounts();
+  const {
+    properties,
+    isLoading: propertiesLoading,
+    isError: propertiesFailed,
+    refetch: refetchProperties,
+  } = useProperties();
+  // The net worth needs both.
+  const isLoading = accountsLoading || propertiesLoading;
+  const propertyValues = useMemo(
+    () => ownedPropertyValues(properties),
+    [properties],
+  );
+  const refresh = () => {
+    void refetch();
+    void refetchProperties();
+  };
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredAccounts = useMemo(() => {
@@ -66,7 +92,7 @@ export default function AccountsScreen() {
         ]}
         refreshControl={
           <RefreshControl
-            onRefresh={() => void refetch()}
+            onRefresh={refresh}
             refreshing={isRefetching}
             tintColor={colors.accent.primary}
           />
@@ -198,7 +224,21 @@ export default function AccountsScreen() {
           </View>
         ) : (
           <>
-            <AccountsSummary accounts={accounts} />
+            <AccountsSummary
+              accounts={accounts}
+              propertyValues={propertyValues}
+            />
+            {propertiesFailed && (
+              <Text
+                style={{
+                  color: colors.status.error,
+                  fontSize: typography.sizes.sm,
+                }}
+              >
+                Couldn’t load your properties, so your net worth may leave them
+                out. Pull down to try again.
+              </Text>
+            )}
             <TextInput
               label="Search accounts"
               onChangeText={setSearchQuery}

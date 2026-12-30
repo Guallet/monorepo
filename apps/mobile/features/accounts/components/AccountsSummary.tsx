@@ -1,21 +1,23 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { AccountDto } from '@guallet/api-client';
+import { AccountDto, MoneyDto } from '@guallet/api-client';
 import { useTheme } from '@guallet/luna-mobile';
 import { groupAmountsByCurrency, sumAmounts } from '@/utils/sumAmounts';
 import { formatAccountCurrency } from '../models/account';
 
 export function AccountsSummary({
   accounts,
-}: Readonly<{ accounts: AccountDto[] }>) {
+  propertyValues,
+}: Readonly<{ accounts: AccountDto[]; propertyValues: MoneyDto[] }>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
   const summary = useMemo(() => {
-    const balances = groupAmountsByCurrency(
-      accounts.map((account) => ({
+    const balances = groupAmountsByCurrency([
+      ...accounts.map((account) => ({
         currency: account.currency,
         amount: Number(account.balance.amount),
       })),
-    );
+      ...propertyValues,
+    ]);
     return Array.from(
       balances,
       ([currency, amounts]) =>
@@ -36,7 +38,7 @@ export function AccountsSummary({
           },
         ] as const,
     );
-  }, [accounts]);
+  }, [accounts, propertyValues]);
 
   return (
     <View
@@ -92,6 +94,8 @@ export function AccountsSummary({
         ]}
       >
         {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'} ·{' '}
+        {propertyValues.length > 0 &&
+          `${propertyValues.length} ${propertyValues.length === 1 ? 'property' : 'properties'} · `}
         {summary.length} {summary.length === 1 ? 'currency' : 'currencies'}
       </Text>
       <View style={[styles.breakdown, { gap: spacing.sm }]}>
