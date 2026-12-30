@@ -25,7 +25,10 @@ const SERVER_INSTRUCTIONS =
 export interface McpAppDependencies {
   version: string;
   fetch?: typeof globalThis.fetch;
+  /** Problems with a request, most of them the client's. */
   onError?: (error: Error) => void;
+  /** Failures of this server or of the API behind it. */
+  onUnexpectedError?: (error: unknown) => void;
 }
 
 /**
@@ -68,6 +71,7 @@ export const createMcpApp = (
           timeoutMs: config.apiRequestTimeoutMs,
           fetch: dependencies.fetch,
         }),
+        dependencies.onUnexpectedError,
       );
       return server;
     },
@@ -97,7 +101,7 @@ export const createMcpApp = (
     resource_name: 'Guallet',
   };
 
-  return async (request: Request): Promise<Response> => {
+  const handle = async (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url);
 
     if (pathname === resourcePath) {
@@ -116,6 +120,15 @@ export const createMcpApp = (
     }
 
     return new Response('Not Found', { status: 404 });
+  };
+
+  return async (request: Request): Promise<Response> => {
+    try {
+      return await handle(request);
+    } catch (error) {
+      dependencies.onUnexpectedError?.(error);
+      return new Response('Internal Server Error', { status: 500 });
+    }
   };
 };
 

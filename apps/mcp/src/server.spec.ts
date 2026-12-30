@@ -19,6 +19,7 @@ describe('MCP app', () => {
   let config: McpAppConfig;
   let privateKey: CryptoKey;
   let handler: (request: Request) => Promise<Response>;
+  const onUnexpectedError = vi.fn();
 
   beforeAll(async () => {
     const keys = await generateKeyPair('EdDSA', { crv: 'Ed25519' });
@@ -66,13 +67,14 @@ describe('MCP app', () => {
       internalApiKey: INTERNAL_KEY,
       apiRequestTimeoutMs: 2_000,
     };
-    handler = createMcpApp(config, { version: 'test' });
+    handler = createMcpApp(config, { version: 'test', onUnexpectedError });
   });
 
   afterAll(() => new Promise<void>((resolve) => api.close(() => resolve())));
 
   beforeEach(() => {
     apiRequests = [];
+    onUnexpectedError.mockClear();
   });
 
   const signToken = (
@@ -244,20 +246,36 @@ describe('MCP app', () => {
       'hides unexpected API errors from the model',
       'list_saving_goals',
       'Guallet could not complete the request. Try again later.',
+      true,
+    ],
+    [
+      'passes on what was wrong with the input',
+      'search_transactions',
+      'Validation failed: bad dates',
+      false,
     ],
     [
       'tells the model to reconnect when the API refuses the token',
       'list_budgets',
       'Access to Guallet was revoked or has expired. Ask the user to reconnect this app to Guallet.',
+      false,
     ],
-  ])('%s', async (_name, tool, text) => {
+  ])('%s', async (_name, tool, text, isReported) => {
     const client = await connect(await signToken());
 
     const result = await client.callTool({ name: tool, arguments: {} });
 
     expect(result.isError).toBe(true);
     expect(result.content).toEqual([{ type: 'text', text }]);
+    expect(onUnexpectedError).toHaveBeenCalledTimes(isReported ? 1 : 0);
     await client.close();
+  });
+
+  it('reports a request it could not handle', async () => {
+    const response = await handler({ url: 'not a URL' } as Request);
+
+    expect(response.status).toBe(500);
+    expect(onUnexpectedError).toHaveBeenCalledTimes(1);
   });
 
   it('answers health checks and unknown paths', async () => {

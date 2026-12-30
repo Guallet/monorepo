@@ -83,7 +83,26 @@ const budgetsInput = z.object({
 export const registerTools = (
   server: McpServer,
   api: GualletApiClient,
+  onUnexpectedError?: (error: unknown) => void,
 ): void => {
+  const call = async (
+    request: () => Promise<unknown>,
+  ): Promise<CallToolResult> => {
+    try {
+      const data = await request();
+      return { content: [{ type: 'text', text: JSON.stringify(data) }] };
+    } catch (error) {
+      const message = describeExpectedError(error);
+      if (message === undefined) {
+        onUnexpectedError?.(error);
+      }
+      return {
+        isError: true,
+        content: [{ type: 'text', text: message ?? UNEXPECTED_MESSAGE }],
+      };
+    }
+  };
+
   server.registerTool(
     'get_profile',
     {
@@ -185,24 +204,18 @@ export const registerTools = (
   );
 };
 
-const call = async (
-  request: () => Promise<unknown>,
-): Promise<CallToolResult> => {
-  try {
-    const data = await request();
-    return { content: [{ type: 'text', text: JSON.stringify(data) }] };
-  } catch (error) {
-    // Invalid input and missing records are actionable for the model;
-    // anything else (including internal auth failures) is not.
-    const message = describeError(error);
-    return { isError: true, content: [{ type: 'text', text: message }] };
-  }
-};
-
 const REVOKED_MESSAGE =
   'Access to Guallet was revoked or has expired. Ask the user to reconnect this app to Guallet.';
 
-const describeError = (error: unknown): string => {
+const UNEXPECTED_MESSAGE =
+  'Guallet could not complete the request. Try again later.';
+
+/**
+ * The message for the model. Invalid input, missing records and a revoked
+ * access are actionable for it; anything else (including internal auth
+ * failures) is not, and has no message here.
+ */
+const describeExpectedError = (error: unknown): string | undefined => {
   if (error instanceof GualletApiError) {
     if (error.status === 400 || error.status === 404) {
       return error.message;
@@ -212,5 +225,5 @@ const describeError = (error: unknown): string => {
       return REVOKED_MESSAGE;
     }
   }
-  return 'Guallet could not complete the request. Try again later.';
+  return undefined;
 };

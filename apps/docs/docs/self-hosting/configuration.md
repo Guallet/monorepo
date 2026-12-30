@@ -136,11 +136,17 @@ them.
 
 ## MCP server
 
-| Variable                 | Default  | Description                                                                 |
-| ------------------------ | -------- | --------------------------------------------------------------------------- |
-| `PORT`                   | `5100`   | Port to listen on                                                           |
-| `MCP_RESOURCE_URL`       | Required | The same value as in the API                                                |
-| `MCP_INTERNAL_API_KEY`   | Required | The same value as in the API                                                |
-| `GUALLET_API_URL`        | Required | Where the MCP server reaches the API. It can be a private address           |
-| `GUALLET_AUTH_ISSUER`    |          | `BETTER_AUTH_BASE_URL` plus `/auth`. Needed if `GUALLET_API_URL` is private |
-| `API_REQUEST_TIMEOUT_MS` | `10000`  | From 100 to 60000                                                           |
+| Variable                 | Default      | Description                                                                 |
+| ------------------------ | ------------ | --------------------------------------------------------------------------- |
+| `PORT`                   | `5100`       | Port to listen on                                                           |
+| `MCP_RESOURCE_URL`       | Required     | The same value as in the API                                                |
+| `MCP_INTERNAL_API_KEY`   | Required     | The same value as in the API                                                |
+| `GUALLET_API_URL`        | Required     | Where the MCP server reaches the API. It can be a private address           |
+| `GUALLET_AUTH_ISSUER`    |              | `BETTER_AUTH_BASE_URL` plus `/auth`. Needed if `GUALLET_API_URL` is private |
+| `API_REQUEST_TIMEOUT_MS` | `10000`      | From 100 to 60000                                                           |
+| `SENTRY_DSN`             |              | Reports errors to this [Sentry](https://sentry.io) project. Empty means off |
+| `SENTRY_ENVIRONMENT`     | `production` | Environment shown in Sentry                                                 |
+| `SENTRY_RELEASE`         |              | Release shown in Sentry, for example a commit                               |
+
+Reports leave out tool inputs and answers, access tokens, headers and IP
+addresses.
