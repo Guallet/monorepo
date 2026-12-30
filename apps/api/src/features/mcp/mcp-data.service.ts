@@ -345,7 +345,7 @@ export class McpDataService {
         saleDate: property.sale_date,
         salePrice: toAmount(property.sale_price_amount),
         gain: toAmount(figures.gain?.amount),
-        mortgageDebt: String(figures.mortgageDebt.amount),
+        mortgageDebt: toAmount(figures.mortgageDebt?.amount),
         equity: toAmount(figures.equity?.amount),
         mortgageAccountIds: property.mortgages.map(({ id }) => id),
       };

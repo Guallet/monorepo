@@ -91,8 +91,10 @@ it through `accounts.propertyId`, so each belongs to one property at most. Money
 values are an amount and a currency column; `PropertiesService` keeps all of a
 property's money in one currency, links only mortgages in that currency, and is
 the only writer of `propertyId`. A bank sync can still change the currency of a
-linked mortgage; that must not block other changes to the property. Net worth is the account balances plus the current value of the
-properties not sold. MCP and the AI assistant never get addresses or notes.
+linked mortgage; that must not block other changes to the property, and its debt
+and equity are then null. Net worth is the account balances plus the current
+value of the properties not sold. MCP and the AI assistant never get addresses
+or notes.
 
 Emails (`email` feature) are Handlebars templates wrapped in the shared
 `templates/partials/layout.hbs`, which owns the header, footer and styles. Texts

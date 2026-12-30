@@ -23,8 +23,6 @@ import { PropertyValuation } from './entities/property-valuation.entity';
 import { Property } from './entities/property.entity';
 import { getPropertyFigures } from './property-figures';
 
-const RELATIONS = { valuations: true, mortgages: true } as const;
-
 /** @throws BadRequestException unless the currency can hold the amount */
 function parseMoney({ amount, currency }: MoneyRequest): Money {
   try {
@@ -64,6 +62,42 @@ function assertNotFuture(day: string | null | undefined, field: string) {
   if (day && isFutureDay(day)) {
     throw new BadRequestException(`${field} can't be in the future`);
   }
+}
+
+/**
+ * Loads the valuations, and what the figures need of the mortgages, with one
+ * query each for all the properties. Joined, every valuation would be repeated
+ * for every mortgage.
+ */
+async function withDetails(
+  manager: EntityManager,
+  properties: Property[],
+): Promise<Property[]> {
+  if (properties.length === 0) return properties;
+  const propertyId = In(properties.map(({ id }) => id));
+  const valuations = await manager.getRepository(PropertyValuation).find({
+    where: { propertyId },
+    order: { date: 'ASC' },
+  });
+  const mortgages = await manager.getRepository(Account).find({
+    select: { id: true, propertyId: true, balance: true, currency: true },
+    where: { propertyId },
+    order: { created_at: 'ASC', id: 'ASC' },
+  });
+  const byId = new Map(properties.map((property) => [property.id, property]));
+  for (const property of properties) {
+    property.valuations = [];
+    property.mortgages = [];
+  }
+  for (const valuation of valuations) {
+    byId.get(valuation.propertyId)?.valuations.push(valuation);
+  }
+  for (const mortgage of mortgages) {
+    if (mortgage.propertyId) {
+      byId.get(mortgage.propertyId)?.mortgages.push(mortgage);
+    }
+  }
+  return properties;
 }
 
 /** The ids of the linked mortgages in another currency than the property. */
@@ -138,15 +172,19 @@ export class PropertiesService {
 
   /** The user's properties with their valuations and mortgages. */
   async findAllUserProperties(userId: string): Promise<Property[]> {
-    return this.repository.find({
-      where: { user_id: userId },
-      relations: RELATIONS,
-      order: { created_at: 'ASC', id: 'ASC' },
-    });
+    return this.readSnapshot(async (manager) =>
+      withDetails(
+        manager,
+        await manager.getRepository(Property).find({
+          where: { user_id: userId },
+          order: { created_at: 'ASC', id: 'ASC' },
+        }),
+      ),
+    );
   }
 
   async findUserProperty(userId: string, id: string): Promise<Property> {
-    return this.load(this.repository, userId, id);
+    return this.readSnapshot((manager) => this.load(manager, userId, id));
   }
 
   async create(userId: string, dto: CreatePropertyDto): Promise<Property> {
@@ -237,14 +275,10 @@ export class PropertiesService {
       if (!locked) {
         throw new NotFoundException('Property not found');
       }
-      const before = await this.load(repository, userId, id);
+      const [before] = await withDetails(manager, [locked]);
+      const foreignMortgages = findForeignMortgages(before);
       await work(manager, locked.id);
-      return this.loadConsistent(
-        manager,
-        userId,
-        id,
-        findForeignMortgages(before),
-      );
+      return this.loadConsistent(manager, userId, id, foreignMortgages);
     });
   }
 
@@ -254,27 +288,33 @@ export class PropertiesService {
     id: string,
     knownForeignMortgages: ReadonlySet<string> = new Set(),
   ): Promise<Property> {
-    const property = await this.load(
-      manager.getRepository(Property),
-      userId,
-      id,
-    );
+    const property = await this.load(manager, userId, id);
     assertConsistent(property, knownForeignMortgages);
     return property;
   }
 
+  /**
+   * Reads all the queries of `work` from one moment. Otherwise a change made
+   * between two of them could give a property without a value.
+   */
+  private readSnapshot<T>(
+    work: (manager: EntityManager) => Promise<T>,
+  ): Promise<T> {
+    return this.repository.manager.transaction('REPEATABLE READ', work);
+  }
+
   private async load(
-    repository: Repository<Property>,
+    manager: EntityManager,
     userId: string,
     id: string,
   ): Promise<Property> {
-    const property = await repository.findOne({
-      where: { id, user_id: userId },
-      relations: RELATIONS,
-    });
+    const property = await manager
+      .getRepository(Property)
+      .findOneBy({ id, user_id: userId });
     if (!property) {
       throw new NotFoundException('Property not found');
     }
+    await withDetails(manager, [property]);
     return property;
   }
 

@@ -23,6 +23,17 @@ export function startUserCacheScope(queryClient: QueryClient): void {
   userCacheScopes.set(queryClient, getUserCacheScope(queryClient) + 1);
 }
 
+/**
+ * Remembers the current user scope. The returned function tells whether it is
+ * still the same: check it after an `await`, before writing to the cache.
+ */
+export function rememberUserCacheScope(
+  queryClient: QueryClient,
+): () => boolean {
+  const scope = getUserCacheScope(queryClient);
+  return () => getUserCacheScope(queryClient) === scope;
+}
+
 export interface UserScopedMutationContext {
   userCacheScope: number;
 }

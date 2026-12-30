@@ -48,6 +48,23 @@ describe('account properties validation', () => {
     ).resolves.toEqual([]);
   });
 
+  it.each([CreateAccountRequest, UpdateAccountRequest])(
+    'ignores the old property value of a mortgage in %o',
+    async (Request) => {
+      const request = plainToInstance(Request as typeof CreateAccountRequest, {
+        name: 'Mortgage',
+        type: 'mortgage',
+        currency: 'GBP',
+        properties: { interestRate: 4, propertyValue: 350000 },
+      });
+
+      await expect(validate(request, options)).resolves.toEqual([]);
+      expect(JSON.parse(JSON.stringify(request.properties))).toEqual({
+        interestRate: 4,
+      });
+    },
+  );
+
   it('still rejects a non-numeric value', async () => {
     const body = {
       name: 'Card',

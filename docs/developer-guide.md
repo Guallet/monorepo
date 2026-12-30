@@ -60,7 +60,8 @@ The debt and equity of a property come from the balances of its mortgages, so
 they need `accounts:read` too. Without it, `mortgageDebt` and `equity` are
 `null`. Sending `mortgageIds` also needs `accounts:read`. Every amount of a
 property is an object with an `amount` and a `currency`, and all of them must be
-in the same currency.
+in the same currency. A bank sync can still change the currency of a linked
+mortgage: `mortgageDebt` and `equity` are then `null` too.
 
 `GET /users` needs both `profile` and `email`. An OAuth app that also has
 `openid` can read the user's email with `email` alone, from
@@ -236,7 +237,9 @@ accept tokens support it.
   `Retry-After` is the endpoint's own: the request conflicts with existing
   data, and the message says how.
 - **`422 Unprocessable Entity`** with a message about the key means that you
-  already used it for a different request. Use a new key.
+  already used it for a different request, or that your token's scopes have
+  changed since. Check whether the first request was saved before you repeat
+  it with a new key.
 - **Client errors** such as `400` and `404` are stored and replayed too. Fix
   the request and send it with a new key.
 - **Errors that may not last** (`401`, `403`, `409`, `429` and `5xx`) aren't

@@ -73,13 +73,12 @@ describe('getPropertyFigures', () => {
     expect(figures.currentValue).toEqual(gbp(210000));
   });
 
-  it('subtracts every mortgage in the same currency', () => {
+  it('subtracts every mortgage', () => {
     const figures = getPropertyFigures(
       property({
         mortgages: [
           { balance: '-100000.10', currency: 'GBP' },
           { balance: '-20000.20', currency: 'GBP' },
-          { balance: '-5000', currency: 'EUR' },
         ],
       }),
     );
@@ -87,6 +86,23 @@ describe('getPropertyFigures', () => {
     expect(figures).toMatchObject({
       mortgageDebt: gbp(120000.3),
       equity: gbp(79999.7),
+    });
+  });
+
+  it('has no debt or equity when a mortgage is in another currency', () => {
+    const figures = getPropertyFigures(
+      property({
+        mortgages: [
+          { balance: '-100000', currency: 'GBP' },
+          { balance: '-5000', currency: 'EUR' },
+        ],
+      }),
+    );
+
+    expect(figures).toMatchObject({
+      currentValue: gbp(200000),
+      mortgageDebt: null,
+      equity: null,
     });
   });
 

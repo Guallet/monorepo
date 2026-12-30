@@ -2,10 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
+import { PostgresQueryRunner } from 'typeorm/driver/postgres/PostgresQueryRunner';
 import { AddProperties1798622142670 } from '../src/database/migrations/1798622142670-AddProperties';
 import { AccountType } from '../src/features/accounts/entities/accountType.model';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { Property } from '../src/features/properties/entities/property.entity';
+import { PropertiesService } from '../src/features/properties/properties.service';
 import { UsersService } from '../src/features/users/users.service';
 import type { PropertyDto } from '../src/features/properties/dto/property.dto';
 import { createTestApp, signUp, type TestApp } from './test-app';
@@ -290,12 +293,24 @@ describe('Properties on PostgreSQL', () => {
   it('keeps the type and currency of a linked mortgage', async () => {
     const mortgage = await createAccount();
     await create({ mortgageIds: [mortgage] });
-    const account = { name: 'Renamed', type: 'mortgage', currency: 'GBP' };
+    // The apps sent the property value until it had its own place.
+    const properties = { interestRate: 4, propertyValue: 350000 };
+    const account = {
+      name: 'Renamed',
+      type: 'mortgage',
+      currency: 'GBP',
+      properties,
+    };
     const path = `/accounts/${mortgage}`;
 
-    await send('patch', path, account).expect(200);
+    const saved = await send('patch', path, account).expect(200);
+    expect(saved.body.properties).toEqual({ interestRate: 4 });
     await send('patch', path, { ...account, currency: 'EUR' }).expect(409);
-    await send('patch', path, { ...account, type: 'loan' }).expect(409);
+    await send('patch', path, {
+      ...account,
+      type: 'loan',
+      properties: null,
+    }).expect(409);
   });
 
   it('can still be changed after a sync changes the currency of a mortgage', async () => {
@@ -306,7 +321,8 @@ describe('Properties on PostgreSQL', () => {
       .getRepository(Account)
       .update({ id: mortgage }, { currency: 'EUR' });
 
-    await send('patch', path, { name: 'Renamed' }).expect(200);
+    const renamed = await send('patch', path, { name: 'Renamed' }).expect(200);
+    expect(renamed.body).toMatchObject({ mortgageDebt: null, equity: null });
     await send('put', `${path}/valuations/2025-01-01`, {
       value: gbp(210000),
     }).expect(200);
@@ -503,6 +519,54 @@ describe('Properties on PostgreSQL', () => {
     await expect(
       dataSource.getRepository(Property).countBy({ user_id: leaver.id }),
     ).resolves.toBe(0);
+  });
+
+  it('loads the valuations and mortgages of all properties without joining them', async () => {
+    const owner = await signUp(app);
+    try {
+      for (let index = 0; index < 3; index++) {
+        const mortgageIds = [
+          await createAccount({ owner }),
+          await createAccount({ owner }),
+        ];
+        const { body } = await send(
+          'post',
+          '/properties',
+          { name: `Home ${index}`, purchasePrice: gbp(1), mortgageIds },
+          owner,
+        ).expect(201);
+        await dataSource.getRepository(PropertyValuation).save(
+          [1, 2, 3, 4].map((day) => ({
+            propertyId: (body as PropertyDto).id,
+            date: `2025-01-0${day}`,
+            amount: 100 * index + day,
+            currency: 'GBP',
+          })),
+        );
+      }
+      const query = vi.spyOn(PostgresQueryRunner.prototype, 'query');
+      const properties = await app
+        .get(PropertiesService)
+        .findAllUserProperties(owner.id);
+      const rows = query.mock.settledResults
+        .filter((_, call) => query.mock.calls[call][0].startsWith('SELECT'))
+        .map(({ value }) => (value as { records: unknown[] }).records.length);
+      query.mockRestore();
+
+      expect(rows).toEqual([3, 12, 6]);
+      expect(
+        properties.map(({ valuations, mortgages }) => [
+          valuations.map(({ amount }) => Number(amount)),
+          mortgages.length,
+        ]),
+      ).toEqual([
+        [[1, 2, 3, 4], 2],
+        [[101, 102, 103, 104], 2],
+        [[201, 202, 203, 204], 2],
+      ]);
+    } finally {
+      await owner.remove();
+    }
   });
 
   it('ignores an id that does not exist', async () => {

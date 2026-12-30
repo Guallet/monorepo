@@ -22,9 +22,12 @@ export interface PropertyFigures {
   currentValue: MoneyValue;
   /** The day of the current value, if known. */
   valuedOn: string | null;
-  /** What is still owed on the linked mortgages: positive is debt. */
-  mortgageDebt: MoneyValue;
-  /** The current value without the debt; null once sold. */
+  /**
+   * What is still owed on the linked mortgages: positive is debt. Null when one
+   * is in another currency, because the total is not known then.
+   */
+  mortgageDebt: MoneyValue | null;
+  /** The current value without the debt; null once sold or without the debt. */
   equity: MoneyValue | null;
   /** The value, or the sale price once sold, over the price and its costs. */
   gain: MoneyValue | null;
@@ -67,10 +70,15 @@ export function getPropertyFigures(property: Property): PropertyFigures {
   const { currency } = currentValue;
   const isSold = property.sale_date !== null;
   // A bank sync can change the currency of a linked mortgage. It can't be
-  // subtracted then without an exchange rate.
-  const debt = property.mortgages
-    .filter((mortgage) => mortgage.currency.toUpperCase() === currency)
-    .reduce((total, { balance }) => subtractExact(total, balance), 0);
+  // added then without an exchange rate.
+  const debt = property.mortgages.every(
+    (mortgage) => mortgage.currency.toUpperCase() === currency,
+  )
+    ? property.mortgages.reduce(
+        (total, { balance }) => subtractExact(total, balance),
+        0,
+      )
+    : null;
   const finalValue = salePrice ?? currentValue;
 
   return {
@@ -78,10 +86,11 @@ export function getPropertyFigures(property: Property): PropertyFigures {
     currentValue,
     valuedOn: valuation ? valuation.date : property.purchase_date,
     // Adding 0 turns -0 into 0.
-    mortgageDebt: { amount: debt + 0, currency },
-    equity: isSold
-      ? null
-      : { amount: subtractExact(currentValue.amount, debt), currency },
+    mortgageDebt: debt === null ? null : { amount: debt + 0, currency },
+    equity:
+      isSold || debt === null
+        ? null
+        : { amount: subtractExact(currentValue.amount, debt), currency },
     gain: purchasePrice && {
       amount: subtractExact(
         finalValue.amount,

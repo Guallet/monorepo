@@ -20,13 +20,14 @@ import { IdempotencyStore, type StoredResponse } from './idempotency.store';
 const ACCOUNT = { id: 'account-1', name: 'Private name', balance: 1234 };
 
 /**
- * A replayed response must be filtered by the scopes of the token that asks
- * for it. That depends on the order of the global interceptors, which is the
+ * A replayed response must only go to a token with the scopes of the first
+ * request, and be filtered by them. The filter depends on the order of the global interceptors, which is the
  * order in which the modules are imported.
  */
 describe('replayed responses', () => {
   let app: INestApplication<Server>;
   let stored: StoredResponse | undefined;
+  let storedFingerprint: string;
   const create = vi.fn(async () => ACCOUNT);
 
   beforeAll(async () => {
@@ -66,10 +67,20 @@ describe('replayed responses', () => {
       })
       .overrideProvider(IdempotencyStore)
       .useValue({
-        claim: async () =>
-          stored
+        claim: async (
+          _userId: string,
+          _caller: string,
+          _key: string,
+          fingerprint: string,
+        ) => {
+          if (!stored) {
+            storedFingerprint = fingerprint;
+            return { kind: 'claimed', held: {} };
+          }
+          return fingerprint === storedFingerprint
             ? { kind: 'replay', response: stored }
-            : { kind: 'claimed', held: {} },
+            : { kind: 'mismatch' };
+        },
         complete: async (_held: unknown, response: StoredResponse) => {
           stored = response;
         },
@@ -83,13 +94,13 @@ describe('replayed responses', () => {
 
   afterAll(() => app?.close());
 
-  const send = (scopes: string) =>
+  const send = (scopes: string, status = 201) =>
     request(app.getHttpServer())
       .post('/accounts')
       .auth(`gua_pat_${scopes}`, { type: 'bearer' })
       .set('Idempotency-Key', 'key-1')
       .send({ name: 'Private name' })
-      .expect(201);
+      .expect(status);
 
   it('has its modules in the same order in AppModule', () => {
     // Importing AppModule would need a complete configuration.
@@ -101,7 +112,7 @@ describe('replayed responses', () => {
     expect(imports).toMatch(/\bApiAuthModule,[\s\S]*\bIdempotencyModule,/);
   });
 
-  it('returns the whole record only to a token that may read', async () => {
+  it('replays only what the scopes of the first request allow', async () => {
     const first = await send('accounts:write');
     expect(first.body).toEqual({ id: 'account-1' });
     expect(first.headers['idempotent-replayed']).toBeUndefined();
@@ -110,8 +121,8 @@ describe('replayed responses', () => {
     expect(replayed.body).toEqual({ id: 'account-1' });
     expect(replayed.headers['idempotent-replayed']).toBe('true');
 
-    const readable = await send('accounts:read+accounts:write');
-    expect(readable.body).toMatchObject({ name: 'Private name' });
+    const refused = await send('accounts:read+accounts:write', 422);
+    expect(JSON.stringify(refused.body)).not.toContain('Private name');
     expect(create).toHaveBeenCalledTimes(1);
   });
 });
