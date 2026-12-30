@@ -18,6 +18,10 @@ export const markAppFrame = (frame: StackFrame): StackFrame => ({
     !frame.filename.includes(`${sep}node_modules${sep}`),
 });
 
+const buildTracesSampler = (
+  rate: string | undefined,
+): NodeOptions['tracesSampler'] => (rate ? () => Number(rate) : undefined);
+
 /**
  * Sentry settings for the API. Without `SENTRY_DSN` nothing is sent.
  *
@@ -30,11 +34,9 @@ export const buildSentryOptions = (
   enabled: Boolean(environment.SENTRY_DSN),
   environment:
     environment.SENTRY_ENVIRONMENT || environment.ENVIRONMENT || 'development',
-  // The SDK reads this variable too, but only after it has left out the
-  // integrations that trace the database, Redis and AI calls.
-  tracesSampleRate: environment.SENTRY_TRACES_SAMPLE_RATE
-    ? Number(environment.SENTRY_TRACES_SAMPLE_RATE)
-    : undefined,
+  // A sampler, because `tracesSampleRate` gives way to the decision in the trace
+  // headers of the request: the webapp and the mobile app trace everything.
+  tracesSampler: buildTracesSampler(environment.SENTRY_TRACES_SAMPLE_RATE),
   integrations: [
     rewriteFramesIntegration({ iteratee: markAppFrame }),
     // Exit after an unhandled rejection, as Node does by itself. Otherwise a

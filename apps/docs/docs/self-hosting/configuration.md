@@ -126,6 +126,7 @@ and scheduled work included. It is off until you set a DSN.
 
 Reports leave out request bodies, headers, cookies, query strings, database
 values, AI messages and IP addresses. An error's own message is sent as it is.
+Failed health checks are not reported.
 
 ## Webapp
 

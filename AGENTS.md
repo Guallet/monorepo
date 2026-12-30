@@ -141,7 +141,8 @@ Keep its `scopes.md` in step with the scopes too.
 
 Errors go to Sentry when `SENTRY_DSN` is set. `instrument.ts` must stay the first
 import of `main.ts`. `ErrorReportingFilter` reports unexpected errors and every
-5xx; the SDK reports failed jobs, schedules and event handlers. Never widen
+5xx except `ExpectedUnavailableException`; `onAuthApiError` does so for
+Better Auth's own `/auth/*` endpoints; the SDK reports failed jobs, schedules and event handlers. Never widen
 `dataCollection` in `sentry-options.ts`, and keep user data out of error messages:
 they are sent as they are.
 

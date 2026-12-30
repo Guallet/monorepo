@@ -22,6 +22,7 @@ import { parseDate } from '../utils/date.utils';
 import { RejectedRows } from '../utils/rejected-rows';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
+import { ImportMappingError } from '../errors/import-mapping.error';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
 
 const BATCH_SIZE = 150;
@@ -284,7 +285,8 @@ export class CsvImportEngine implements ImportEngine {
         continue;
       }
       if (!mapping.shouldCreate) {
-        throw new Error(
+        throw new ImportMappingError(
+          'An account mapping is missing an ID and shouldCreate is false',
           `Account mapping for key "${key}" is missing an ID and shouldCreate is false`,
         );
       }
@@ -322,7 +324,10 @@ export class CsvImportEngine implements ImportEngine {
           id: mapping.id,
         });
         if (!category) {
-          throw new Error(`Category mapping for "${key}" is not available`);
+          throw new ImportMappingError(
+            'A mapped category is not available',
+            `Category mapping for "${key}" is not available`,
+          );
         }
         categoryIdMap.set(key, mapping.id);
         continue;
@@ -344,7 +349,8 @@ export class CsvImportEngine implements ImportEngine {
         // the mapping would import the rows as uncategorised.
         this.logger.error(`Error creating category ${mapping.name}`, error);
         const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(
+        throw new ImportMappingError(
+          `A mapped category could not be created: ${reason}`,
           `Category mapping for "${key}" could not be created: ${reason}`,
         );
       }

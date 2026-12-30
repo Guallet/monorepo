@@ -11,6 +11,7 @@ import { NotificationsService } from '../../notifications/notifications.service'
 import { CsvImportEngine } from '../engines/csv-import.engine';
 import { OfeImportEngine } from '../engines/ofe-import.engine';
 import { JsonImportEngine } from '../engines/json-import.engine';
+import { ImportMappingError } from '../errors/import-mapping.error';
 import { DataImportRequestDto } from '../dto/data-import-request.dto';
 
 describe('ImportDataProcessor', () => {
@@ -306,6 +307,24 @@ describe('ImportDataProcessor', () => {
         language: 'es',
         errorMessage: 'Parse error',
       });
+    });
+
+    it('names a failed mapping in the email but not in the error', async () => {
+      const dto: DataImportRequestDto = { format: 'csv' };
+      const job = {
+        id: 'job-10',
+        data: { userId: mockUserId, dto } as ImportJobData,
+        updateProgress: vi.fn(),
+      } as unknown as Job<ImportJobData>;
+      csvEngine.execute.mockRejectedValue(
+        new ImportMappingError('A mapping failed', 'Mapping "Rent" failed'),
+      );
+
+      await expect(processor.process(job)).rejects.toThrow('A mapping failed');
+
+      expect(emailService.sendImportErrorEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ errorMessage: 'Mapping "Rent" failed' }),
+      );
     });
 
     it('should send success notification to user after import', async () => {

@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nestjs';
 import { resolve } from 'node:path';
 import { buildSentryOptions, markAppFrame } from './sentry-options';
 
@@ -23,15 +24,43 @@ describe('buildSentryOptions', () => {
     expect(buildSentryOptions(environment).environment).toBe(expected);
   });
 
-  it.each([
-    [undefined, undefined],
-    ['', undefined],
-    ['0', 0],
-    ['0.2', 0.2],
-  ])('turns the trace sample rate %j into %j', (rate, expected) => {
+  it.each([undefined, ''])('traces nothing with the rate %j', (rate) => {
     const options = buildSentryOptions({ SENTRY_TRACES_SAMPLE_RATE: rate });
 
-    expect(options.tracesSampleRate).toBe(expected);
+    expect(options.tracesSampler).toBeUndefined();
+  });
+
+  describe('with a trace sample rate', () => {
+    afterEach(() => Sentry.close());
+
+    it.each([
+      ['0', '1', false],
+      ['1', '0', true],
+    ])(
+      'rate %s wins over the decision %s of the caller',
+      (rate, decision, sampled) => {
+        Sentry.init(
+          buildSentryOptions({
+            SENTRY_DSN: 'https://key@sentry.test/1',
+            SENTRY_TRACES_SAMPLE_RATE: rate,
+          }),
+        );
+
+        const isSampled = Sentry.continueTrace(
+          {
+            sentryTrace: `${'a'.repeat(32)}-${'b'.repeat(16)}-${decision}`,
+            baggage: undefined,
+          },
+          () =>
+            Sentry.startSpan(
+              { name: 'request' },
+              (span) => span.spanContext().traceFlags === 1,
+            ),
+        );
+
+        expect(isSampled).toBe(sampled);
+      },
+    );
   });
 });
 

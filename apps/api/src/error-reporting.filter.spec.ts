@@ -18,6 +18,7 @@ import {
 } from './auth/insufficient-scope.filter';
 import { ErrorReportingFilter } from './error-reporting.filter';
 import { buildSentryOptions } from './sentry-options';
+import { ExpectedUnavailableException } from './utils/expected-unavailable.exception';
 
 @Controller()
 class FailingController {
@@ -29,6 +30,11 @@ class FailingController {
   @Get('provider')
   provider() {
     throw new BadGatewayException('provider failed');
+  }
+
+  @Get('disabled')
+  disabled() {
+    throw new ExpectedUnavailableException('turned off');
   }
 
   @Get('missing')
@@ -105,6 +111,19 @@ describe('ErrorReportingFilter', () => {
   it('does not report errors of the client', async () => {
     await request(app.getHttpServer()).get('/missing').expect(404);
 
+    expect(await reported()).toEqual([]);
+  });
+
+  it('answers an expected 503 without reporting it', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/disabled')
+      .expect(503);
+
+    expect(response.body).toEqual({
+      statusCode: 503,
+      error: 'Service Unavailable',
+      message: 'turned off',
+    });
     expect(await reported()).toEqual([]);
   });
 

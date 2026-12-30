@@ -11,6 +11,7 @@ import { ImportEngine } from '../engines/import-engine.interface';
 import { CsvImportEngine } from '../engines/csv-import.engine';
 import { OfeImportEngine } from '../engines/ofe-import.engine';
 import { JsonImportEngine } from '../engines/json-import.engine';
+import { ImportMappingError } from '../errors/import-mapping.error';
 import type { SupportedLanguage } from 'src/utils/language';
 
 export const IMPORT_DATA_QUEUE = 'import-data';
@@ -99,7 +100,11 @@ export class ImportDataProcessor extends WorkerHost {
         `Error in ${format.toUpperCase()} import job ${job.id} for user ${userId}`,
         error,
       );
-      errorMessage = error instanceof Error ? error.message : String(error);
+      if (error instanceof ImportMappingError) {
+        errorMessage = error.userMessage;
+      } else {
+        errorMessage = error instanceof Error ? error.message : String(error);
+      }
 
       await this.sendNotificationEmail(job.data, 0, 0, errorMessage);
       await this.sendNotificationToUser(userId, errorMessage);
