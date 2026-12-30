@@ -101,7 +101,7 @@ describe('Properties on PostgreSQL', () => {
       equity: gbp(129999.7),
       gain: gbp(48499.5),
     });
-    expect(property.mortgageIds.sort()).toEqual(mortgages.sort());
+    expect(new Set(property.mortgageIds)).toEqual(new Set(mortgages));
     const { body } = await send('get', `/properties/${property.id}`);
     expect(body).toEqual(property);
   });
@@ -228,6 +228,28 @@ describe('Properties on PostgreSQL', () => {
     expect(undone.body).toMatchObject({ saleDate: null, gain: gbp(0) });
   });
 
+  it('takes ids in upper case', async () => {
+    const mortgage = await createAccount();
+    const { id } = await create({ mortgageIds: [mortgage] });
+    const path = `/properties/${id.toUpperCase()}`;
+
+    const { body } = await send('patch', path, {
+      name: 'Renamed',
+      mortgageIds: [mortgage, mortgage.toUpperCase()],
+    }).expect(200);
+    expect(body).toMatchObject({
+      id,
+      name: 'Renamed',
+      mortgageIds: [mortgage],
+    });
+
+    const valued = await send('put', `${path}/valuations/2025-01-01`, {
+      value: gbp(210000),
+    }).expect(200);
+    expect(valued.body).toMatchObject({ id, currentValue: gbp(210000) });
+    await send('delete', `${path}/valuations/2025-01-01`).expect(200);
+  });
+
   it('links a mortgage to one property only, and unlinks it', async () => {
     const mortgage = await createAccount();
     const first = await create({ mortgageIds: [mortgage] });
@@ -301,6 +323,9 @@ describe('Properties on PostgreSQL', () => {
     const withValue = await createAccount({
       properties: { propertyValue: 350000.5, interestRate: 4 },
     });
+    const synced = await createAccount({
+      properties: { propertyValue: 200000, interestRate: 3 },
+    });
     const withoutValue = await createAccount({
       properties: { propertyValue: null, interestRate: 5 },
     });
@@ -343,11 +368,17 @@ describe('Properties on PostgreSQL', () => {
       expect(await stored(withValue)).toEqual({ interestRate: 4 });
       expect(await stored(withoutValue)).toEqual({ interestRate: 5 });
 
+      // A bank sync can change the currency of a linked mortgage.
+      await queryRunner.query(
+        `UPDATE "accounts" SET "currency" = 'EUR' WHERE "id" = $1`,
+        [synced],
+      );
       await migration.down(queryRunner);
       expect(await stored(withValue)).toEqual({
         propertyValue: 350000.5,
         interestRate: 4,
       });
+      expect(await stored(synced)).toEqual({ interestRate: 3 });
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();

@@ -10,7 +10,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { IsCalendarDay } from 'src/utils/calendar-day';
-import { PropertyMoneyRequest } from './money.dto';
+import { MoneyRequest } from './money.dto';
 
 /** Omitted fields keep their value; null clears the ones that allow it. */
 export class UpdatePropertyDto {
@@ -55,26 +55,26 @@ export class UpdatePropertyDto {
   purchaseDate?: string | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyRequest,
+    type: () => MoneyRequest,
     required: false,
     nullable: true,
     description: 'The price paid. Needed if there is no valuation',
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => PropertyMoneyRequest)
-  purchasePrice?: PropertyMoneyRequest | null;
+  @Type(() => MoneyRequest)
+  purchasePrice?: MoneyRequest | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyRequest,
+    type: () => MoneyRequest,
     required: false,
     nullable: true,
     description: 'Fees and taxes paid when buying. Needs a purchase price',
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => PropertyMoneyRequest)
-  purchaseCosts?: PropertyMoneyRequest | null;
+  @Type(() => MoneyRequest)
+  purchaseCosts?: MoneyRequest | null;
 
   @ApiProperty({
     type: String,
@@ -89,15 +89,15 @@ export class UpdatePropertyDto {
   saleDate?: string | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyRequest,
+    type: () => MoneyRequest,
     required: false,
     nullable: true,
     description: 'The price it was sold for',
   })
   @IsOptional()
   @ValidateNested()
-  @Type(() => PropertyMoneyRequest)
-  salePrice?: PropertyMoneyRequest | null;
+  @Type(() => MoneyRequest)
+  salePrice?: MoneyRequest | null;
 
   @ApiProperty({
     type: [String],

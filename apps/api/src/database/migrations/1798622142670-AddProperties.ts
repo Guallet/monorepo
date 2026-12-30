@@ -49,16 +49,19 @@ export class AddProperties1798622142670 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    // The latest valuation goes back to the mortgages.
+    // The latest valuation goes back to the mortgages. The old value was in the
+    // account's currency, which a bank sync can have changed since: an amount in
+    // another currency is left out.
     await queryRunner.query(`UPDATE "accounts"
           SET "properties" = CASE WHEN jsonb_typeof("accounts"."properties") = 'object'
               THEN "accounts"."properties" ELSE '{}'::jsonb END
             || jsonb_build_object('propertyValue', "latest"."amount")
           FROM (
-            SELECT DISTINCT ON ("propertyId") "propertyId", "amount"
+            SELECT DISTINCT ON ("propertyId") "propertyId", "amount", "currency"
             FROM "property_valuations" ORDER BY "propertyId", "date" DESC
           ) "latest"
-          WHERE "latest"."propertyId" = "accounts"."propertyId"`);
+          WHERE "latest"."propertyId" = "accounts"."propertyId"
+            AND "latest"."currency" = upper("accounts"."currency")`);
     await queryRunner.query(
       `ALTER TABLE "accounts" DROP CONSTRAINT "FK_7fa84fa4f0dd1f29888ca24a225"`,
     );
