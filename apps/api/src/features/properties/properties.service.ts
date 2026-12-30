@@ -21,6 +21,7 @@ import type { MoneyRequest } from './dto/money.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { PropertyValuation } from './entities/property-valuation.entity';
 import { Property } from './entities/property.entity';
+import { getPropertyFigures } from './property-figures';
 
 const RELATIONS = { valuations: true, mortgages: true } as const;
 
@@ -34,6 +35,10 @@ function parseMoney({ amount, currency }: MoneyRequest): Money {
     const { code, decimalPlaces } = money.currency;
     if (Number(amount.toFixed(decimalPlaces)) !== amount) {
       throw new InvalidAmountError(`${code} has ${decimalPlaces} decimals.`);
+    }
+    // Larger ones can't be told apart or added up exactly.
+    if (amount * 10 ** decimalPlaces > Number.MAX_SAFE_INTEGER) {
+      throw new InvalidAmountError('The amount is too large.');
     }
     return money;
   } catch (error) {
@@ -61,8 +66,25 @@ function assertNotFuture(day: string | null | undefined, field: string) {
   }
 }
 
-/** Rules between fields, checked on the stored result of every change. */
-function assertConsistent(property: Property): void {
+/** The ids of the linked mortgages in another currency than the property. */
+function findForeignMortgages(property: Property): Set<string> {
+  const { currency } = getPropertyFigures(property).currentValue;
+  return new Set(
+    property.mortgages
+      .filter((mortgage) => mortgage.currency.toUpperCase() !== currency)
+      .map(({ id }) => id),
+  );
+}
+
+/**
+ * Rules between fields, checked on the stored result of every change. A bank
+ * sync can change the currency of a linked mortgage: `knownForeignMortgages`
+ * are the ones like that before the change, which must not block it.
+ */
+function assertConsistent(
+  property: Property,
+  knownForeignMortgages: ReadonlySet<string>,
+): void {
   const {
     purchase_price_currency: priceCurrency,
     purchase_costs_currency: costsCurrency,
@@ -70,7 +92,6 @@ function assertConsistent(property: Property): void {
     purchase_date: purchaseDate,
     sale_date: saleDate,
     valuations,
-    mortgages,
   } = property;
 
   if (!priceCurrency && valuations.length === 0) {
@@ -96,10 +117,12 @@ function assertConsistent(property: Property): void {
       costsCurrency,
       saleCurrency,
       ...valuations.map(({ currency }) => currency),
-      ...mortgages.map(({ currency }) => currency.toUpperCase()),
     ].filter((currency) => currency !== null),
   );
-  if (currencies.size > 1) {
+  const hasNewForeignMortgage = [...findForeignMortgages(property)].some(
+    (id) => !knownForeignMortgages.has(id),
+  );
+  if (currencies.size > 1 || hasNewForeignMortgage) {
     throw new BadRequestException(
       'All amounts and mortgages of a property must be in the same currency',
     );
@@ -206,15 +229,22 @@ export class PropertiesService {
     work: (manager: EntityManager, propertyId: string) => Promise<void>,
   ): Promise<Property> {
     return this.repository.manager.transaction(async (manager) => {
-      const property = await manager.getRepository(Property).findOne({
+      const repository = manager.getRepository(Property);
+      const locked = await repository.findOne({
         where: { id, user_id: userId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!property) {
+      if (!locked) {
         throw new NotFoundException('Property not found');
       }
-      await work(manager, property.id);
-      return this.loadConsistent(manager, userId, id);
+      const before = await this.load(repository, userId, id);
+      await work(manager, locked.id);
+      return this.loadConsistent(
+        manager,
+        userId,
+        id,
+        findForeignMortgages(before),
+      );
     });
   }
 
@@ -222,13 +252,14 @@ export class PropertiesService {
     manager: EntityManager,
     userId: string,
     id: string,
+    knownForeignMortgages: ReadonlySet<string> = new Set(),
   ): Promise<Property> {
     const property = await this.load(
       manager.getRepository(Property),
       userId,
       id,
     );
-    assertConsistent(property);
+    assertConsistent(property, knownForeignMortgages);
     return property;
   }
 

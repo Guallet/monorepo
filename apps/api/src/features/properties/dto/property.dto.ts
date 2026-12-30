@@ -50,7 +50,8 @@ export class PropertyDto {
 
   @ApiProperty({
     type: () => MoneyDto,
-    description: 'The latest valuation, or the purchase price without one',
+    description:
+      'The latest valuation, or the purchase price without one since the purchase',
   })
   currentValue: MoneyDto;
 
@@ -86,7 +87,7 @@ export class PropertyDto {
   @ApiProperty({
     type: () => MoneyDto,
     nullable: true,
-    description: `What is still owed on the linked mortgages, as a positive amount. ${NEEDS_ACCOUNTS_READ}`,
+    description: `What is still owed on the linked mortgages: positive is debt. ${NEEDS_ACCOUNTS_READ}`,
   })
   mortgageDebt: MoneyDto | null;
 
