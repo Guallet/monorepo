@@ -15,7 +15,7 @@ The mobile app uses the same account and data as the web.
 | Rules and category suggestions       | Yes | No                         |
 | Budgets, saving goals, subscriptions | Yes | Yes                        |
 | Properties                           | Yes | Counted in net worth only  |
-| Reports                              | Yes | No                         |
+| Reports                              | Yes | Monthly report             |
 | AI assistant                         | Yes | No                         |
 | CSV import, export                   | Yes | Yes                        |
 | Notifications                        | Yes | Yes, inside the app        |
