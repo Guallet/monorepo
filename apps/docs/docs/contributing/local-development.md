@@ -34,22 +34,18 @@ description: Run the API, webapp, mobile app and docs from source.
    `REDISCLI_AUTH`.
 
 4. In `apps/api/.env`, replace the two secrets with the output of
-   `openssl rand -base64 32`, and add the database and Redis values. The sample
-   doesn't have these:
+   `openssl rand -base64 32`, and set the same database and Redis
+   passwords as in `database.env`:
 
    ```ini title="apps/api/.env"
-   DATABASE_HOST=localhost
-   DATABASE_USERNAME=guallet
    DATABASE_PASSWORD="same as POSTGRES_PASSWORD"
-   DATABASE_NAME=guallet
-   REDIS_HOST=localhost
-   REDIS_PASSWORD="same as in database.env"
+   REDIS_PASSWORD="same as REDIS_PASSWORD in database.env"
    ```
 
 5. Start PostgreSQL and Redis:
 
    ```bash
-   docker compose --env-file database.env up -d postgres redis
+   docker compose up -d postgres redis
    ```
 
 6. Start the API and the webapp, each in its own terminal:

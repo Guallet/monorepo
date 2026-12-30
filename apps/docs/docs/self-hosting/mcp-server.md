@@ -29,8 +29,7 @@ default.
 3. Start Compose with the `mcp` profile:
 
    ```bash
-   docker compose --env-file database.env --env-file webapp.env \
-     --profile mcp up -d --build
+   docker compose --env-file webapp.env --profile mcp up -d --build
    ```
 
 4. Check that `http://localhost:5100/health` answers.
@@ -45,7 +44,8 @@ Give the MCP server its own HTTPS address, and use public addresses:
 | The shell that runs Compose | `GUALLET_AUTH_ISSUER` | `https://api.example.com/auth` |
 
 Compose sets `GUALLET_AUTH_ISSUER` for the container, and that wins over
-`mcp.env`. Export the variable before you start it.
+`mcp.env`. Export the variable before you start it; a `.env` file isn't read when
+you use `--env-file`.
 
 ## How access works
 

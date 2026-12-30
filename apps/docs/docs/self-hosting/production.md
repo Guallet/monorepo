@@ -64,21 +64,15 @@ VITE_API_URL="https://api.example.com"
 Then build again, because the webapp's address is part of its files. Compose sets
 `ENVIRONMENT` to `production` itself.
 
-## Close the internal ports
+## Close the open ports
 
-The Compose file publishes the ports of every service, and Docker's port rules
-can bypass a firewall such as `ufw`. Create this file next to
+The Compose file opens the ports of the webapp, the API and the MCP server to the
+network, and Docker's port rules can bypass a firewall such as `ufw`. To leave
+only the proxy open, create this file next to
 `docker-compose.yml`:
 
 ```yaml title="docker-compose.override.yml"
 services:
-  postgres:
-    ports: !reset []
-  redis:
-    ports: !reset []
-  pgadmin:
-    ports: !override
-      - '127.0.0.1:5050:80'
   api:
     ports: !override
       - '127.0.0.1:5000:5000'
@@ -90,8 +84,9 @@ services:
       - '127.0.0.1:5100:5100'
 ```
 
-Compose picks it up on its own. `!reset` and `!override` need Compose 2.24.4 or
-later. To use pgAdmin, open an SSH tunnel to port 5050.
+Compose picks it up on its own. `!override` needs Compose 2.24.4 or later.
+PostgreSQL, Redis and pgAdmin already accept connections from the server only. To
+use pgAdmin, open an SSH tunnel to port 5050.
 
 ## Checklist
 

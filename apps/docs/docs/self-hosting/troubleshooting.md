@@ -15,18 +15,24 @@ needs them too.
 `POSTGRES_PASSWORD`. PostgreSQL only reads `POSTGRES_PASSWORD` the first time it
 starts. To change it later, change it inside PostgreSQL as well.
 
-**Redis asks for a password, or refuses one.** You probably started Compose
-without the [`--env-file` options](docker.md#3-start-it).
+**Redis doesn't start, or refuses the password.** Set `REDIS_PASSWORD` and
+`REDISCLI_AUTH` in `database.env` to the same value, then run
+`docker compose up -d` again. Redis doesn't start without a password.
+
+## The webapp's build stops
+
+**`VITE_API_URL is not set`.** Set it in `webapp.env`, and start Compose with
+[`--env-file webapp.env`](docker.md#3-start-it).
 
 ## The webapp opens, but nothing loads
 
 Open the browser's developer tools and look at the failed requests.
 
-| What you see                                       | Cause and fix                                                                                 |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Requests go to `undefined` or to the webapp itself | `VITE_API_URL` was empty during the build. Set it and rebuild the webapp                      |
-| A CORS error                                       | Add the webapp's exact origin to `ALLOWED_CORS_ORIGINS`, without a slash at the end or spaces |
-| A content security policy error                    | The API must use `https`, or be `http://localhost:5000`                                       |
+| What you see                     | Cause and fix                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| Requests go to the wrong address | `VITE_API_URL` was different during the build. Set it and rebuild the webapp                  |
+| A CORS error                     | Add the webapp's exact origin to `ALLOWED_CORS_ORIGINS`, without a slash at the end or spaces |
+| A content security policy error  | The API must use `https`, or be `http://localhost:5000`                                       |
 
 ## Signing in works, then I'm signed out
 
