@@ -7,6 +7,7 @@ import { FormCard } from '@/components/Forms/FormCard';
 import { FormHintCard } from '@/components/Forms/FormHintCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { FormSection } from '@/components/Forms/FormSection';
+import { AccountCardsPicker } from '@/features/accounts/components/AccountCardsPicker';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
@@ -16,7 +17,6 @@ import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/i18n/useLocale';
 import { GoalDate, isSameGoalDate, targetDateUpdate } from '../models/goalDate';
 import { descriptionUpdate } from '../models/goalDescription';
-import { SavingGoalAccountPicker } from './SavingGoalAccountPicker';
 import { SavingGoalPreview } from './SavingGoalPreview';
 
 interface SavingGoalFormProps {
@@ -399,7 +399,7 @@ export function SavingGoalForm({
             })
           }
         >
-          <SavingGoalAccountPicker
+          <AccountCardsPicker
             accounts={accounts}
             value={form.values.accounts}
             onChange={(ids) => form.setFieldValue('accounts', ids)}

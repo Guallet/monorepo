@@ -1,6 +1,6 @@
 import { AmountLabel } from '@/components/Amount/AmountLabel';
-import { AccountAvatar } from '@/features/accounts/components/AccountAvatar';
-import { getAccountTypeTitleSingular } from '@/features/accounts/models/Account';
+import { AccountAvatar } from './AccountAvatar';
+import { getAccountTypeTitleSingular } from '../models/Account';
 import { AccountDto } from '@guallet/api-client';
 import {
   Checkbox,
@@ -11,25 +11,25 @@ import {
   Text,
 } from '@mantine/core';
 
-interface SavingGoalAccountPickerProps extends Omit<
-  InputWrapperProps,
-  'onChange'
-> {
+interface AccountCardsPickerProps extends Omit<InputWrapperProps, 'onChange'> {
   accounts: AccountDto[];
   value: string[];
   onChange: (accountIds: string[]) => void;
+  /** For a list that holds only accounts that can go together. */
+  allowMixedCurrencies?: boolean;
 }
 
 /**
- * Account cards to tick for a saving goal. Once one account is ticked, only
- * accounts in the same currency can join it.
+ * Account cards to tick. Once one account is ticked, only accounts in the same
+ * currency can join it, unless `allowMixedCurrencies` is set.
  */
-export function SavingGoalAccountPicker({
+export function AccountCardsPicker({
   accounts,
   value,
   onChange,
+  allowMixedCurrencies = false,
   ...props
-}: Readonly<SavingGoalAccountPickerProps>) {
+}: Readonly<AccountCardsPickerProps>) {
   const selectedCurrency = accounts.find((account) =>
     value.includes(account.id),
   )?.currency;
@@ -45,6 +45,7 @@ export function SavingGoalAccountPicker({
               radius="md"
               p="sm"
               disabled={
+                !allowMixedCurrencies &&
                 !!selectedCurrency &&
                 account.currency !== selectedCurrency &&
                 !value.includes(account.id)

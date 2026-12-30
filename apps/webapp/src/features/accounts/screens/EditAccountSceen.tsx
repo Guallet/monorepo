@@ -4,7 +4,7 @@ import { FormCard } from '@/components/Forms/FormCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { FormSection } from '@/components/Forms/FormSection';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
-import { AccountTypeDto } from '@guallet/api-client';
+import { AccountTypeDto, ApiError } from '@guallet/api-client';
 import { useAccount, useAccountMutations } from '@guallet/api-react';
 import { Currency } from '@guallet/money';
 import {
@@ -103,15 +103,21 @@ export function EditAccountScreen({
       navigate({ to: '/accounts/$id', params: { id: updatedAccount.id } });
     } catch (error) {
       console.error('Error updating the account', error);
+      const isLinked = error instanceof ApiError && error.status === 409;
       notifications.show({
         title: t(
           'feature.accounts.edit.notifications.error.title',
           'Could not update account',
         ),
-        message: t(
-          'feature.accounts.edit.notifications.error.message',
-          'A network or server error occurred. Please try again.',
-        ),
+        message: isLinked
+          ? t(
+              'feature.accounts.edit.notifications.error.linkedToProperty',
+              'This mortgage is linked to a property. Unlink it there before you change its type or currency.',
+            )
+          : t(
+              'feature.accounts.edit.notifications.error.message',
+              'A network or server error occurred. Please try again.',
+            ),
         color: 'red',
       });
     }

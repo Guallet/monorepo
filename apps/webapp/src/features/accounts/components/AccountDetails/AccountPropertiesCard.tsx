@@ -187,19 +187,6 @@ function buildPropertyRows(
     case AccountTypeDto.MORTGAGE: {
       const p = properties as MortgageAccountProperties;
       return [
-        p?.propertyValue != null && (
-          <PropertyRow
-            key="propertyValue"
-            label={t(
-              'feature.accounts.details.properties.propertyValue',
-              'Property value',
-            )}
-            value={Money.fromCurrencyCode({
-              amount: p.propertyValue,
-              currencyCode: currency,
-            }).format()}
-          />
-        ),
         p?.mortgageAmount != null && (
           <PropertyRow
             key="mortgageAmount"
