@@ -21,6 +21,9 @@ overrides:
   '@nestjs/cli>@nestjs/schematics': 12.0.17
   # Worklets and the React Native CLI must use the Expo SDK 58 Metro version.
   '@react-native/metro-config': 0.88.2
+  # Only for the bundler entry points of @sentry/node, which no server uses.
+  # It brings a CLI and, through a peer dependency, webpack into production.
+  '@sentry/node>@sentry/bundler-plugins': '-'
   '@mantine/charts': 9.9.2
   '@mantine/core': 9.9.2
   '@mantine/dates': 9.9.2
