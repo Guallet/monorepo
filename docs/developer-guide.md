@@ -236,7 +236,9 @@ accept tokens support it.
   `Retry-After` is the endpoint's own: the request conflicts with existing
   data, and the message says how.
 - **`422 Unprocessable Entity`** with a message about the key means that you
-  already used it for a different request. Use a new key.
+  already used it for a different request, or that your token's scopes have
+  changed since. Check whether the first request was saved before you repeat
+  it with a new key.
 - **Client errors** such as `400` and `404` are stored and replayed too. Fix
   the request and send it with a new key.
 - **Errors that may not last** (`401`, `403`, `409`, `429` and `5xx`) aren't
