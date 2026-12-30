@@ -26,11 +26,12 @@ export type PropertyDto = {
   /** Oldest first, one per day at most. */
   valuations: PropertyValuationDto[];
   mortgageIds: string[];
-  // The API sends null for the debt to tokens without `accounts:read`. The apps
-  // sign in with a session, which always gets it.
-  /** What is still owed on the linked mortgages, as a positive amount. */
-  mortgageDebt: MoneyDto;
-  /** The current value minus the debt; null once sold. */
+  /**
+   * What is still owed on the linked mortgages, as a positive amount. Null when
+   * one is in another currency, or for a token without `accounts:read`.
+   */
+  mortgageDebt: MoneyDto | null;
+  /** The current value minus the debt; null once sold or without the debt. */
   equity: MoneyDto | null;
 };
 
