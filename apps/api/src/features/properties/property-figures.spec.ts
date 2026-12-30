@@ -49,6 +49,30 @@ describe('getPropertyFigures', () => {
     });
   });
 
+  it('uses the purchase price when it is newer than every valuation', () => {
+    const valuations = [
+      { date: '2019-01-01', amount: '150000', currency: 'GBP' },
+    ];
+    expect(getPropertyFigures(property({ valuations }))).toMatchObject({
+      currentValue: gbp(200000),
+      valuedOn: '2020-01-31',
+      equity: gbp(200000),
+    });
+    // Without its day, nobody knows which one is newer.
+    expect(
+      getPropertyFigures(property({ valuations, purchase_date: null })),
+    ).toMatchObject({ currentValue: gbp(150000), valuedOn: '2019-01-01' });
+  });
+
+  it('prefers a valuation of the day of the purchase', () => {
+    const figures = getPropertyFigures(
+      property({
+        valuations: [{ date: '2020-01-31', amount: '210000', currency: 'GBP' }],
+      }),
+    );
+    expect(figures.currentValue).toEqual(gbp(210000));
+  });
+
   it('subtracts every mortgage in the same currency', () => {
     const figures = getPropertyFigures(
       property({

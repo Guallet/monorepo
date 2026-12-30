@@ -7,6 +7,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { In, IsNull } from 'typeorm';
 import { Account } from '../accounts/entities/account.entity';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
+import { Property } from 'src/features/properties/entities/property.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import {
   ConflictException,
@@ -268,6 +269,7 @@ describe('UsersService', () => {
       const owned = { where: { user_id: 'user-123' }, withDeleted: true, lock };
       expect(mockManager.find.mock.calls).toEqual([
         [BankConnection, owned],
+        [Property, owned],
         [Account, owned],
       ]);
       expect(mockManager.delete).toHaveBeenCalledExactlyOnceWith(Transaction, {
@@ -277,6 +279,7 @@ describe('UsersService', () => {
         mockManager.find.mock.invocationCallOrder[0],
         mockManager.findOne.mock.invocationCallOrder[0],
         mockManager.find.mock.invocationCallOrder[1],
+        mockManager.find.mock.invocationCallOrder[2],
         mockManager.delete.mock.invocationCallOrder[0],
         mockManager.remove.mock.invocationCallOrder[0],
         mockEvents.emitAsync.mock.invocationCallOrder[0],

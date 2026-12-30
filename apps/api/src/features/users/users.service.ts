@@ -12,6 +12,7 @@ import { In, IsNull, Repository } from 'typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Account } from '../accounts/entities/account.entity';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
+import { Property } from '../properties/entities/property.entity';
 import { Transaction } from '../transactions/entities/transaction.entity';
 import { User } from './entities/user.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -158,6 +159,9 @@ export class UsersService {
           this.logger.warn(`User not found: ${userId}`);
           throw new NotFoundException('User not found');
         }
+        // Property changes lock the property before its mortgages. The same
+        // order here avoids a deadlock with them.
+        await manager.find(Property, { ...owned, lock });
         // Locked, so nobody adds transactions to them in the meantime.
         const accounts = await manager.find(Account, { ...owned, lock });
         await manager.delete(Transaction, {
