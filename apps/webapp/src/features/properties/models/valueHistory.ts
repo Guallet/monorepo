@@ -9,15 +9,16 @@ export interface ValuePoint {
 
 /**
  * The known values of a property over time, oldest first: the purchase, the
- * valuations and the sale. On one day, the purchase and sale prices win over a
- * valuation: they are what was paid.
+ * valuations and the sale. On one day, a valuation wins over the purchase
+ * price, as in the API's current value, and the sale price wins over both.
  */
 export function valueHistory(property: PropertyDto): ValuePoint[] {
-  const values = new Map(
-    property.valuations.map(({ date, value }) => [date, value.amount]),
-  );
+  const values = new Map<string, number>();
   if (property.purchaseDate && property.purchasePrice) {
     values.set(property.purchaseDate, property.purchasePrice.amount);
+  }
+  for (const { date, value } of property.valuations) {
+    values.set(date, value.amount);
   }
   if (property.saleDate && property.salePrice) {
     values.set(property.saleDate, property.salePrice.amount);
