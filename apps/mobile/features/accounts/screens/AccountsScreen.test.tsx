@@ -1,6 +1,10 @@
 import { AccountTypeDto, type GualletClient } from '@guallet/api-client';
 import { GualletClientProvider } from '@guallet/api-react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import type { ElementType, ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,9 +54,13 @@ const host = (name: string) => name as unknown as ElementType;
 let renderer: ReactTestRenderer;
 let queryClient: QueryClient;
 
-const settle = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 5));
+/** Lets React and the queries work until the assertion holds, or fails. */
+const until = (assertion: () => void) =>
+  vi.waitFor(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+    assertion();
   });
 const text = () =>
   renderer.root
@@ -67,7 +75,7 @@ const pending = () => {
   return { promise, answer: (data: unknown) => answer(data) };
 };
 
-async function render() {
+function render() {
   act(() => {
     renderer = create(
       <QueryClientProvider client={queryClient}>
@@ -77,7 +85,6 @@ async function render() {
       </QueryClientProvider>,
     );
   });
-  await settle();
 }
 
 beforeEach(() => {
@@ -91,59 +98,82 @@ beforeEach(() => {
 afterEach(() => {
   act(() => renderer.unmount());
   queryClient.clear();
+  onlineManager.setOnline(true);
 });
 
 describe('AccountsScreen', () => {
   it('keeps refreshing until the properties answer too', async () => {
-    await render();
+    render();
+    await until(() => expect(text()).toContain('200,100.00'));
     const properties = pending();
     api.properties.getAll.mockReturnValue(properties.promise);
 
     act(() => refreshControl().onRefresh());
-    await settle();
-    expect(api.accounts.getAll).toHaveBeenCalledTimes(2);
+    await until(() => {
+      const { status, fetchStatus, dataUpdateCount } =
+        queryClient.getQueryState(['accounts']) ?? {};
+      expect([status, fetchStatus, dataUpdateCount]).toEqual([
+        'success',
+        'idle',
+        2,
+      ]);
+    });
     expect(refreshControl().refreshing).toBe(true);
 
     properties.answer([home]);
-    await settle();
-    expect(refreshControl().refreshing).toBe(false);
+    await until(() => expect(refreshControl().refreshing).toBe(false));
   });
 
   it('retries both when both failed', async () => {
     api.accounts.getAll.mockRejectedValueOnce(new Error('offline'));
     api.properties.getAll.mockRejectedValueOnce(new Error('offline'));
-    await render();
-    expect(text()).toContain('Couldn’t load accounts');
+    render();
+    await until(() => expect(text()).toContain('Couldn’t load accounts'));
 
     const retry = renderer.root
       .findAllByType(host('button'))
       .find((button) => button.props.children === 'Try again');
     act(() => retry?.props.onClick());
-    await settle();
-
-    expect(text()).toContain('200,100.00');
+    await until(() => expect(text()).toContain('200,100.00'));
     expect(text()).not.toContain('Couldn’t load');
   });
 
   it('shows the accounts while the properties load', async () => {
     api.properties.getAll.mockReturnValue(new Promise(() => {}));
-    await render();
-    expect(renderer.root.findAllByType(host('account-row'))).toHaveLength(1);
+    render();
+    await until(() =>
+      expect(renderer.root.findAllByType(host('account-row'))).toHaveLength(1),
+    );
     // Without the properties the total would be wrong.
     expect(text()).not.toContain('NET WORTH');
   });
 
   it('shows the net worth of a property without any account', async () => {
     api.accounts.getAll.mockResolvedValue([]);
-    await render();
-    expect(text()).toContain('200,000.00');
+    render();
+    await until(() => expect(text()).toContain('200,000.00'));
     expect(text()).toContain('No accounts yet');
   });
 
   it('says so when the properties fail, even without accounts', async () => {
     api.accounts.getAll.mockResolvedValue([]);
     api.properties.getAll.mockRejectedValue(new Error('offline'));
-    await render();
-    expect(text()).toContain('Couldn’t load your properties');
+    render();
+    await until(() =>
+      expect(text()).toContain('Couldn’t load your properties'),
+    );
+  });
+
+  it('shows no net worth when the accounts were never requested', async () => {
+    await queryClient.prefetchQuery({
+      queryKey: ['properties'],
+      queryFn: () => [home],
+      staleTime: Infinity,
+    });
+    onlineManager.setOnline(false);
+    render();
+    await until(() => expect(text()).toContain('Couldn’t load accounts'));
+    expect(text()).not.toContain('200,000.00');
+    expect(text()).not.toContain('No accounts yet');
   });
 });

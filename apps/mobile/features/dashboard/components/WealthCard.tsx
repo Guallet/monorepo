@@ -31,7 +31,11 @@ interface WealthCardProps {
 export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
   const { defaultCurrency } = useMobileUserPreferences();
-  const { accounts, isLoading: accountsLoading } = useAccounts();
+  const {
+    data: loadedAccounts,
+    accounts,
+    isLoading: accountsLoading,
+  } = useAccounts();
   const {
     propertyValues,
     isLoading: propertiesLoading,
@@ -95,19 +99,36 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
     );
   }
 
+  const cardStyle = [
+    styles.card,
+    {
+      backgroundColor: colors.accent.primary,
+      borderRadius: borderRadius.lg,
+      padding: spacing.lg,
+    },
+  ];
+
+  // Failed, or not requested because the phone is offline. The properties alone
+  // would look like the total, without the mortgages.
+  if (!loadedAccounts) {
+    return (
+      <View style={cardStyle}>
+        <Text
+          style={{
+            color: colors.button.onPrimary.default,
+            fontSize: typography.sizes.sm,
+          }}
+        >
+          Couldn’t load your accounts, so your total can’t be shown.
+        </Text>
+      </View>
+    );
+  }
+
   const isDeltaPositive = (singleCurrencyDelta?.amount ?? 0) >= 0;
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.accent.primary,
-          borderRadius: borderRadius.lg,
-          padding: spacing.lg,
-        },
-      ]}
-    >
+    <View style={cardStyle}>
       <Text
         style={[
           styles.label,

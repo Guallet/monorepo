@@ -37,6 +37,7 @@ export default function AccountsScreen() {
   const {
     accounts,
     isLoading,
+    isPending,
     isError,
     isRefetching: accountsRefetching,
     refetch: refetchAccounts,
@@ -52,6 +53,8 @@ export default function AccountsScreen() {
     void refetchAccounts();
     void refetchProperties();
   };
+  // Failed, or not even requested because the phone is offline.
+  const isUnavailable = !isLoading && (isError || isPending);
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredAccounts = useMemo(() => {
@@ -118,7 +121,7 @@ export default function AccountsScreen() {
           </Button>
         </View>
 
-        {!isLoading && !isError && (
+        {!isLoading && !isUnavailable && (
           <>
             {propertiesLoading ? (
               <LoadingCard />
@@ -146,7 +149,7 @@ export default function AccountsScreen() {
 
         {isLoading ? (
           <LoadingCard />
-        ) : isError ? (
+        ) : isUnavailable ? (
           <View
             style={[
               styles.messageCard,
