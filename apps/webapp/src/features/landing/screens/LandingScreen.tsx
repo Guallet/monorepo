@@ -116,7 +116,7 @@ export function LandingScreen() {
       title: t('landing.features.budgets.title', 'Budgets'),
       description: t(
         'landing.features.budgets.description',
-        'Set budgets for each category and get alerts when you are close to your limits.',
+        'Set budgets for each category and see how close you are to your limits.',
       ),
     },
     {

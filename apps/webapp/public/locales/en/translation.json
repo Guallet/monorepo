@@ -698,7 +698,7 @@
           },
           "trait3": {
             "title": "Stay in control",
-            "body": "Get notified before you go over your limit."
+            "body": "Compare your spending with your limit, month by month."
           }
         }
       },
@@ -3405,7 +3405,7 @@
       },
       "budgets": {
         "title": "Budgets",
-        "description": "Set budgets for each category and get alerts when you are close to your limits."
+        "description": "Set budgets for each category and see how close you are to your limits."
       },
       "subscriptions": {
         "title": "Subscriptions",
