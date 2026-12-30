@@ -11,8 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { LandingHeader } from '../components/LandingHeader';
 import { LandingFooter } from '../components/LandingFooter';
-
-const GITHUB_URL = 'https://github.com/Guallet/monorepo';
+import { GITHUB_URL } from '../links';
 
 export function PrivacyScreen() {
   const { t } = useTranslation();
