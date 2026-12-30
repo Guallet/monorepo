@@ -17,6 +17,7 @@ export function useBankConnectionMutations() {
     await Promise.all([
       cache.invalidateQueries({ queryKey: [OPENBANKING_QUERY_KEY] }),
       cache.invalidateQueries({ queryKey: ['accounts'] }),
+      cache.invalidateQueries({ queryKey: ['properties'] }),
     ]);
   };
   const create = useUserScopedMutation({
