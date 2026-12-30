@@ -17,7 +17,7 @@ import {
   Money,
 } from 'src/utils/Money';
 import { CreatePropertyDto } from './dto/create-property.dto';
-import type { PropertyMoneyRequest } from './dto/money.dto';
+import type { MoneyRequest } from './dto/money.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { PropertyValuation } from './entities/property-valuation.entity';
 import { Property } from './entities/property.entity';
@@ -25,7 +25,7 @@ import { Property } from './entities/property.entity';
 const RELATIONS = { valuations: true, mortgages: true } as const;
 
 /** @throws BadRequestException unless the currency can hold the amount */
-function parseMoney({ amount, currency }: PropertyMoneyRequest): Money {
+function parseMoney({ amount, currency }: MoneyRequest): Money {
   try {
     const money = Money.from({
       amount,
@@ -48,7 +48,7 @@ function parseMoney({ amount, currency }: PropertyMoneyRequest): Money {
 }
 
 /** The values for a money value's two columns; undefined leaves them alone. */
-function toColumns(value: PropertyMoneyRequest | null | undefined) {
+function toColumns(value: MoneyRequest | null | undefined) {
   if (value === undefined) return { amount: undefined, currency: undefined };
   if (value === null) return { amount: null, currency: null };
   const money = parseMoney(value);
@@ -166,7 +166,7 @@ export class PropertiesService {
     userId: string,
     id: string,
     date: string,
-    value: PropertyMoneyRequest,
+    value: MoneyRequest,
   ): Promise<Property> {
     return this.change(userId, id, (manager) =>
       this.saveValuation(manager, id, date, value),
@@ -271,7 +271,7 @@ export class PropertiesService {
     manager: EntityManager,
     propertyId: string,
     date: string,
-    value: PropertyMoneyRequest,
+    value: MoneyRequest,
   ): Promise<void> {
     assertNotFuture(date, 'date');
     const { amount, currency } = parseMoney(value);

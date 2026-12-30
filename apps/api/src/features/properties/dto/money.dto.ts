@@ -3,7 +3,7 @@ import { IsNumber, IsString, Length, Min } from 'class-validator';
 import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 /** A money value in a request: the amount and its currency go together. */
-export class PropertyMoneyRequest {
+export class MoneyRequest {
   @ApiProperty({
     minimum: 0,
     description: "At most as many decimals as the currency has: 2 for 'GBP'",
