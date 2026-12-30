@@ -10,7 +10,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SubscriptionFormFields } from '../components/SubscriptionFormFields';
 import {
@@ -45,8 +45,12 @@ export function EditSubscriptionScreen({
     validate: zod4Resolver(createSubscriptionFormSchema(t)),
   });
 
+  // useForm returns a new object every render, so without this guard each render
+  // would undo the user's edits.
+  const loadedSubscriptionId = useRef<string | null>(null);
   useEffect(() => {
-    if (subscription) {
+    if (subscription && loadedSubscriptionId.current !== subscription.id) {
+      loadedSubscriptionId.current = subscription.id;
       form.setValues({
         name: subscription.name,
         amount: Number(subscription.amount),
