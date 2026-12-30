@@ -114,9 +114,18 @@ network. Only list private targets that you trust every user to reach.
 
 ### Monitoring
 
-`NESTJS_OBSERVE_APP_KEY`, `NESTJS_OBSERVE_APP_SECRET` and
-`NESTJS_OBSERVE_SERVICE_ID` connect the API to NestJS Observe. They are
-optional.
+The API can report its errors to [Sentry](https://sentry.io), background jobs
+and scheduled work included. It is off until you set a DSN.
+
+| Variable                    | Default       | Description                                                    |
+| --------------------------- | ------------- | -------------------------------------------------------------- |
+| `SENTRY_DSN`                |               | DSN of a Sentry project for Node.js                            |
+| `SENTRY_ENVIRONMENT`        | `ENVIRONMENT` | Environment shown in Sentry                                    |
+| `SENTRY_RELEASE`            |               | Release shown in Sentry, for example a commit                  |
+| `SENTRY_TRACES_SAMPLE_RATE` |               | Share of requests to trace, from 0 to 1. Empty means no traces |
+
+Reports leave out request bodies, headers, cookies, query strings, database
+values, AI messages and IP addresses. An error's own message is sent as it is.
 
 ## Webapp
 

@@ -1,3 +1,5 @@
+// Must stay first: Sentry instruments the modules that load after it.
+import './instrument';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -7,7 +9,6 @@ import { Logger } from 'nestjs-pino';
 import { version } from './../package.json';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import express from 'express';
-import { ObserveInstrument } from './observe';
 import { API_SCOPE_DESCRIPTIONS } from './auth/api-scopes';
 import {
   OAUTH2_SECURITY_SCHEME,
@@ -21,7 +22,6 @@ const isProduction = process.env.NODE_ENV === 'production';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: isProduction,
-    instrument: ObserveInstrument,
     // Disable bodyParser because Better-Auth.
     // Don't worry, the library will automatically re-add the default body parsers.
     // bodyParser: false,
