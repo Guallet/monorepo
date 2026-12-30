@@ -18,7 +18,7 @@ export type PropertyDto = {
   /** Null while the property is owned. */
   saleDate: string | null;
   salePrice: MoneyDto | null;
-  /** The latest valuation, or the purchase price without one. */
+  /** The latest valuation, or the purchase price without one since then. */
   currentValue: MoneyDto;
   valuedOn: string | null;
   /** Null without a purchase price. */
