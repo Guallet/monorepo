@@ -127,7 +127,8 @@ export const createMcpApp = (
       return await handle(request);
     } catch (error) {
       dependencies.onUnexpectedError?.(error);
-      return new Response('Internal Server Error', { status: 500 });
+      // Without CORS headers a browser client would only see a network error.
+      return withCors(new Response('Internal Server Error', { status: 500 }));
     }
   };
 };

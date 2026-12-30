@@ -94,7 +94,7 @@ export const registerTools = (
     } catch (error) {
       const message = describeExpectedError(error);
       if (message === undefined) {
-        onUnexpectedError?.(error);
+        onUnexpectedError?.(toReportableError(error));
       }
       return {
         isError: true,
@@ -227,3 +227,9 @@ const describeExpectedError = (error: unknown): string | undefined => {
   }
   return undefined;
 };
+
+/** Leaves out the text of the API's answer, which can hold the user's data. */
+const toReportableError = (error: unknown): unknown =>
+  error instanceof GualletApiError
+    ? new Error(`API request ${error.path} failed with status ${error.status}`)
+    : error;
