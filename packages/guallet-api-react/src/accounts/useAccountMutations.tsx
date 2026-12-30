@@ -1,5 +1,6 @@
 import { useUserScopedMutation } from '../userScopedMutation';
 import {
+  AccountDto,
   CreateAccountRequest,
   UpdateAccountRequest,
 } from '@guallet/api-client';
@@ -59,7 +60,11 @@ export function useAccountMutations() {
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.accounts.delete(id);
     },
-    onSuccess: () => {
+    onSuccess: (_, { id }) => {
+      // At once: the refetch below isn't awaited, and may fail.
+      queryClient.setQueryData<AccountDto[]>([ACCOUNTS_QUERY_KEY], (accounts) =>
+        accounts?.filter((account) => account?.id !== id),
+      );
       // Not awaited: the screen of the deleted account would wait for its own
       // query, which can only fail now, before it could close.
       void invalidateCacheData();

@@ -15,6 +15,7 @@ import { notifications } from '@mantine/notifications';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/i18n/useLocale';
+import { availableGoalAccountIds } from '../models/goalAccounts';
 import { GoalDate, isSameGoalDate, targetDateUpdate } from '../models/goalDate';
 import { descriptionUpdate } from '../models/goalDescription';
 import { SavingGoalPreview } from './SavingGoalPreview';
@@ -108,7 +109,7 @@ export function SavingGoalForm({
       },
       accounts: (ids) => {
         const selected = accounts.filter((account) => ids.includes(account.id));
-        if (!ids.length || selected.length !== ids.length) {
+        if (selected.length === 0) {
           return t(
             'screens.savingGoals.form.fields.accounts.required',
             'Select at least one available account.',
@@ -190,7 +191,7 @@ export function SavingGoalForm({
               values.target_date,
               form.getInitialValues().target_date,
             ),
-            accounts: values.accounts,
+            accounts: availableGoalAccountIds(values.accounts, accounts),
           },
         });
         notifications.show({
@@ -209,7 +210,7 @@ export function SavingGoalForm({
             targetDate: values.target_date
               ? dayjs(values.target_date).toDate()
               : undefined,
-            accounts: values.accounts,
+            accounts: availableGoalAccountIds(values.accounts, accounts),
           },
         });
         notifications.show({
@@ -392,7 +393,7 @@ export function SavingGoalForm({
             'Progress is the balance of these accounts.',
           )}
           meta={
-            form.values.accounts.length > 0 &&
+            selectedCurrency &&
             t('screens.savingGoals.form.fields.accounts.linkedTotal', {
               defaultValue: '{{amount}} linked',
               amount: Money.from({ amount: linkedTotal, currency }).format(),

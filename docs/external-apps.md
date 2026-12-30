@@ -160,7 +160,8 @@ from the table above:
   writes a transaction, so it also needs `transactions:write`. The API checks
   it before saving anything.
 - `DELETE /accounts/:id` deletes the account's transactions too, so it also
-  needs `transactions:write`.
+  needs `transactions:write`. The API checks it before deleting anything. The
+  answer holds only the account, so `accounts:read` is enough to get it in full.
 - `GET /accounts/:id/connection` (open banking link details) and
   `POST /categories/seed` stay session-only.
 

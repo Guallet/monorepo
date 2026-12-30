@@ -1,12 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AccountsService } from './accounts.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { In } from 'typeorm';
 import { Account } from './entities/account.entity';
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Transaction } from '../transactions/entities/transaction.entity';
 import { AccountType } from './entities/accountType.model';
 import { AccountSource } from './entities/accountSource.model';
 import { CreateAccountRequest } from './dto/create-account-request.dto';
 import { UpdateAccountRequest } from './dto/update-account-request.dto';
+import { BankConnection } from '../openbanking/entities/bank-connection.entity';
+import { ConnectedAccount } from '../openbanking/entities/connected-account.entity';
+import { SavingGoal } from '../saving-goals/entities/saving-goal.entity';
 import { InstitutionsService } from '../institutions/institutions.service';
 
 describe('AccountsService', () => {
@@ -21,9 +26,13 @@ describe('AccountsService', () => {
       transaction: (work: (manager: unknown) => Promise<unknown>) =>
         work({
           getRepository: (entity: unknown) =>
-            entity === Account
-              ? mockAccountRepository
-              : mockTransactionRepository,
+            new Map<unknown, unknown>([
+              [Account, mockAccountRepository],
+              [Transaction, mockTransactionRepository],
+              [ConnectedAccount, mockLinkRepository],
+              [BankConnection, mockConnectionRepository],
+              [SavingGoal, mockGoalRepository],
+            ]).get(entity),
         }),
     },
   };
@@ -32,6 +41,9 @@ describe('AccountsService', () => {
     save: vi.fn(),
     delete: vi.fn(),
   };
+  const mockLinkRepository = { find: vi.fn() };
+  const mockConnectionRepository = { find: vi.fn() };
+  const mockGoalRepository = { find: vi.fn(), save: vi.fn() };
   const mockInstitutionsService = {
     findOne: vi.fn(),
   };
@@ -769,6 +781,48 @@ describe('AccountsService', () => {
   });
 
   describe('removeUserAccount', () => {
+    beforeEach(() => {
+      mockLinkRepository.find.mockResolvedValue([]);
+      mockGoalRepository.find.mockResolvedValue([]);
+    });
+
+    it('waits for the bank jobs of a linked account before locking it', async () => {
+      const account = { id: 'account-1', user_id: 'user-123' };
+      mockLinkRepository.find.mockResolvedValue([{ provider: 'nordigen' }]);
+      mockAccountRepository.findOne.mockResolvedValue(account);
+
+      await service.removeUserAccount({
+        user_id: account.user_id,
+        account_id: account.id,
+      });
+
+      expect(mockConnectionRepository.find).toHaveBeenCalledWith({
+        where: { user_id: account.user_id, provider_id: In(['nordigen']) },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(mockConnectionRepository.find).toHaveBeenCalledBefore(
+        mockAccountRepository.findOne,
+      );
+    });
+
+    it('takes the account out of the goals that use it', async () => {
+      const account = { id: 'account-1', user_id: 'user-123' };
+      mockAccountRepository.findOne.mockResolvedValue(account);
+      mockGoalRepository.find.mockResolvedValue([
+        { id: 'goal-1', accounts: ['account-1', 'account-2'] },
+        { id: 'goal-2', accounts: ['account-2'] },
+      ]);
+
+      await service.removeUserAccount({
+        user_id: account.user_id,
+        account_id: account.id,
+      });
+
+      expect(mockGoalRepository.save).toHaveBeenCalledExactlyOnceWith([
+        { id: 'goal-1', accounts: ['account-2'] },
+      ]);
+    });
+
     it('should remove a user account', async () => {
       const userId = 'user-123';
       const accountId = 'account-1';

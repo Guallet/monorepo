@@ -469,5 +469,29 @@ describe('AccountsController', () => {
         user_id: mockUser.id,
       });
     });
+
+    it('needs transactions:write from a token', async () => {
+      const withScopes = (...scopes: string[]) =>
+        new UserPrincipal(mockUser.id, mockUser.email, [], {
+          type: 'pat',
+          keyId: 'key-1',
+          scopes,
+        });
+      mockAccountsService.removeUserAccount.mockClear();
+
+      await expect(
+        controller.remove(withScopes('accounts:write'), 'account-1'),
+      ).rejects.toThrow('transactions:write');
+      expect(mockAccountsService.removeUserAccount).not.toHaveBeenCalled();
+
+      mockAccountsService.removeUserAccount.mockResolvedValue({
+        id: 'account-1',
+      });
+      await controller.remove(
+        withScopes('accounts:write', 'transactions:write'),
+        'account-1',
+      );
+      expect(mockAccountsService.removeUserAccount).toHaveBeenCalledOnce();
+    });
   });
 });

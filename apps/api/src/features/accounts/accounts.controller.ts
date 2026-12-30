@@ -319,17 +319,20 @@ export class AccountsController {
 
   @ApiOperation({
     summary: 'Delete an account and all its transactions',
+    description: 'A token also needs the `transactions:write` scope.',
   })
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiNotFoundResponse({ description: 'Account not found.' })
-  // Deleting the account deletes its transactions too.
-  @ApiScopes('accounts:write', 'transactions:write')
+  // Not `transactions:write` as well: the answer would then need
+  // `transactions:read`, but it only holds the account.
+  @ApiScopes('accounts:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AccountDto> {
+    assertHasScope(user, 'transactions:write', 'Deleting an account');
     const removedAccount = await this.accountsService.removeUserAccount({
       account_id: id,
       user_id: user.id,
