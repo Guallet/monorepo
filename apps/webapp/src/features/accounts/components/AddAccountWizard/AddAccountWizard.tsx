@@ -66,7 +66,6 @@ export function AddAccountWizard({
       creditCardCreditLimit: null,
       creditCardCycleDay: null,
       savingsInterestRate: null,
-      mortgagePropertyValue: null,
       mortgageAmount: null,
       mortgageInterestRate: null,
       mortgageTermLength: null,

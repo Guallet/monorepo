@@ -39,6 +39,9 @@ import { Route as AppDashboardIndexRouteImport } from './routes/_app/dashboard/i
 import { Route as AppImporterIndexRouteImport } from './routes/_app/importer/index'
 import { Route as AppInstitutionsIndexRouteImport } from './routes/_app/institutions/index'
 import { Route as AppNotificationsIndexRouteImport } from './routes/_app/notifications/index'
+import { Route as AppPropertiesIndexRouteImport } from './routes/_app/properties/index'
+import { Route as AppPropertiesIdRouteImport } from './routes/_app/properties/$id'
+import { Route as AppPropertiesNewRouteImport } from './routes/_app/properties/new'
 import { Route as AppReportsIndexRouteImport } from './routes/_app/reports/index'
 import { Route as AppReportsCashflowRouteImport } from './routes/_app/reports/cashflow'
 import { Route as AppReportsMoneyFlowRouteImport } from './routes/_app/reports/money-flow'
@@ -71,6 +74,7 @@ import { Route as AppImporterCsvAccountsRouteImport } from './routes/_app/import
 import { Route as AppImporterCsvCategoriesRouteImport } from './routes/_app/importer/csv/categories'
 import { Route as AppImporterCsvPropertiesRouteImport } from './routes/_app/importer/csv/properties'
 import { Route as AppImporterCsvSummaryRouteImport } from './routes/_app/importer/csv/summary'
+import { Route as AppPropertiesIdEditRouteImport } from './routes/_app/properties/$id_.edit'
 import { Route as AppSavingGoalsIdEditRouteImport } from './routes/_app/saving-goals/$id_.edit'
 import { Route as AppSettingsAiIdRouteImport } from './routes/_app/settings/ai_.$id'
 import { Route as AppSettingsAiNewRouteImport } from './routes/_app/settings/ai_.new'
@@ -244,6 +248,21 @@ const AppInstitutionsIndexRoute = AppInstitutionsIndexRouteImport.update({
 const AppNotificationsIndexRoute = AppNotificationsIndexRouteImport.update({
   id: '/notifications/',
   path: '/notifications/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPropertiesIndexRoute = AppPropertiesIndexRouteImport.update({
+  id: '/properties/',
+  path: '/properties/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPropertiesIdRoute = AppPropertiesIdRouteImport.update({
+  id: '/properties/$id',
+  path: '/properties/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPropertiesNewRoute = AppPropertiesNewRouteImport.update({
+  id: '/properties/new',
+  path: '/properties/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReportsIndexRoute = AppReportsIndexRouteImport.update({
@@ -439,6 +458,11 @@ const AppImporterCsvSummaryRoute = AppImporterCsvSummaryRouteImport.update({
   path: '/importer/csv/summary',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPropertiesIdEditRoute = AppPropertiesIdEditRouteImport.update({
+  id: '/properties/$id_/edit',
+  path: '/properties/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSavingGoalsIdEditRoute = AppSavingGoalsIdEditRouteImport.update({
   id: '/saving-goals/$id_/edit',
   path: '/saving-goals/$id/edit',
@@ -534,6 +558,8 @@ export interface FileRoutesByFullPath {
   '/budgets/create': typeof AppBudgetsCreateRoute
   '/categories/$id': typeof AppCategoriesIdRoute
   '/categories/new': typeof AppCategoriesNewRoute
+  '/properties/$id': typeof AppPropertiesIdRoute
+  '/properties/new': typeof AppPropertiesNewRoute
   '/reports/cashflow': typeof AppReportsCashflowRoute
   '/reports/money-flow': typeof AppReportsMoneyFlowRoute
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
@@ -561,6 +587,7 @@ export interface FileRoutesByFullPath {
   '/importer/': typeof AppImporterIndexRoute
   '/institutions/': typeof AppInstitutionsIndexRoute
   '/notifications/': typeof AppNotificationsIndexRoute
+  '/properties/': typeof AppPropertiesIndexRoute
   '/reports/': typeof AppReportsIndexRoute
   '/saving-goals/': typeof AppSavingGoalsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
@@ -575,6 +602,7 @@ export interface FileRoutesByFullPath {
   '/importer/csv/categories': typeof AppImporterCsvCategoriesRoute
   '/importer/csv/properties': typeof AppImporterCsvPropertiesRoute
   '/importer/csv/summary': typeof AppImporterCsvSummaryRoute
+  '/properties/$id/edit': typeof AppPropertiesIdEditRoute
   '/saving-goals/$id/edit': typeof AppSavingGoalsIdEditRoute
   '/settings/ai/$id': typeof AppSettingsAiIdRoute
   '/settings/ai/new': typeof AppSettingsAiNewRoute
@@ -614,6 +642,8 @@ export interface FileRoutesByTo {
   '/budgets/create': typeof AppBudgetsCreateRoute
   '/categories/$id': typeof AppCategoriesIdRoute
   '/categories/new': typeof AppCategoriesNewRoute
+  '/properties/$id': typeof AppPropertiesIdRoute
+  '/properties/new': typeof AppPropertiesNewRoute
   '/reports/cashflow': typeof AppReportsCashflowRoute
   '/reports/money-flow': typeof AppReportsMoneyFlowRoute
   '/saving-goals/$id': typeof AppSavingGoalsIdRoute
@@ -641,6 +671,7 @@ export interface FileRoutesByTo {
   '/importer': typeof AppImporterIndexRoute
   '/institutions': typeof AppInstitutionsIndexRoute
   '/notifications': typeof AppNotificationsIndexRoute
+  '/properties': typeof AppPropertiesIndexRoute
   '/reports': typeof AppReportsIndexRoute
   '/saving-goals': typeof AppSavingGoalsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
@@ -655,6 +686,7 @@ export interface FileRoutesByTo {
   '/importer/csv/categories': typeof AppImporterCsvCategoriesRoute
   '/importer/csv/properties': typeof AppImporterCsvPropertiesRoute
   '/importer/csv/summary': typeof AppImporterCsvSummaryRoute
+  '/properties/$id/edit': typeof AppPropertiesIdEditRoute
   '/saving-goals/$id/edit': typeof AppSavingGoalsIdEditRoute
   '/settings/ai/$id': typeof AppSettingsAiIdRoute
   '/settings/ai/new': typeof AppSettingsAiNewRoute
@@ -696,6 +728,8 @@ export interface FileRoutesById {
   '/_app/budgets/create': typeof AppBudgetsCreateRoute
   '/_app/categories/$id': typeof AppCategoriesIdRoute
   '/_app/categories/new': typeof AppCategoriesNewRoute
+  '/_app/properties/$id': typeof AppPropertiesIdRoute
+  '/_app/properties/new': typeof AppPropertiesNewRoute
   '/_app/reports/cashflow': typeof AppReportsCashflowRoute
   '/_app/reports/money-flow': typeof AppReportsMoneyFlowRoute
   '/_app/saving-goals/$id': typeof AppSavingGoalsIdRoute
@@ -723,6 +757,7 @@ export interface FileRoutesById {
   '/_app/importer/': typeof AppImporterIndexRoute
   '/_app/institutions/': typeof AppInstitutionsIndexRoute
   '/_app/notifications/': typeof AppNotificationsIndexRoute
+  '/_app/properties/': typeof AppPropertiesIndexRoute
   '/_app/reports/': typeof AppReportsIndexRoute
   '/_app/saving-goals/': typeof AppSavingGoalsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
@@ -737,6 +772,7 @@ export interface FileRoutesById {
   '/_app/importer/csv/categories': typeof AppImporterCsvCategoriesRoute
   '/_app/importer/csv/properties': typeof AppImporterCsvPropertiesRoute
   '/_app/importer/csv/summary': typeof AppImporterCsvSummaryRoute
+  '/_app/properties/$id_/edit': typeof AppPropertiesIdEditRoute
   '/_app/saving-goals/$id_/edit': typeof AppSavingGoalsIdEditRoute
   '/_app/settings/ai_/$id': typeof AppSettingsAiIdRoute
   '/_app/settings/ai_/new': typeof AppSettingsAiNewRoute
@@ -778,6 +814,8 @@ export interface FileRouteTypes {
     | '/budgets/create'
     | '/categories/$id'
     | '/categories/new'
+    | '/properties/$id'
+    | '/properties/new'
     | '/reports/cashflow'
     | '/reports/money-flow'
     | '/saving-goals/$id'
@@ -805,6 +843,7 @@ export interface FileRouteTypes {
     | '/importer/'
     | '/institutions/'
     | '/notifications/'
+    | '/properties/'
     | '/reports/'
     | '/saving-goals/'
     | '/settings/'
@@ -819,6 +858,7 @@ export interface FileRouteTypes {
     | '/importer/csv/categories'
     | '/importer/csv/properties'
     | '/importer/csv/summary'
+    | '/properties/$id/edit'
     | '/saving-goals/$id/edit'
     | '/settings/ai/$id'
     | '/settings/ai/new'
@@ -858,6 +898,8 @@ export interface FileRouteTypes {
     | '/budgets/create'
     | '/categories/$id'
     | '/categories/new'
+    | '/properties/$id'
+    | '/properties/new'
     | '/reports/cashflow'
     | '/reports/money-flow'
     | '/saving-goals/$id'
@@ -885,6 +927,7 @@ export interface FileRouteTypes {
     | '/importer'
     | '/institutions'
     | '/notifications'
+    | '/properties'
     | '/reports'
     | '/saving-goals'
     | '/settings'
@@ -899,6 +942,7 @@ export interface FileRouteTypes {
     | '/importer/csv/categories'
     | '/importer/csv/properties'
     | '/importer/csv/summary'
+    | '/properties/$id/edit'
     | '/saving-goals/$id/edit'
     | '/settings/ai/$id'
     | '/settings/ai/new'
@@ -939,6 +983,8 @@ export interface FileRouteTypes {
     | '/_app/budgets/create'
     | '/_app/categories/$id'
     | '/_app/categories/new'
+    | '/_app/properties/$id'
+    | '/_app/properties/new'
     | '/_app/reports/cashflow'
     | '/_app/reports/money-flow'
     | '/_app/saving-goals/$id'
@@ -966,6 +1012,7 @@ export interface FileRouteTypes {
     | '/_app/importer/'
     | '/_app/institutions/'
     | '/_app/notifications/'
+    | '/_app/properties/'
     | '/_app/reports/'
     | '/_app/saving-goals/'
     | '/_app/settings/'
@@ -980,6 +1027,7 @@ export interface FileRouteTypes {
     | '/_app/importer/csv/categories'
     | '/_app/importer/csv/properties'
     | '/_app/importer/csv/summary'
+    | '/_app/properties/$id_/edit'
     | '/_app/saving-goals/$id_/edit'
     | '/_app/settings/ai_/$id'
     | '/_app/settings/ai_/new'
@@ -1225,6 +1273,27 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications/'
       preLoaderRoute: typeof AppNotificationsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/properties/': {
+      id: '/_app/properties/'
+      path: '/properties'
+      fullPath: '/properties/'
+      preLoaderRoute: typeof AppPropertiesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/properties/$id': {
+      id: '/_app/properties/$id'
+      path: '/properties/$id'
+      fullPath: '/properties/$id'
+      preLoaderRoute: typeof AppPropertiesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/properties/new': {
+      id: '/_app/properties/new'
+      path: '/properties/new'
+      fullPath: '/properties/new'
+      preLoaderRoute: typeof AppPropertiesNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reports/': {
@@ -1479,6 +1548,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppImporterCsvSummaryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/properties/$id_/edit': {
+      id: '/_app/properties/$id_/edit'
+      path: '/properties/$id/edit'
+      fullPath: '/properties/$id/edit'
+      preLoaderRoute: typeof AppPropertiesIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/saving-goals/$id_/edit': {
       id: '/_app/saving-goals/$id_/edit'
       path: '/saving-goals/$id/edit'
@@ -1582,6 +1658,8 @@ interface AppRouteChildren {
   AppBudgetsCreateRoute: typeof AppBudgetsCreateRoute
   AppCategoriesIdRoute: typeof AppCategoriesIdRoute
   AppCategoriesNewRoute: typeof AppCategoriesNewRoute
+  AppPropertiesIdRoute: typeof AppPropertiesIdRoute
+  AppPropertiesNewRoute: typeof AppPropertiesNewRoute
   AppReportsCashflowRoute: typeof AppReportsCashflowRoute
   AppReportsMoneyFlowRoute: typeof AppReportsMoneyFlowRoute
   AppSavingGoalsIdRoute: typeof AppSavingGoalsIdRoute
@@ -1609,6 +1687,7 @@ interface AppRouteChildren {
   AppImporterIndexRoute: typeof AppImporterIndexRoute
   AppInstitutionsIndexRoute: typeof AppInstitutionsIndexRoute
   AppNotificationsIndexRoute: typeof AppNotificationsIndexRoute
+  AppPropertiesIndexRoute: typeof AppPropertiesIndexRoute
   AppReportsIndexRoute: typeof AppReportsIndexRoute
   AppSavingGoalsIndexRoute: typeof AppSavingGoalsIndexRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
@@ -1623,6 +1702,7 @@ interface AppRouteChildren {
   AppImporterCsvCategoriesRoute: typeof AppImporterCsvCategoriesRoute
   AppImporterCsvPropertiesRoute: typeof AppImporterCsvPropertiesRoute
   AppImporterCsvSummaryRoute: typeof AppImporterCsvSummaryRoute
+  AppPropertiesIdEditRoute: typeof AppPropertiesIdEditRoute
   AppSavingGoalsIdEditRoute: typeof AppSavingGoalsIdEditRoute
   AppSettingsAiIdRoute: typeof AppSettingsAiIdRoute
   AppSettingsAiNewRoute: typeof AppSettingsAiNewRoute
@@ -1649,6 +1729,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppBudgetsCreateRoute: AppBudgetsCreateRoute,
   AppCategoriesIdRoute: AppCategoriesIdRoute,
   AppCategoriesNewRoute: AppCategoriesNewRoute,
+  AppPropertiesIdRoute: AppPropertiesIdRoute,
+  AppPropertiesNewRoute: AppPropertiesNewRoute,
   AppReportsCashflowRoute: AppReportsCashflowRoute,
   AppReportsMoneyFlowRoute: AppReportsMoneyFlowRoute,
   AppSavingGoalsIdRoute: AppSavingGoalsIdRoute,
@@ -1676,6 +1758,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppImporterIndexRoute: AppImporterIndexRoute,
   AppInstitutionsIndexRoute: AppInstitutionsIndexRoute,
   AppNotificationsIndexRoute: AppNotificationsIndexRoute,
+  AppPropertiesIndexRoute: AppPropertiesIndexRoute,
   AppReportsIndexRoute: AppReportsIndexRoute,
   AppSavingGoalsIndexRoute: AppSavingGoalsIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
@@ -1690,6 +1773,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppImporterCsvCategoriesRoute: AppImporterCsvCategoriesRoute,
   AppImporterCsvPropertiesRoute: AppImporterCsvPropertiesRoute,
   AppImporterCsvSummaryRoute: AppImporterCsvSummaryRoute,
+  AppPropertiesIdEditRoute: AppPropertiesIdEditRoute,
   AppSavingGoalsIdEditRoute: AppSavingGoalsIdEditRoute,
   AppSettingsAiIdRoute: AppSettingsAiIdRoute,
   AppSettingsAiNewRoute: AppSettingsAiNewRoute,

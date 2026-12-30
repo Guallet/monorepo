@@ -1,7 +1,12 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { AccountDto, AccountTypeDto } from '@guallet/api-client';
-import { useAccounts } from '@guallet/api-react';
+import {
+  ownedPropertyValues,
+  useAccounts,
+  useProperties,
+} from '@guallet/api-react';
 import { useTheme } from '@guallet/ui-react';
 import { Button, Card, Stack } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
@@ -26,7 +31,15 @@ const GROUP_ORDER: AccountTypeDto[] = [
 
 export function AccountListScreen() {
   const navigate = useNavigate();
-  const { accounts, isLoading } = useAccounts();
+  const { accounts, isLoading: accountsLoading } = useAccounts();
+  const propertiesQuery = useProperties();
+  const { properties } = propertiesQuery;
+  // The net worth needs both.
+  const isLoading = accountsLoading || propertiesQuery.isLoading;
+  const propertyValues = useMemo(
+    () => ownedPropertyValues(properties),
+    [properties],
+  );
   const { spacing } = useTheme();
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
@@ -110,8 +123,21 @@ export function AccountListScreen() {
           />
         ) : (
           <>
+            {propertiesQuery.isError && (
+              <LoadErrorAlert
+                message={t(
+                  'feature.accounts.list.propertiesError',
+                  "Couldn't load your properties, so your net worth may leave them out.",
+                )}
+                isRetrying={propertiesQuery.isRefetching}
+                onRetry={() => void propertiesQuery.refetch()}
+              />
+            )}
             {accounts && accounts.length > 0 && (
-              <NetWorthSummary accounts={accounts} />
+              <NetWorthSummary
+                accounts={accounts}
+                propertyValues={propertyValues}
+              />
             )}
 
             {groupedAccounts.map(({ type, data }) => (
