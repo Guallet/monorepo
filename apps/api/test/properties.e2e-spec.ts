@@ -363,6 +363,30 @@ describe('Properties on PostgreSQL', () => {
     expect(left.body).toMatchObject({ mortgageIds: [] });
   });
 
+  it("leaves out another user's account that is linked by mistake", async () => {
+    const mortgage = await createAccount({ balance: -100000 });
+    const { id } = await create({ mortgageIds: [mortgage] });
+    const foreign = await createAccount({ owner: other, balance: -50000 });
+    await dataSource
+      .getRepository(Account)
+      .update({ id: foreign }, { propertyId: id });
+
+    const expected = {
+      mortgageIds: [mortgage],
+      mortgageDebt: gbp(100000),
+      equity: gbp(100000),
+    };
+    const one = await send('get', `/properties/${id}`).expect(200);
+    expect(one.body).toMatchObject(expected);
+    const list = await send('get', '/properties').expect(200);
+    const listed = (list.body as PropertyDto[]).find((item) => item.id === id);
+    expect(listed).toMatchObject(expected);
+    const changed = await send('patch', `/properties/${id}`, {
+      name: 'Renamed',
+    }).expect(200);
+    expect(changed.body).toMatchObject(expected);
+  });
+
   it("never shows or changes another user's property", async () => {
     const { id } = await create();
     const path = `/properties/${id}`;
@@ -388,8 +412,8 @@ describe('Properties on PostgreSQL', () => {
     const synced = await createAccount({
       properties: { propertyValue: 200000, interestRate: 3 },
     });
-    // A second loan on the first home.
-    const sameHome = await createAccount({
+    // Another loan on the first home, or on one worth the same.
+    const sameValue = await createAccount({
       properties: { propertyValue: 350000.5 },
     });
     const otherCurrency = await createAccount({
@@ -397,6 +421,10 @@ describe('Properties on PostgreSQL', () => {
       properties: { propertyValue: 350000.5 },
     });
     const otherOwner = await createAccount({
+      owner: other,
+      properties: { propertyValue: 350000.5 },
+    });
+    const spanish = await createAccount({
       owner: other,
       properties: { propertyValue: 350000.5 },
     });
@@ -417,10 +445,15 @@ describe('Properties on PostgreSQL', () => {
       (await accounts()).find((account) => account.id === id)?.properties;
     try {
       await migration.down(queryRunner);
+      await queryRunner.query(
+        `UPDATE "users" SET "language" = 'es' WHERE "id" = $1`,
+        [other.id],
+      );
       await migration.up(queryRunner);
 
       const rows = await queryRunner.query(
-        `SELECT "account"."id", "property"."name", "valuation"."amount",
+        `SELECT "account"."id", "property"."name", "property"."notes",
+                "valuation"."amount",
                 "valuation"."currency",
                 "valuation"."date" = CURRENT_DATE AS "today"
          FROM "accounts" "account"
@@ -428,32 +461,42 @@ describe('Properties on PostgreSQL', () => {
          JOIN "property_valuations" "valuation"
            ON "valuation"."propertyId" = "property"."id"
          WHERE "account"."id" = ANY($1)`,
-        [[withValue, withoutValue, invalid]],
+        [[synced, withoutValue, invalid]],
       );
       expect(rows).toEqual([
         {
-          id: withValue,
+          id: synced,
           name: 'Mortgage',
-          amount: '350000.5',
+          notes: null,
+          amount: '200000',
           currency: 'GBP',
           today: true,
         },
       ]);
-      const links: { id: string; propertyId: string }[] =
+      // None are merged: the ones that could be one home ask to be checked.
+      const homes: { id: string; propertyId: string; amount: string }[] =
         await queryRunner.query(
-          `SELECT "id", "propertyId" FROM "accounts" WHERE "id" = ANY($1)`,
-          [[withValue, sameHome, synced, otherCurrency, otherOwner]],
+          `SELECT "account"."id", "account"."propertyId", "property"."notes",
+                  "valuation"."amount"
+           FROM "accounts" "account"
+           JOIN "properties" "property" ON "property"."id" = "account"."propertyId"
+           JOIN "property_valuations" "valuation"
+             ON "valuation"."propertyId" = "property"."id"
+           WHERE "account"."id" = ANY($1)`,
+          [[withValue, sameValue, otherCurrency, otherOwner, spanish]],
         );
-      const homeOf = (id: string) =>
-        links.find((account) => account.id === id)?.propertyId;
-      expect(homeOf(sameHome)).toBe(homeOf(withValue));
-      expect(new Set(links.map(({ propertyId }) => propertyId)).size).toBe(4);
-      const [{ valuations }] = await queryRunner.query(
-        `SELECT count(*)::int AS "valuations" FROM "property_valuations"
-         WHERE "propertyId" = $1`,
-        [homeOf(withValue)],
-      );
-      expect(valuations).toBe(1);
+      expect(new Set(homes.map(({ propertyId }) => propertyId)).size).toBe(5);
+      const homeOf = (id: string) => homes.find((home) => home.id === id);
+      const toCheck = {
+        amount: '350000.5',
+        notes: expect.stringContaining('Check this property'),
+      };
+      expect(homeOf(withValue)).toMatchObject(toCheck);
+      expect(homeOf(sameValue)).toMatchObject(toCheck);
+      expect(homeOf(otherCurrency)).toMatchObject({ notes: null });
+      expect(homeOf(otherOwner)).toMatchObject({
+        notes: expect.stringContaining('Revisa esta propiedad'),
+      });
 
       expect(await stored(withValue)).toEqual({ interestRate: 4 });
       expect(await stored(withoutValue)).toEqual({ interestRate: 5 });
@@ -468,7 +511,7 @@ describe('Properties on PostgreSQL', () => {
         propertyValue: 350000.5,
         interestRate: 4,
       });
-      expect(await stored(sameHome)).toEqual({ propertyValue: 350000.5 });
+      expect(await stored(sameValue)).toEqual({ propertyValue: 350000.5 });
       expect(await stored(synced)).toEqual({ interestRate: 3 });
     } finally {
       await queryRunner.rollbackTransaction();
