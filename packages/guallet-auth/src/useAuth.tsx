@@ -4,6 +4,15 @@ import type { createGualletAuthClient } from './auth';
 
 type BetterAuthClient = ReturnType<typeof createGualletAuthClient>;
 
+/** Better Auth gives no code when it refuses a request for its rate limit. */
+function getErrorCode(
+  error: { code?: string; status: number },
+  fallback: string,
+): string {
+  if (error.status === 429) return 'TOO_MANY_REQUESTS';
+  return error.code ?? fallback;
+}
+
 export const useAuth = () => {
   return useContext(AuthContext);
 };
@@ -50,7 +59,7 @@ export function AuthProvider({
           return {
             success: false,
             error: {
-              code: error.code ?? 'login_error',
+              code: getErrorCode(error, 'login_error'),
               message: error.message || 'Login failed',
             },
           };
@@ -91,7 +100,7 @@ export function AuthProvider({
           return {
             success: false,
             error: {
-              code: error.code ?? 'signup_error',
+              code: getErrorCode(error, 'signup_error'),
               message: error.message || 'Signup failed',
             },
           };
@@ -127,7 +136,7 @@ export function AuthProvider({
           return {
             success: false,
             error: {
-              code: error.code ?? 'oauth_error',
+              code: getErrorCode(error, 'oauth_error'),
               message: error.message || 'OAuth login failed',
             },
           };
@@ -162,7 +171,7 @@ export function AuthProvider({
           return {
             success: false,
             error: {
-              code: error.code ?? 'otp_error',
+              code: getErrorCode(error, 'otp_error'),
               message: error.message || 'Failed to send OTP',
             },
           };
@@ -192,7 +201,7 @@ export function AuthProvider({
           return {
             success: false,
             error: {
-              code: error.code ?? 'otp_verification_error',
+              code: getErrorCode(error, 'otp_verification_error'),
               message: error.message || 'Failed to verify OTP',
             },
           };
@@ -228,7 +237,7 @@ export function AuthProvider({
           return {
             success: false,
             error: {
-              code: 'password_reset_request_error',
+              code: getErrorCode(error, 'password_reset_request_error'),
               message: error.message || 'Failed to send password reset email',
             },
           };
@@ -258,7 +267,7 @@ export function AuthProvider({
           return {
             success: false,
             error: {
-              code: error.code ?? 'password_reset_error',
+              code: getErrorCode(error, 'password_reset_error'),
               message: error.message || 'Failed to reset password',
             },
           };
@@ -270,6 +279,37 @@ export function AuthProvider({
           error: {
             code: 'password_reset_error',
             message: error.message || 'Failed to reset password',
+          },
+        };
+      }
+    },
+    [authClient],
+  );
+
+  const requestEmailChange = useCallback(
+    async (newEmail: string, callbackURL: string): Promise<AuthResult> => {
+      try {
+        const { error } = await authClient.changeEmail({
+          newEmail,
+          callbackURL,
+        });
+        if (!error) return { success: true, error: null };
+        return {
+          success: false,
+          error: {
+            code: getErrorCode(error, 'email_change_error'),
+            message: error.message || 'Failed to request email change',
+          },
+        };
+      } catch (error) {
+        return {
+          success: false,
+          error: {
+            code: 'email_change_error',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Failed to request email change',
           },
         };
       }
@@ -306,6 +346,7 @@ export function AuthProvider({
       logout,
       getOtpCode,
       verifyOtpCode,
+      requestEmailChange,
       resetPassword,
       confirmPasswordReset,
     }),
@@ -319,6 +360,7 @@ export function AuthProvider({
       logout,
       getOtpCode,
       verifyOtpCode,
+      requestEmailChange,
       resetPassword,
       confirmPasswordReset,
     ],

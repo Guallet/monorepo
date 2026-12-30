@@ -296,7 +296,7 @@ export class BankSyncService implements BankProviderAdapter {
             user_id: userId,
             name: account.name ?? account.accountName ?? bank.name,
             balance,
-            currency,
+            currency: currency.toUpperCase(),
             type: AccountType.UNKNOWN,
             source: AccountSource.IMPORTED,
             source_name: 'BankSync',

@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import {
-  accountFormDataSchema,
+  createAccountFormDataSchema,
   AddAccountFormData,
   getAccountProperties,
 } from '../../screens/addAccountFormSchema';
@@ -51,7 +51,7 @@ export function AddAccountWizard({
   const [createdAccountId, setCreatedAccountId] = useState<string | null>(null);
 
   const form = useForm<AddAccountFormData>({
-    validate: zod4Resolver(accountFormDataSchema),
+    validate: zod4Resolver(createAccountFormDataSchema(t)),
     initialValues: {
       name: '',
       account_type: AccountTypeDto.CURRENT_ACCOUNT,
@@ -66,7 +66,6 @@ export function AddAccountWizard({
       creditCardCreditLimit: null,
       creditCardCycleDay: null,
       savingsInterestRate: null,
-      mortgagePropertyValue: null,
       mortgageAmount: null,
       mortgageInterestRate: null,
       mortgageTermLength: null,

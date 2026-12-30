@@ -1,6 +1,13 @@
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
 import { Category } from 'src/features/categories/entities/category.entity';
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  ForeignKey,
+} from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import type { Relation } from 'typeorm';
 
 export enum RecurringPaymentType {
@@ -22,6 +29,10 @@ export class RegularPayment extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'regular_payments_owner',
+    onDelete: 'CASCADE',
+  })
   @Column()
   user_id: string;
 

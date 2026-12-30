@@ -6,12 +6,15 @@ import { DataSource } from 'typeorm';
 import { UserPrincipal } from '../src/auth/user-principal';
 import { AccountsService } from '../src/features/accounts/accounts.service';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { Property } from '../src/features/properties/entities/property.entity';
+import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { AccountType } from '../src/features/accounts/entities/accountType.model';
 import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
 import type { InstitutionsService } from '../src/features/institutions/institutions.service';
 import { Transaction } from '../src/features/transactions/entities/transaction.entity';
+import { User } from '../src/features/users/entities/user.entity';
 import { IdempotencyKey } from '../src/idempotency/entities/idempotency-key.entity';
 import { IdempotencyInterceptor } from '../src/idempotency/idempotency.interceptor';
 import { IdempotencyStore } from '../src/idempotency/idempotency.store';
@@ -38,11 +41,14 @@ describe('Idempotency keys on PostgreSQL', () => {
       password: process.env.DATABASE_PASSWORD,
       entities: [
         Account,
+        Property,
+        PropertyValuation,
         Budget,
         Category,
         IdempotencyKey,
         Institution,
         Transaction,
+        User,
       ],
     }).initialize();
     store = new IdempotencyStore(dataSource.getRepository(IdempotencyKey));

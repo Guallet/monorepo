@@ -1,0 +1,286 @@
+/* ─── Header ───────────────────────────────── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--gu-border);
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gu-space-xs);
+  min-height: rem(40px);
+  padding: 0 var(--gu-space-md);
+  border-radius: var(--gu-radius-md);
+  color: var(--gu-grey-dark);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--gu-duration-fast) var(--gu-easing);
+
+  &:hover {
+    background: var(--mantine-color-gray-1);
+    color: var(--gu-black);
+  }
+}
+
+/* The [data-order] in the titles matches the specificity of index.css. */
+/* ─── Shared ───────────────────────────────── */
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--gu-white);
+}
+
+.section {
+  padding-block: clamp(4rem, 9vw, 7.5rem);
+  /* Keeps the heading clear of the sticky header when linked to. */
+  scroll-margin-top: rem(64px);
+}
+
+.sectionTitle[data-order] {
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--gu-grey-dark);
+  text-wrap: pretty;
+}
+
+/* Buttons side by side, or stacked at full width on phones. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gu-space-sm);
+
+  @media (max-width: $mantine-breakpoint-xs) {
+    flex-direction: column;
+  }
+}
+
+/* ─── Hero ─────────────────────────────────── */
+.hero {
+  padding-top: clamp(3rem, 7vw, 6rem);
+}
+
+.heroTitle[data-order] {
+  font-size: clamp(2.625rem, 7.2vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: pre-line;
+}
+
+.stage {
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+  padding: clamp(1.25rem, 5vw, 4.5rem) clamp(1.25rem, 6vw, 5.5rem) 0;
+  border-radius: var(--gu-radius-xl);
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--gu-accent-dark) 0%,
+    var(--gu-primary) 50%,
+    var(--gu-accent-light) 100%
+  );
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    border-radius: var(--gu-radius-lg);
+  }
+}
+
+.shot {
+  overflow: hidden;
+  aspect-ratio: 1800 / 1000;
+  border-radius: var(--gu-radius-lg) var(--gu-radius-lg) 0 0;
+  background: var(--gu-page);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+
+  & img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* On phones, show the figures and the chart at a size that can be read. */
+  @media (max-width: $mantine-breakpoint-sm) {
+    aspect-ratio: 4 / 5;
+
+    & img {
+      width: 255%;
+      max-width: none;
+      margin-left: -50.5%;
+    }
+  }
+}
+
+/* ─── Features ─────────────────────────────── */
+.tile {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--gu-space-xxl);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: var(--gu-radius-xl);
+  background: var(--gu-page);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    gap: var(--gu-space-lg);
+    padding: var(--gu-space-lg) var(--gu-space-md) var(--gu-space-md);
+    border-radius: var(--gu-radius-lg);
+  }
+}
+
+.tileTitle[data-order] {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.2;
+}
+
+.linkGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--gu-space-xxl);
+
+  @media (max-width: $mantine-breakpoint-md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.linkGridTwo {
+  composes: linkGrid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.docLink {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gu-space-md);
+  padding-block: var(--gu-space-lg);
+  border-top: 1px solid var(--gu-border);
+  color: var(--gu-black);
+  text-decoration: none;
+
+  & svg {
+    flex-shrink: 0;
+    color: var(--gu-grey-mid);
+    transition: color var(--gu-duration-fast) var(--gu-easing);
+  }
+
+  &:hover {
+    & svg,
+    & .docLinkTitle {
+      color: var(--gu-primary);
+    }
+  }
+}
+
+.docLinkTitle {
+  font-weight: 600;
+  transition: color var(--gu-duration-fast) var(--gu-easing);
+}
+
+/* ─── Property split bar ───────────────────── */
+.split {
+  display: flex;
+  gap: var(--gu-space-xs);
+  height: rem(40px);
+
+  & > span {
+    border-radius: var(--gu-radius-md);
+  }
+}
+
+/* ─── Open source ──────────────────────────── */
+.openSource {
+  padding: clamp(1.5rem, 6vw, 5rem);
+  border-radius: var(--gu-radius-xl);
+  background: var(--gu-accent-dark);
+  color: var(--gu-white);
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    border-radius: var(--gu-radius-lg);
+  }
+}
+
+.onDark {
+  color: var(--mantine-color-primary-1);
+}
+
+.terminal {
+  margin: 0;
+  padding: var(--gu-space-lg);
+  overflow-x: auto;
+  border-radius: var(--gu-radius-lg);
+  background: rgba(0, 0, 0, 0.35);
+  font-family: var(--gu-font-mono);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.9;
+}
+
+.terminal code::before {
+  content: '$ ';
+  color: var(--gu-accent-light);
+}
+
+.terminal code {
+  display: block;
+  font: inherit;
+
+  /* Wrap long commands on phones, indented under the prompt. */
+  @media (max-width: $mantine-breakpoint-sm) {
+    padding-left: 2ch;
+    text-indent: -2ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+    margin-bottom: var(--gu-space-sm);
+  }
+}
+
+/* ─── Footer ───────────────────────────────── */
+.footer {
+  border-top: 1px solid var(--gu-border);
+  padding-block: var(--gu-space-xxl);
+  background: var(--gu-white);
+}
+
+.footerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: rem(40px);
+}
+
+/* ─── Motion ───────────────────────────────── */
+/* Content is visible by default: the motion only runs where it is supported. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise var(--gu-duration-slow) var(--gu-easing) both;
+  }
+
+  .stage.rise {
+    animation-delay: var(--gu-duration-fast);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(rem(24px));
+  }
+}

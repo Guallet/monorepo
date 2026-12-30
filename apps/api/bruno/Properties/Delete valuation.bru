@@ -1,0 +1,16 @@
+meta {
+  name: Delete valuation
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/properties/{{propertyId}}/valuations/2025-07-01
+  body: none
+  auth: none
+}
+
+docs {
+  Deletes the valuation of that day and returns the updated property. The
+  last valuation of a property without a purchase price can't be deleted.
+}

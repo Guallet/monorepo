@@ -22,7 +22,7 @@ export default function AppHeader({ isOpened, onToggle }: Readonly<Props>) {
           size="sm"
           aria-label={t('layout.header.toggleNavigation', 'Toggle navigation')}
         />
-        <AppBrand onNavigate={() => isOpened && onToggle()} />
+        <AppBrand />
       </Group>
 
       <Group gap="xs" wrap="nowrap">

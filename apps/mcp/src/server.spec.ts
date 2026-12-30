@@ -177,6 +177,7 @@ describe('MCP app', () => {
       'list_accounts',
       'list_budgets',
       'list_categories',
+      'list_properties',
       'list_regular_payments',
       'list_saving_goals',
       'search_transactions',

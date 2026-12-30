@@ -49,6 +49,12 @@ describe('User settings request validation', () => {
     },
   );
 
+  it.each(['en', 'es'])('accepts language %s', async (language) => {
+    const result = await validateSettings({ language });
+
+    expect(result.language).toBe(language);
+  });
+
   it('accepts an update with no fields', async () => {
     await expect(validateSettings({})).resolves.toBeInstanceOf(
       UserSettingsRequest,
@@ -67,6 +73,8 @@ describe('User settings request validation', () => {
     { currencies: [{ default_currency: 'GBP' }] },
     { date_format: 'invalid' },
     { date_format: 123 },
+    { language: 'fr' },
+    { language: 'es-MX' },
   ])('rejects malformed settings: %j', async (payload) => {
     await expect(validateSettings(payload)).rejects.toBeInstanceOf(
       BadRequestException,

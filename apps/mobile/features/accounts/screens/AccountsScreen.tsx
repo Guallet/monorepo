@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AccountDto, AccountTypeDto } from '@guallet/api-client';
 import { useAccounts } from '@guallet/api-react';
+import { useOwnedPropertyValues } from '@/features/properties/useOwnedPropertyValues';
 import { AccountRow } from '../components/AccountRow';
 import { AccountsSummary } from '../components/AccountsSummary';
 import { AccountTypeIcon } from '../components/AccountTypeIcon';
@@ -33,7 +34,27 @@ type AccountGroup = {
 export default function AccountsScreen() {
   const { colors, borderRadius, spacing, typography } = useTheme();
   const router = useRouter();
-  const { accounts, isLoading, isError, isRefetching, refetch } = useAccounts();
+  const {
+    accounts,
+    isLoading,
+    isPending,
+    isError,
+    isRefetching: accountsRefetching,
+    refetch: refetchAccounts,
+  } = useAccounts();
+  const {
+    propertyValues,
+    isLoading: propertiesLoading,
+    mayBeIncomplete,
+    isRefetching: propertiesRefetching,
+    refetch: refetchProperties,
+  } = useOwnedPropertyValues();
+  const refresh = () => {
+    void refetchAccounts();
+    void refetchProperties();
+  };
+  // Failed, or not even requested because the phone is offline.
+  const isUnavailable = !isLoading && (isError || isPending);
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredAccounts = useMemo(() => {
@@ -66,8 +87,8 @@ export default function AccountsScreen() {
         ]}
         refreshControl={
           <RefreshControl
-            onRefresh={() => void refetch()}
-            refreshing={isRefetching}
+            onRefresh={refresh}
+            refreshing={accountsRefetching || propertiesRefetching}
             tintColor={colors.accent.primary}
           />
         }
@@ -100,17 +121,35 @@ export default function AccountsScreen() {
           </Button>
         </View>
 
+        {!isLoading && !isUnavailable && (
+          <>
+            {propertiesLoading ? (
+              <LoadingCard />
+            ) : (
+              (accounts.length > 0 || propertyValues.length > 0) && (
+                <AccountsSummary
+                  accounts={accounts}
+                  propertyValues={propertyValues}
+                />
+              )
+            )}
+            {mayBeIncomplete && (
+              <Text
+                style={{
+                  color: colors.status.error,
+                  fontSize: typography.sizes.sm,
+                }}
+              >
+                Couldn’t load your properties, so your net worth may leave them
+                out. Pull down to try again.
+              </Text>
+            )}
+          </>
+        )}
+
         {isLoading ? (
-          <View
-            style={[
-              styles.loadingCard,
-              {
-                backgroundColor: colors.surface.background.secondary,
-                borderRadius: borderRadius.lg,
-              },
-            ]}
-          />
-        ) : isError ? (
+          <LoadingCard />
+        ) : isUnavailable ? (
           <View
             style={[
               styles.messageCard,
@@ -138,7 +177,7 @@ export default function AccountsScreen() {
               Check your connection and try again.
             </Text>
             <Button
-              onClick={() => void refetch()}
+              onClick={refresh}
               variant="outline"
               style={styles.messageButton}
             >
@@ -198,7 +237,6 @@ export default function AccountsScreen() {
           </View>
         ) : (
           <>
-            <AccountsSummary accounts={accounts} />
             <TextInput
               label="Search accounts"
               onChangeText={setSearchQuery}
@@ -270,6 +308,21 @@ export default function AccountsScreen() {
         <View style={styles.bottomPad} />
       </KeyboardAwareScrollView>
     </SafeAreaView>
+  );
+}
+
+function LoadingCard() {
+  const { colors, borderRadius } = useTheme();
+  return (
+    <View
+      style={[
+        styles.loadingCard,
+        {
+          backgroundColor: colors.surface.background.secondary,
+          borderRadius: borderRadius.lg,
+        },
+      ]}
+    />
   );
 }
 

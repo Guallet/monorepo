@@ -32,6 +32,11 @@ export interface AuthContextWithMethods extends AuthContextType {
     provider: ExternalAuthProvider,
     redirectUrl: string,
   ) => Promise<AuthResult>;
+  /** Success means the request was accepted. The address changes only after confirmation. */
+  requestEmailChange: (
+    newEmail: string,
+    callbackURL: string,
+  ) => Promise<AuthResult>;
   getOtpCode: (email: string) => Promise<AuthResult>;
   verifyOtpCode: (email: string, code: string) => Promise<AuthResult>;
   /**
@@ -84,6 +89,11 @@ export const AuthContext = createContext<AuthContextWithMethods>({
       error: { code: 'NOT_IMPLEMENTED', message: 'Function not implemented.' },
     };
   },
+  requestEmailChange: () =>
+    Promise.resolve({
+      success: false,
+      error: { code: 'NOT_IMPLEMENTED', message: 'Function not implemented.' },
+    }),
   getOtpCode: async (_email: string): Promise<AuthResult> => {
     return {
       success: false,

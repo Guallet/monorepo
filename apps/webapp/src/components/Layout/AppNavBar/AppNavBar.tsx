@@ -3,6 +3,7 @@ import {
   IconPresentationAnalytics,
   IconBuildingBank,
   IconListDetails,
+  IconHome,
   IconInbox,
   IconSparkles,
   IconTools,
@@ -50,6 +51,12 @@ const getMenuGroups = (t: TFunction, inboxCount: number): MenuGroup[] => [
         label: t('layout.nav.accounts', 'Accounts'),
         icon: IconBuildingBank,
         link: '/accounts',
+      },
+      {
+        key: 'properties',
+        label: t('layout.nav.properties', 'Properties'),
+        icon: IconHome,
+        link: '/properties',
       },
       {
         key: 'transactions',
@@ -176,11 +183,7 @@ function findActiveLink(
   );
 }
 
-interface Props {
-  onItemSelected: () => void;
-}
-
-export function AppNavBar({ onItemSelected }: Readonly<Props>) {
+export function AppNavBar() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { location } = useRouterState();
@@ -204,12 +207,7 @@ export function AppNavBar({ onItemSelected }: Readonly<Props>) {
                   {group.label}
                 </Text>
                 {group.items.map(({ key, ...item }) => (
-                  <LinksGroup
-                    key={key}
-                    {...item}
-                    activeLink={activeLink}
-                    onItemSelected={onItemSelected}
-                  />
+                  <LinksGroup key={key} {...item} activeLink={activeLink} />
                 ))}
               </Stack>
             ))}

@@ -39,9 +39,9 @@ function setup() {
     getAccounts: vi
       .fn()
       .mockResolvedValue([
-        { id: 7, name: 'Provider name', currency: 'EUR', connection_id: 3 },
+        { id: 7, name: 'Provider name', currency: 'eur', connection_id: 3 },
       ]),
-    getBalance: vi.fn().mockResolvedValue({ amount: 12.5, currency: 'EUR' }),
+    getBalance: vi.fn().mockResolvedValue({ amount: 12.5, currency: 'eur' }),
     getTransactions: vi.fn().mockResolvedValue([]),
   };
   const synciClient = {

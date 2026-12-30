@@ -17,49 +17,78 @@ import {
 import { FieldMappings } from '../models';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   useCsvInfo,
   useCsvFields,
   useCsvMappings,
+  useAmountFormat,
   useCsvActions,
 } from '../state/csvState';
 import { IconExclamationCircle, IconAlertCircle } from '@tabler/icons-react';
 import { isDate } from '@/utils/dateUtils';
-import { isValidNumber } from '@/utils/numberUtils';
+import { AMOUNT_FORMATS, type AmountFormat } from '@guallet/money';
+import { findAmountIssue } from '../models/csvAmount';
 import { CsvStepper } from '../components/CsvStepper';
 
 const SAMPLE_ARRAY_SIZE = 10;
+// Not a valid CSV header the user would expect to map, so it can stand for no
+// column. Only its label is translated.
 const EMPTY_MAP_FIELD_VALUE = "Don't map";
+const DETECT_AMOUNT_FORMAT = 'detect';
 
 export function CsvPropertiesScreen() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const csvData = useCsvInfo();
   const csvFields = useCsvFields();
-  const availableFields = [EMPTY_MAP_FIELD_VALUE, ...csvFields];
+  const availableFields = [
+    {
+      value: EMPTY_MAP_FIELD_VALUE,
+      label: t('screens.importer.csv.fields.dontMap', "Don't map"),
+    },
+    ...csvFields.map((field) => ({ value: field, label: field })),
+  ];
+  const selectColumn = t(
+    'screens.importer.csv.fields.selectColumn',
+    'Select column',
+  );
   const mappings = useCsvMappings();
-  const { setCsvMappings } = useCsvActions();
+  const amountFormat = useAmountFormat();
+  const { setCsvMappings, setAmountFormat } = useCsvActions();
 
   const sampleData = csvData.data.slice(0, SAMPLE_ARRAY_SIZE);
 
   const [isValidDateField, setIsValidDateField] = useState(true);
-  const [isValidAmountField, setIsValidAmountField] = useState(true);
+  const amountIssue = mappings.amount
+    ? findAmountIssue(
+        // oxlint-disable-next-line typescript/no-explicit-any
+        csvData.data.map((row: any) => row[mappings.amount]),
+        amountFormat,
+        SAMPLE_ARRAY_SIZE,
+      )
+    : null;
 
   const canContinue =
     mappings.date !== '' &&
     mappings.amount !== '' &&
     mappings.description !== '' &&
     isValidDateField &&
-    isValidAmountField;
+    amountIssue === null;
 
   return (
     <Container size="xl" py="xl">
       <Stack gap="xl">
         <Stack gap="xs">
-          <Title order={2}>Map CSV Fields</Title>
+          <Title order={2}>
+            {t('screens.importer.csv.fields.title', 'Map CSV fields')}
+          </Title>
           <Text c="dimmed" size="sm">
-            Match your CSV columns to transaction fields. Required fields are
-            marked with *.
+            {t(
+              'screens.importer.csv.fields.description',
+              'Match your CSV columns to transaction fields. Required fields are marked with *.',
+            )}
           </Text>
         </Stack>
 
@@ -74,10 +103,13 @@ export function CsvPropertiesScreen() {
           }}
         />
 
-        {(!isValidDateField || !isValidAmountField) && (
+        {(!isValidDateField || amountIssue) && (
           <Alert
             icon={<IconAlertCircle size={16} />}
-            title="Validation Issues"
+            title={t(
+              'screens.importer.csv.fields.errors.title',
+              'Validation issues',
+            )}
             color="red"
           >
             <List
@@ -91,11 +123,27 @@ export function CsvPropertiesScreen() {
             >
               {!isValidDateField && (
                 <List.Item>
-                  The selected DATE field doesn't follow a valid date pattern
+                  {t(
+                    'screens.importer.csv.fields.errors.date',
+                    "The selected DATE field doesn't follow a valid date pattern",
+                  )}
                 </List.Item>
               )}
-              {!isValidAmountField && (
-                <List.Item>The selected AMOUNT field is not a number</List.Item>
+              {amountIssue === 'invalid' && (
+                <List.Item>
+                  {t(
+                    'screens.importer.csv.fields.errors.amount',
+                    'The selected AMOUNT field is not a number',
+                  )}
+                </List.Item>
+              )}
+              {amountIssue === 'ambiguous' && (
+                <List.Item>
+                  {t(
+                    'screens.importer.csv.fields.errors.ambiguousAmount',
+                    'Some amounts can be read in more than one way. Choose the amount format of your file.',
+                  )}
+                </List.Item>
               )}
             </List>
           </Alert>
@@ -104,46 +152,96 @@ export function CsvPropertiesScreen() {
         <Paper shadow="sm" p="md" withBorder>
           <Stack gap="md">
             <Group justify="space-between">
-              <Text fw={500}>Field Mappings</Text>
-              <Badge color="blue">{csvData.data.length} transactions</Badge>
+              <Text fw={500}>
+                {t('screens.importer.csv.fields.mappings', 'Field mappings')}
+              </Text>
+              <Badge color="blue">
+                {t('screens.importer.csv.transactionCount', {
+                  count: csvData.data.length,
+                  defaultValue_one: '{{count}} transaction',
+                  defaultValue_other: '{{count}} transactions',
+                })}
+              </Badge>
             </Group>
+
+            <Select
+              label={t(
+                'screens.importer.csv.fields.amountFormat.label',
+                'Amount format',
+              )}
+              description={t(
+                'screens.importer.csv.fields.amountFormat.description',
+                'How your file writes decimals and thousands',
+              )}
+              data={[
+                {
+                  value: DETECT_AMOUNT_FORMAT,
+                  label: t(
+                    'screens.importer.csv.fields.amountFormat.detect',
+                    'Detect automatically',
+                  ),
+                },
+                ...AMOUNT_FORMATS.map((format) => ({
+                  value: format,
+                  label: format,
+                })),
+              ]}
+              value={amountFormat ?? DETECT_AMOUNT_FORMAT}
+              onChange={(value) =>
+                setAmountFormat(
+                  value === DETECT_AMOUNT_FORMAT
+                    ? null
+                    : (value as AmountFormat | null),
+                )
+              }
+              allowDeselect={false}
+              error={amountIssue === 'ambiguous'}
+              maw={320}
+            />
 
             <Table striped highlightOnHover withTableBorder>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>
-                    Account{' '}
+                    {t('screens.importer.csv.columns.account', 'Account')}{' '}
                     <Text component="span" c="red">
                       *
                     </Text>
                   </Table.Th>
                   <Table.Th>
-                    Date{' '}
+                    {t('screens.importer.csv.columns.date', 'Date')}{' '}
                     <Text component="span" c="red">
                       *
                     </Text>
                   </Table.Th>
                   <Table.Th>
-                    Amount{' '}
+                    {t('screens.importer.csv.columns.amount', 'Amount')}{' '}
                     <Text component="span" c="red">
                       *
                     </Text>
                   </Table.Th>
                   <Table.Th>
-                    Description{' '}
+                    {t(
+                      'screens.importer.csv.columns.description',
+                      'Description',
+                    )}{' '}
                     <Text component="span" c="red">
                       *
                     </Text>
                   </Table.Th>
-                  <Table.Th>Notes</Table.Th>
-                  <Table.Th>Category</Table.Th>
+                  <Table.Th>
+                    {t('screens.importer.csv.columns.notes', 'Notes')}
+                  </Table.Th>
+                  <Table.Th>
+                    {t('screens.importer.csv.columns.category', 'Category')}
+                  </Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 <Table.Tr>
                   <Table.Td>
                     <Select
-                      placeholder="Select column"
+                      placeholder={selectColumn}
                       data={availableFields}
                       value={mappings.account || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
@@ -160,7 +258,7 @@ export function CsvPropertiesScreen() {
                   </Table.Td>
                   <Table.Td>
                     <Select
-                      placeholder="Select column"
+                      placeholder={selectColumn}
                       data={availableFields}
                       value={mappings.date || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
@@ -186,7 +284,7 @@ export function CsvPropertiesScreen() {
                   </Table.Td>
                   <Table.Td>
                     <Select
-                      placeholder="Select column"
+                      placeholder={selectColumn}
                       data={availableFields}
                       value={mappings.amount || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
@@ -196,23 +294,14 @@ export function CsvPropertiesScreen() {
                           ...mappings,
                           amount: fieldValue ?? '',
                         });
-
-                        const testAmounts = sampleData.map(
-                          // oxlint-disable-next-line typescript/no-explicit-any
-                          (x: any) => x[fieldValue || ''],
-                        );
-                        const isValid =
-                          fieldValue === '' ||
-                          testAmounts.every((input) => isValidNumber(input));
-                        setIsValidAmountField(isValid);
                       }}
                       searchable
-                      error={!isValidAmountField}
+                      error={amountIssue !== null}
                     />
                   </Table.Td>
                   <Table.Td>
                     <Select
-                      placeholder="Select column"
+                      placeholder={selectColumn}
                       data={availableFields}
                       value={mappings.description || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
@@ -229,7 +318,7 @@ export function CsvPropertiesScreen() {
                   </Table.Td>
                   <Table.Td>
                     <Select
-                      placeholder="Select column"
+                      placeholder={selectColumn}
                       data={availableFields}
                       value={mappings.notes || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
@@ -246,7 +335,7 @@ export function CsvPropertiesScreen() {
                   </Table.Td>
                   <Table.Td>
                     <Select
-                      placeholder="Select column"
+                      placeholder={selectColumn}
                       data={availableFields}
                       value={mappings.category || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
@@ -269,8 +358,13 @@ export function CsvPropertiesScreen() {
             </Table>
 
             <Text size="xs" c="dimmed">
-              Preview showing {Math.min(SAMPLE_ARRAY_SIZE, csvData.data.length)}{' '}
-              of {csvData.data.length} transactions
+              {t('screens.importer.csv.preview', {
+                count: csvData.data.length,
+                shown: sampleData.length,
+                defaultValue_one: 'Showing {{shown}} of {{count}} transaction',
+                defaultValue_other:
+                  'Showing {{shown}} of {{count}} transactions',
+              })}
             </Text>
           </Stack>
         </Paper>
@@ -284,7 +378,10 @@ export function CsvPropertiesScreen() {
             }}
             disabled={!canContinue}
           >
-            Continue to Accounts
+            {t(
+              'screens.importer.csv.fields.continueButton',
+              'Continue to accounts',
+            )}
           </Button>
         </Group>
       </Stack>

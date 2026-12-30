@@ -10,10 +10,10 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check-types": "pnpm typecheck",
-    "docker:compose:up": "docker-compose up -d",
-    "docker:compose:up:build": "docker-compose up -d --build",
-    "docker:compose:down": "docker-compose down",
-    "docker:compose:reset": "docker-compose down && docker-compose up -d"
+    "docker:compose:up": "docker compose --env-file webapp.env up -d",
+    "docker:compose:up:build": "docker compose --env-file webapp.env up -d --build",
+    "docker:compose:down": "docker compose --env-file webapp.env down",
+    "docker:compose:reset": "docker compose --env-file webapp.env down && docker compose --env-file webapp.env up -d"
   },
   "devDependencies": {
     "@tanstack/eslint-plugin-query": "5.108.9",

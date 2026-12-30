@@ -1,5 +1,8 @@
 {
   "components": {
+    "passwordInput": {
+      "toggle": "Show or hide password"
+    },
     "buttons": {
       "deleteIconButton": {
         "tooltip": "Delete"
@@ -36,7 +39,22 @@
     "dateRangePicker": {
       "selectRange": "Select range",
       "cancel": "Cancel",
-      "apply": "Apply"
+      "apply": "Apply",
+      "presets": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "last-7-days": "Last 7 days",
+        "last-30-days": "Last 30 days",
+        "last-365-days": "Last 365 days",
+        "last-month": "Last month",
+        "last-12-months": "Last 12 months",
+        "last-year": "Last year",
+        "week-to-date": "Week to date",
+        "month-to-date": "Month to date",
+        "quarter-to-date": "Quarter to date",
+        "year-to-date": "Year to date",
+        "custom": "Custom range"
+      }
     },
     "dialogs": {
       "delete": {
@@ -57,10 +75,67 @@
     "formScreen": {
       "close": "Close"
     },
+    "iconPicker": {
+      "otherIcon": "Selected icon",
+      "title": "Select icon",
+      "icons": {
+        "IconCash": "Cash",
+        "IconBriefcase": "Briefcase",
+        "IconHome": "Home",
+        "IconBuildingBank": "Bank",
+        "IconPlug": "Plug",
+        "IconShield": "Shield",
+        "IconShoppingCart": "Shopping cart",
+        "IconToolsKitchen3": "Cutlery",
+        "IconCup": "Cup",
+        "IconBasket": "Basket",
+        "IconCar": "Car",
+        "IconMovie": "Film",
+        "IconPlane": "Plane",
+        "IconBalloon": "Balloon",
+        "IconBike": "Bicycle",
+        "IconShirt": "Shirt",
+        "IconLego": "Toy",
+        "IconBabyCarriage": "Pram",
+        "IconSchool": "School",
+        "IconStethoscope": "Stethoscope",
+        "IconPaw": "Paw",
+        "IconPigMoney": "Piggy bank",
+        "IconCreditCard": "Credit card",
+        "IconHeartHandshake": "Heart and handshake",
+        "IconGift": "Gift",
+        "IconQuestionMark": "Question mark"
+      }
+    },
+    "multiSelect": {
+      "selectedCount_one": "{{count}} selected",
+      "selectedCount_other": "{{count}} selected"
+    },
+    "pageNotFound": {
+      "title": "You have found a secret place.",
+      "description": "Unfortunately, this is only a 404 page. You may have mistyped the address, or the page has been moved to another URL.",
+      "homeButton": "Take me back to home page"
+    },
+    "routeError": {
+      "title": "Something went wrong",
+      "description": "We could not load this page. Please try again."
+    },
     "accountInput": {
       "label": "Account",
       "placeholder": "Select an account",
       "nothingFoundMessage": "No accounts found"
+    },
+    "accountPicker": {
+      "search": {
+        "placeholder": "Search accounts"
+      },
+      "empty": "No accounts found",
+      "selectButton": "Select",
+      "title": "Select accounts",
+      "selectedOne": "{{name}} selected",
+      "selectedAll": "All accounts selected",
+      "selectedCount_one": "{{count}} account selected",
+      "selectedCount_other": "{{count}} accounts selected"
     },
     "categoryPicker": {
       "input": {
@@ -138,13 +213,19 @@
   },
   "common": {
     "actions": {
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "save": "Save"
     },
+    "cancel": "Cancel",
     "retry": "Retry",
+    "selectAll": "Select all",
+    "clearAll": "Clear all",
     "back": "Back",
     "optional": "Optional",
     "continue": "Continue",
-    "cancel": "Cancel",
+    "validation": {
+      "email": "Invalid email address"
+    },
     "cadence": {
       "weekly": "Weekly",
       "biweekly": "Every 2 weeks",
@@ -153,6 +234,8 @@
       "yearly": "Yearly"
     },
     "loading": "Loading…",
+    "disabled": "disabled",
+    "enabled": "enabled",
     "save": "Save"
   },
   "layout": {
@@ -170,6 +253,7 @@
       },
       "dashboard": "Dashboard",
       "accounts": "Accounts",
+      "properties": "Properties",
       "transactions": "Transactions",
       "inbox": "Inbox",
       "budgets": "Budgets",
@@ -199,7 +283,9 @@
     "reports": {
       "cashflow": {
         "title": "Cashflow",
-        "year": "Year"
+        "year": "Year",
+        "total": "Total",
+        "category": "Category"
       },
       "moneyFlow": {
         "title": "Money flow",
@@ -268,6 +354,83 @@
         "hint": "Ask anything about your finances — for example, \"Which category did I spend the most on last year?\""
       }
     },
+    "register": {
+      "errors": {
+        "invalidEmail": "Please enter a valid email address.",
+        "userAlreadyExists": "An account with this email already exists.",
+        "loginError": "Unable to log in. Please try again.",
+        "unknown": "We could not create your account. Please try again."
+      },
+      "validation": {
+        "name": "Name must have at least 2 characters",
+        "password": "At least 8 characters",
+        "confirmPassword": "Passwords do not match"
+      },
+      "form": {
+        "password": {
+          "strength": {
+            "veryWeak": "Very weak",
+            "weak": "Weak",
+            "fair": "Fair",
+            "good": "Good",
+            "strong": "Strong"
+          },
+          "label": "Password",
+          "placeholder": "Password"
+        },
+        "googleButton": {
+          "label": "Sign up with Google"
+        },
+        "divider": {
+          "label": "or sign up with email"
+        },
+        "name": {
+          "label": "Name",
+          "placeholder": "Enter your name"
+        },
+        "email": {
+          "label": "Email address",
+          "placeholder": "Enter your email"
+        },
+        "confirmPassword": {
+          "label": "Confirm Password",
+          "placeholder": "Confirm your password"
+        },
+        "termsAgreement": {
+          "prefix": "I agree to the",
+          "conjunction": "and"
+        },
+        "termsLink": "terms and conditions",
+        "privacyLink": "Privacy Policy",
+        "submitButton": "Create new account"
+      },
+      "notifications": {
+        "termsRequired": {
+          "title": "Terms required",
+          "message": "You must agree to the terms to continue."
+        },
+        "accountCreationFailed": {
+          "title": "Account creation failed"
+        },
+        "loginFailed": {
+          "title": "Login failed",
+          "message": "Account created successfully, but login failed: {{error}}"
+        },
+        "success": {
+          "title": "Welcome!",
+          "message": "Your account has been created successfully."
+        }
+      },
+      "emailConfirmModal": {
+        "title": "Check your email",
+        "message": "Please check your email to confirm your account. You will need to verify your email address before you can log in.",
+        "button": "Go back to login page"
+      },
+      "title": "Create new account",
+      "subtitle": "Free forever · No card required",
+      "alreadyHaveAccount": "Already have an account?",
+      "signInLink": "Sign in"
+    },
     "forgotPassword": {
       "backButton": {
         "label": "Back to login"
@@ -279,7 +442,8 @@
         "label": "Enter your email address and we'll send you a link to reset your password."
       },
       "error": {
-        "title": "Error"
+        "title": "Error",
+        "message": "Failed to send reset email. Please try again."
       },
       "form": {
         "email": {
@@ -302,6 +466,12 @@
       "backToSignIn": "Back to sign in"
     },
     "login": {
+      "validation": {
+        "password": "Password must be at least 6 characters"
+      },
+      "errors": {
+        "sendCode": "We could not send the code. Please try again."
+      },
       "title": {
         "label": "Sign in to your account"
       },
@@ -350,79 +520,44 @@
         "cta": "Sign up!"
       }
     },
-    "register": {
-      "errors": {
-        "userAlreadyExists": "An account with this email already exists.",
-        "weakPassword": "Password is too weak. Please use a stronger password.",
-        "invalidEmail": "Please enter a valid email address.",
-        "emailConfirmationRequired": "Please check your email to confirm your account.",
-        "signupDisabled": "Registration is currently disabled.",
-        "loginError": "Unable to log in. Please try again."
-      },
-      "notifications": {
-        "termsRequired": {
-          "title": "Terms required",
-          "message": "You must agree to the terms to continue."
-        },
-        "accountCreationFailed": {
-          "title": "Account creation failed"
-        },
-        "loginFailed": {
-          "title": "Login failed",
-          "message": "Account created successfully, but login failed: {{error}}"
-        },
-        "success": {
-          "title": "Welcome!",
-          "message": "Your account has been created successfully."
-        }
-      },
-      "emailConfirmModal": {
-        "title": "Check your email",
-        "message": "Please check your email to confirm your account. You will need to verify your email address before you can log in.",
-        "button": "Go back to login page"
-      },
-      "title": "Create new account",
-      "subtitle": "Free forever · No card required",
+    "resetPassword": {
       "form": {
-        "googleButton": {
-          "label": "Sign up with Google"
-        },
-        "divider": {
-          "label": "or sign up with email"
-        },
-        "name": {
-          "label": "Name",
-          "placeholder": "Enter your name"
-        },
-        "email": {
-          "label": "Email address",
-          "placeholder": "Enter your email"
-        },
         "password": {
-          "label": "Password",
-          "placeholder": "Password"
+          "error": "Use at least 8 characters",
+          "label": "New password"
         },
         "confirmPassword": {
-          "label": "Confirm Password",
-          "placeholder": "Confirm your password"
+          "error": "Passwords don’t match",
+          "label": "Confirm new password"
         },
-        "termsAgreement": {
-          "prefix": "I agree to the",
-          "conjunction": "and"
-        },
-        "termsLink": "terms and conditions",
-        "privacyLink": "Privacy Policy",
-        "submitButton": "Create new account"
+        "submitButton": "Change password"
       },
-      "alreadyHaveAccount": "Already have an account?",
-      "signInLink": "Sign in"
+      "success": {
+        "title": "Password changed",
+        "description": "You can now sign in with your new password.",
+        "button": "Sign in"
+      },
+      "invalidLink": {
+        "title": "This link doesn’t work",
+        "description": "It may have expired or already been used. Request a new one to change your password.",
+        "button": "Request a new link"
+      },
+      "title": "Choose a new password",
+      "description": "Use at least 8 characters. You’ll use it the next time you sign in.",
+      "error": {
+        "title": "Error",
+        "message": "We couldn’t change your password. The link may have expired. Request a new one and try again."
+      }
     },
     "validateOtp": {
       "title": "Check your email",
       "description": "We've sent a 6-digit code to",
       "error": {
-        "title": "Error"
+        "title": "Error",
+        "verify": "We could not check the code. Please try again.",
+        "resend": "Failed to resend code. Please try again."
       },
+      "digitLabel": "Code digit",
       "digitCounter": "{{filled}}/6 digits entered",
       "form": {
         "verifyButton": {
@@ -443,6 +578,37 @@
         "categoryCount_one": "{{count}} category",
         "categoryCount_other": "{{count}} categories",
         "spentOf": "{{spent}} of {{budget}} spent"
+      },
+      "details": {
+        "loadError": "Error loading budget",
+        "notFound": "Budget not found",
+        "title": "Budget",
+        "editButton": {
+          "tooltip": "Edit"
+        },
+        "deleteButton": {
+          "tooltip": "Delete"
+        },
+        "delete": {
+          "dialog": {
+            "title": "Deleted budget",
+            "message": "Are you sure you want to delete the budget?"
+          },
+          "notifications": {
+            "title": "Budget deleted",
+            "message": "The budget has been deleted.",
+            "error": {
+              "title": "Error deleting budget",
+              "message": "An error occurred while deleting the budget."
+            }
+          }
+        },
+        "transactions": {
+          "title": "Transactions",
+          "emptyView": {
+            "body": "No transactions found for the current selected month"
+          }
+        }
       },
       "create": {
         "form": {
@@ -488,7 +654,8 @@
             "message": "Budget created successfully."
           },
           "error": {
-            "title": "Could not create budget"
+            "title": "Could not create budget",
+            "message": "Something went wrong. Please try again."
           }
         },
         "title": "New budget",
@@ -499,9 +666,9 @@
         }
       },
       "header": {
-        "title": "Budget overview",
         "budgetCount_one": "{{count}} budget",
         "budgetCount_other": "{{count}} budgets",
+        "title": "Budget overview",
         "used": "used",
         "budgeted": "Budgeted",
         "spent": "Spent",
@@ -510,37 +677,8 @@
       "preview": {
         "noName": "Budget name",
         "spentOf": "{{spent}} of {{amount}}",
-        "left": "{{amount}} left this month",
-        "over": "{{amount}} over this month"
-      },
-      "details": {
-        "title": "Budget",
-        "editButton": {
-          "tooltip": "Edit"
-        },
-        "deleteButton": {
-          "tooltip": "Delete"
-        },
-        "delete": {
-          "dialog": {
-            "title": "Deleted budget",
-            "message": "Are you sure you want to delete the budget?"
-          },
-          "notifications": {
-            "title": "Budget deleted",
-            "message": "The budget has been deleted.",
-            "error": {
-              "title": "Error deleting budget",
-              "message": "An error occurred while deleting the budget."
-            }
-          }
-        },
-        "transactions": {
-          "title": "Transactions",
-          "emptyView": {
-            "body": "No transactions found for the current selected month"
-          }
-        }
+        "over": "{{amount}} over this month",
+        "left": "{{amount}} left this month"
       },
       "list": {
         "title": "Budgets",
@@ -560,7 +698,7 @@
           },
           "trait3": {
             "title": "Stay in control",
-            "body": "Get notified before you go over your limit."
+            "body": "Compare your spending with your limit, month by month."
           }
         }
       },
@@ -571,13 +709,20 @@
         "notifications": {
           "success": "Budget updated successfully.",
           "error": {
-            "title": "Could not update budget"
+            "title": "Could not update budget",
+            "message": "Something went wrong. Please try again."
           }
         },
         "save": "Save changes"
       }
     },
     "categories": {
+      "details": {
+        "subcategories": "Subcategories",
+        "addSubcategory": "Add subcategory",
+        "title": "Category",
+        "editButton": "Edit category"
+      },
       "add": {
         "fields": {
           "name": {
@@ -614,9 +759,6 @@
         "parent": "In {{name}}"
       },
       "eyebrow": "Categories",
-      "details": {
-        "title": "Category"
-      },
       "list": {
         "title": "Categories",
         "addParentCategory": "Add new parent category",
@@ -799,11 +941,13 @@
             "transactions": "Transactions",
             "categories": "Categories",
             "budgets": "Budgets",
+            "properties": "Properties",
             "reports": "Reports"
           },
           "resourceDescriptions": {
             "categories": "Includes your categorisation rules.",
-            "budgets": "Includes your saving goals and regular payments."
+            "budgets": "Includes your saving goals and regular payments.",
+            "properties": "Includes their addresses and notes. Debt and equity also need access to accounts."
           },
           "name": {
             "required": "Name is required",
@@ -855,16 +999,154 @@
           "label": "Manage API tokens"
         }
       },
+      "ai": {
+        "agent": {
+          "loadError": "Error loading agent",
+          "notFound": "Agent not found",
+          "title": "Agent",
+          "configTitle": "Agent configuration",
+          "configDescription": "Edit the provider, model, name, and prompt for this agent."
+        },
+        "providers": {
+          "detail": {
+            "loadError": "Unable to load AI provider.",
+            "title": "AI provider",
+            "description": "Rename this AI provider or replace its API token."
+          },
+          "form": {
+            "displayName": {
+              "error": "Name is required",
+              "label": "Provider name",
+              "placeholder": "OpenAI personal key"
+            },
+            "success": "AI provider saved.",
+            "apiToken": {
+              "invalid": "API token is not valid",
+              "replaceLabel": "Replace API token",
+              "replacePlaceholder": "Leave blank to keep the existing token",
+              "currentHint": "Current token: {{hint}}",
+              "error": "API token is required",
+              "label": "API token",
+              "placeholder": "Paste API token",
+              "description": "Stored encrypted. Only its last characters are shown after you save."
+            },
+            "error": "Failed to save AI provider.",
+            "provider": {
+              "label": "Provider"
+            }
+          },
+          "delete": {
+            "success": "AI provider deleted.",
+            "error": "Failed to delete AI provider.",
+            "title": "Delete AI provider",
+            "description_one": "Deleting this AI provider also deletes {{count}} linked agents.",
+            "description_other": "Deleting this AI provider also deletes {{count}} linked agents.",
+            "confirmButton": "Delete AI provider",
+            "button": "Delete AI provider"
+          },
+          "backButton": "AI providers",
+          "configTitle": "Provider configuration",
+          "tokenConfigured": "Token configured",
+          "savedTitle": "Saved providers",
+          "count_one": "{{count}} AI provider",
+          "count_other": "{{count}} AI providers",
+          "title": "AI providers",
+          "searchPlaceholder": "Search AI providers...",
+          "addButton": "Add provider",
+          "empty": {
+            "title": "No AI providers",
+            "description": "Create an AI provider before adding agents."
+          },
+          "emptyQuery": {
+            "title": "No matching AI providers",
+            "description": "Try a different search term or clear the current filter to see all your AI providers.",
+            "clearSearch": "Clear search"
+          },
+          "manageButton": "AI providers",
+          "modal": {
+            "title": "Add AI provider"
+          },
+          "new": {
+            "title": "New AI provider",
+            "description": "Choose a provider and add an API token that can list models.",
+            "submitButton": "Save provider"
+          },
+          "manageRow": {
+            "label": "Manage AI providers"
+          }
+        },
+        "agents": {
+          "form": {
+            "provider": {
+              "error": "AI provider is required",
+              "label": "AI provider"
+            },
+            "name": {
+              "error": "Name is required",
+              "label": "Agent name",
+              "placeholder": "Transaction helper"
+            },
+            "model": {
+              "error": "Model is required",
+              "label": "Model",
+              "placeholder": "Select model"
+            },
+            "success": "Agent saved.",
+            "error": "Failed to save agent.",
+            "customPrompt": {
+              "label": "Custom prompt"
+            }
+          },
+          "savedTitle": "Saved agents",
+          "count_one": "{{count}} agent",
+          "count_other": "{{count}} agents",
+          "empty": {
+            "title": "No agents",
+            "description": "Create an agent by choosing an AI provider, model, and prompt."
+          },
+          "emptyQuery": {
+            "title": "No matching agents",
+            "description": "Try a different search term or clear the current filter to see all your agents.",
+            "clearSearch": "Clear search"
+          },
+          "addButton": "Add agent"
+        },
+        "error": {
+          "title": "Error"
+        },
+        "backButton": "AI",
+        "cancelButton": "Cancel",
+        "saveButton": "Save",
+        "title": "AI",
+        "searchPlaceholder": "Search agents...",
+        "addAgentButton": "Add agent",
+        "new": {
+          "title": "New agent",
+          "details": {
+            "description": "Choose a model and write the prompt this agent should follow.",
+            "title": "Agent details"
+          },
+          "providers": {
+            "title": "Choose provider",
+            "description": "Select the AI provider this agent will use."
+          }
+        },
+        "description": "Manage AI providers and agents.",
+        "manageRow": {
+          "label": "Manage AI"
+        }
+      },
       "closeAccountModal": {
+        "confirmation": {
+          "phrase": "close my account",
+          "prefix": "Type",
+          "suffix": "to continue"
+        },
         "title": "Close account",
         "subtitle": "This action is permanent and cannot be undone",
         "warning": {
           "strong": "All your data will be permanently deleted.",
           "body": "This includes all accounts, transactions, budgets, and goals. There is no recovery option."
-        },
-        "confirmation": {
-          "prefix": "Type",
-          "suffix": "to continue"
         },
         "keepAccountButton": {
           "label": "Keep my account"
@@ -913,6 +1195,10 @@
             "english": "English",
             "spanish": "Spanish"
           },
+          "error": {
+            "title": "Error",
+            "message": "The app’s language changed, but we couldn’t update the language of your emails. Please try again."
+          },
           "modal": {
             "title": "Select language"
           },
@@ -926,140 +1212,6 @@
         "description": "Review your signed-in profile and account session.",
         "logoutButton": {
           "label": "Log out"
-        }
-      },
-      "ai": {
-        "agents": {
-          "form": {
-            "provider": {
-              "error": "AI provider is required",
-              "label": "AI provider"
-            },
-            "name": {
-              "error": "Name is required",
-              "label": "Agent name",
-              "placeholder": "Transaction helper"
-            },
-            "model": {
-              "error": "Model is required",
-              "label": "Model",
-              "placeholder": "Select model"
-            },
-            "success": "Agent saved.",
-            "error": "Failed to save agent.",
-            "customPrompt": {
-              "label": "Custom prompt"
-            }
-          },
-          "savedTitle": "Saved agents",
-          "count_one": "{{count}} agent",
-          "count_other": "{{count}} agents",
-          "empty": {
-            "title": "No agents",
-            "description": "Create an agent by choosing an AI provider, model, and prompt."
-          },
-          "emptyQuery": {
-            "title": "No matching agents",
-            "description": "Try a different search term or clear the current filter to see all your agents.",
-            "clearSearch": "Clear search"
-          },
-          "addButton": "Add agent"
-        },
-        "error": {
-          "title": "Error"
-        },
-        "agent": {
-          "title": "Agent",
-          "configTitle": "Agent configuration",
-          "configDescription": "Edit the provider, model, name, and prompt for this agent."
-        },
-        "backButton": "AI",
-        "cancelButton": "Cancel",
-        "saveButton": "Save",
-        "providers": {
-          "form": {
-            "displayName": {
-              "error": "Name is required",
-              "label": "Provider name",
-              "placeholder": "OpenAI personal key"
-            },
-            "success": "AI provider saved.",
-            "apiToken": {
-              "invalid": "API token is not valid",
-              "replaceLabel": "Replace API token",
-              "replacePlaceholder": "Leave blank to keep the existing token",
-              "currentHint": "Current token: {{hint}}",
-              "error": "API token is required",
-              "label": "API token",
-              "placeholder": "Paste API token",
-              "description": "Stored encrypted. Only its last characters are shown after you save."
-            },
-            "error": "Failed to save AI provider.",
-            "provider": {
-              "label": "Provider"
-            }
-          },
-          "delete": {
-            "success": "AI provider deleted.",
-            "error": "Failed to delete AI provider.",
-            "title": "Delete AI provider",
-            "description_one": "Deleting this AI provider also deletes {{count}} linked agents.",
-            "description_other": "Deleting this AI provider also deletes {{count}} linked agents.",
-            "confirmButton": "Delete AI provider",
-            "button": "Delete AI provider"
-          },
-          "detail": {
-            "title": "AI provider",
-            "description": "Rename this AI provider or replace its API token."
-          },
-          "backButton": "AI providers",
-          "configTitle": "Provider configuration",
-          "savedTitle": "Saved providers",
-          "count_one": "{{count}} AI provider",
-          "count_other": "{{count}} AI providers",
-          "title": "AI providers",
-          "searchPlaceholder": "Search AI providers...",
-          "addButton": "Add provider",
-          "empty": {
-            "title": "No AI providers",
-            "description": "Create an AI provider before adding agents."
-          },
-          "emptyQuery": {
-            "title": "No matching AI providers",
-            "description": "Try a different search term or clear the current filter to see all your AI providers.",
-            "clearSearch": "Clear search"
-          },
-          "manageButton": "AI providers",
-          "tokenConfigured": "Token configured",
-          "modal": {
-            "title": "Add AI provider"
-          },
-          "new": {
-            "title": "New AI provider",
-            "description": "Choose a provider and add an API token that can list models.",
-            "submitButton": "Save provider"
-          },
-          "manageRow": {
-            "label": "Manage AI providers"
-          }
-        },
-        "title": "AI",
-        "searchPlaceholder": "Search agents...",
-        "addAgentButton": "Add agent",
-        "new": {
-          "title": "New agent",
-          "details": {
-            "description": "Choose a model and write the prompt this agent should follow.",
-            "title": "Agent details"
-          },
-          "providers": {
-            "title": "Choose provider",
-            "description": "Select the AI provider this agent will use."
-          }
-        },
-        "description": "Manage AI providers and agents.",
-        "manageRow": {
-          "label": "Manage AI"
         }
       },
       "classification": {
@@ -1118,13 +1270,16 @@
       "kpis": {
         "unavailable": "Unavailable",
         "loadFailed": "Couldn't load this figure",
+        "accountCount_one": "{{count}} account",
+        "accountCount_other": "{{count}} accounts",
+        "accountsAndProperties": "{{accounts}}, {{properties}}",
+        "propertyCount_one": "{{count}} property",
+        "propertyCount_other": "{{count}} properties",
         "vsPrevious": "vs previous period",
         "comparisonFailed": "Couldn't load the previous period",
         "netWorth": "Net worth",
-        "netWorthOtherCurrencies_one": "Plus accounts in {{count}} other currency",
-        "netWorthOtherCurrencies_other": "Plus accounts in {{count}} other currencies",
-        "netWorthAccounts_one": "Across {{count}} account",
-        "netWorthAccounts_other": "Across {{count}} accounts",
+        "netWorthMoreCurrencies_one": "Plus {{count}} other currency",
+        "netWorthMoreCurrencies_other": "Plus {{count}} other currencies",
         "income": "Income",
         "spending": "Spending",
         "saved": "Saved",
@@ -1193,7 +1348,8 @@
           "more_one": "{{count}} more goal",
           "more_other": "{{count}} more goals",
           "empty": "No saving goals yet."
-        }
+        },
+        "currency": "Currency"
       },
       "greeting": {
         "morning": "Good morning",
@@ -1203,6 +1359,154 @@
       "addTransaction": "Add transaction"
     },
     "importer": {
+      "csv": {
+        "steps": {
+          "upload": {
+            "label": "Upload",
+            "description": "CSV file"
+          },
+          "fields": {
+            "label": "Map fields",
+            "description": "Column mapping"
+          },
+          "accounts": {
+            "label": "Accounts",
+            "description": "Account mapping"
+          },
+          "categories": {
+            "label": "Categories",
+            "description": "Category mapping"
+          },
+          "review": {
+            "label": "Review",
+            "description": "Final review"
+          }
+        },
+        "upload": {
+          "errors": {
+            "parse": {
+              "atRow": "{{reason}} Check row {{row}}.",
+              "quotes": "The CSV file has a value with missing or misplaced quotes.",
+              "delimiter": "Could not detect how the columns in the CSV file are separated.",
+              "tooFewFields": "The CSV file has a row with fewer columns than the header.",
+              "tooManyFields": "The CSV file has a row with more columns than the header."
+            },
+            "unreadable": "Failed to read the CSV file. Please ensure it's a valid CSV format.",
+            "empty": "CSV file appears to be empty or has no headers",
+            "title": "Error",
+            "tooLarge": "File is too large. Maximum size is 5 MB.",
+            "invalidType": "Invalid file type. Please upload a CSV file."
+          },
+          "title": "Import CSV file",
+          "description": "Upload your transaction data in CSV format. We'll help you map the fields and import everything automatically.",
+          "dropzone": {
+            "title": "Drag CSV file here or click to select",
+            "maxSize": "File should not exceed 5 MB"
+          },
+          "requirements": {
+            "title": "CSV requirements:",
+            "headers": "First row should contain column headers",
+            "columns": "Must include date and amount columns",
+            "format": "Supported formats: .csv files only",
+            "maxSize": "Maximum file size: 5 MB"
+          }
+        },
+        "accounts": {
+          "title": "Map accounts",
+          "description": "Map your CSV accounts to existing accounts or create new ones.",
+          "hint": {
+            "title": "Account mapping",
+            "description": "Select an existing account or choose \"Create new account\". All transactions will be imported to the mapped accounts."
+          },
+          "mappings": "Account mappings",
+          "count_one": "{{count}} account",
+          "count_other": "{{count}} accounts",
+          "csvAccount": "CSV account",
+          "mapTo": "Map to account",
+          "default": "Default account",
+          "allTransactions": "All transactions",
+          "withoutAccount": "Transactions without an account",
+          "placeholder": "Select or create an account",
+          "createNew": "Create new account",
+          "continueButton": "Continue to categories",
+          "importedAccount": "Imported account"
+        },
+        "categories": {
+          "title": "Map categories",
+          "description": "Map your CSV categories to existing categories or leave them uncategorised.",
+          "mappings": "Category mappings",
+          "count_one": "{{count}} category",
+          "count_other": "{{count}} categories",
+          "csvCategory": "CSV category",
+          "mapTo": "Map to category",
+          "placeholder": "Leave uncategorised",
+          "tip": "Tip: leave categories unmapped if you want to categorise the transactions later",
+          "continueButton": "Continue to review"
+        },
+        "fields": {
+          "dontMap": "Don't map",
+          "selectColumn": "Select column",
+          "title": "Map CSV fields",
+          "description": "Match your CSV columns to transaction fields. Required fields are marked with *.",
+          "errors": {
+            "title": "Validation issues",
+            "date": "The selected DATE field doesn't follow a valid date pattern",
+            "amount": "The selected AMOUNT field is not a number",
+            "ambiguousAmount": "Some amounts can be read in more than one way. Choose the amount format of your file."
+          },
+          "mappings": "Field mappings",
+          "amountFormat": {
+            "label": "Amount format",
+            "description": "How your file writes decimals and thousands",
+            "detect": "Detect automatically"
+          },
+          "continueButton": "Continue to accounts"
+        },
+        "transactionCount_one": "{{count}} transaction",
+        "transactionCount_other": "{{count}} transactions",
+        "columns": {
+          "account": "Account",
+          "date": "Date",
+          "amount": "Amount",
+          "description": "Description",
+          "notes": "Notes",
+          "category": "Category"
+        },
+        "preview_one": "Showing {{shown}} of {{count}} transaction",
+        "preview_other": "Showing {{shown}} of {{count}} transactions",
+        "summary": {
+          "error": {
+            "message": "We could not confirm that the import started. Check your transactions before trying again.",
+            "title": "Import error"
+          },
+          "submitting": "Submitting your import request...",
+          "title": "Review and import",
+          "description_one": "Review your data before importing. {{count}} transaction will be processed on the server.",
+          "description_other": "Review your data before importing. All {{count}} transactions will be processed on the server.",
+          "summaryTitle": "Import summary",
+          "transactions": "Transactions",
+          "accounts": "Accounts",
+          "categories": "Categories",
+          "categoriesMapped_one": "{{count}} category will be mapped",
+          "categoriesMapped_other": "{{count}} categories will be mapped",
+          "noCategories": "No categories to be imported",
+          "next": {
+            "title": "What happens next?",
+            "processing": "Your data will be processed in the background on the server",
+            "created": "Accounts and categories will be created as needed",
+            "email": "You'll receive an email when the import is complete",
+            "continue": "You can continue using the app in the meantime"
+          },
+          "startButton": "Start import",
+          "mapsTo": "Maps to",
+          "newAccount": "New account",
+          "samplePreview": "Sample preview",
+          "invalidAmounts_one": "{{count}} transaction won't be imported: its amount is not valid or has too many decimals for the currency of its account.",
+          "invalidAmounts_other": "{{count}} transactions won't be imported: their amounts are not valid or have too many decimals for the currency of their account.",
+          "uncategorised": "Uncategorised",
+          "invalidAmount": "Invalid amount"
+        }
+      },
       "status": {
         "processing": "Processing",
         "queued": "Queued",
@@ -1226,7 +1530,13 @@
         "dashboard": "Go to dashboard"
       },
       "home": {
-        "title": "Import data"
+        "title": "Import data",
+        "selectImporter": "Select your importer",
+        "csv": {
+          "name": "CSV importer",
+          "description": "Import your transactions from a CSV file"
+        },
+        "importButton": "Import"
       }
     },
     "dataExport": {
@@ -1350,6 +1660,9 @@
           "summaryEmpty": "Add an extra monthly payment or a one-off overpayment to see how faster repayment changes your mortgage."
         },
         "charts": {
+          "start": "Start",
+          "year": "Year {{year}}",
+          "yearShort": "Y{{year}}",
           "balanceTitle": "Balance over time",
           "balanceBaseline": "Base mortgage",
           "balanceRepayment": "Repayment plan",
@@ -1384,7 +1697,9 @@
         "metrics": {
           "monthlyPayment": "Scheduled monthly payment",
           "termRemaining": "Time to repay",
-          "totalInterest": "Total interest"
+          "totalInterest": "Total interest",
+          "totalRepayable": "Total repayable",
+          "loanToValue": "Loan-to-value"
         },
         "overview": {
           "equity": "Estimated equity based on the current property value."
@@ -1403,7 +1718,18 @@
           "item": "Item",
           "annual": "Annual",
           "monthly": "Monthly",
-          "weekly": "Weekly"
+          "weekly": "Weekly",
+          "bands": {
+            "basic": "Basic rate ({{rate}})",
+            "higher": "Higher rate ({{rate}})",
+            "additional": "Additional rate ({{rate}})",
+            "starter": "Starter rate ({{rate}})",
+            "intermediate": "Intermediate rate ({{rate}})",
+            "advanced": "Advanced rate ({{rate}})",
+            "top": "Top rate ({{rate}})",
+            "niStandard": "NI Standard rate ({{rate}})",
+            "niUpper": "NI Upper earnings ({{rate}})"
+          }
         },
         "form": {
           "frequency": {
@@ -1418,6 +1744,7 @@
             "modePercent": "%",
             "modeFixed": "£ / year",
             "typeLabel": "Pension contribution",
+            "reliefAtSourceHint": "Enter the full contribution, including the tax relief HMRC adds.",
             "placeholderPercent": "e.g. 5",
             "placeholderFixed": "e.g. 3000"
           },
@@ -1434,8 +1761,8 @@
           "scotland": "I pay Scottish income tax"
         },
         "title": "Salary calculator",
-        "disclaimer": "Based on 2025/26 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
-        "reliefAtSourceNote": "Relief at source: HMRC will add {{amount}} basic-rate tax relief directly into your pension pot.",
+        "disclaimer": "Based on 2026/27 UK tax rates. Assumes PAYE employment. This is a guide only — consult HMRC or a tax adviser for definitive figures.",
+        "reliefAtSourceNote": "Relief at source: you pay {{paid}} and HMRC adds {{amount}} basic-rate tax relief to your pension pot.",
         "tabs": {
           "overview": "Overview",
           "breakdown": "Tax breakdown"
@@ -1445,6 +1772,7 @@
           "takeHomeMonthly": "Take-home (monthly)",
           "takeHomeWeekly": "Take-home (weekly)",
           "incomeTax": "Income tax",
+          "effectiveRate": "{{rate}} effective rate",
           "nationalInsurance": "National Insurance",
           "studentLoan": "Student loan",
           "pension": "Pension contribution"
@@ -1452,6 +1780,7 @@
       },
       "stampDuty": {
         "bandTable": {
+          "topBand": "Over {{amount}}",
           "title": "Tax band breakdown",
           "band": "Band",
           "rate": "Rate",
@@ -1623,6 +1952,22 @@
         }
       },
       "list": {
+        "rule": {
+          "unknownCategory": "Unknown category",
+          "conditionCount_one": "{{count}} condition",
+          "conditionCount_other": "{{count}} conditions",
+          "conditions": {
+            "logic": {
+              "any": "ANY",
+              "all": "ALL"
+            }
+          },
+          "dragHandle": "Drag to reorder",
+          "priority": "Priority {{index}}",
+          "active": "Active",
+          "disabled": "Disabled",
+          "patternProblem": "Fix pattern"
+        },
         "notifications": {
           "reorder": {
             "success": {
@@ -1654,21 +1999,6 @@
               "message": "Failed to update rule"
             }
           }
-        },
-        "rule": {
-          "conditions_one": "",
-          "conditions_other": "",
-          "conditions": {
-            "logic": {
-              "any": "ANY",
-              "all": "ALL"
-            }
-          },
-          "dragHandle": "Drag to reorder",
-          "priority": "Priority {{index}}",
-          "active": "Active",
-          "disabled": "Disabled",
-          "patternProblem": "Fix pattern"
         },
         "emptyState": {
           "title": "No rules created yet.",
@@ -1733,14 +2063,14 @@
           },
           "targetDate": {
             "error": "Target date cannot be in the past",
-            "label": "Reach it by",
-            "clear": "Remove the date"
+            "clear": "Remove the date",
+            "label": "Reach it by"
           },
+          "optional": "(optional)",
           "description": {
             "label": "Description",
             "placeholder": "For example, three months of essential spending"
-          },
-          "optional": "(optional)"
+          }
         },
         "notifications": {
           "updated": "Saving goal updated successfully.",
@@ -1775,12 +2105,101 @@
         "noName": "Goal name",
         "savedOf": "{{saved}} of {{target}}"
       },
+      "status": {
+        "completed": "Completed",
+        "overdue": "Overdue",
+        "dueSoon": "Due soon",
+        "onTrack": "On track"
+      },
+      "row": {
+        "editButton": "Edit saving goal",
+        "deleteButton": "Delete saving goal",
+        "progress": "Progress",
+        "targetDate": "Target: {{date}}",
+        "linkedAccounts_one": "{{count}} account linked",
+        "linkedAccounts_other": "{{count}} accounts linked"
+      },
+      "percentComplete": "{{percentage}} complete",
+      "noTargetDate": "No target date",
+      "details": {
+        "daysRemaining_one": "{{count}} day remaining to reach your goal",
+        "daysRemaining_other": "{{count}} days remaining to reach your goal",
+        "reached": "Congratulations! You've reached your goal!",
+        "daysOverdue_one": "{{count}} day overdue",
+        "daysOverdue_other": "{{count}} days overdue",
+        "error": {
+          "title": "Error",
+          "message": "Failed to load saving goal details"
+        },
+        "editButton": "Edit goal",
+        "progressOverview": "Progress overview",
+        "currentAmount": "Current amount",
+        "targetAmount": "Target amount",
+        "targetDate": "Target date",
+        "remaining": "Remaining",
+        "description": "Description",
+        "insights": "Insights",
+        "monthlySavings": "You need to save approximately <amount>{{amount}}</amount> per month to reach your goal.",
+        "linkedAccounts": "Linked accounts",
+        "noLinkedAccounts": "No accounts linked to this goal. Link accounts to automatically track your progress."
+      },
       "list": {
+        "delete": {
+          "success": {
+            "title": "Saving goal deleted",
+            "message": "\"{{name}}\" has been deleted."
+          },
+          "error": {
+            "title": "Error",
+            "message": "Failed to delete saving goal"
+          },
+          "confirm": {
+            "title": "Delete saving goal",
+            "message": "Are you sure you want to delete the saving goal \"{{name}}\"? This action cannot be undone.",
+            "button": "Delete"
+          }
+        },
         "title": "Saving goals",
-        "addButton": "New saving goal"
+        "addButton": "New saving goal",
+        "emptyState": {
+          "title": "No saving goals yet",
+          "description": "Create your first saving goal to start tracking your progress towards your financial targets.",
+          "button": "Create your first goal"
+        }
       }
     },
     "subscriptions": {
+      "details": {
+        "loadError": "Error loading subscription",
+        "notFound": "Subscription not found",
+        "delete": {
+          "success": {
+            "title": "Subscription deleted",
+            "message": "The subscription has been deleted"
+          },
+          "error": {
+            "title": "Error",
+            "message": "Failed to delete subscription"
+          },
+          "confirm": {
+            "title": "Delete subscription",
+            "message": "Are you sure you want to delete this subscription?"
+          }
+        },
+        "title": "Subscription",
+        "deleteButton": "Delete",
+        "section": "Details",
+        "amount": "Amount",
+        "frequency": "Frequency",
+        "startDate": "Start Date",
+        "currency": "Currency",
+        "type": "Type",
+        "costSummary": "Cost summary",
+        "monthlyEstimate": "Monthly estimate",
+        "yearlyEstimate": "Yearly estimate",
+        "editButton": "Edit",
+        "backButton": "Back to list"
+      },
       "form": {
         "type": {
           "subscription": "Subscription",
@@ -1812,7 +2231,12 @@
         "imageUrl": {
           "label": "Logo URL"
         },
-        "optional": "(optional)"
+        "optional": "(optional)",
+        "validation": {
+          "name": "Name is required",
+          "amount": "Amount must be positive",
+          "startDate": "Start date is required"
+        }
       },
       "create": {
         "errors": {
@@ -1844,9 +2268,6 @@
         "title": "Edit subscription",
         "submitButton": "Save changes"
       },
-      "details": {
-        "title": "Subscription"
-      },
       "list": {
         "types": {
           "subscription": "Subscription",
@@ -1873,7 +2294,8 @@
         "addButton": {
           "label": "Add New"
         },
-        "estimatedMonthly": "Estimated monthly:",
+        "estimatedMonthlyPayments": "Estimated monthly payments:",
+        "estimatedMonthlyIncome": "Estimated monthly income:",
         "emptyState": {
           "title": "No subscriptions yet",
           "description": "Start tracking your recurring payments and subscriptions",
@@ -1965,6 +2387,11 @@
           "label": "Notes",
           "optional": "(optional)",
           "placeholder": "Anything you want to remember about this payment"
+        },
+        "validation": {
+          "account": "Select an account",
+          "description": "Description should have at least 2 letters",
+          "amount": "Amount must be zero or greater"
         }
       },
       "create": {
@@ -2072,7 +2499,6 @@
       }
     },
     "user": {
-      "eyebrow": "Profile",
       "edit": {
         "title": "Edit profile",
         "submitButton": "Save changes",
@@ -2086,7 +2512,26 @@
             "placeholder": "Enter your email"
           }
         }
+      },
+      "eyebrow": "Profile"
+    },
+    "loginCallback": {
+      "error": {
+        "title": "Authentication error",
+        "unknown": "An unknown error occurred.",
+        "backButton": "Go back to login screen"
       }
+    },
+    "logout": {
+      "error": {
+        "title": "Error",
+        "message": "We could not log you out. Please try again."
+      },
+      "homeLink": "Go to the main page"
+    },
+    "userDeleted": {
+      "message": "Your account and all your data have been deleted",
+      "homeLink": "Go to home page"
     }
   },
   "feature": {
@@ -2101,7 +2546,6 @@
           "interestRate": "Interest rate",
           "creditLimit": "Credit limit",
           "cycleDay": "Billing cycle day",
-          "propertyValue": "Property value",
           "mortgageAmount": "Mortgage amount",
           "termLength": "Term length",
           "termLengthYears_one": "{{count}} years",
@@ -2120,7 +2564,7 @@
           },
           "deleteDialog": {
             "title": "Delete account",
-            "message": "Are you sure you want to delete this account? This action cannot be undone."
+            "message": "This deletes the account and all its transactions. This action cannot be undone."
           },
           "title": "Danger zone",
           "deleteButton": "Delete account"
@@ -2136,6 +2580,8 @@
           "viewAll": "View all",
           "empty": "No transactions for this period"
         },
+        "loadError": "Error loading account",
+        "notFound": "Account not found",
         "title": "Account",
         "editButton": "Edit"
       },
@@ -2172,12 +2618,16 @@
           "netWorth": "Net worth",
           "coverage_one": "Across {{accountCount}} account in {{currencyCount}} currencies",
           "coverage_other": "Across {{accountCount}} accounts in {{currencyCount}} currencies",
+          "properties_one": "Includes {{count}} property",
+          "properties_other": "Includes {{count}} properties",
           "assets": "Assets",
           "liabilities": "Liabilities"
         },
         "title": "Accounts",
         "searchPlaceholder": "Search accounts...",
         "addAccount": "Add account",
+        "propertiesError": "Couldn't load your properties, so your net worth may leave them out.",
+        "accountsError": "Couldn't load your accounts.",
         "emptyQuery": {
           "title": "No matching accounts",
           "description": "Try a different search term or clear the current filter to see all your accounts.",
@@ -2232,9 +2682,6 @@
           },
           "cycleDay": {
             "label": "Cycle day"
-          },
-          "propertyValue": {
-            "label": "Property value"
           },
           "mortgageAmount": {
             "label": "Mortgage amount"
@@ -2316,12 +2763,24 @@
         "pension": "Pension",
         "savingsAccount": "Savings Account"
       },
+      "validation": {
+        "name": "Account name is required",
+        "accountNumber": "Account number is required",
+        "sortCode": "Sort code is required",
+        "interestRate": "Interest rate is required",
+        "creditLimit": "Credit limit is required",
+        "cycleDay": "Cycle day is required",
+        "mortgageAmount": "Mortgage amount is required",
+        "termLength": "Term length is required",
+        "loanAmount": "Loan amount is required"
+      },
       "eyebrow": "Accounts",
       "edit": {
         "notifications": {
           "success": "{{name}} updated successfully.",
           "error": {
             "title": "Could not update account",
+            "linkedToProperty": "This mortgage is linked to a property. Unlink it there before you change its type or currency.",
             "message": "A network or server error occurred. Please try again."
           }
         },
@@ -2359,6 +2818,18 @@
         }
       }
     },
+    "auth": {
+      "errors": {
+        "invalidCredentials": "Invalid email or password",
+        "emailNotVerified": "Verify your email before signing in.",
+        "passwordTooShort": "The password is too short.",
+        "passwordTooLong": "The password is too long.",
+        "invalidOtp": "Invalid code. Please try again.",
+        "otpExpired": "This code has expired. Request a new one.",
+        "tooManyAttempts": "Too many attempts. Request a new code.",
+        "tooManyRequests": "Too many requests. Wait a moment and try again."
+      }
+    },
     "categories": {
       "errors": {
         "save": {
@@ -2374,6 +2845,15 @@
           "generic": "Could not delete the category. Try again."
         },
         "tooManyRequests": "Too many requests. Wait a moment and try again."
+      },
+      "row": {
+        "noSubcategories": "No subcategories",
+        "subcategoryCount_one": "{{count}} subcategory",
+        "subcategoryCount_other": "{{count}} subcategories"
+      },
+      "section": {
+        "collapse": "Hide subcategories",
+        "expand": "Show subcategories"
       },
       "save": {
         "error": {
@@ -2402,6 +2882,11 @@
     },
     "institutions": {
       "form": {
+        "validation": {
+          "name": "Name is required",
+          "url": "Enter an http(s) URL",
+          "country": "Use a two-letter country code"
+        },
         "notifications": {
           "success": "{{name}} saved.",
           "error": {
@@ -2465,6 +2950,169 @@
           "title": "Delete institution",
           "message": "Delete {{name}}? Accounts must be moved to another institution first."
         }
+      }
+    },
+    "properties": {
+      "linkedCard": {
+        "title": "Property"
+      },
+      "delete": {
+        "deleted": "Property deleted.",
+        "failed": "Couldn't delete the property. Please try again.",
+        "dialogTitle": "Delete property",
+        "dialogMessage": "Delete \"{{name}}\" and its valuations?",
+        "title": "Delete this property",
+        "description": "Removes it with all its valuations. Linked mortgage accounts stay.",
+        "action": "Delete property"
+      },
+      "details": {
+        "purchaseDate": "Purchase date",
+        "purchasePrice": "Price paid",
+        "purchaseCosts": "Purchase costs",
+        "title": "Details",
+        "error": "Couldn't load this property.",
+        "screenTitle": "Property",
+        "sold": "Sold",
+        "edit": "Edit"
+      },
+      "figures": {
+        "salePrice": "Sale price",
+        "soldOn": "Sold on {{date}}",
+        "value": "Current value",
+        "valuedOn": "Valued on {{date}}",
+        "fromPurchase": "From the purchase price",
+        "finalGain": "Final gain",
+        "gain": "Gain since purchase",
+        "afterCosts": "After purchase costs",
+        "equity": "Equity",
+        "debt": "{{amount}} left on mortgages",
+        "debtUnknown": "A mortgage is in another currency",
+        "loanToValue": "Loan to value",
+        "loanToValueNote": "Share of the value still owed"
+      },
+      "form": {
+        "amount": {
+          "invalid": "Enter a valid amount"
+        },
+        "name": {
+          "required": "Name is required",
+          "label": "Name",
+          "placeholder": "For example, home or beach flat"
+        },
+        "purchasePrice": {
+          "requiredForCosts": "Enter the price paid too",
+          "required": "Enter the price paid or a current value",
+          "label": "Price paid"
+        },
+        "valuationDate": {
+          "required": "Pick a date",
+          "label": "Valued on"
+        },
+        "saved": "Property saved.",
+        "failed": "Couldn't save the property. Please try again.",
+        "optional": "(optional)",
+        "eyebrow": "Properties",
+        "editTitle": "Edit property",
+        "newTitle": "New property",
+        "update": "Save changes",
+        "create": "Add property",
+        "address": {
+          "label": "Address"
+        },
+        "currency": {
+          "label": "Currency",
+          "description": "For all its amounts. It has to match the mortgage."
+        },
+        "value": {
+          "title": "Current value",
+          "description": "Your best estimate today. Without one, the price paid counts as the value.",
+          "label": "Value"
+        },
+        "purchase": {
+          "title": "Purchase",
+          "description": "Used to work out your gain."
+        },
+        "purchaseDate": {
+          "clear": "Remove the date",
+          "label": "Purchase date"
+        },
+        "purchaseCosts": {
+          "label": "Purchase costs",
+          "description": "Taxes, legal and agency fees."
+        },
+        "mortgages": {
+          "title": "Mortgages",
+          "description": "Link the mortgage accounts of this property to see your equity.",
+          "empty": "You have no free mortgage accounts in {{currency}}."
+        },
+        "notes": {
+          "label": "Notes"
+        }
+      },
+      "mortgages": {
+        "title": "Mortgages",
+        "empty": "No mortgage linked. Edit the property to link one and see your equity."
+      },
+      "row": {
+        "sold": "Sold {{date}}",
+        "equity": "Equity <amount/>"
+      },
+      "sale": {
+        "undone": "The property is yours again.",
+        "undoFailed": "Couldn't undo the sale. Please try again.",
+        "formTitle": "Mark as sold",
+        "soldTitle": "You sold this property",
+        "title": "Sold this property?",
+        "soldDescription": "It no longer counts towards your net worth. Undo the sale if it was a mistake.",
+        "description": "It leaves your net worth and keeps its history and final gain.",
+        "undo": "Undo sale",
+        "action": "Mark as sold"
+      },
+      "valuations": {
+        "deleted": "Valuation deleted.",
+        "deleteFailed": "Couldn't delete the valuation. Please try again.",
+        "addTitle": "Add a valuation",
+        "editTitle": "Edit valuation",
+        "deleteTitle": "Delete valuation",
+        "deleteMessage": "Delete the valuation of {{date}}?",
+        "title": "Valuations",
+        "add": "Add valuation",
+        "empty": "No valuations yet, so the purchase price counts as the value.",
+        "editLabel": "Edit the valuation of {{date}}",
+        "deleteLabel": "Delete the valuation of {{date}}"
+      },
+      "chart": {
+        "title": "Value over time",
+        "value": "Value"
+      },
+      "saleForm": {
+        "dateRequired": "Pick a date",
+        "priceRequired": "Enter the sale price",
+        "saved": "Property marked as sold.",
+        "failed": "Couldn't save the sale. Please try again.",
+        "date": "Sale date",
+        "price": "Sale price",
+        "submit": "Mark as sold"
+      },
+      "valuationForm": {
+        "dateRequired": "Pick a date",
+        "valueRequired": "Enter a value",
+        "saved": "Valuation saved.",
+        "failed": "Couldn't save the valuation. Please try again.",
+        "date": "Date",
+        "replaces": "Replaces the valuation you have on this day.",
+        "value": "Value"
+      },
+      "list": {
+        "add": "Add property",
+        "title": "Properties",
+        "error": "Couldn't load your properties.",
+        "empty": {
+          "title": "No properties yet",
+          "description": "Add your home or any other property to follow its value, link its mortgage and include it in your net worth."
+        },
+        "owned": "Owned",
+        "sold": "Sold"
       }
     }
   },
@@ -2687,6 +3335,7 @@
     "badge": {
       "ruleTooltip": "One of your categorisation rules matched this transaction",
       "rule": "Rule",
+      "serviceFallback": "your service",
       "serviceTooltip": "Suggested by {{name}}. The score is the service’s own estimate, not measured accuracy.",
       "serviceWithScore": "Suggested · {{score}}",
       "service": "Suggested"
@@ -2730,71 +3379,121 @@
     "dismissTooltip": "Dismiss suggestion"
   },
   "landing": {
-    "footer": {
-      "terms": "Terms & Conditions",
-      "privacy": "Privacy Policy",
-      "github": "GitHub",
-      "copyright": "© {{year}} Guallet. Open source."
-    },
-    "header": {
-      "goToDashboard": "Go to Dashboard",
-      "login": "Log in",
-      "createAccount": "Create account"
-    },
-    "features": {
-      "accounts": {
-        "title": "Account Management",
-        "description": "Track all your bank accounts, credit cards, and savings in one place."
-      },
-      "transactions": {
-        "title": "Transactions",
-        "description": "Log and categorise every transaction automatically. Import from CSV or connect your bank."
-      },
-      "reports": {
-        "title": "Reports & Insights",
-        "description": "Visualise your spending patterns and cash flow with beautiful charts."
-      },
-      "budgets": {
-        "title": "Budgets",
-        "description": "Set budgets for each category and get alerts when you are close to your limits."
-      },
-      "subscriptions": {
-        "title": "Subscriptions",
-        "description": "Never miss a recurring payment. Track all your subscriptions in one place."
-      },
-      "savingGoals": {
-        "title": "Saving Goals",
-        "description": "Set and track savings goals — from an emergency fund to your next holiday."
-      },
-      "privacy": {
-        "title": "Privacy First",
-        "description": "Your financial data stays yours. Self-host Guallet or use our secure cloud."
-      },
-      "personalProviderKeys": {
-        "title": "Connect with your own provider credentials",
-        "supportedProviders": "Connect through BankSync, Lunch Flow, Synci, or Nordigen using your own credentials. Guallet encrypts them for your account."
-      },
-      "badge": "Features",
-      "title": "Everything you need to manage your money",
-      "subtitle": "A complete personal finance toolkit — free, open source, and designed for privacy."
-    },
-    "hero": {
-      "openSourceBadge": "Open Source",
-      "title": "Your finances,\nunder control.",
-      "subtitle": "Guallet is a free, open-source personal finance manager that helps you track spending, set budgets, and reach your financial goals.",
-      "goToDashboard": "Go to Dashboard",
-      "getStarted": "Get started — it's free",
-      "login": "Log in"
-    },
-    "openSource": {
-      "title": "Open Source & Free Forever",
-      "description": "Guallet is 100% open source under the Apache 2.0 licence. Inspect the code, contribute improvements, or self-host it on your own infrastructure.",
-      "viewOnGithub": "View on GitHub"
+    "preview": {
+      "groceries": "Groceries",
+      "transport": "Getting around",
+      "fun": "Fun",
+      "homeValue": "Home value",
+      "equity": "Equity",
+      "mortgage": "Mortgage left",
+      "emergencyFund": "Emergency fund",
+      "target": "Target",
+      "salary": "Salary",
+      "income": "Income",
+      "health": "Health",
+      "suggested": "Suggested by your rule"
     },
     "cta": {
       "title": "Ready to take control of your finances?",
-      "subtitle": "Join thousands of people who trust Guallet to manage their money.",
+      "subtitle": "Your financial data stays yours. Export it or close your account at any time.",
       "button": "Create your free account"
+    },
+    "docs": {
+      "title": "Read how it all works",
+      "description": "Learn to use Guallet, host it yourself, or build on it.",
+      "guide": {
+        "title": "User guide",
+        "description": "Accounts, budgets, goals and reports, explained screen by screen."
+      },
+      "selfHosting": {
+        "title": "Self-hosting",
+        "description": "Run Guallet on your own server, and keep it safe and up to date."
+      },
+      "api": {
+        "title": "API",
+        "description": "Read and write your data from a script, or build an app others can connect."
+      },
+      "contributing": {
+        "title": "Contributing",
+        "description": "Set up the code, learn how it fits together, and add your own feature."
+      }
+    },
+    "features": {
+      "title": "Everything you need to manage your money",
+      "transactions": {
+        "title": "Every transaction, sorted",
+        "description": "Your rules suggest a category for each transaction, and nothing changes until you accept it."
+      },
+      "budgets": {
+        "title": "Budgets you can keep an eye on",
+        "description": "Set budgets for each category and see how close you are to your limits."
+      },
+      "savingGoals": {
+        "title": "Goals with a finish line",
+        "description": "Pick an amount and a date, and follow progress through your account balances."
+      },
+      "properties": {
+        "title": "Your home, counted in",
+        "description": "Follow the value of your property, link its mortgage and see your equity in your net worth."
+      },
+      "bankConnections": {
+        "title": "Bank connections",
+        "description": "Connect through BankSync, Lunch Flow, Synci or Nordigen with your own credentials, encrypted for your account."
+      },
+      "reports": {
+        "title": "Reports",
+        "description": "See your cash flow by month, and where your money goes."
+      },
+      "subscriptions": {
+        "title": "Subscriptions",
+        "description": "Bills, memberships and income that repeat, with their next payment dates."
+      },
+      "importExport": {
+        "title": "Import and export",
+        "description": "Bring in CSV files, and take your data out as CSV, OFX or JSON."
+      },
+      "aiAssistant": {
+        "title": "AI assistant",
+        "description": "Ask about your finances with the AI provider you choose. It gets a summary, not your single transactions."
+      },
+      "mobile": {
+        "title": "Mobile app",
+        "description": "The same account and data on your phone."
+      }
+    },
+    "footer": {
+      "copyright": "© {{year}} Guallet. Open source.",
+      "docs": "Documentation",
+      "github": "GitHub",
+      "terms": "Terms & Conditions",
+      "privacy": "Privacy Policy"
+    },
+    "header": {
+      "features": "Features",
+      "docs": "Docs",
+      "github": "GitHub",
+      "login": "Log in",
+      "navigation": "Main",
+      "goToDashboard": "Go to dashboard",
+      "createAccount": "Create account",
+      "menu": "Menu"
+    },
+    "hero": {
+      "title": "Your finances,\nunder control.",
+      "subtitle": "Guallet is a free, open-source personal finance manager that helps you track spending, set budgets, and reach your financial goals.",
+      "goToDashboard": "Go to dashboard",
+      "getStarted": "Get started — it's free",
+      "viewOnGithub": "View on GitHub",
+      "screenshotAlt": "The Guallet dashboard with net worth, income, spending, a balance trend and budgets"
+    },
+    "openSource": {
+      "title": "Open source and free forever",
+      "description": "Guallet is 100% open source under the Apache 2.0 licence. Inspect the code, contribute improvements, or self-host it on your own infrastructure.",
+      "viewOnGithub": "View on GitHub",
+      "selfHost": "Self-hosting guide",
+      "commands": "Commands to run Guallet with Docker",
+      "secretsNote": "Set your passwords and secrets in the three files before the last command.",
+      "dockerGuide": "Read the Docker guide"
     }
   },
   "privacy": {
@@ -2940,7 +3639,7 @@
       "profile": "See your name and profile picture",
       "email": "See your email address",
       "offlineAccess": "Stay connected until you disconnect it",
-      "gualletRead": "Read your accounts, transactions, categories, budgets, saving goals and regular payments. It cannot change anything.",
+      "gualletRead": "Read your accounts, transactions, categories, budgets, properties, saving goals and regular payments. It cannot change anything.",
       "accountsRead": "Read your accounts and their balances",
       "accountsWrite": "Create, change and delete your accounts",
       "institutionsRead": "Read your institutions",
@@ -2951,6 +3650,8 @@
       "categoriesWrite": "Create, change and delete your categories and categorisation rules",
       "budgetsRead": "Read your budgets, saving goals and regular payments",
       "budgetsWrite": "Create, change and delete your budgets, saving goals and regular payments",
+      "propertiesRead": "Read your properties, with their addresses, notes and values",
+      "propertiesWrite": "Create, change and delete your properties",
       "reportsRead": "Read reports about your finances"
     },
     "authorize": {

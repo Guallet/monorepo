@@ -10,6 +10,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { User } from '../entities/user.entity';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
+import {
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from 'src/utils/language';
 
 /** Allowed date format values for user settings */
 export const ALLOWED_DATE_FORMATS = [
@@ -23,6 +28,7 @@ export class UserCurrenciesSettingsRequestDto {
   @IsOptional()
   @IsString()
   @Length(3, 3)
+  @UpperCaseCurrency()
   default_currency?: string;
 
   @ApiProperty({ required: false, type: [String] })
@@ -30,6 +36,7 @@ export class UserCurrenciesSettingsRequestDto {
   @IsArray()
   @IsString({ each: true })
   @Length(3, 3, { each: true })
+  @UpperCaseCurrency()
   preferred_currencies?: string[];
 }
 
@@ -57,6 +64,26 @@ export class UserSettingsRequest {
   @IsString()
   @IsIn(ALLOWED_DATE_FORMATS)
   date_format?: string;
+
+  @ApiProperty({
+    required: false,
+    type: String,
+    enum: SUPPORTED_LANGUAGES,
+    description: 'Language of the emails sent to the user',
+  })
+  @IsOptional()
+  @IsIn(SUPPORTED_LANGUAGES)
+  language?: SupportedLanguage;
+
+  @ApiProperty({
+    required: false,
+    type: String,
+    enum: SUPPORTED_LANGUAGES,
+    description: 'Saved as the language only if the user has none yet',
+  })
+  @IsOptional()
+  @IsIn(SUPPORTED_LANGUAGES)
+  initial_language?: SupportedLanguage;
 }
 
 export class UserSettingsDto {
@@ -66,6 +93,15 @@ export class UserSettingsDto {
   @ApiProperty({ required: false, enum: ALLOWED_DATE_FORMATS, nullable: true })
   date_format?: string | null;
 
+  @ApiProperty({
+    type: String,
+    enum: SUPPORTED_LANGUAGES,
+    nullable: true,
+    description:
+      'Language of the emails sent to the user. Null until one is saved',
+  })
+  language: SupportedLanguage | null;
+
   static fromDomain(domain: User): UserSettingsDto {
     return {
       currencies: {
@@ -73,6 +109,7 @@ export class UserSettingsDto {
         preferred_currencies: domain.preferred_currencies ?? [],
       },
       date_format: domain.date_format ?? null,
+      language: domain.language ?? null,
     };
   }
 }

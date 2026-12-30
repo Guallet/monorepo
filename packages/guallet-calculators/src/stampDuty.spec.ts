@@ -24,6 +24,16 @@ describe('stamp duty calculations shared by web and mobile', () => {
     ]);
   });
 
+  it('gives the limits of each band, so that apps can label them', () => {
+    const { bands } = calculateStampDuty({
+      propertyPrice: 0,
+      buyerType: 'standard',
+    });
+
+    expect(bands[0]).toMatchObject({ min: 0, max: 125_000 });
+    expect(bands.at(-1)).toMatchObject({ min: 1_500_000, max: null });
+  });
+
   it('applies first-time buyer relief up to £500,000 only', () => {
     const eligible = calculateStampDuty({
       propertyPrice: 350_000,

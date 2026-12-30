@@ -7,14 +7,17 @@ import { FormCard } from '@/components/Forms/FormCard';
 import { FormHintCard } from '@/components/Forms/FormHintCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { FormSection } from '@/components/Forms/FormSection';
+import { AccountCardsPicker } from '@/features/accounts/components/AccountCardsPicker';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { DateInput } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { availableGoalAccountIds } from '../models/goalAccounts';
 import { GoalDate, isSameGoalDate, targetDateUpdate } from '../models/goalDate';
-import { SavingGoalAccountPicker } from './SavingGoalAccountPicker';
+import { descriptionUpdate } from '../models/goalDescription';
 import { SavingGoalPreview } from './SavingGoalPreview';
 
 interface SavingGoalFormProps {
@@ -48,6 +51,7 @@ export function SavingGoalForm({
   onCancel,
 }: Readonly<SavingGoalFormProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const defaultCurrency = useDefaultCurrency();
   const { accounts } = useAccounts();
   const { createSavingGoalMutation, updateSavingGoalMutation } =
@@ -105,7 +109,7 @@ export function SavingGoalForm({
       },
       accounts: (ids) => {
         const selected = accounts.filter((account) => ids.includes(account.id));
-        if (!ids.length || selected.length !== ids.length) {
+        if (selected.length === 0) {
           return t(
             'screens.savingGoals.form.fields.accounts.required',
             'Select at least one available account.',
@@ -149,8 +153,14 @@ export function SavingGoalForm({
     parseCurrency(defaultCurrency) ??
     Currency.fromISOCode('GBP');
 
+  // Older goals can have accounts in other currencies, which can't be added
+  // without conversion. Validation asks to remove them before saving.
   const linkedTotal = accounts
-    .filter((account) => form.values.accounts.includes(account.id))
+    .filter(
+      (account) =>
+        form.values.accounts.includes(account.id) &&
+        account.currency === currencyCode,
+    )
     .reduce((total, account) => total + Number(account.balance.amount), 0);
   const target = Number(form.values.target_amount) || 0;
   const months = Math.max(
@@ -172,13 +182,16 @@ export function SavingGoalForm({
           id: savingGoal.id,
           request: {
             name: values.name,
-            description: values.description || undefined,
+            ...descriptionUpdate(
+              values.description,
+              form.getInitialValues().description,
+            ),
             targetAmount: values.target_amount,
             ...targetDateUpdate(
               values.target_date,
               form.getInitialValues().target_date,
             ),
-            accounts: values.accounts,
+            accounts: availableGoalAccountIds(values.accounts, accounts),
           },
         });
         notifications.show({
@@ -197,7 +210,7 @@ export function SavingGoalForm({
             targetDate: values.target_date
               ? dayjs(values.target_date).toDate()
               : undefined,
-            accounts: values.accounts,
+            accounts: availableGoalAccountIds(values.accounts, accounts),
           },
         });
         notifications.show({
@@ -279,7 +292,7 @@ export function SavingGoalForm({
                     'That gets you to the target by {{date}}, {{count}} months from now.',
                   date: dayjs(form.values.target_date)
                     .toDate()
-                    .toLocaleDateString(undefined, {
+                    .toLocaleDateString(locale, {
                       day: 'numeric',
                       month: 'long',
                       year: 'numeric',
@@ -380,14 +393,14 @@ export function SavingGoalForm({
             'Progress is the balance of these accounts.',
           )}
           meta={
-            form.values.accounts.length > 0 &&
+            selectedCurrency &&
             t('screens.savingGoals.form.fields.accounts.linkedTotal', {
               defaultValue: '{{amount}} linked',
               amount: Money.from({ amount: linkedTotal, currency }).format(),
             })
           }
         >
-          <SavingGoalAccountPicker
+          <AccountCardsPicker
             accounts={accounts}
             value={form.values.accounts}
             onChange={(ids) => form.setFieldValue('accounts', ids)}

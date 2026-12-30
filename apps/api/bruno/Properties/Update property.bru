@@ -1,0 +1,25 @@
+meta {
+  name: Update property
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/properties/{{propertyId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "saleDate": "2025-12-01",
+    "salePrice": { "amount": 300000, "currency": "GBP" }
+  }
+}
+
+docs {
+  Omitted fields keep their value. null clears address, notes and the purchase
+  and sale fields; name and mortgageIds can't be null. saleDate and salePrice
+  go together and mark the property as sold; null for both undoes it.
+  mortgageIds replaces the linked mortgages; [] unlinks them all.
+}

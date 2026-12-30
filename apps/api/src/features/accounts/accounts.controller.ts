@@ -25,6 +25,7 @@ import {
   ApiQuery,
   ApiNotFoundResponse,
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiExtraModels,
   getSchemaPath,
 } from '@nestjs/swagger';
@@ -296,6 +297,10 @@ export class AccountsController {
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => UpdateAccountRequest })
   @ApiNotFoundResponse({ description: 'Account or institution not found.' })
+  @ApiConflictResponse({
+    description:
+      'The type or currency of a mortgage linked to a property would change.',
+  })
   @ApiScopes('accounts:write')
   @Patch(':id')
   async update(
@@ -312,27 +317,26 @@ export class AccountsController {
     return AccountDto.fromDomain(updatedAccount);
   }
 
-  @ApiOperation({ summary: 'remove' })
+  @ApiOperation({
+    summary: 'Delete an account and all its transactions',
+    description: 'A token also needs the `transactions:write` scope.',
+  })
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNotFoundResponse({ description: 'Account not found.' })
+  // Not `transactions:write` as well: the answer would then need
+  // `transactions:read`, but it only holds the account.
   @ApiScopes('accounts:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AccountDto> {
+    assertHasScope(user, 'transactions:write', 'Deleting an account');
     const removedAccount = await this.accountsService.removeUserAccount({
       account_id: id,
       user_id: user.id,
     });
     return AccountDto.fromDomain(removedAccount);
-    /*
-    TODO: Delete user:
-    - Transactions
-    - Categories
-    - Institutions
-    - Connections
-    - Rules
-    */
   }
 }

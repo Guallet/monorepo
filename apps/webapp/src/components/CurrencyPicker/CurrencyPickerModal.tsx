@@ -14,6 +14,8 @@ import {
 import { useMemo, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { getCurrencyName } from '@/utils/currencyName';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import classes from './CurrencyPicker.module.css';
 
@@ -41,6 +43,8 @@ function CurrencyItem({
   isSelected: boolean;
   onSelect: () => void;
 }) {
+  const { language } = useLocale();
+
   return (
     <UnstyledButton
       className={classes.currencyItem}
@@ -69,7 +73,7 @@ function CurrencyItem({
             </Text>
           </Center>
           <Text fw={isSelected ? 600 : 400} size="sm">
-            {currency.name}
+            {getCurrencyName(currency, language)}
           </Text>
         </Group>
         <Group wrap="nowrap" gap="xs">
@@ -98,6 +102,7 @@ export function CurrencyPickerModal({
   onCancel,
 }: Readonly<CurrencyPickerModalProps>) {
   const { t } = useTranslation();
+  const { language } = useLocale();
   const isMobile = useIsMobile();
   const { settings } = useUserSettings();
   const defaultCurrencyCode = useDefaultCurrency();
@@ -114,7 +119,9 @@ export function CurrencyPickerModal({
     let filtered = currencyCodes;
     if (query !== '' && query !== null && query !== undefined) {
       filtered = currencyCodes.filter((currency) =>
-        JSON.stringify(currency).toLowerCase().includes(query.toLowerCase()),
+        `${JSON.stringify(currency)} ${getCurrencyName(currency, language)}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
       );
     }
 
@@ -143,7 +150,12 @@ export function CurrencyPickerModal({
     );
 
     return { prioritizedCurrencies: prioritized, otherCurrencies: others };
-  }, [query, defaultCurrencyCode, settings?.currencies.preferred_currencies]);
+  }, [
+    query,
+    language,
+    defaultCurrencyCode,
+    settings?.currencies.preferred_currencies,
+  ]);
 
   const isCurrencySelected = (currency: Currency) =>
     selectedCurrencies.some((selected) => selected.code === currency.code);

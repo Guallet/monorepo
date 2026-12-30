@@ -327,7 +327,7 @@ export class NordigenService implements BankProviderAdapter {
         (await manager.save(Account, {
           user_id: userId,
           name: details.name || details.ownerName || 'Bank account',
-          currency,
+          currency: currency.toUpperCase(),
           balance: balance?.amount ?? 0,
           type: getAccountTypeFrom(details.cashAccountType),
           ...source,

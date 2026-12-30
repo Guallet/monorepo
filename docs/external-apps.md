@@ -6,7 +6,7 @@ the reviewed endpoints, token rate limits, Developer apps, Connected apps and
 the consent page). From phase 5, idempotency keys and "last used" for
 connected apps are implemented; the rest is still to do. This document describes how users connect
 external apps and scripts to the Guallet API. For app developers, see
-[developer-guide.md](developer-guide.md). Update this document as the
+the [API guide](../apps/docs/docs/api/overview.md). Update this document as the
 implementation lands, and turn the open questions into decisions.
 
 ## Goals
@@ -134,6 +134,8 @@ both scopes get the normal response.
 | `categories:write`   | Category and rule writes (except `POST /categories/seed`)                 |
 | `budgets:read`       | `GET /budgets…`, `/saving-goals…`, `/regular-payments…`                   |
 | `budgets:write`      | Writes on budgets, saving goals and regular payments                      |
+| `properties:read`    | `GET /properties`, `/properties/:id`                                      |
+| `properties:write`   | `POST`, `PATCH`, `DELETE /properties…`, `PUT /properties/:id/valuations…` |
 | `reports:read`       | `GET /reports/cashflow`, `/reports/money-flow`                            |
 | `offline_access`     | Refresh tokens (OAuth only)                                               |
 
@@ -147,9 +149,19 @@ from the table above:
   needs `categories:read` as well.
 - `GET /users` needs both `profile` and `email`; `GET /users/settings` needs
   `profile`. `PATCH /users/settings` stays session-only.
+- Saving goals show the combined balance of their linked accounts only with
+  `accounts:read` as well. Without it, `currentAmount`, `progressPercentage`,
+  `isCompleted`, `isOverdue` and `remainingAmount` are `null`, because each of
+  them says something about that balance.
+- Properties show `mortgageDebt` and `equity` only with `accounts:read` as well,
+  because either one gives the mortgage balance away. Setting `mortgageIds`
+  needs `accounts:read` too: the answer tells whether an account exists.
 - `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
   writes a transaction, so it also needs `transactions:write`. The API checks
   it before saving anything.
+- `DELETE /accounts/:id` deletes the account's transactions too, so it also
+  needs `transactions:write`. The API checks it before deleting anything. The
+  answer holds only the account, so `accounts:read` is enough to get it in full.
 - `GET /accounts/:id/connection` (open banking link details) and
   `POST /categories/seed` stay session-only.
 
@@ -301,7 +313,8 @@ Every write that accepts tokens supports an `Idempotency-Key` header, because
 scripts retry (`apps/api/src/idempotency/`). `IdempotencyInterceptor` is global
 and runs after `ApiAuthGuard`; it ignores sessions, reads and requests without
 the header. Keys are stored in `api_idempotency_keys`, per caller (the same
-caller as the rate limits), with a hash of the method, URL and body:
+caller as the rate limits), with a hash of the method, URL, body and the
+token's scopes:
 
 - Claiming a key is one `INSERT … ON CONFLICT`, so of several requests at the
   same time only one runs. The others get `409` until it finishes, then its
@@ -313,9 +326,10 @@ caller as the rate limits), with a hash of the method, URL and body:
   the account and its opening transaction together, and reordering rules sets
   the same order twice.
 - A replayed response passes `WriteOnlyResponseInterceptor` again, with the
-  scopes of the token that retries. A handler must not filter its response by
-  scope itself, because a replay skips the handler.
-- The same key with a different request answers `422`.
+  scopes of the token that retries.
+- The same key with a different request answers `422`. So does a retry after
+  the token's scopes changed, because a handler can leave fields out for
+  missing scopes (`mortgageDebt` of a property) and a replay skips the handler.
 - A key whose request never finished (a crash) can be taken over after five
   minutes. A write that takes longer than that could therefore run twice. Each
   claim has its own id, so the earlier request can't overwrite or release the
@@ -485,7 +499,7 @@ Mobile can show Connected apps later. Developer settings stay web-only.
 - `@ApiScopes` also applies `@ApiSecurity` for both schemes, so the contract
   shows which endpoints accept tokens. OpenAPI 3.0 allows scopes only on
   OAuth schemes, so a personal token needs the scopes listed under `oauth2`.
-- The developer guide is [developer-guide.md](developer-guide.md):
+- The developer guide is the [API section of the docs site](../apps/docs/docs/api/overview.md):
   registering an app, the authorization flow, scopes, token refresh, PATs,
   rate limits and errors.
 - Add Bruno requests for the new endpoints and an example bearer-token call.

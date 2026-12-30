@@ -3,6 +3,7 @@ import {
   accountKeys,
   buildImportRequest,
   parseCsv,
+  rowAmount,
   rowErrors,
   validateImportRequestSize,
   validateFields,
@@ -171,5 +172,49 @@ describe('CSV import mapping', () => {
     expect(() => validateImportRequestSize(request)).toThrow(
       'Split the CSV into smaller files.',
     );
+  });
+
+  it('rejects amounts that are not plain decimals', () => {
+    const draft = mappedDraft();
+    for (const amount of ['', '1e999', '0x10', 'Infinity', '1.2.3']) {
+      draft.rows[0].Amount = amount;
+      expect(rowErrors(draft, draft.rows[0])).toContain('Invalid amount');
+    }
+    draft.rows[0].Amount = '-115,53';
+    expect(rowErrors(draft, draft.rows[0])).toEqual([]);
+    expect(rowAmount(draft, draft.rows[0])).toBe(-115.53);
+  });
+
+  it('asks for the amount format when amounts are ambiguous', () => {
+    const draft = mappedDraft();
+    draft.rows[0].Amount = '1,234';
+    expect(validateFields(draft)).toContain('Choose the amount format');
+
+    draft.amountFormat = '1,234.56';
+    expect(validateFields(draft)).toBeNull();
+    expect(rowAmount(draft, draft.rows[0])).toBe(1234);
+    expect(buildImportRequest(draft).amountFormat).toBe('1,234.56');
+  });
+
+  it('rejects more decimals than the destination currency has', () => {
+    const draft = mappedDraft();
+    draft.rows = [draft.rows[0], { ...draft.rows[0], Amount: '5.00' }];
+    const [coffee] = draft.rows;
+    const accounts = { 'account-1': 'JPY' };
+
+    expect(rowErrors(draft, coffee, { accounts })).toEqual([
+      'Too many decimals for JPY',
+    ]);
+    expect(buildImportRequest(draft, { accounts }).csvData).toHaveLength(1);
+
+    accounts['account-1'] = 'EUR';
+    expect(rowErrors(draft, coffee, { accounts })).toEqual([]);
+    expect(rowErrors(draft, coffee, { accounts: {} })).toEqual([]);
+
+    // New accounts use the default currency of the user.
+    draft.accounts.Everyday = { name: 'Everyday', shouldCreate: true };
+    expect(rowErrors(draft, coffee, { accounts, newAccounts: 'JPY' })).toEqual([
+      'Too many decimals for JPY',
+    ]);
   });
 });

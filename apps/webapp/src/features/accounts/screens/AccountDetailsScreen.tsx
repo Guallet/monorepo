@@ -1,5 +1,6 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { DateRangeButton } from '@/components/DateRangeButton/DateRangeButton';
+import { AccountTypeDto } from '@guallet/api-client';
 import { useAccount, useAccountCharts } from '@guallet/api-react';
 import { useTheme } from '@guallet/ui-react';
 import { Box, Button, Stack } from '@mantine/core';
@@ -7,6 +8,7 @@ import { notFound, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { LinkedPropertyCard } from '@/features/properties/components/LinkedPropertyCard';
 import { AccountDetailsHeader } from '../components/AccountDetailsHeader';
 import { AccountPropertiesCard } from '../components/AccountDetails/AccountPropertiesCard';
 import { BalanceTrendChart } from '../components/AccountDetails/BalanceTrendChart';
@@ -92,6 +94,10 @@ export function AccountDetailsScreen({
           />
 
           {account && <AccountPropertiesCard account={account} />}
+
+          {account?.type === AccountTypeDto.MORTGAGE && (
+            <LinkedPropertyCard accountId={accountId} />
+          )}
 
           <DangerZone accountId={accountId} />
         </Stack>

@@ -15,6 +15,7 @@ import {
   McpBudget,
   McpCategory,
   McpProfile,
+  McpProperty,
   McpRegularPayment,
   McpSavingGoal,
   McpSummary,
@@ -82,6 +83,11 @@ export class McpDataController {
   @Get('saving-goals')
   getSavingGoals(@McpUserId() userId: string): Promise<McpSavingGoal[]> {
     return this.service.getSavingGoals(userId);
+  }
+
+  @Get('properties')
+  getProperties(@McpUserId() userId: string): Promise<McpProperty[]> {
+    return this.service.getProperties(userId);
   }
 
   @Get('regular-payments')

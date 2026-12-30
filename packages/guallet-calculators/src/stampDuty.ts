@@ -9,6 +9,9 @@ export interface StampDutyValues {
 
 export interface StampDutyBandResult {
   label: string;
+  min: number;
+  /** Null for the top band, which has no upper limit. */
+  max: number | null;
   rate: number;
   taxableAmount: number;
   taxDue: number;
@@ -75,6 +78,8 @@ function applyBands(price: number, bands: Band[]): StampDutyBandResult[] {
     const taxDue = Math.floor((taxableAmount * band.rate) / 100);
     return {
       label: formatBandLabel(band.min, band.max),
+      min: band.min,
+      max: band.max,
       rate: band.rate,
       taxableAmount,
       taxDue,

@@ -1,6 +1,8 @@
+import { AMOUNT_FORMATS, type AmountFormat } from 'src/utils/Money';
 import { ApiExtraModels, ApiProperty } from '@nestjs/swagger';
 import {
   IsEnum,
+  IsIn,
   IsOptional,
   IsArray,
   IsObject,
@@ -27,6 +29,19 @@ export class DataImportRequestDto {
   })
   @IsEnum(['csv', 'ofe', 'json'] as const)
   format: ImportFormat;
+
+  @ApiProperty({
+    required: false,
+    enum: AMOUNT_FORMATS,
+    description:
+      'How amounts written as text separate decimals and thousands, for ' +
+      'format=csv and format=json. Without it, amounts that can be read in ' +
+      'more than one way, such as "1,234", fail to import',
+    example: '1,234.56',
+  })
+  @IsOptional()
+  @IsIn(AMOUNT_FORMATS)
+  amountFormat?: AmountFormat;
 
   // ── CSV-specific fields ─────────────────────────────────────────────
 

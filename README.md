@@ -19,6 +19,7 @@ This Turborepo includes the following packages/apps:
 - `webapp`: a Vite+React app
 - `mobile`: an Expo app for iOS and Android
 - `mcp`: an optional [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI clients read-only access to a user's data after they sign in and consent with OAuth (see [docs/mcp-server.md](./docs/mcp-server.md))
+- `docs`: the [Docusaurus](https://docusaurus.io) documentation site for [docs.guallet.io](https://docs.guallet.io)
 
 Each package/app aims to be 100% [TypeScript](https://www.typescriptlang.org/).
 
@@ -43,7 +44,7 @@ cp database.env.sample database.env
 cp api.env.sample api.env
 cp webapp.env.sample webapp.env
 
-# Edit .env files with your configuration (API keys, etc.)
+# Edit the three files: see DOCKER.md for the values you must set
 
 # Start all services
 pnpm docker:compose:up
@@ -57,8 +58,8 @@ pnpm docker:compose:down
 
 This will start:
 
-- PostgreSQL database (internal network only)
-- Redis for background jobs (internal network only)
+- PostgreSQL database (reachable from this machine only)
+- Redis for background jobs (reachable from this machine only)
 - API server on http://localhost:5000
 - Web app on http://localhost:3000
 - pgAdmin for database management on http://localhost:5050

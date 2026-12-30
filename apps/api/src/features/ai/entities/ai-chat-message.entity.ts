@@ -5,7 +5,9 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  ForeignKey,
 } from 'typeorm';
+import { User } from 'src/features/users/entities/user.entity';
 import type { Relation } from 'typeorm';
 import { AiChatSession } from './ai-chat-session.entity';
 
@@ -16,6 +18,10 @@ export class AiChatMessage extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ForeignKey(() => User, 'id', {
+    name: 'ai_chat_messages_owner',
+    onDelete: 'CASCADE',
+  })
   @Column({ type: 'text' })
   user_id: string;
 

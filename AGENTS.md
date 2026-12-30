@@ -7,10 +7,11 @@ files under `.agents/skills/` contain detailed, task-specific workflows.
 
 | App / Package     | Tech                                                 | Path                           |
 | ----------------- | ---------------------------------------------------- | ------------------------------ |
-| API               | NestJS 11, TypeORM, Better Auth, BullMQ              | `apps/api`                     |
-| Webapp            | Vite 7, React 19, TanStack Router + Query, Mantine 9 | `apps/webapp`                  |
-| Mobile            | Expo 54, React Native 0.81, Expo Router, Luna UI     | `apps/mobile`                  |
+| API               | NestJS 12, TypeORM, Better Auth, BullMQ              | `apps/api`                     |
+| Webapp            | Vite 8, React 19, TanStack Router + Query, Mantine 9 | `apps/webapp`                  |
+| Mobile            | Expo 58, React Native 0.88, Expo Router, Luna UI     | `apps/mobile`                  |
 | MCP server        | MCP TypeScript SDK v2, Better Auth resource server   | `apps/mcp`                     |
+| Docs site         | Docusaurus 3, Mermaid                                | `apps/docs`                    |
 | API client types  | TypeScript (no runtime, types + fetch wrappers)      | `packages/guallet-api-client`  |
 | React query hooks | TanStack Query wrappers over the API client          | `packages/guallet-api-react`   |
 | Authentication    | Better Auth configuration shared across apps         | `packages/guallet-auth`        |
@@ -30,9 +31,9 @@ pnpm build                        # build everything
 pnpm lint                         # lint all packages
 pnpm check-types                  # TypeScript check all packages
 pnpm format                       # format supported files with Oxfmt
-pnpm docker:compose:up            # start PostgreSQL, Redis, and pgAdmin
-pnpm docker:compose:down          # stop development services
-pnpm docker:compose:reset         # stop services and remove volumes
+pnpm docker:compose:up            # start every service with Docker
+pnpm docker:compose:down          # stop every service
+pnpm docker:compose:reset         # recreate the services; keeps the data
 pnpm --filter api dev             # API watch mode
 pnpm --filter api build           # compile API
 pnpm --filter api lint            # type-aware Oxlint
@@ -50,6 +51,8 @@ pnpm --filter webapp lint         # Oxlint
 pnpm --filter webapp i18n:extract # extract translation keys
 pnpm --filter mcp dev             # MCP server with file watching
 pnpm --filter mcp test            # MCP server Vitest tests
+pnpm --filter docs dev            # docs site on port 3001
+pnpm --filter docs build          # docs site; fails on broken links
 pnpm --filter mobile start        # Expo dev server
 pnpm --filter mobile ios          # run on the iOS simulator
 pnpm --filter mobile android      # run on the Android emulator
@@ -63,7 +66,7 @@ pnpm --filter @guallet/money test:cov # money package coverage
 
 API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
-`saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
+`saving-goals`, `properties`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
 `email`, `classification`, `mcp`, `personal-tokens`, `developer-apps`,
 `connected-apps`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
@@ -85,6 +88,23 @@ service is called from a BullMQ worker fed by a PostgreSQL outbox
 (`classification_work`, filled by database triggers). Suggestions never change a
 transaction until the user accepts one. Read `docs/transaction-classification.md`
 before changing transaction ingestion, category or rule writes, or deletion.
+
+The properties feature holds real estate with dated valuations. Mortgages link to
+it through `accounts.propertyId`, so each belongs to one property at most. Money
+values are an amount and a currency column; `PropertiesService` keeps all of a
+property's money in one currency, links only mortgages in that currency, and is
+the only writer of `propertyId`. A bank sync can still change the currency of a
+linked mortgage; that must not block other changes to the property, and its debt
+and equity are then null. Net worth is the account balances plus the current
+value of the properties not sold. MCP and the AI assistant never get addresses
+or notes.
+
+Emails (`email` feature) are Handlebars templates wrapped in the shared
+`templates/partials/layout.hbs`, which owns the header, footer and styles. Texts
+live in `locales/{en,es}.ts`, never in the templates. Emails use the language
+saved in `users.language`, then the request's `Accept-Language`, then English.
+Keep `SUPPORTED_LANGUAGES` in the API, `guallet-api-client` and the webapp in
+step.
 
 The MCP server (`apps/mcp`) gives AI clients read-only access to a user's
 data. The API is its OAuth 2.1 authorization server: Better Auth's `jwt` and
@@ -116,7 +136,8 @@ clients through Better Auth's server-only admin endpoints with the marker from
 client write. `connected-apps` lists and revokes the apps a user authorised.
 Token writes accept an `Idempotency-Key` header (global interceptor in
 `apps/api/src/idempotency/`).
-The developer guide is `docs/developer-guide.md`.
+The developer guide is the API section of the docs site, `apps/docs/docs/api/`.
+Keep its `scopes.md` in step with the scopes too.
 
 ### Webapp
 
@@ -161,6 +182,10 @@ async myHandler(@RequestUser() user: UserPrincipal) {
   Better Auth session, or a token on endpoints marked `@ApiScopes(...)`.
   `user.auth` says which.
 - **Every service query must be scoped by `user_id`** – never return cross-user data
+- Every table with an owner column needs a cascading `@ForeignKey` to `User`, so
+  closing an account deletes the user's rows (`UsersService.removeUser`).
+  User data stored elsewhere, such as Redis, is removed on the `user.deleted`
+  event.
 
 ## OpenAPI Contracts
 
@@ -213,7 +238,8 @@ base64 key with `openssl rand -base64 32`.
   configuration.
 - `guallet-money` enforces 80% coverage for branches, functions, lines, and
   statements.
-- The mobile app does not currently have a configured test suite.
+- The webapp and the mobile app have Vitest unit tests: `pnpm --filter webapp test`
+  and `pnpm --filter mobile test`.
 
 ## Available Skills
 
@@ -339,9 +365,20 @@ negative is red) and use tabular numerals for amounts.
 with `Money.format()` instead of ad hoc `Intl.NumberFormat`, `toFixed`, or
 string concatenation. Get minor-unit precision from `Currency.decimalPlaces`
 when validating inputs or rounding calculations; do not assume two decimals.
+The API can't load that package: use `Currency` and `Money` from
+`apps/api/src/utils/Money.ts` there, and keep both in step. Parse amounts written
+as text with `parseAmount()` or, in the API, `Money.parse()`; never with
+`Number()` or `parseFloat()`.
 
 ## Documentation
 
 Always write documentation in Markdown (`.md`). Never add documentation as
 `.html` or `.htm`, including design mockups. Link images from Markdown when a
 visual is needed.
+
+The public docs site (docs.guallet.io) is `apps/docs`: user guide, self-hosting,
+API, contributing and architecture. When a change alters what users see, a
+setting, a scope or the architecture, update its page in the same change. Design
+documents stay in `docs/`, and the site shows them under `/design`. Every page
+of `apps/docs/docs` needs an entry in `apps/docs/sidebars.ts`. See
+`apps/docs/docs/contributing/documentation.md`.

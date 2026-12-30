@@ -104,6 +104,7 @@ export function ValidateOtpScreen({
         {/* 6-digit pin input */}
         <Box>
           <PinInput
+            ariaLabel={t('screens.validateOtp.digitLabel', 'Code digit')}
             length={6}
             value={code}
             onChange={setCode}

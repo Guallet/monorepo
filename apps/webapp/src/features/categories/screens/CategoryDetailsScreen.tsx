@@ -27,7 +27,7 @@ export function CategoriesScreen({
   // The API refuses to delete a category that still has subcategories.
   const hasSubcategories = (category?.subCategories.length ?? 0) > 0;
 
-  const onDeleteCategory = async () => {
+  const onDeleteCategory = () => {
     if (category) {
       deleteCategoryMutation.mutate(
         {
@@ -91,7 +91,12 @@ export function CategoriesScreen({
 
         {isParent && (
           <Stack>
-            <AppSection title="Sub-categories">
+            <AppSection
+              title={t(
+                'screens.categories.details.subcategories',
+                'Subcategories',
+              )}
+            >
               {category?.subCategories.map((subCategory) => (
                 <CategoryRow
                   key={subCategory.id}
@@ -114,7 +119,10 @@ export function CategoriesScreen({
                   })
                 }
               >
-                Add new sub category
+                {t(
+                  'screens.categories.details.addSubcategory',
+                  'Add subcategory',
+                )}
               </Button>
             </AppSection>
           </Stack>
@@ -130,7 +138,7 @@ export function CategoriesScreen({
                 })
               }
             >
-              Edit category
+              {t('screens.categories.details.editButton', 'Edit category')}
             </Button>
             {hasSubcategories ? (
               <Text size="sm" c="dimmed">

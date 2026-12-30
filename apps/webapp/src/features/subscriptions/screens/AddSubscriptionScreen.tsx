@@ -10,18 +10,26 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { SubscriptionFormFields } from '../components/SubscriptionFormFields';
 import {
   SubscriptionFormValues,
-  subscriptionFormSchema,
+  createSubscriptionFormSchema,
   toApiDate,
 } from '../models/subscriptionForm';
 
-const createSubscriptionSchema = subscriptionFormSchema.refine(
-  (values) => values.startDate !== null,
-  { path: ['startDate'], message: 'Start date is required' },
-);
+const createNewSubscriptionSchema = (t: TFunction) =>
+  createSubscriptionFormSchema(t).refine(
+    (values) => values.startDate !== null,
+    {
+      path: ['startDate'],
+      message: t(
+        'screens.subscriptions.form.validation.startDate',
+        'Start date is required',
+      ),
+    },
+  );
 
 export function AddSubscriptionScreen() {
   const { t } = useTranslation();
@@ -30,7 +38,7 @@ export function AddSubscriptionScreen() {
   const defaultCurrency = useDefaultCurrency();
 
   const form = useForm<SubscriptionFormValues>({
-    validate: zod4Resolver(createSubscriptionSchema),
+    validate: zod4Resolver(createNewSubscriptionSchema(t)),
     initialValues: {
       name: '',
       amount: 0,

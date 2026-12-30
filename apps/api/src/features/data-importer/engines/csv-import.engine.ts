@@ -1,3 +1,4 @@
+import { type AmountFormat, Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Transaction } from '../../transactions/entities/transaction.entity';
@@ -16,8 +17,9 @@ import {
   DEFAULT_CATEGORY_ICON,
   DEFAULT_CATEGORY_COLOR,
 } from '../constants/import-defaults';
-import { parseNumber } from '../utils/number.utils';
+import { parseImportAmount } from '../utils/import-amount';
 import { parseDate } from '../utils/date.utils';
+import { RejectedRows } from '../utils/rejected-rows';
 import { AccountSource } from 'src/features/accounts/entities/accountSource.model';
 import { AccountType } from 'src/features/accounts/entities/accountType.model';
 import { ImportEngine, ImportEngineResult } from './import-engine.interface';
@@ -32,16 +34,6 @@ interface PreparedTransaction {
   currency: string;
   date: Date;
   categoryId: string | null;
-}
-
-async function mapSequentially<T, R>(
-  items: T[],
-  mapper: (item: T) => Promise<R>,
-  results: R[] = [],
-): Promise<R[]> {
-  if (results.length >= items.length) return results;
-  results.push(await mapper(items[results.length]));
-  return mapSequentially(items, mapper, results);
 }
 
 @Injectable()
@@ -89,6 +81,7 @@ export class CsvImportEngine implements ImportEngine {
       accountIdMap,
       categoryIdMap,
       defaultCurrency,
+      dto.amountFormat,
     );
 
     let failedCount = validationResult.failedCount;
@@ -118,6 +111,7 @@ export class CsvImportEngine implements ImportEngine {
     accountIdMap: Map<string, string>,
     categoryIdMap: Map<string, string>,
     defaultCurrency: string,
+    amountFormat: AmountFormat | undefined,
   ): Promise<{
     preparedTransactions: PreparedTransaction[];
     failedCount: number;
@@ -129,9 +123,13 @@ export class CsvImportEngine implements ImportEngine {
     const currencies = new Map(
       accountIds.map(
         (id, index) =>
-          [id, accounts[index]?.currency || defaultCurrency] as const,
+          [
+            id,
+            Currency.fromISOCode(accounts[index]?.currency || defaultCurrency),
+          ] as const,
       ),
     );
+    const rejected = new RejectedRows();
     const results = csvData.map((row) =>
       this.processRow(
         row,
@@ -139,13 +137,18 @@ export class CsvImportEngine implements ImportEngine {
         accountIdMap,
         categoryIdMap,
         currencies,
+        amountFormat,
+        rejected,
       ),
     );
+    if (rejected.total > 0) {
+      this.logger.warn(rejected.toString());
+    }
     return {
       preparedTransactions: results.filter(
         (result): result is PreparedTransaction => result !== null,
       ),
-      failedCount: results.filter((result) => result === null).length,
+      failedCount: rejected.total,
     };
   }
 
@@ -154,7 +157,9 @@ export class CsvImportEngine implements ImportEngine {
     fieldMappings: FieldMappings,
     accountIdMap: Map<string, string>,
     categoryIdMap: Map<string, string>,
-    currencies: Map<string, string>,
+    currencies: Map<string, Currency>,
+    amountFormat: AmountFormat | undefined,
+    rejected: RejectedRows,
   ): PreparedTransaction | null {
     const accountKey = (row[fieldMappings.account] as string) || 'default';
     const categoryKey = row[fieldMappings.category] as string | undefined;
@@ -163,21 +168,27 @@ export class CsvImportEngine implements ImportEngine {
     const categoryId = categoryKey ? categoryIdMap.get(categoryKey) : undefined;
 
     if (!accountId) {
-      this.logger.error(`No account found for key: ${accountKey}`);
+      rejected.add('unmapped_account');
       return null;
     }
 
     const dateValue = row[fieldMappings.date] as string;
     const parsedDate = parseDate(dateValue);
     if (!parsedDate) {
-      this.logger.error(`Invalid date: ${dateValue}`);
+      rejected.add('invalid_date');
       return null;
     }
 
-    const amountValue = row[fieldMappings.amount] as string;
-    const parsedAmount = parseNumber(amountValue);
-    if (Number.isNaN(parsedAmount)) {
-      this.logger.error(`Invalid amount: ${amountValue}`);
+    const currency = currencies.get(accountId)!;
+    let amount: number;
+    try {
+      amount = parseImportAmount(
+        row[fieldMappings.amount],
+        currency,
+        amountFormat,
+      );
+    } catch (error) {
+      rejected.addAmountError(error);
       return null;
     }
 
@@ -185,8 +196,8 @@ export class CsvImportEngine implements ImportEngine {
       accountId,
       description: (row[fieldMappings.description] as string) || '',
       notes: (row[fieldMappings.notes] as string) || undefined,
-      amount: parsedAmount,
-      currency: currencies.get(accountId)!,
+      amount,
+      currency: currency.code,
       date: parsedDate,
       categoryId: categoryId || null,
     };
@@ -211,8 +222,11 @@ export class CsvImportEngine implements ImportEngine {
       const transactionRepository =
         queryRunner.manager.getRepository(Transaction);
 
-      const saveBatch = async (start: number): Promise<void> => {
-        if (start >= preparedTransactions.length) return;
+      for (
+        let start = 0;
+        start < preparedTransactions.length;
+        start += BATCH_SIZE
+      ) {
         const batch = preparedTransactions.slice(start, start + BATCH_SIZE);
         const entities = batch.map((txData) => {
           const entity = new Transaction();
@@ -235,10 +249,7 @@ export class CsvImportEngine implements ImportEngine {
           );
           await onProgress(progress);
         }
-        await saveBatch(start + BATCH_SIZE);
-      };
-
-      await saveBatch(0);
+      }
 
       await queryRunner.commitTransaction();
     } catch (insertError) {
@@ -264,84 +275,82 @@ export class CsvImportEngine implements ImportEngine {
     accountMappings: Record<string, AccountMapping>,
     defaultCurrency: string,
   ): Promise<Map<string, string>> {
-    const entries = await mapSequentially(
-      Object.entries(accountMappings),
-      async ([key, mapping]): Promise<readonly [string, string]> => {
-        if (mapping.id) {
-          await this.accountsService.getUserAccount(userId, mapping.id);
-          return [key, mapping.id];
-        }
-        if (!mapping.shouldCreate) {
-          throw new Error(
-            `Account mapping for key "${key}" is missing an ID and shouldCreate is false`,
-          );
-        }
-        try {
-          const account = await this.accountsService.create({
-            user_id: userId,
-            dto: {
-              name: mapping.name,
-              currency: defaultCurrency,
-              type: AccountType.CURRENT_ACCOUNT,
-              source: AccountSource.IMPORTED,
-              source_name: 'CSV Import',
-            },
-          });
-          return [key, account.id];
-        } catch (error) {
-          this.logger.error(`Error creating account ${mapping.name}`, error);
-          throw error;
-        }
-      },
-    );
-    return new Map(entries);
+    const accountIdMap = new Map<string, string>();
+
+    for (const [key, mapping] of Object.entries(accountMappings)) {
+      if (mapping.id) {
+        await this.accountsService.getUserAccount(userId, mapping.id);
+        accountIdMap.set(key, mapping.id);
+        continue;
+      }
+      if (!mapping.shouldCreate) {
+        throw new Error(
+          `Account mapping for key "${key}" is missing an ID and shouldCreate is false`,
+        );
+      }
+      try {
+        const account = await this.accountsService.create({
+          user_id: userId,
+          dto: {
+            name: mapping.name,
+            currency: defaultCurrency,
+            type: AccountType.CURRENT_ACCOUNT,
+            source: AccountSource.IMPORTED,
+            source_name: 'CSV Import',
+          },
+        });
+        accountIdMap.set(key, account.id);
+      } catch (error) {
+        this.logger.error(`Error creating account ${mapping.name}`, error);
+        throw error;
+      }
+    }
+
+    return accountIdMap;
   }
 
   private async createCategories(
     userId: string,
     categoryMappings: Record<string, CategoryMapping>,
   ): Promise<Map<string, string>> {
-    const entries = await mapSequentially(
-      Object.entries(categoryMappings),
-      async ([key, mapping]): Promise<readonly [string, string] | null> => {
-        if (mapping.id) {
-          const category = await this.categoriesService.findUserCategory({
-            user_id: userId,
-            id: mapping.id,
-          });
-          if (!category) {
-            throw new Error(`Category mapping for "${key}" is not available`);
-          }
-          return [key, mapping.id];
+    const categoryIdMap = new Map<string, string>();
+
+    for (const [key, mapping] of Object.entries(categoryMappings)) {
+      if (mapping.id) {
+        const category = await this.categoriesService.findUserCategory({
+          user_id: userId,
+          id: mapping.id,
+        });
+        if (!category) {
+          throw new Error(`Category mapping for "${key}" is not available`);
         }
-        if (!mapping.shouldCreate) return null;
-        try {
-          const category = await this.categoriesService.create({
-            user_id: userId,
-            dto: {
-              name: mapping.name,
-              icon: DEFAULT_CATEGORY_ICON,
-              colour: DEFAULT_CATEGORY_COLOR,
-              parentId: null,
-            },
-          });
-          return [key, category.id];
-        } catch (error) {
-          // Fail before any row is saved, as for accounts: silently dropping
-          // the mapping would import the rows as uncategorised.
-          this.logger.error(`Error creating category ${mapping.name}`, error);
-          const reason = error instanceof Error ? error.message : String(error);
-          throw new Error(
-            `Category mapping for "${key}" could not be created: ${reason}`,
-          );
-        }
-      },
-    );
-    return new Map(
-      entries.filter(
-        (entry): entry is readonly [string, string] => entry !== null,
-      ),
-    );
+        categoryIdMap.set(key, mapping.id);
+        continue;
+      }
+      if (!mapping.shouldCreate) continue;
+      try {
+        const category = await this.categoriesService.create({
+          user_id: userId,
+          dto: {
+            name: mapping.name,
+            icon: DEFAULT_CATEGORY_ICON,
+            colour: DEFAULT_CATEGORY_COLOR,
+            parentId: null,
+          },
+        });
+        categoryIdMap.set(key, category.id);
+      } catch (error) {
+        // Fail before any row is saved, as for accounts: silently dropping
+        // the mapping would import the rows as uncategorised.
+        this.logger.error(`Error creating category ${mapping.name}`, error);
+        const reason = error instanceof Error ? error.message : String(error);
+        throw new Error(
+          `Category mapping for "${key}" could not be created: ${reason}`,
+        );
+      }
+    }
+
+    return categoryIdMap;
   }
 
   private async getUserDefaultCurrency(userId: string): Promise<string> {

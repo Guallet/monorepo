@@ -1,0 +1,16 @@
+meta {
+  name: Delete account
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/accounts/{{accountId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Deletes the account and all its transactions, and returns the deleted
+  account. Tokens need both accounts:write and transactions:write.
+}

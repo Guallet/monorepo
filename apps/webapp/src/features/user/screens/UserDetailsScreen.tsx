@@ -1,0 +1,79 @@
+import { Avatar, Text, Button, Stack } from '@mantine/core';
+import { useNavigate } from '@tanstack/react-router';
+import { useDisclosure } from '@mantine/hooks';
+import { notifications } from '@mantine/notifications';
+import { useTranslation } from 'react-i18next';
+import { useUser, useUserMutations } from '@guallet/api-react';
+import { CloseAccountModal } from '@/features/settings/components/CloseAccountModal';
+
+export function UserDetailsScreen() {
+  const { t } = useTranslation();
+  const { user } = useUser();
+  const { deleteUserAccountMutation } = useUserMutations();
+  const navigate = useNavigate();
+  const [isCloseAccountModalOpen, closeAccountModal] = useDisclosure(false);
+
+  const closeAccount = async () => {
+    try {
+      await deleteUserAccountMutation.mutateAsync();
+      closeAccountModal.close();
+      await navigate({ to: '/userdeleted', replace: true });
+    } catch {
+      notifications.show({
+        title: t(
+          'screens.settings.closeAccountModal.error.title',
+          'Account could not be closed',
+        ),
+        message: t(
+          'screens.settings.closeAccountModal.error.message',
+          'Please try again in a moment.',
+        ),
+        color: 'red',
+      });
+    }
+  };
+
+  return (
+    <>
+      <CloseAccountModal
+        opened={isCloseAccountModalOpen}
+        isLoading={deleteUserAccountMutation.isPending}
+        onClose={closeAccountModal.close}
+        onConfirm={() => {
+          void closeAccount();
+        }}
+      />
+      <Stack>
+        <Stack align="center">
+          <Avatar
+            src={user?.profile_src}
+            alt={user?.name}
+            name={user?.name}
+            size={200}
+            radius="50%"
+          />
+          <Text>{user?.name}</Text>
+          <Text>{user?.email}</Text>
+        </Stack>
+        <Button
+          onClick={() => {
+            navigate({ to: '/user/edit' });
+          }}
+        >
+          {t('screens.user.edit.title', 'Edit profile')}
+        </Button>
+        <Button
+          onClick={() => {
+            closeAccountModal.open();
+          }}
+          color="red"
+        >
+          {t(
+            'screens.settings.danger.closeAccountButton.label',
+            'Close account',
+          )}
+        </Button>
+      </Stack>
+    </>
+  );
+}

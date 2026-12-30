@@ -1,13 +1,19 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { AccountDto, AccountTypeDto } from '@guallet/api-client';
-import { useAccounts } from '@guallet/api-react';
+import {
+  ownedPropertyValues,
+  useAccounts,
+  useProperties,
+} from '@guallet/api-react';
 import { useTheme } from '@guallet/ui-react';
 import { Button, Card, Stack } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isUnavailable } from '@/utils/isUnavailable';
 import { AccountRow } from '../components/AccountRow';
 import { AccountsEmptyState } from '../components/AccountsEmptyState';
 import { AccountsListHeader } from '../components/AccountsListHeader';
@@ -26,7 +32,17 @@ const GROUP_ORDER: AccountTypeDto[] = [
 
 export function AccountListScreen() {
   const navigate = useNavigate();
-  const { accounts, isLoading } = useAccounts();
+  const accountsQuery = useAccounts();
+  const { accounts } = accountsQuery;
+  const accountsUnavailable = isUnavailable(accountsQuery);
+  const propertiesQuery = useProperties();
+  const { properties } = propertiesQuery;
+  // The net worth needs both.
+  const isLoading = accountsQuery.isLoading || propertiesQuery.isLoading;
+  const propertyValues = useMemo(
+    () => ownedPropertyValues(properties),
+    [properties],
+  );
   const { spacing } = useTheme();
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,6 +67,12 @@ export function AccountListScreen() {
       data: map[type],
     }));
   }, [filteredAccounts]);
+
+  const hasAccounts = accounts.length > 0;
+  const hasNoMatches = hasAccounts && groupedAccounts.length === 0;
+  // A property counts on its own, but not in place of missing accounts.
+  const hasNetWorth =
+    hasAccounts || (!accountsUnavailable && propertyValues.length > 0);
 
   function goToAddManualAccount() {
     navigate({ to: '/accounts/new' });
@@ -82,15 +104,41 @@ export function AccountListScreen() {
       }
     >
       <Stack maw={1100} mx="auto" gap={spacing.md} pb={spacing.xl}>
-        {!isLoading && (!accounts || accounts.length === 0) ? (
+        {!isLoading && !hasNoMatches && (
+          <>
+            {isUnavailable(propertiesQuery) && (
+              <LoadErrorAlert
+                message={t(
+                  'feature.accounts.list.propertiesError',
+                  "Couldn't load your properties, so your net worth may leave them out.",
+                )}
+                isRetrying={propertiesQuery.isRefetching}
+                onRetry={() => void propertiesQuery.refetch()}
+              />
+            )}
+            {hasNetWorth && (
+              <NetWorthSummary
+                accounts={accounts}
+                propertyValues={propertyValues}
+              />
+            )}
+          </>
+        )}
+        {!isLoading && !hasAccounts && accountsUnavailable ? (
+          <LoadErrorAlert
+            message={t(
+              'feature.accounts.list.accountsError',
+              "Couldn't load your accounts.",
+            )}
+            isRetrying={accountsQuery.isRefetching}
+            onRetry={() => void accountsQuery.refetch()}
+          />
+        ) : !isLoading && !hasAccounts ? (
           <AccountsEmptyState
             onConnectBank={goToConnectBank}
             onAddManual={goToAddManualAccount}
           />
-        ) : !isLoading &&
-          accounts &&
-          accounts.length > 0 &&
-          groupedAccounts.length === 0 ? (
+        ) : hasNoMatches ? (
           <EmptyState
             title={t(
               'feature.accounts.list.emptyQuery.title',
@@ -109,30 +157,24 @@ export function AccountListScreen() {
             }}
           />
         ) : (
-          <>
-            {accounts && accounts.length > 0 && (
-              <NetWorthSummary accounts={accounts} />
-            )}
-
-            {groupedAccounts.map(({ type, data }) => (
-              <Card key={type} withBorder shadow="sm" radius="lg" p={0}>
-                <AccountsListHeader accountType={type} accounts={data} />
-                {data.map((account, i) => (
-                  <AccountRow
-                    key={account.id}
-                    account={account}
-                    isLast={i === data.length - 1}
-                    onClick={() =>
-                      navigate({
-                        to: '/accounts/$id',
-                        params: { id: account.id },
-                      })
-                    }
-                  />
-                ))}
-              </Card>
-            ))}
-          </>
+          groupedAccounts.map(({ type, data }) => (
+            <Card key={type} withBorder shadow="sm" radius="lg" p={0}>
+              <AccountsListHeader accountType={type} accounts={data} />
+              {data.map((account, i) => (
+                <AccountRow
+                  key={account.id}
+                  account={account}
+                  isLast={i === data.length - 1}
+                  onClick={() =>
+                    navigate({
+                      to: '/accounts/$id',
+                      params: { id: account.id },
+                    })
+                  }
+                />
+              ))}
+            </Card>
+          ))
         )}
       </Stack>
     </BaseScreen>

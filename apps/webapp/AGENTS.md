@@ -9,9 +9,10 @@ pnpm --filter webapp dev          # Vite dev server on port 3000
 pnpm --filter webapp build        # tsc + vite build (runs i18n:extract first)
 pnpm --filter webapp lint         # Oxlint
 pnpm --filter webapp i18n:extract # Extract i18n keys from source
+pnpm --filter webapp test         # Vitest unit tests
 ```
 
-Run from the monorepo root. No test suite in the webapp itself.
+Run from the monorepo root.
 
 ## Architecture
 
@@ -134,7 +135,9 @@ For money amounts, use `@guallet/money` and `Money.format()`. Use
 `Currency.decimalPlaces` for input and calculation precision; never hardcode
 two decimal places or create a local money formatter.
 
-English (default) and Spanish. Translation JSON files live in `public/locales/<lng>/translation.json`. Keys are extracted automatically (`prebuild` script) — use `useTranslation` + `t('key')` and let the extractor handle `en` keys. Don't hand-edit the generated JSON.
+English (default) and Spanish. Translation JSON files live in `public/locales/<lng>/translation.json`. Keys are extracted automatically (`prebuild` script) — use `useTranslation` + `t('key')` and let the extractor handle `en` keys. Don't hand-edit the generated `en` JSON.
+
+The extractor copies the English text into `es` for new keys, or leaves new `_many` plurals empty. After running it, replace those texts in `es/translation.json` with Spanish. `src/i18n/locales.test.ts` fails while any are left.
 
 **No hardcoded user-visible strings.** Every string rendered to the UI must go through `t()`. Always provide a sensible English default as the second argument so the app works before translations are extracted:
 

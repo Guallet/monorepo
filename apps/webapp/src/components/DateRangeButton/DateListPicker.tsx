@@ -1,30 +1,15 @@
 import { alpha, Stack, UnstyledButton } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@guallet/ui-react';
+import { getRangeLabel, type RangeValue } from './rangeLabels';
 
 export interface IProps {
   value: DateRangeSelectionItem | null;
   onItemSelected: (selected: DateRangeSelectionItem) => void;
 }
 
-export type RangeValue =
-  | 'today'
-  | 'yesterday'
-  | 'last-7-days'
-  | 'last-30-days'
-  | 'last-365-days'
-  | 'last-month'
-  | 'last-12-months'
-  | 'last-year'
-  | 'week-to-date'
-  | 'month-to-date'
-  | 'quarter-to-date'
-  | 'year-to-date'
-  | 'custom';
-
 export type DateRangeSelectionItem = {
   value: RangeValue;
-  label: string;
   range: { startDate: Date; endDate: Date } | null;
 };
 
@@ -45,12 +30,10 @@ function buildOptions(): DateRangeSelectionItem[] {
   return [
     {
       value: 'today',
-      label: 'Today',
       range: { startDate: startOfDay(today), endDate: endOfDay(today) },
     },
     {
       value: 'yesterday',
-      label: 'Yesterday',
       range: (() => {
         const y = new Date(today);
         y.setDate(y.getDate() - 1);
@@ -59,7 +42,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'last-7-days',
-      label: 'Last 7 days',
       range: (() => {
         const s = new Date(today);
         s.setDate(s.getDate() - 6);
@@ -68,7 +50,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'last-30-days',
-      label: 'Last 30 days',
       range: (() => {
         const s = new Date(today);
         s.setDate(s.getDate() - 29);
@@ -77,7 +58,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'last-365-days',
-      label: 'Last 365 days',
       range: (() => {
         const s = new Date(today);
         s.setDate(s.getDate() - 364);
@@ -86,7 +66,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'last-month',
-      label: 'Last month',
       range: (() => {
         const s = new Date(today.getFullYear(), today.getMonth() - 1, 1);
         const e = new Date(
@@ -103,7 +82,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'last-12-months',
-      label: 'Last 12 months',
       range: (() => {
         const s = new Date(today.getFullYear(), today.getMonth() - 11, 1);
         return { startDate: s, endDate: endOfDay(today) };
@@ -111,7 +89,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'last-year',
-      label: 'Last year',
       range: (() => {
         const y = today.getFullYear() - 1;
         return {
@@ -122,7 +99,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'week-to-date',
-      label: 'Week to date',
       range: (() => {
         const dow = today.getDay();
         const diff = dow === 0 ? -6 : 1 - dow;
@@ -133,7 +109,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'month-to-date',
-      label: 'Month to date',
       range: {
         startDate: new Date(today.getFullYear(), today.getMonth(), 1),
         endDate: endOfDay(today),
@@ -141,7 +116,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'quarter-to-date',
-      label: 'Quarter to date',
       range: (() => {
         const quarterStart = Math.floor(today.getMonth() / 3) * 3;
         return {
@@ -152,7 +126,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'year-to-date',
-      label: 'Year to date',
       range: {
         startDate: new Date(today.getFullYear(), 0, 1),
         endDate: endOfDay(today),
@@ -160,7 +133,6 @@ function buildOptions(): DateRangeSelectionItem[] {
     },
     {
       value: 'custom',
-      label: 'Custom range',
       range: null,
     },
   ];
@@ -209,10 +181,7 @@ export function DateListPicker({ value, onItemSelected }: Readonly<IProps>) {
               }
             }}
           >
-            {t(
-              `components.dateRangePicker.presets.${option.value}`,
-              option.label,
-            )}
+            {getRangeLabel(t, option.value)}
           </UnstyledButton>
         );
       })}

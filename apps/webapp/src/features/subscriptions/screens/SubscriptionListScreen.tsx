@@ -20,10 +20,12 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { IconPlus, IconChevronRight } from '@tabler/icons-react';
+import { formatTotals } from '@/utils/sumMoney';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
+import { isIncome, monthlyTotals } from '../models/monthlyTotals';
 
 function getPaymentTypeBadgeColor(type: RecurringPaymentType): string {
   switch (type) {
@@ -258,28 +260,21 @@ export function SubscriptionListScreen() {
     };
   }, [subscriptions, isLoading]);
 
-  const totalMonthlyAmount = useMemo(() => {
-    if (!subscriptions) return 0;
-
-    return subscriptions.reduce((total, sub) => {
-      let monthlyAmount = sub.amount;
-      switch (sub.cadence) {
-        case RecurrenceCadence.WEEKLY:
-          monthlyAmount = (sub.amount * 52) / 12;
-          break;
-        case RecurrenceCadence.BIWEEKLY:
-          monthlyAmount = (sub.amount * 26) / 12;
-          break;
-        case RecurrenceCadence.QUARTERLY:
-          monthlyAmount = sub.amount / 3;
-          break;
-        case RecurrenceCadence.YEARLY:
-          monthlyAmount = sub.amount / 12;
-          break;
-      }
-      return total + monthlyAmount;
-    }, 0);
-  }, [subscriptions]);
+  const { monthlyPayments, monthlyIncome } = useMemo(() => {
+    const payments = monthlyTotals(
+      subscriptions.filter((item) => !isIncome(item)),
+      defaultCurrency,
+    );
+    const income = monthlyTotals(
+      subscriptions.filter(isIncome),
+      defaultCurrency,
+    );
+    const formatted = formatTotals([...payments, ...income]);
+    return {
+      monthlyPayments: formatted.slice(0, payments.length).join(' · '),
+      monthlyIncome: formatted.slice(payments.length).join(' · '),
+    };
+  }, [subscriptions, defaultCurrency]);
 
   return (
     <BaseScreen
@@ -297,10 +292,28 @@ export function SubscriptionListScreen() {
       }
     >
       <Stack>
-        <Text c="dimmed" size="sm">
-          {t('screens.subscriptions.list.estimatedMonthly')}{' '}
-          {formatCurrency(totalMonthlyAmount, defaultCurrency)}
-        </Text>
+        {(monthlyPayments || monthlyIncome) && (
+          <Stack gap={0}>
+            {monthlyPayments && (
+              <Text c="dimmed" size="sm" className="gu-money" fw="normal">
+                {t(
+                  'screens.subscriptions.list.estimatedMonthlyPayments',
+                  'Estimated monthly payments:',
+                )}{' '}
+                {monthlyPayments}
+              </Text>
+            )}
+            {monthlyIncome && (
+              <Text c="dimmed" size="sm" className="gu-money" fw="normal">
+                {t(
+                  'screens.subscriptions.list.estimatedMonthlyIncome',
+                  'Estimated monthly income:',
+                )}{' '}
+                {monthlyIncome}
+              </Text>
+            )}
+          </Stack>
+        )}
 
         {subscriptions.length === 0 && !isLoading && (
           <Card withBorder shadow="sm" radius="md" padding="xl">

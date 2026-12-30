@@ -146,7 +146,7 @@ describe('IdempotencyInterceptor', () => {
       'user-1',
       'oauth:client-1:user-1',
       'key-123',
-      fingerprint(request),
+      fingerprint(request, ['accounts:write']),
     );
     expect(store.complete).toHaveBeenCalledWith(HELD, {
       status: 201,
@@ -289,9 +289,15 @@ describe('fingerprint', () => {
 
   it('ignores the order of keys in the body', () => {
     expect(
-      fingerprint(request('POST', '/accounts', { a: 1, b: { c: 2, d: 3 } })),
+      fingerprint(
+        request('POST', '/accounts', { a: 1, b: { c: 2, d: 3 } }),
+        [],
+      ),
     ).toBe(
-      fingerprint(request('post', '/accounts', { b: { d: 3, c: 2 }, a: 1 })),
+      fingerprint(
+        request('post', '/accounts', { b: { d: 3, c: 2 }, a: 1 }),
+        [],
+      ),
     );
   });
 
@@ -302,8 +308,16 @@ describe('fingerprint', () => {
     ['the body', request('POST', '/accounts', { a: 2 })],
     ['array order', request('POST', '/accounts', { a: [2, 1] })],
   ])('changes with %s', (_name, other) => {
-    expect(fingerprint(other)).not.toBe(
-      fingerprint(request('POST', '/accounts', { a: 1 })),
+    expect(fingerprint(other, [])).not.toBe(
+      fingerprint(request('POST', '/accounts', { a: 1 }), []),
     );
+  });
+
+  it('changes with the token scopes, but not with their order', () => {
+    const same = request('POST', '/accounts', { a: 1 });
+    const both = fingerprint(same, ['accounts:read', 'accounts:write']);
+
+    expect(fingerprint(same, ['accounts:write', 'accounts:read'])).toBe(both);
+    expect(fingerprint(same, ['accounts:write'])).not.toBe(both);
   });
 });

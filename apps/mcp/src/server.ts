@@ -18,7 +18,7 @@ export const SCOPES_SUPPORTED = [
 
 const SERVER_INSTRUCTIONS =
   "Read-only access to the user's personal finances in Guallet: accounts, " +
-  'transactions, categories, budgets, saving goals and regular payments. ' +
+  'transactions, categories, budgets, properties, saving goals and regular payments. ' +
   'Use get_spending_summary for totals and search_transactions for individual ' +
   'transactions. Nothing can be changed through this server.';
 

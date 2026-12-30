@@ -2,13 +2,17 @@ import {
   AccountDto,
   CategoryDto,
   CsvRowData,
-  AccountMapping,
   CategoryMapping,
 } from '@guallet/api-client';
 import { FieldMappings } from '../models';
-import { DEFAULT_ACCOUNT_NAME } from './CsvAccountsScreen';
+import {
+  buildAccountMappings,
+  DEFAULT_ACCOUNT_KEY,
+  getAccountKey,
+} from '../models/csvAccount';
 import { formatDate, parseDate } from '@/utils/dateUtils';
-import { parseNumber } from '@/utils/numberUtils';
+import type { AmountFormat } from '@guallet/money';
+import { readCsvAmount } from '../models/csvAmount';
 import {
   Stack,
   Title,
@@ -27,9 +31,11 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth } from '@guallet/auth';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   useCsvInfo,
   useCsvMappings,
+  useAmountFormat,
   useCsvActions,
   useAccountMappings,
   useCategoriesMappings,
@@ -40,11 +46,13 @@ import {
   useAccounts,
   useCategories,
   useGualletClient,
+  useUserSettings,
 } from '@guallet/api-react';
 import { CsvStepper } from '../components/CsvStepper';
 import { watchImportJob } from '@/features/importer/pendingImportJobs';
 
 export function CsvSummaryScreen() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { userId } = useAuth();
   const gualletClient = useGualletClient();
@@ -55,6 +63,7 @@ export function CsvSummaryScreen() {
   const csvData = useCsvInfo();
   const transactions = csvData.data;
   const fieldMappings = useCsvMappings();
+  const amountFormat = useAmountFormat();
 
   // Data
   const accountMappings = useAccountMappings();
@@ -71,21 +80,11 @@ export function CsvSummaryScreen() {
       setIsBusy(true);
 
       // Prepare account mappings for API
-      const apiAccountMappings: Record<string, AccountMapping> = {};
-      for (const [key, account] of Object.entries(accountMappings)) {
-        if (account) {
-          apiAccountMappings[key] = {
-            id: account.id,
-            name: account.name || key,
-            shouldCreate: !account.id, // If no ID, we need to create it
-          };
-        } else {
-          apiAccountMappings[key] = {
-            name: key,
-            shouldCreate: true,
-          };
-        }
-      }
+      const apiAccountMappings = buildAccountMappings(
+        accounts,
+        accountMappings,
+        t('screens.importer.csv.accounts.importedAccount', 'Imported account'),
+      );
 
       // Prepare category mappings for API
       const apiCategoryMappings: Record<string, CategoryMapping> = {};
@@ -109,6 +108,7 @@ export function CsvSummaryScreen() {
         format: 'csv',
         csvData: csvData.data as CsvRowData[],
         fieldMappings,
+        amountFormat: amountFormat ?? undefined,
         accountMappings: apiAccountMappings,
         categoryMappings: apiCategoryMappings,
       });
@@ -121,7 +121,12 @@ export function CsvSummaryScreen() {
       });
     } catch (e) {
       console.error(e);
-      setError(`${e}`);
+      setError(
+        t(
+          'screens.importer.csv.summary.error.message',
+          'We could not confirm that the import started. Check your transactions before trying again.',
+        ),
+      );
     } finally {
       setIsBusy(false);
     }
@@ -134,17 +139,27 @@ export function CsvSummaryScreen() {
         zIndex={1000}
         overlayProps={{ radius: 'sm', blur: 2 }}
         loaderProps={{
-          children: `Submitting your import request...`,
+          children: t(
+            'screens.importer.csv.summary.submitting',
+            'Submitting your import request...',
+          ),
         }}
       />
 
       <Container size="xl" py="xl">
         <Stack gap="xl">
           <Stack gap="xs">
-            <Title order={2}>Review & Import</Title>
+            <Title order={2}>
+              {t('screens.importer.csv.summary.title', 'Review and import')}
+            </Title>
             <Text c="dimmed" size="sm">
-              Review your data before importing. All {transactions.length}{' '}
-              transactions will be processed on the server.
+              {t('screens.importer.csv.summary.description', {
+                count: transactions.length,
+                defaultValue_one:
+                  'Review your data before importing. {{count}} transaction will be processed on the server.',
+                defaultValue_other:
+                  'Review your data before importing. All {{count}} transactions will be processed on the server.',
+              })}
             </Text>
           </Stack>
 
@@ -181,7 +196,10 @@ export function CsvSummaryScreen() {
           {error && (
             <Alert
               color="red"
-              title="Import Error"
+              title={t(
+                'screens.importer.csv.summary.error.title',
+                'Import error',
+              )}
               withCloseButton
               onClose={() => setError(null)}
             >
@@ -192,9 +210,18 @@ export function CsvSummaryScreen() {
           <Paper shadow="sm" p="md" withBorder>
             <Stack gap="md">
               <Group justify="space-between">
-                <Text fw={500}>Import Summary</Text>
+                <Text fw={500}>
+                  {t(
+                    'screens.importer.csv.summary.summaryTitle',
+                    'Import summary',
+                  )}
+                </Text>
                 <Badge size="lg" color="blue">
-                  {transactions.length} transactions
+                  {t('screens.importer.csv.transactionCount', {
+                    count: transactions.length,
+                    defaultValue_one: '{{count}} transaction',
+                    defaultValue_other: '{{count}} transactions',
+                  })}
                 </Badge>
               </Group>
 
@@ -202,7 +229,12 @@ export function CsvSummaryScreen() {
                 <Accordion.Item value="Transactions">
                   <Accordion.Control>
                     <Group>
-                      <Text fw={500}>Transactions</Text>
+                      <Text fw={500}>
+                        {t(
+                          'screens.importer.csv.summary.transactions',
+                          'Transactions',
+                        )}
+                      </Text>
                       <Badge>{csvData.data.length}</Badge>
                     </Group>
                   </Accordion.Control>
@@ -214,8 +246,10 @@ export function CsvSummaryScreen() {
                 <Accordion.Item value="Accounts">
                   <Accordion.Control>
                     <Group>
-                      <Text fw={500}>Accounts</Text>
-                      <Badge>{accounts.length || 1}</Badge>
+                      <Text fw={500}>
+                        {t('screens.importer.csv.summary.accounts', 'Accounts')}
+                      </Text>
+                      <Badge>{accounts.length}</Badge>
                     </Group>
                   </Accordion.Control>
                   <Accordion.Panel>
@@ -226,18 +260,31 @@ export function CsvSummaryScreen() {
                 <Accordion.Item value="Categories">
                   <Accordion.Control>
                     <Group>
-                      <Text fw={500}>Categories</Text>
+                      <Text fw={500}>
+                        {t(
+                          'screens.importer.csv.summary.categories',
+                          'Categories',
+                        )}
+                      </Text>
                       <Badge>{categories.length}</Badge>
                     </Group>
                   </Accordion.Control>
                   <Accordion.Panel>
                     {categories.length > 0 ? (
                       <Text size="sm">
-                        {categories.length} categories will be mapped
+                        {t('screens.importer.csv.summary.categoriesMapped', {
+                          count: categories.length,
+                          defaultValue_one: '{{count}} category will be mapped',
+                          defaultValue_other:
+                            '{{count}} categories will be mapped',
+                        })}
                       </Text>
                     ) : (
                       <Text size="sm" c="dimmed">
-                        No categories to be imported
+                        {t(
+                          'screens.importer.csv.summary.noCategories',
+                          'No categories to be imported',
+                        )}
                       </Text>
                     )}
                   </Accordion.Panel>
@@ -249,20 +296,35 @@ export function CsvSummaryScreen() {
           <Paper p="md" withBorder>
             <Stack gap="sm">
               <Text fw={500} size="sm">
-                What happens next?
+                {t(
+                  'screens.importer.csv.summary.next.title',
+                  'What happens next?',
+                )}
               </Text>
               <List size="sm" spacing="xs">
                 <List.Item>
-                  Your data will be processed asynchronously on the server
+                  {t(
+                    'screens.importer.csv.summary.next.processing',
+                    'Your data will be processed in the background on the server',
+                  )}
                 </List.Item>
                 <List.Item>
-                  Accounts and categories will be created as needed
+                  {t(
+                    'screens.importer.csv.summary.next.created',
+                    'Accounts and categories will be created as needed',
+                  )}
                 </List.Item>
                 <List.Item>
-                  You'll receive an email when the import is complete
+                  {t(
+                    'screens.importer.csv.summary.next.email',
+                    "You'll receive an email when the import is complete",
+                  )}
                 </List.Item>
                 <List.Item>
-                  You can continue using the app while processing happens
+                  {t(
+                    'screens.importer.csv.summary.next.continue',
+                    'You can continue using the app in the meantime',
+                  )}
                 </List.Item>
               </List>
             </Stack>
@@ -277,7 +339,7 @@ export function CsvSummaryScreen() {
                 });
               }}
             >
-              Back
+              {t('common.back', 'Back')}
             </Button>
             <Button
               size="md"
@@ -285,7 +347,7 @@ export function CsvSummaryScreen() {
                 await importData();
               }}
             >
-              Start Import
+              {t('screens.importer.csv.summary.startButton', 'Start import')}
             </Button>
           </Group>
         </Stack>
@@ -295,43 +357,21 @@ export function CsvSummaryScreen() {
 }
 
 function AccountsImportedContent() {
+  const { t } = useTranslation();
   const accounts = useCsvAccounts();
   const { accounts: remoteAccounts } = useAccounts();
   const accountMappings = useAccountMappings();
-
-  if (accounts.length === 0) {
-    const destinationAccount = remoteAccounts.find(
-      (x) => x.id == accountMappings[DEFAULT_ACCOUNT_NAME]?.id,
-    );
-
-    return (
-      <Table striped highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>CSV Account</Table.Th>
-            <Table.Th>Maps to</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          <Table.Tr>
-            <Table.Td>Default Account</Table.Td>
-            <Table.Td>
-              <Badge color="teal" variant="light">
-                {destinationAccount?.name ?? 'New account'}
-              </Badge>
-            </Table.Td>
-          </Table.Tr>
-        </Table.Tbody>
-      </Table>
-    );
-  }
 
   return (
     <Table striped highlightOnHover>
       <Table.Thead>
         <Table.Tr>
-          <Table.Th>CSV Account</Table.Th>
-          <Table.Th>Maps to</Table.Th>
+          <Table.Th>
+            {t('screens.importer.csv.accounts.csvAccount', 'CSV account')}
+          </Table.Th>
+          <Table.Th>
+            {t('screens.importer.csv.summary.mapsTo', 'Maps to')}
+          </Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -341,10 +381,18 @@ function AccountsImportedContent() {
           );
           return (
             <Table.Tr key={account}>
-              <Table.Td>{account}</Table.Td>
+              <Table.Td>
+                {account === DEFAULT_ACCOUNT_KEY
+                  ? t(
+                      'screens.importer.csv.accounts.default',
+                      'Default account',
+                    )
+                  : account}
+              </Table.Td>
               <Table.Td>
                 <Badge color="teal" variant="light">
-                  {destinationAccount?.name ?? 'New account'}
+                  {destinationAccount?.name ??
+                    t('screens.importer.csv.summary.newAccount', 'New account')}
                 </Badge>
               </Table.Td>
             </Table.Tr>
@@ -356,8 +404,10 @@ function AccountsImportedContent() {
 }
 
 function TransactionsContent() {
+  const { t } = useTranslation();
   const csvData = useCsvInfo();
   const fieldMappings = useCsvMappings();
+  const amountFormat = useAmountFormat();
 
   const transactions = csvData.data as CsvRowData[];
   const SAMPLE_ARRAY_SIZE = 10;
@@ -369,6 +419,20 @@ function TransactionsContent() {
   // Category data
   const { categories: remoteCategories } = useCategories();
   const categoriesMappings = useCategoriesMappings();
+
+  // The API creates the new accounts in the default currency of the user.
+  const { settings } = useUserSettings();
+  const newAccountCurrency = settings?.currencies.default_currency ?? undefined;
+
+  const invalidAmounts = transactions.filter(
+    (row) =>
+      readCsvAmount(
+        row[fieldMappings.amount],
+        amountFormat,
+        getDestinationAccount(row, fieldMappings, accountMappings)?.currency ??
+          newAccountCurrency,
+      ) === null,
+  ).length;
 
   const sampleTransactions = useMemo(() => {
     // Fisher-Yates shuffle algorithm (deterministic with index)
@@ -384,23 +448,51 @@ function TransactionsContent() {
     <Stack gap="md">
       <Group justify="space-between">
         <Text size="sm" fw={500}>
-          Sample Preview
+          {t('screens.importer.csv.summary.samplePreview', 'Sample preview')}
         </Text>
         <Text size="xs" c="dimmed">
-          Showing {Math.min(SAMPLE_ARRAY_SIZE, transactions.length)} of{' '}
-          {transactions.length} transactions
+          {t('screens.importer.csv.preview', {
+            count: transactions.length,
+            shown: sampleTransactions.length,
+            defaultValue_one: 'Showing {{shown}} of {{count}} transaction',
+            defaultValue_other: 'Showing {{shown}} of {{count}} transactions',
+          })}
         </Text>
       </Group>
+
+      {invalidAmounts > 0 && (
+        <Alert color="yellow">
+          {t('screens.importer.csv.summary.invalidAmounts', {
+            count: invalidAmounts,
+            defaultValue_one:
+              "{{count}} transaction won't be imported: its amount is not valid or has too many decimals for the currency of its account.",
+            defaultValue_other:
+              "{{count}} transactions won't be imported: their amounts are not valid or have too many decimals for the currency of their account.",
+          })}
+        </Alert>
+      )}
 
       <Table striped highlightOnHover withTableBorder>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Account</Table.Th>
-            <Table.Th>Date</Table.Th>
-            <Table.Th>Amount</Table.Th>
-            <Table.Th>Description</Table.Th>
-            <Table.Th>Notes</Table.Th>
-            <Table.Th>Category</Table.Th>
+            <Table.Th>
+              {t('screens.importer.csv.columns.account', 'Account')}
+            </Table.Th>
+            <Table.Th>
+              {t('screens.importer.csv.columns.date', 'Date')}
+            </Table.Th>
+            <Table.Th>
+              {t('screens.importer.csv.columns.amount', 'Amount')}
+            </Table.Th>
+            <Table.Th>
+              {t('screens.importer.csv.columns.description', 'Description')}
+            </Table.Th>
+            <Table.Th>
+              {t('screens.importer.csv.columns.notes', 'Notes')}
+            </Table.Th>
+            <Table.Th>
+              {t('screens.importer.csv.columns.category', 'Category')}
+            </Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -408,17 +500,21 @@ function TransactionsContent() {
             const entry = mapTransaction(
               transaction,
               fieldMappings,
+              amountFormat,
+              newAccountCurrency,
               accountMappings,
               categoriesMappings,
             );
 
             const destinationServerAccountName =
               remoteAccounts.find((x) => x.id == entry.destinationAccountId)
-                ?.name ?? 'New account';
+                ?.name ??
+              t('screens.importer.csv.summary.newAccount', 'New account');
 
             const destinationServerCategoryName =
               remoteCategories.find((x) => x.id == entry.destinationCategoryId)
-                ?.name ?? 'Untagged';
+                ?.name ??
+              t('screens.importer.csv.summary.uncategorised', 'Uncategorised');
 
             return (
               <Table.Tr
@@ -433,8 +529,16 @@ function TransactionsContent() {
                   <Text size="sm">{formatDate(entry.date)}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Text size="sm" fw={500}>
-                    {entry.amount}
+                  <Text
+                    size="sm"
+                    fw={500}
+                    c={entry.amount === null ? 'red' : undefined}
+                  >
+                    {entry.amount ??
+                      t(
+                        'screens.importer.csv.summary.invalidAmount',
+                        'Invalid amount',
+                      )}
                   </Text>
                 </Table.Td>
                 <Table.Td>
@@ -461,7 +565,8 @@ function TransactionsContent() {
 
 export interface CSVTransaction {
   date: Date;
-  amount: number;
+  /** Null if it can't be imported. */
+  amount: number | null;
   description: string;
   notes: string | null;
 
@@ -471,9 +576,20 @@ export interface CSVTransaction {
   destinationCategoryId: string | null;
 }
 
+/** The account a row goes to, or null or undefined if it is a new one. */
+function getDestinationAccount(
+  row: CsvRowData,
+  mappings: FieldMappings,
+  accountMappings: Record<string, AccountDto | null | undefined>,
+): AccountDto | null | undefined {
+  return accountMappings[getAccountKey(row, mappings.account)];
+}
+
 function mapTransaction(
   row: CsvRowData,
   mappings: FieldMappings,
+  amountFormat: AmountFormat | null,
+  newAccountCurrency: string | undefined,
   accountMappings: Record<string, AccountDto | null | undefined>,
   categoryMappings: Record<string, CategoryDto | null | undefined>,
 ): CSVTransaction {
@@ -484,18 +600,23 @@ function mapTransaction(
   const notesValue = row[mappings.notes];
   const categoryValue = row[mappings.category];
 
-  const accountKey =
-    accountValue == null ? DEFAULT_ACCOUNT_NAME : String(accountValue);
   const categoryKey = categoryValue == null ? '' : String(categoryValue);
 
-  const destinationAccount =
-    accountMappings[accountKey] ?? accountMappings[DEFAULT_ACCOUNT_NAME];
+  const destinationAccount = getDestinationAccount(
+    row,
+    mappings,
+    accountMappings,
+  );
   const destinationCategory = categoryMappings[categoryKey];
 
   return {
     date:
       parseDate(String(dateValue ?? new Date().toISOString())) ?? new Date(),
-    amount: parseNumber(amountValue) || 0,
+    amount: readCsvAmount(
+      amountValue,
+      amountFormat,
+      destinationAccount?.currency ?? newAccountCurrency,
+    ),
     description: String(descriptionValue ?? ''),
     notes: notesValue == null ? null : String(notesValue),
 

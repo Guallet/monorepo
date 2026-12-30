@@ -102,6 +102,7 @@ individual transactions. The consent page says so.
 | `search_transactions`   | Paged transactions (max 200) filtered by text, account, category, date and amount |
 | `get_spending_summary`  | Income and spending per currency by month, category or both (≤ 3 years)           |
 | `list_budgets`          | Budgets with the month's spending, computed as in the app (budget currency only)  |
+| `list_properties`       | Properties with value, debt, equity and gain, without address and notes           |
 | `list_saving_goals`     | Saving goals                                                                      |
 | `list_regular_payments` | Recurring payments                                                                |
 

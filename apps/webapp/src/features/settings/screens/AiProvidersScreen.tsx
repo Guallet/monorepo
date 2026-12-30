@@ -37,6 +37,7 @@ function ProviderRow({
   isLast: boolean;
   onClick: () => void;
 }>) {
+  const { t } = useTranslation();
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -65,7 +66,11 @@ function ProviderRow({
           </Badge>
         </Group>
         <Text size="xs" c="dimmed" truncate>
-          {connection.tokenHint ?? 'Token configured'}
+          {connection.tokenHint ??
+            t(
+              'screens.settings.ai.providers.tokenConfigured',
+              'Token configured',
+            )}
         </Text>
       </Stack>
       <IconChevronRight

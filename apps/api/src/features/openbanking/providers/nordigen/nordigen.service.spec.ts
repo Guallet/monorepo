@@ -118,7 +118,7 @@ describe('Nordigen account names', () => {
       const client = {
         getToken: vi.fn().mockResolvedValue('token'),
         getDetails: vi.fn().mockResolvedValue({
-          account: { name: 'Bank name', currency: 'GBP' },
+          account: { name: 'Bank name', currency: 'gbp' },
         }),
         getBalances: vi.fn().mockResolvedValue([]),
         getTransactions: vi.fn().mockResolvedValue([]),
@@ -166,7 +166,10 @@ describe('Nordigen account names', () => {
           source_name: 'Nordigen',
         });
       } else {
-        expect(save.mock.calls[0][1].name).toBe('Bank name');
+        expect(save.mock.calls[0][1]).toMatchObject({
+          name: 'Bank name',
+          currency: 'GBP',
+        });
       }
     },
   );

@@ -12,7 +12,6 @@ interface LinksGroupProps {
   subLinks?: { label: string; link: string }[];
   /** The most specific menu link matching the current route. */
   activeLink: string | null;
-  onItemSelected: () => void;
 }
 
 export function LinksGroup({
@@ -22,7 +21,6 @@ export function LinksGroup({
   badge,
   subLinks,
   activeLink,
-  onItemSelected,
 }: Readonly<LinksGroupProps>) {
   const hasLinks = Array.isArray(subLinks) && subLinks.length > 0;
   const navigate = useNavigate();
@@ -46,7 +44,6 @@ export function LinksGroup({
             setManuallyOpened((isOpened) => !isOpened);
           } else if (link) {
             navigate({ to: link });
-            onItemSelected();
           }
         }}
       >
@@ -81,10 +78,7 @@ export function LinksGroup({
                   className={classes.subLink}
                   data-active={isSubActive || undefined}
                   aria-current={isSubActive ? 'page' : undefined}
-                  onClick={() => {
-                    navigate({ to: sub.link });
-                    onItemSelected();
-                  }}
+                  onClick={() => navigate({ to: sub.link })}
                 >
                   {sub.label}
                 </UnstyledButton>

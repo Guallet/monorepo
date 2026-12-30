@@ -5,7 +5,7 @@ import {
   IsString,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { AccountType } from '../entities/accountType.model';
 
 export class CurrentAccountDetailsDto {
@@ -64,11 +64,6 @@ export class MortgageAccountPropertiesDto {
   @ApiProperty({ type: Number, required: false, nullable: true })
   @IsNumber()
   @IsOptional()
-  propertyValue?: number | null;
-
-  @ApiProperty({ type: Number, required: false, nullable: true })
-  @IsNumber()
-  @IsOptional()
   mortgageAmount?: number | null;
 
   @ApiProperty({ type: Number, required: false, nullable: true })
@@ -80,6 +75,19 @@ export class MortgageAccountPropertiesDto {
   @IsNumber()
   @IsOptional()
   termLength?: number | null;
+
+  /** Older versions of the apps still send it. Not saved. */
+  @ApiProperty({
+    type: Number,
+    required: false,
+    nullable: true,
+    deprecated: true,
+    writeOnly: true,
+    description: 'Ignored. The value of a home is in its property.',
+  })
+  @IsOptional()
+  @Transform(() => undefined)
+  propertyValue?: unknown;
 }
 
 export class LoanAccountPropertiesDto {

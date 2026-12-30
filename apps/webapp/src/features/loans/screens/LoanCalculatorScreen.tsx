@@ -22,6 +22,8 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
 import { LoanAmortizationTable } from '../components/LoanAmortizationTable';
 import { LoanCalculatorForm } from '../components/LoanCalculatorForm';
 import { LoanComparisonSection } from '../components/LoanComparisonSection';
@@ -111,6 +113,7 @@ const DEFAULT_LOAN_B: LoanCalculatorValues = {
 
 export function LoanCalculatorScreen() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
   const defaultCurrency = useDefaultCurrency();
   const currencySymbol = getCurrencySymbol(defaultCurrency);
@@ -239,7 +242,11 @@ export function LoanCalculatorScreen() {
                       </Text>
                       <Badge variant="light">
                         {loanA.amount > 0
-                          ? `${((resultA.summary.totalInterest / loanA.amount) * 100).toFixed(1)}%`
+                          ? formatPercentage(
+                              (resultA.summary.totalInterest / loanA.amount) *
+                                100,
+                              locale,
+                            )
                           : '—'}
                       </Badge>
                     </Group>

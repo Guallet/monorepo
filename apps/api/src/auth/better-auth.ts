@@ -1,4 +1,12 @@
 import { betterAuth } from 'better-auth';
+import {
+  addOAuthServerContext,
+  APIError,
+  createAuthMiddleware,
+  freshSessionMiddleware,
+  getOAuthState,
+} from 'better-auth/api';
+import { decodeJwt } from 'jose';
 import { Pool } from 'pg';
 import {
   AuthConfig,
@@ -33,6 +41,27 @@ import {
   PERSONAL_TOKEN_VISIBLE_START,
 } from './personal-access-tokens';
 import { userInfoConsentPlugin } from './user-info-consent.plugin';
+import { parseAcceptLanguage } from 'src/utils/language';
+
+/**
+ * The language the client asks for. Emails use it until the user has saved one.
+ */
+const getAcceptLanguage = (
+  source: { headers?: Headers } | null | undefined,
+): string | undefined => source?.headers?.get('accept-language') ?? undefined;
+
+/**
+ * The language of the app the user signs up in. A social sign-up ends with the
+ * browser following a redirect, so its language is kept from when it started.
+ */
+const getSignUpLanguage = async (
+  ctx: { headers?: Headers } | null,
+): Promise<string | undefined> => {
+  const started = (await getOAuthState())?.serverContext?.acceptLanguage;
+  return parseAcceptLanguage(
+    typeof started === 'string' ? started : getAcceptLanguage(ctx),
+  );
+};
 
 export const createAuth = ({
   databaseConfig,
@@ -66,11 +95,18 @@ export const createAuth = ({
       // Personal access tokens are managed through the API's own
       // `/personal-tokens` endpoints, never the plugin's.
       ...API_KEY_PLUGIN_PATHS,
+      // Works without a session once verification emails are configured. They
+      // are only meant for email changes.
+      '/send-verification-email',
     ],
     // DATABASE CONFIG
     database: database,
     user: {
       modelName: 'users',
+      changeEmail: {
+        enabled: true,
+        updateEmailWithoutVerification: false,
+      },
       fields: {
         id: 'id',
         email: 'email',
@@ -80,6 +116,15 @@ export const createAuth = ({
         createdAt: 'created_at',
         updatedAt: 'updated_at',
       },
+      additionalFields: {
+        // Set on sign-up below, then changed through `/users/settings`.
+        language: {
+          type: 'string',
+          required: false,
+          input: false,
+          returned: false,
+        },
+      },
     },
     account: {
       modelName: 'auth_accounts',
@@ -88,6 +133,7 @@ export const createAuth = ({
     secret: authConfig.secret,
     session: {
       modelName: 'session',
+      freshAge: 60 * 15,
       expiresIn: 60 * 60 * 24 * 7, // 7 days
       updateAge: 60 * 60 * 24, // 1 day
     },
@@ -113,15 +159,73 @@ export const createAuth = ({
         },
       },
     },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // The built-in change-email endpoint checks validity but not freshness.
+        if (ctx.path === '/change-email') {
+          await freshSessionMiddleware(ctx);
+        }
+        // Links to confirm an email change are signed, not stored, so they
+        // can't be revoked. Refuse those issued before the password changed.
+        if (ctx.path === '/verify-email') {
+          const change = readEmailChange(ctx.query?.token);
+          const account =
+            change &&
+            (await ctx.context.internalAdapter.findCredentialAccount(
+              change.userId,
+            ));
+          if (account && change.issuedAt <= new Date(account.updatedAt)) {
+            // Let the endpoint answer as it does for any other invalid link.
+            return { context: { query: { ...ctx.query, token: '' } } };
+          }
+        }
+        if (ctx.path === '/sign-in/social') {
+          await addOAuthServerContext({
+            acceptLanguage: getAcceptLanguage(ctx),
+          });
+        }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const { session, returned } = ctx.context;
+        if (
+          ctx.path === '/change-email' &&
+          session &&
+          !(returned instanceof APIError)
+        ) {
+          // Sent for an address in use too, so it doesn't reveal which are.
+          await eventEmitter?.emitAsync('auth.email.change-requested', {
+            to: session.user.email,
+            userId: session.user.id,
+            acceptLanguage: getAcceptLanguage(ctx),
+          });
+        }
+      }),
+    },
+    emailVerification: {
+      expiresIn: 60 * 10,
+      sendVerificationEmail: async ({ user, url }, request) => {
+        await eventEmitter?.emitAsync('auth.email.verification', {
+          to: user.email,
+          // The address may be a new one the user has yet to confirm.
+          userId: user.id,
+          url,
+          acceptLanguage: getAcceptLanguage(request),
+        });
+      },
+    },
     // LIFECYCLE HOOKS
     databaseHooks: {
       user: {
         create: {
+          before: async (user, ctx) => ({
+            data: { ...user, language: await getSignUpLanguage(ctx) },
+          }),
           after: async (user) => {
             await eventEmitter?.emitAsync('user.created', {
               userId: user.id,
               email: user.email,
               userName: user.name,
+              language: user.language,
             });
           },
         },
@@ -131,11 +235,13 @@ export const createAuth = ({
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
-      sendResetPassword: async ({ user, url }) => {
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }, request) => {
         await eventEmitter?.emitAsync('auth.email.password-reset', {
           to: user.email,
           url,
           userName: user.name,
+          acceptLanguage: getAcceptLanguage(request),
         });
       },
     },
@@ -152,21 +258,23 @@ export const createAuth = ({
       emailOTP({
         // OTP will expire after 5 minutes
         expiresIn: 60 * 5,
-        sendVerificationOTP: async ({ email, otp, type }) => {
+        sendVerificationOTP: async ({ email, otp, type }, ctx) => {
           await eventEmitter?.emitAsync('auth.email.otp', {
             to: email,
             otp,
             type,
+            acceptLanguage: getAcceptLanguage(ctx),
           });
         },
       }),
       magicLink({
         // Magic link will expire after 10 minutes
         expiresIn: 60 * 10,
-        sendMagicLink: async ({ email, url }) => {
+        sendMagicLink: async ({ email, url }, ctx) => {
           await eventEmitter?.emitAsync('auth.email.magic-link', {
             to: email,
             url,
+            acceptLanguage: getAcceptLanguage(ctx),
           });
         },
       }),
@@ -292,3 +400,20 @@ const createPersonalTokenPlugin = () =>
     enableMetadata: false,
     enableSessionForAPIKeys: false,
   });
+
+/**
+ * Reads an email change from a confirmation token, or `undefined` for other
+ * tokens. It doesn't check the signature: the endpoint does.
+ */
+function readEmailChange(token: unknown) {
+  try {
+    const { iat, updateTo, userId } = decodeJwt(token as string);
+    if (updateTo && typeof userId === 'string') {
+      // Whole seconds, rounded down.
+      return { userId, issuedAt: new Date((iat ?? 0) * 1000) };
+    }
+  } catch {
+    // Malformed: the endpoint rejects it.
+  }
+  return undefined;
+}

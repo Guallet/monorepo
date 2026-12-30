@@ -14,6 +14,7 @@ import {
   RecurrenceCadence,
   RecurringPaymentType,
 } from '../entities/regular-payment.entity';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 export class UpdateRegularPaymentDto {
   @ApiProperty({ required: false })
@@ -31,6 +32,7 @@ export class UpdateRegularPaymentDto {
   @ApiProperty({ required: false })
   @IsOptional()
   @IsISO4217CurrencyCode()
+  @UpperCaseCurrency()
   currency?: string;
 
   @ApiProperty({ required: false, format: 'uri' })

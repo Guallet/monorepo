@@ -3,6 +3,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { AccountDto } from '@guallet/api-client';
 import { ResponsiveModal } from '@guallet/ui-react';
 import { useAccounts } from '@guallet/api-react';
+import { useTranslation } from 'react-i18next';
 import { AccountPickerModal } from './AccountPickerModal';
 
 interface AccountsPickerProps {
@@ -14,6 +15,7 @@ export function AccountsPicker({
   selectedAccounts,
   onSelectedAccountsChange,
 }: Readonly<AccountsPickerProps>) {
+  const { t } = useTranslation();
   const { accounts } = useAccounts();
 
   const [opened, { open, close }] = useDisclosure(false);
@@ -21,16 +23,27 @@ export function AccountsPicker({
   let buttonCaption: string;
   switch (selectedAccounts.length) {
     case 0:
-      buttonCaption = 'Select accounts';
+      buttonCaption = t('components.accountPicker.title', 'Select accounts');
       break;
     case 1:
-      buttonCaption = `${selectedAccounts[0].name} selected`;
+      buttonCaption = t(
+        'components.accountPicker.selectedOne',
+        '{{name}} selected',
+        { name: selectedAccounts[0].name },
+      );
       break;
     case accounts.length:
-      buttonCaption = `All accounts selected`;
+      buttonCaption = t(
+        'components.accountPicker.selectedAll',
+        'All accounts selected',
+      );
       break;
     default:
-      buttonCaption = `${selectedAccounts.length} accounts selected`;
+      buttonCaption = t('components.accountPicker.selectedCount', {
+        count: selectedAccounts.length,
+        defaultValue_one: '{{count}} account selected',
+        defaultValue_other: '{{count}} accounts selected',
+      });
   }
 
   return (
@@ -38,7 +51,7 @@ export function AccountsPicker({
       <ResponsiveModal
         opened={opened}
         onClose={close}
-        title="Select accounts"
+        title={t('components.accountPicker.title', 'Select accounts')}
         size="auto"
       >
         <AccountPickerModal

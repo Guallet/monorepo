@@ -15,12 +15,15 @@ cp database.env.sample database.env
 cp api.env.sample api.env
 cp webapp.env.sample webapp.env
 
-# 2. Edit .env files and configure:
-#    - webapp.env: BETTER_AUTH_BASE_URL
+# 2. Edit the files and configure:
+#    - webapp.env: VITE_API_URL, the API's public URL
+#    - api.env: BETTER_AUTH_SECRET and DATABASE_CREDENTIALS_ENCRYPTION_KEY,
+#      each generated with `openssl rand -base64 32`; BETTER_AUTH_BASE_URL, the
+#      API's public URL; and WEBAPP_URL, the webapp's public URL
 #    - database.env: Change default passwords (optional for dev)
 
 # 3. Start all services
-docker-compose up -d
+docker compose --env-file webapp.env up -d
 
 # 4. Access the application
 # - Webapp: http://localhost:3000
@@ -31,20 +34,20 @@ docker-compose up -d
 Optional MCP server for AI clients: set `MCP_RESOURCE_URL`,
 `MCP_INTERNAL_API_KEY` and `WEBAPP_URL` in `api.env`, run
 `cp mcp.env.sample mcp.env` with the same values, then
-`docker compose --profile mcp up -d`. It listens on port 5100; see
+`docker compose --env-file webapp.env --profile mcp up -d`. It listens on port 5100; see
 [DOCKER.md](./DOCKER.md#optional-mcp-server).
 
 Configure banking provider credentials in the signed-in user's settings.
 
 ## Default Credentials
 
-### Database (Internal Only - Not Exposed)
+### Database (reachable from this machine only)
 
 - Username: `guallet`
 - Password: `guallet_password`
 - Database: `guallet`
 
-### Redis (Internal Only - Not Exposed)
+### Redis (reachable from this machine only)
 
 - Password: `guallet_redis_password`
 
@@ -60,25 +63,24 @@ Configure banking provider credentials in the signed-in user's settings.
 
 ```bash
 # View logs
-docker-compose logs -f
+docker compose logs -f
 
 # Restart services
-docker-compose restart
+docker compose restart
 
 # Stop all services
-docker-compose down
+docker compose down
 
 # Remove all data (including database)
-docker-compose down -v
+docker compose down -v
 
 # Rebuild after code changes
-docker-compose build
-docker-compose up -d
+docker compose --env-file webapp.env up -d --build
 ```
 
 ## Accessing the Database
 
-The PostgreSQL database is **not exposed** to your host machine for security. To access it:
+Only the machine that runs Docker can connect to PostgreSQL. To access it:
 
 1. **Via pgAdmin** (Recommended):
    - Go to http://localhost:5050
@@ -90,7 +92,7 @@ The PostgreSQL database is **not exposed** to your host machine for security. To
    docker exec -it guallet-postgres psql -U guallet -d guallet
    ```
 
-3. **Via database client**: Not possible - database is internal only. Use pgAdmin instead.
+3. **Via database client**: On the same machine, connect to `127.0.0.1:5432`.
 
 ## Troubleshooting
 
@@ -100,9 +102,9 @@ If you get port conflicts, you can change the port mappings in `docker-compose.y
 
 ```yaml
 ports:
-  - '3001:3000' # Change host port (left side)
-  - '5001:5000'
-  - '5051:80'
+  - '3001:8080' # webapp: change the host port (left side)
+  - '5001:5000' # API
+  - '127.0.0.1:5051:80' # pgAdmin
 ```
 
 ### Services Not Starting
@@ -110,8 +112,8 @@ ports:
 Check service health:
 
 ```bash
-docker-compose ps
-docker-compose logs <service-name>
+docker compose ps
+docker compose logs <service-name>
 ```
 
 ### Database Connection Issues

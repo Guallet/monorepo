@@ -22,6 +22,7 @@ import {
   PROPERTIES_DTO_MAP,
   SavingAccountPropertiesDto,
 } from './account-properties.dto';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 @ApiExtraModels(
   CurrentAccountPropertiesDto,
@@ -101,6 +102,7 @@ export class CreateAccountRequest {
   @IsString()
   @IsNotEmpty()
   @Length(3, 3)
+  @UpperCaseCurrency()
   currency: string;
 
   @ApiProperty({

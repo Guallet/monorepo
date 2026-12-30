@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
   KeyboardAvoidingView,
@@ -15,10 +15,10 @@ import type { SavingGoalDto } from '@guallet/api-client';
 import { useAccounts, useSavingGoalMutations } from '@guallet/api-react';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { GoalAccountsSheet } from './GoalAccountsSheet';
+import { editedGoalFields, goalDeadline } from '../models/goalUpdate';
 import { availableGoalAccountIds, validateGoal } from '../models/savingGoal';
 import {
   formatPreferenceDate,
-  endOfPreferenceDay,
   parsePreferenceDate,
 } from '@/utils/formatPreferenceDate';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
@@ -57,16 +57,18 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
   const [requestError, setRequestError] = useState(false);
   const pending =
     createSavingGoalMutation.isPending || updateSavingGoalMutation.isPending;
+  const defaultValues = {
+    name: goal?.name ?? '',
+    targetAmount: goal ? String(goal.targetAmount) : '',
+    description: goal?.description ?? '',
+    accountIds: goal?.accounts ?? [],
+    targetDate: goal?.targetDate ? parsePreferenceDate(goal.targetDate) : null,
+  };
+  // What the form showed before the first edit; a newer goal replaces it only
+  // until then.
+  const loadedValues = useRef(defaultValues);
   const form = useForm({
-    defaultValues: {
-      name: goal?.name ?? '',
-      targetAmount: goal ? String(goal.targetAmount) : '',
-      description: goal?.description ?? '',
-      accountIds: goal?.accounts ?? [],
-      targetDate: goal?.targetDate
-        ? parsePreferenceDate(goal.targetDate)
-        : null,
-    },
+    defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: useMemo(
@@ -119,18 +121,23 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
       setRequestError(false);
       const request = {
         name: value.name.trim(),
-        description: value.description.trim(),
         targetAmount: result.amount,
-        targetDate: value.targetDate ?? null,
         accounts: validIds,
       };
       try {
         const saved = goal
-          ? await updateSavingGoalMutation.mutateAsync({ id: goal.id, request })
+          ? await updateSavingGoalMutation.mutateAsync({
+              id: goal.id,
+              request: {
+                ...request,
+                ...editedGoalFields(value, loadedValues.current),
+              },
+            })
           : await createSavingGoalMutation.mutateAsync({
               request: {
                 ...request,
-                targetDate: value.targetDate ?? undefined,
+                description: value.description.trim(),
+                targetDate: goalDeadline(value.targetDate) ?? undefined,
               },
             });
         onSaved(saved);
@@ -138,6 +145,9 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
         setRequestError(true);
       }
     },
+  });
+  useLayoutEffect(() => {
+    if (!form.state.isTouched) loadedValues.current = form.state.values;
   });
   const values = useStore(form.store, (state) => state.values);
   const fieldMeta = useStore(form.store, (state) => state.fieldMeta);
@@ -313,7 +323,7 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
                 onChange={(event, date) => {
                   setShowDatePicker(false);
                   if (event.type === 'set' && date) {
-                    form.setFieldValue('targetDate', endOfPreferenceDay(date));
+                    form.setFieldValue('targetDate', date);
                   }
                 }}
               />

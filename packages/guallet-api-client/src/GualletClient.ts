@@ -6,6 +6,7 @@ import { CategoriesApi } from './categories';
 import { InstitutionsApi } from './institutions';
 import { TransactionsApi } from './transactions';
 import { UserApi } from './user';
+import { PropertiesApi } from './properties';
 import { SavingGoalsApi } from './savingGoals';
 import { SubscriptionsApi } from './subscriptions';
 import { DataImporterApi } from './data-importer';
@@ -25,6 +26,7 @@ export interface GualletClient {
   transactions: TransactionsApi;
   budgets: BudgetsApi;
   user: UserApi;
+  properties: PropertiesApi;
   savingGoals: SavingGoalsApi;
   subscriptions: SubscriptionsApi;
   dataImporter: DataImporterApi;
@@ -60,19 +62,24 @@ export interface CookieHelper {
 export function createClient({
   baseUrl,
   cookieHelper,
+  getLanguage,
 }: {
   baseUrl: string;
   cookieHelper?: CookieHelper;
+  /** The app's language, or an `Accept-Language` list of them. */
+  getLanguage?: () => string | undefined;
 }): GualletClient {
   return new GualletClientImpl({
     baseUrl: baseUrl,
     cookieHelper: cookieHelper,
+    getLanguage,
   });
 }
 
 export class GualletClientImpl implements GualletClient {
   private readonly baseUrl: string;
   private readonly cookieHelper?: CookieHelper;
+  private readonly getLanguage?: () => string | undefined;
 
   accounts: AccountsApi;
   categories: CategoriesApi;
@@ -80,6 +87,7 @@ export class GualletClientImpl implements GualletClient {
   transactions: TransactionsApi;
   budgets: BudgetsApi;
   user: UserApi;
+  properties: PropertiesApi;
   savingGoals: SavingGoalsApi;
   subscriptions: SubscriptionsApi;
   dataImporter: DataImporterApi;
@@ -97,12 +105,15 @@ export class GualletClientImpl implements GualletClient {
   constructor({
     baseUrl,
     cookieHelper,
+    getLanguage,
   }: {
     baseUrl: string;
     cookieHelper?: CookieHelper;
+    getLanguage?: () => string | undefined;
   }) {
     this.baseUrl = baseUrl;
     this.cookieHelper = cookieHelper;
+    this.getLanguage = getLanguage;
 
     this.accounts = new AccountsApi(this);
     this.categories = new CategoriesApi(this);
@@ -110,6 +121,7 @@ export class GualletClientImpl implements GualletClient {
     this.transactions = new TransactionsApi(this);
     this.budgets = new BudgetsApi(this);
     this.user = new UserApi(this);
+    this.properties = new PropertiesApi(this);
     this.savingGoals = new SavingGoalsApi(this);
     this.subscriptions = new SubscriptionsApi(this);
     this.dataImporter = new DataImporterApi(this);
@@ -280,6 +292,11 @@ export class GualletClientImpl implements GualletClient {
   }> {
     const headers = new Headers(requestHeaders);
     headers.set('Content-Type', 'application/json');
+
+    const language = this.getLanguage?.();
+    if (language) {
+      headers.set('Accept-Language', language);
+    }
 
     const cookie = await this.cookieHelper?.getCookie();
     if (cookie) {

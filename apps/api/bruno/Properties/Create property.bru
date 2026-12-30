@@ -1,0 +1,36 @@
+meta {
+  name: Create property
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/properties
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Home",
+    "address": "1 Example Street",
+    "purchaseDate": "2020-01-31",
+    "purchasePrice": { "amount": 200000, "currency": "GBP" },
+    "purchaseCosts": { "amount": 1500.5, "currency": "GBP" },
+    "valuation": {
+      "date": "2025-06-01",
+      "value": { "amount": 250000, "currency": "GBP" }
+    },
+    "mortgageIds": []
+  }
+}
+
+vars:post-response {
+  propertyId: res.body.id
+}
+
+docs {
+  Needs a name and a purchasePrice or a valuation. All amounts, and the
+  mortgage accounts in mortgageIds, must be in one currency. The returned id
+  is stored in the propertyId variable.
+}

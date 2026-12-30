@@ -181,17 +181,6 @@ export function StepManualDetails({
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={spacing.md}>
             <NumberInput
               label={t(
-                'feature.accounts.add.fields.propertyValue.label',
-                'Property value',
-              )}
-              leftSection={currency?.symbol}
-              decimalScale={currency?.decimalPlaces}
-              {...form.getInputProps('mortgagePropertyValue', {
-                parser: getNullableNumberParser,
-              })}
-            />
-            <NumberInput
-              label={t(
                 'feature.accounts.add.fields.mortgageAmount.label',
                 'Mortgage amount',
               )}

@@ -7,6 +7,9 @@ export function useUserMutations() {
   const queryClient = useQueryClient();
 
   const deleteUserAccountMutation = useUserScopedMutation({
+    // Fail at once when offline. A paused request would be sent on reconnecting,
+    // when a different user may be signed in.
+    networkMode: 'always',
     mutationFn: async () => {
       await gualletClient.user.deleteUserAccount();
     },

@@ -59,9 +59,10 @@ type PrincipalRequest = Request & { principal?: UserPrincipal };
  * - The first request with a key runs as usual. Its response is stored for
  *   24 hours, unless it failed with an error that may not last (5xx, 401, 403,
  *   409, 429). Then the key is released, so that a retry runs again.
- * - A retry with the same key, method, URL and body gets the stored response,
- *   with `Idempotent-Replayed: true`.
- * - The same key with a different request answers `422`.
+ * - A retry with the same key, method, URL, body and token scopes gets the
+ *   stored response, with `Idempotent-Replayed: true`.
+ * - The same key with a different request or other scopes answers `422`. The
+ *   stored response can hold data that the new scopes don't allow.
  * - A retry while the first request is still running answers `409` with
  *   `Retry-After`. A handler's own `409` has no such header.
  *
@@ -107,7 +108,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const successStatus = this.successStatus(context, request.method);
 
     return from(
-      this.store.claim(principal.id, caller, key, fingerprint(request)),
+      this.store.claim(
+        principal.id,
+        caller,
+        key,
+        fingerprint(request, principal.auth.scopes),
+      ),
     ).pipe(
       mergeMap((claim) => {
         switch (claim.kind) {
@@ -131,7 +137,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
             return throwError(
               () =>
                 new UnprocessableEntityException(
-                  'This Idempotency-Key was already used for a different request',
+                  'This Idempotency-Key was already used for a different request or with other token permissions',
                 ),
             );
         }
@@ -239,16 +245,21 @@ const replay = (stored: StoredResponse): Observable<unknown> =>
     : of(stored.body);
 
 /**
- * What makes two requests "the same": method, path with query, and body.
- * The body is serialised with sorted keys, so that key order does not count.
+ * What makes two requests "the same": method, path with query, body and the
+ * scopes of the token, in any order. The body is serialised with sorted keys, so that key order does not count.
  */
-export const fingerprint = (request: Request): string =>
+export const fingerprint = (
+  request: Request,
+  scopes: readonly string[],
+): string =>
   createHash('sha256')
     .update(request.method.toUpperCase())
     .update('\n')
     .update(request.originalUrl)
     .update('\n')
     .update(canonicalJson(request.body))
+    .update('\n')
+    .update([...new Set(scopes)].sort(compareNames).join(' '))
     .digest('hex');
 
 /** By code unit: `localeCompare` could differ between servers. */

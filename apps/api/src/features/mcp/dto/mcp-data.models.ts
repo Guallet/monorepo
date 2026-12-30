@@ -89,3 +89,23 @@ export interface McpRegularPayment {
   startDate: string | null;
   category: { id: string; name: string } | null;
 }
+
+/** Without the address and the notes, which stay in Guallet. */
+export interface McpProperty {
+  id: string;
+  name: string;
+  /** Of every amount below. */
+  currency: string;
+  currentValue: string;
+  valuedOn: string | null;
+  purchaseDate: string | null;
+  purchasePrice: string | null;
+  purchaseCosts: string | null;
+  saleDate: string | null;
+  salePrice: string | null;
+  gain: string | null;
+  /** Null, as the equity, when a mortgage is in another currency. */
+  mortgageDebt: string | null;
+  equity: string | null;
+  mortgageAccountIds: string[];
+}

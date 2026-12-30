@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { useSavingGoals, useAccounts } from '@guallet/api-react';
 import { WidgetCard } from './WidgetCard';
 import { Money } from '@guallet/money';
@@ -7,11 +8,13 @@ import { IconPigMoney } from '@tabler/icons-react';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useRouter } from '@tanstack/react-router';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { isSameCurrency, sumMoney } from '@/utils/sumMoney';
 
 const MAX_ITEMS = 5;
 
 export function SavingGoalsWidget() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { savingGoals, isLoading: goalsLoading } = useSavingGoals();
   const { accounts, isLoading: accountsLoading } = useAccounts();
   const router = useRouter();
@@ -25,12 +28,16 @@ export function SavingGoalsWidget() {
         goal.accounts.includes(acc.id),
       );
 
-      const currentAmount = goalAccounts.reduce(
-        (sum, acc) => sum + Number(acc.balance.amount),
-        0,
-      );
-
       const currency = goalAccounts[0]?.currency || defaultCurrency;
+
+      // Older goals can have accounts in other currencies, which can't be
+      // added without conversion.
+      const currentAmount = sumMoney(
+        goalAccounts
+          .filter((acc) => isSameCurrency(acc.currency, currency))
+          .map((acc) => Number(acc.balance.amount)),
+        currency,
+      ).amount;
 
       return {
         ...goal,
@@ -78,7 +85,7 @@ export function SavingGoalsWidget() {
                     className="gu-money"
                     c={isComplete ? 'green.8' : 'dimmed'}
                   >
-                    {new Intl.NumberFormat(undefined, {
+                    {new Intl.NumberFormat(locale, {
                       style: 'percent',
                       maximumFractionDigits: 0,
                     }).format(goal.progressPercentage / 100)}

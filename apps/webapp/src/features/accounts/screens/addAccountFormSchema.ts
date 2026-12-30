@@ -6,34 +6,43 @@ import {
   MortgageAccountProperties,
   SavingAccountProperties,
 } from '@guallet/api-client';
+import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
-export const accountFormBaseSchema = z.object({
-  name: z.string().trim().min(1, { message: 'Account name is required' }),
-  currency: z.string().nullable().default(null),
-  balance: z.number().default(0),
-  createInitialTransaction: z.boolean().default(true),
-  account_type: z.enum(AccountTypeDto),
-  institution_id: z.string().nullable().optional(),
-  currentAccountNumber: z.string().trim().optional(),
-  currentSortCode: z.string().trim().optional(),
-  currentOverdraftLimit: z.number().nullable().optional(),
-  creditCardAccountNumber: z.string().trim().optional(),
-  creditCardInterestRate: z.number().nullable().optional(),
-  creditCardCreditLimit: z.number().nullable().optional(),
-  creditCardCycleDay: z.number().nullable().optional(),
-  savingsInterestRate: z.number().nullable().optional(),
-  mortgagePropertyValue: z.number().nullable().optional(),
-  mortgageAmount: z.number().nullable().optional(),
-  mortgageInterestRate: z.number().nullable().optional(),
-  mortgageTermLength: z.number().nullable().optional(),
-  loanAmount: z.number().nullable().optional(),
-  loanInterestRate: z.number().nullable().optional(),
-  loanTermLength: z.number().nullable().optional(),
-});
+const createAccountFormBaseSchema = (t: TFunction) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, {
+        message: t(
+          'feature.accounts.validation.name',
+          'Account name is required',
+        ),
+      }),
+    currency: z.string().nullable().default(null),
+    balance: z.number().default(0),
+    createInitialTransaction: z.boolean().default(true),
+    account_type: z.enum(AccountTypeDto),
+    institution_id: z.string().nullable().optional(),
+    currentAccountNumber: z.string().trim().optional(),
+    currentSortCode: z.string().trim().optional(),
+    currentOverdraftLimit: z.number().nullable().optional(),
+    creditCardAccountNumber: z.string().trim().optional(),
+    creditCardInterestRate: z.number().nullable().optional(),
+    creditCardCreditLimit: z.number().nullable().optional(),
+    creditCardCycleDay: z.number().nullable().optional(),
+    savingsInterestRate: z.number().nullable().optional(),
+    mortgageAmount: z.number().nullable().optional(),
+    mortgageInterestRate: z.number().nullable().optional(),
+    mortgageTermLength: z.number().nullable().optional(),
+    loanAmount: z.number().nullable().optional(),
+    loanInterestRate: z.number().nullable().optional(),
+    loanTermLength: z.number().nullable().optional(),
+  });
 
-export const accountFormDataSchema = accountFormBaseSchema.superRefine(
-  (values, ctx) => {
+export const createAccountFormDataSchema = (t: TFunction) =>
+  createAccountFormBaseSchema(t).superRefine((values, ctx) => {
     const required = (
       value: string | number | null | undefined,
       path: string,
@@ -49,83 +58,116 @@ export const accountFormDataSchema = accountFormBaseSchema.superRefine(
         required(
           values.currentAccountNumber,
           'currentAccountNumber',
-          'Account number is required',
+          t(
+            'feature.accounts.validation.accountNumber',
+            'Account number is required',
+          ),
         );
         required(
           values.currentSortCode,
           'currentSortCode',
-          'Sort code is required',
+          t('feature.accounts.validation.sortCode', 'Sort code is required'),
         );
         break;
       case AccountTypeDto.CREDIT_CARD:
         required(
           values.creditCardAccountNumber,
           'creditCardAccountNumber',
-          'Account number is required',
+          t(
+            'feature.accounts.validation.accountNumber',
+            'Account number is required',
+          ),
         );
         required(
           values.creditCardInterestRate,
           'creditCardInterestRate',
-          'Interest rate is required',
+          t(
+            'feature.accounts.validation.interestRate',
+            'Interest rate is required',
+          ),
         );
         required(
           values.creditCardCreditLimit,
           'creditCardCreditLimit',
-          'Credit limit is required',
+          t(
+            'feature.accounts.validation.creditLimit',
+            'Credit limit is required',
+          ),
         );
         required(
           values.creditCardCycleDay,
           'creditCardCycleDay',
-          'Cycle day is required',
+          t('feature.accounts.validation.cycleDay', 'Cycle day is required'),
         );
         break;
       case AccountTypeDto.SAVINGS:
         required(
           values.savingsInterestRate,
           'savingsInterestRate',
-          'Interest rate is required',
+          t(
+            'feature.accounts.validation.interestRate',
+            'Interest rate is required',
+          ),
         );
         break;
       case AccountTypeDto.MORTGAGE:
         required(
-          values.mortgagePropertyValue,
-          'mortgagePropertyValue',
-          'Property value is required',
-        );
-        required(
           values.mortgageAmount,
           'mortgageAmount',
-          'Mortgage amount is required',
+          t(
+            'feature.accounts.validation.mortgageAmount',
+            'Mortgage amount is required',
+          ),
         );
         required(
           values.mortgageInterestRate,
           'mortgageInterestRate',
-          'Interest rate is required',
+          t(
+            'feature.accounts.validation.interestRate',
+            'Interest rate is required',
+          ),
         );
         required(
           values.mortgageTermLength,
           'mortgageTermLength',
-          'Term length is required',
+          t(
+            'feature.accounts.validation.termLength',
+            'Term length is required',
+          ),
         );
         break;
       case AccountTypeDto.LOAN:
-        required(values.loanAmount, 'loanAmount', 'Loan amount is required');
+        required(
+          values.loanAmount,
+          'loanAmount',
+          t(
+            'feature.accounts.validation.loanAmount',
+            'Loan amount is required',
+          ),
+        );
         required(
           values.loanInterestRate,
           'loanInterestRate',
-          'Interest rate is required',
+          t(
+            'feature.accounts.validation.interestRate',
+            'Interest rate is required',
+          ),
         );
         required(
           values.loanTermLength,
           'loanTermLength',
-          'Term length is required',
+          t(
+            'feature.accounts.validation.termLength',
+            'Term length is required',
+          ),
         );
         break;
     }
-  },
-);
+  });
 
-export type AddAccountFormData = z.infer<typeof accountFormDataSchema>;
+export type AddAccountFormData = z.infer<
+  ReturnType<typeof createAccountFormDataSchema>
+>;
 
 const SPECIFIC_FIELDS_BY_TYPE: Partial<
   Record<AccountTypeDto, Array<keyof AddAccountFormData>>
@@ -143,7 +185,6 @@ const SPECIFIC_FIELDS_BY_TYPE: Partial<
   ],
   [AccountTypeDto.SAVINGS]: ['savingsInterestRate'],
   [AccountTypeDto.MORTGAGE]: [
-    'mortgagePropertyValue',
     'mortgageAmount',
     'mortgageInterestRate',
     'mortgageTermLength',
@@ -193,7 +234,6 @@ export function getAccountProperties(
       };
     case AccountTypeDto.MORTGAGE:
       return {
-        propertyValue: values.mortgagePropertyValue ?? null,
         mortgageAmount: values.mortgageAmount ?? null,
         interestRate: values.mortgageInterestRate ?? null,
         termLength: values.mortgageTermLength ?? null,
@@ -207,62 +247,4 @@ export function getAccountProperties(
     default:
       return null;
   }
-}
-
-export function getSummaryEntries(
-  values: AddAccountFormData,
-): Array<[string, string]> {
-  const entries: Array<[string, string]> = [
-    ['Account name', values.name],
-    ['Account type', values.account_type],
-    ['Currency', values.currency ?? '-'],
-    ['Initial balance', values.balance.toString()],
-    [
-      'Create initial transaction',
-      values.createInitialTransaction ? 'Yes' : 'No',
-    ],
-  ];
-
-  switch (values.account_type) {
-    case AccountTypeDto.CURRENT_ACCOUNT:
-      entries.push(
-        ['Account number', values.currentAccountNumber ?? '-'],
-        ['Sort code', values.currentSortCode ?? '-'],
-        ['Overdraft limit', values.currentOverdraftLimit?.toString() ?? '-'],
-      );
-      break;
-    case AccountTypeDto.CREDIT_CARD:
-      entries.push(
-        ['Account number', values.creditCardAccountNumber ?? '-'],
-        ['Interest rate', values.creditCardInterestRate?.toString() ?? '-'],
-        ['Credit limit', values.creditCardCreditLimit?.toString() ?? '-'],
-        ['Cycle day', values.creditCardCycleDay?.toString() ?? '-'],
-      );
-      break;
-    case AccountTypeDto.SAVINGS:
-      entries.push([
-        'Interest rate',
-        values.savingsInterestRate?.toString() ?? '-',
-      ]);
-      break;
-    case AccountTypeDto.MORTGAGE:
-      entries.push(
-        ['Property value', values.mortgagePropertyValue?.toString() ?? '-'],
-        ['Mortgage amount', values.mortgageAmount?.toString() ?? '-'],
-        ['Interest rate', values.mortgageInterestRate?.toString() ?? '-'],
-        ['Term length', values.mortgageTermLength?.toString() ?? '-'],
-      );
-      break;
-    case AccountTypeDto.LOAN:
-      entries.push(
-        ['Loan amount', values.loanAmount?.toString() ?? '-'],
-        ['Interest rate', values.loanInterestRate?.toString() ?? '-'],
-        ['Term length', values.loanTermLength?.toString() ?? '-'],
-      );
-      break;
-    default:
-      break;
-  }
-
-  return entries;
 }

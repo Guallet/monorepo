@@ -18,6 +18,9 @@ export const API_SCOPE_DESCRIPTIONS = {
   'budgets:read': 'Read your budgets, saving goals and regular payments',
   'budgets:write':
     'Create, change and delete your budgets, saving goals and regular payments',
+  'properties:read':
+    'Read your properties, with their addresses, notes and values',
+  'properties:write': 'Create, change and delete your properties',
   'reports:read': 'Read reports about your finances',
 } as const;
 

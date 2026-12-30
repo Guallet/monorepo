@@ -178,6 +178,18 @@ export function SalaryForm({ values, onChange }: Readonly<SalaryFormProps>) {
                 fullWidth
               />
               <NumberInput
+                aria-label={t(
+                  'screens.tools.salary.form.pension.typeLabel',
+                  'Pension contribution',
+                )}
+                description={
+                  values.pensionType === 'reliefAtSource'
+                    ? t(
+                        'screens.tools.salary.form.pension.reliefAtSourceHint',
+                        'Enter the full contribution, including the tax relief HMRC adds.',
+                      )
+                    : undefined
+                }
                 value={values.pensionValue}
                 onChange={(v) => onChange('pensionValue', Number(v) || 0)}
                 min={0}

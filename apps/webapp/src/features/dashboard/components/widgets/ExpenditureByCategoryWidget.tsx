@@ -1,8 +1,14 @@
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
 import { Money } from '@guallet/money';
-import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { sumMoney } from '@/utils/sumMoney';
 import { WidgetCard } from './WidgetCard';
+import { useWidgetCurrency } from './useWidgetCurrency';
+import {
+  isCategorisedSpending,
+  spendingByCategory,
+} from '../../models/transactionBreakdown';
 import { useTransactionsWithFilter, useCategories } from '@guallet/api-react';
 import {
   Box,
@@ -27,6 +33,7 @@ export function ExpenditureByCategoryWidget({
   endDate,
 }: Readonly<ExpenditureByCategoryWidgetProps>) {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { transactions, isLoading: transactionsLoading } =
     useTransactionsWithFilter({
       page: 1,
@@ -37,25 +44,17 @@ export function ExpenditureByCategoryWidget({
 
   const { categories, isLoading: categoriesLoading } = useCategories();
   const { colors } = useTheme();
-  const currency = useDefaultCurrency();
+  const { currency, picker } = useWidgetCurrency(
+    transactions.filter(isCategorisedSpending).map((tx) => tx.currency),
+  );
 
   const isLoading = transactionsLoading || categoriesLoading;
 
-  const categorySpending = transactions
-    .filter((tx) => tx.amount < 0 && tx.categoryId)
-    .reduce(
-      (acc, tx) => {
-        const categoryId = tx.categoryId!;
-        acc[categoryId] = (acc[categoryId] || 0) + Math.abs(tx.amount);
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
+  const categorySpending = spendingByCategory(transactions, currency);
 
-  const topCategories = Object.entries(categorySpending)
-    .sort(([, a], [, b]) => b - a)
+  const topCategories = categorySpending
     .slice(0, 5)
-    .map(([categoryId, amount]) => {
+    .map(({ categoryId, amount }) => {
       const category = categories.find((c) => c.id === categoryId);
       return {
         id: categoryId,
@@ -67,10 +66,15 @@ export function ExpenditureByCategoryWidget({
       };
     });
 
-  const totalSpending = Object.values(categorySpending).reduce(
-    (sum, amount) => sum + amount,
-    0,
-  );
+  // Without spending, the currency is the default one, which may not be
+  // supported by Money.
+  const totalSpending =
+    categorySpending.length > 0
+      ? sumMoney(
+          categorySpending.map(({ amount }) => amount),
+          currency,
+        ).amount
+      : 0;
 
   const categoryColors = [
     colors.accent.primary,
@@ -86,6 +90,7 @@ export function ExpenditureByCategoryWidget({
         'screens.dashboard.widgets.expenditureByCategory.title',
         'Spending by category',
       )}
+      action={picker}
     >
       {isLoading ? (
         <Center h={200}>
@@ -136,7 +141,7 @@ export function ExpenditureByCategoryWidget({
                   </Group>
                   <Group gap="sm" wrap="nowrap">
                     <Text size="xs" c="dimmed" className="gu-money">
-                      {new Intl.NumberFormat(undefined, {
+                      {new Intl.NumberFormat(locale, {
                         style: 'percent',
                         maximumFractionDigits: 0,
                       }).format(percentage)}

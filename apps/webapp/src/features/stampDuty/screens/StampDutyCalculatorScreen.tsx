@@ -12,6 +12,8 @@ import {
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocale } from '@/i18n/useLocale';
+import { formatPercentage } from '@/utils/formatPercentage';
 import { StampDutyBandTable } from '../components/StampDutyBandTable';
 import { StampDutyForm } from '../components/StampDutyForm';
 import { calculateStampDuty, type StampDutyValues } from '../models/stampDuty';
@@ -53,6 +55,7 @@ function MetricCard({ icon, label, value }: Readonly<MetricCardProps>) {
 
 export function StampDutyCalculatorScreen() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const { spacing } = useTheme();
 
   const [values, setValues] = useState<StampDutyValues>({
@@ -132,7 +135,10 @@ export function StampDutyCalculatorScreen() {
                 'screens.tools.stampDuty.metrics.effectiveRate',
                 'Effective rate',
               )}
-              value={`${result.effectiveRate}%`}
+              value={formatPercentage(result.effectiveRate, locale, {
+                min: 0,
+                max: 2,
+              })}
             />
           </Grid.Col>
         </Grid>
