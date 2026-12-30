@@ -2,7 +2,7 @@ import { isRunningInExpoGo } from 'expo';
 import * as Updates from 'expo-updates';
 import * as Sentry from '@sentry/react-native';
 import { BuildConfig } from '@/BuildConfig';
-import { removeQueryStrings } from './sentryPrivacy';
+import { cleanReport, removeQueryStrings } from './sentryPrivacy';
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
@@ -12,6 +12,8 @@ Sentry.init({
   // Keeps IP addresses, headers and the ids in routes out of the reports.
   sendDefaultPii: false,
   beforeBreadcrumb: removeQueryStrings,
+  beforeSend: cleanReport,
+  beforeSendTransaction: cleanReport,
   enabled: Boolean(dsn) && !__DEV__,
   // The EAS channel of the build: development, preview or production.
   // Builds made without EAS have none.
