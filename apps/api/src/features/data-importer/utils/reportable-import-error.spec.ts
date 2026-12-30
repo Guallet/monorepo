@@ -25,6 +25,32 @@ describe('toReportableImportError', () => {
     expect(inspect(report(error))).not.toContain('Groceries');
   });
 
+  it('leaves out the rest of a message that was shortened', () => {
+    const error = new Error('Cannot create Groceries');
+    expect(error.stack).toContain('Groceries');
+    error.message = 'Cannot create';
+
+    const reported = report(error);
+
+    expect(inspect(reported, { showHidden: true })).not.toContain('Groceries');
+    expect(reported.stack).toMatch(/^Error: CSV import failed: Error\n {4}at /);
+  });
+
+  it('keeps the frames of an error that sets its own name', () => {
+    class ImportError extends Error {
+      constructor(message: string) {
+        super(message);
+        this.name = 'ImportError';
+      }
+    }
+    const failInImport = () => new ImportError('Groceries');
+
+    const reported = report(failInImport());
+
+    expect(reported.stack).toContain('failInImport');
+    expect(inspect(reported, { showHidden: true })).not.toContain('Groceries');
+  });
+
   it('leaves out a code that is free text', () => {
     const error = Object.assign(new Error('failed'), {
       code: 'Cannot create Groceries',

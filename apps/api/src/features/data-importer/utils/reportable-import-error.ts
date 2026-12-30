@@ -20,11 +20,26 @@ export const toReportableImportError = (
     [`${format.toUpperCase()} import failed`, ...details].join(': '),
   );
 
-  // The stack starts with the message.
-  const messageStart = message && stack ? stack.indexOf(message) : -1;
-  if (message && stack && messageStart >= 0) {
-    const frames = stack.slice(messageStart + message.length);
+  const frames = getFrames(stack, name, message);
+  if (frames) {
     reportable.stack = `${reportable.name}: ${reportable.message}${frames}`;
   }
   return reportable;
+};
+
+/**
+ * The frames of a stack, only if it starts with exactly this name and message.
+ * Both can change after the stack was made, and what is left of the old header
+ * would then pass for frames. A class that sets its name in its constructor
+ * has a stack that starts with `Error`.
+ */
+const getFrames = (
+  stack?: string,
+  name?: string,
+  message?: string,
+): string | undefined => {
+  const header = [`${name}: ${message}`, `Error: ${message}`].find((start) =>
+    stack?.startsWith(`${start}\n    at `),
+  );
+  return header === undefined ? undefined : stack?.slice(header.length);
 };
