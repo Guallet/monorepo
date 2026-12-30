@@ -1,6 +1,7 @@
 import type { PropertyDto } from '@guallet/api-client';
 import { SimpleGrid, SimpleGridProps } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { AmountLabel } from '@/components/Amount/AmountLabel';
 import { StatCard } from '@/features/dashboard/components/StatCard';
 import { useLocale } from '@/i18n/useLocale';
 import { formatPercentage } from '@/utils/formatPercentage';
@@ -57,7 +58,16 @@ export function PropertyFigures({
               ? t('feature.properties.figures.finalGain', 'Final gain')
               : t('feature.properties.figures.gain', 'Gain since purchase')
           }
-          value={toMoney(gain).format({ showPositiveSign: true })}
+          value={
+            <AmountLabel
+              colored
+              span
+              fz="inherit"
+              lh="inherit"
+              amount={gain.amount}
+              currencyCode={gain.currency}
+            />
+          }
           delta={
             gainShare === null ? undefined : formatPercentage(gainShare, locale)
           }
