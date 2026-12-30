@@ -23,6 +23,10 @@ const server = serve({ fetch: handler, port: config.port }, ({ port }) => {
   console.log(`Guallet MCP server ${version} listening on port ${port}`);
 });
 
-const shutdown = () => server.close(() => process.exit(0));
+// Exiting drops the reports that are still being sent, so wait briefly.
+const shutdown = () =>
+  server.close(() => {
+    void Sentry.close(2000).finally(() => process.exit(0));
+  });
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
