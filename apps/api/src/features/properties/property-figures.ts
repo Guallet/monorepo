@@ -18,7 +18,7 @@ export function toMoneyValue(
 
 export interface PropertyFigures {
   isSold: boolean;
-  /** The latest valuation, or the purchase price without one. */
+  /** The latest valuation, or the purchase price without one since then. */
   currentValue: MoneyValue;
   /** The day of the current value, if known. */
   valuedOn: string | null;
@@ -32,7 +32,7 @@ export interface PropertyFigures {
 
 /**
  * The figures worked out from a property with its valuations and mortgages
- * loaded. They are all in one currency, which `PropertiesService` ensures.
+ * loaded. Its amounts are all in one currency, which `PropertiesService` ensures.
  */
 export function getPropertyFigures(property: Property): PropertyFigures {
   const purchasePrice = toMoneyValue(
@@ -50,8 +50,15 @@ export function getPropertyFigures(property: Property): PropertyFigures {
       newest && newest.date >= valuation.date ? newest : valuation,
     null,
   );
-  const currentValue = latest
-    ? toMoneyValue(latest.amount, latest.currency)
+  // A valuation from before the purchase is history: the price paid is newer.
+  const isPriceNewer =
+    purchasePrice !== null &&
+    property.purchase_date !== null &&
+    latest !== null &&
+    property.purchase_date > latest.date;
+  const valuation = isPriceNewer ? null : latest;
+  const currentValue = valuation
+    ? toMoneyValue(valuation.amount, valuation.currency)
     : purchasePrice;
   if (!currentValue) {
     throw new Error(`Property ${property.id} has no value`);
@@ -69,7 +76,7 @@ export function getPropertyFigures(property: Property): PropertyFigures {
   return {
     isSold,
     currentValue,
-    valuedOn: latest ? latest.date : property.purchase_date,
+    valuedOn: valuation ? valuation.date : property.purchase_date,
     // Adding 0 turns -0 into 0.
     mortgageDebt: { amount: debt + 0, currency },
     equity: isSold

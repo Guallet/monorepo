@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -11,9 +12,10 @@ import {
 } from 'class-validator';
 import { IsCalendarDay } from 'src/utils/calendar-day';
 import { MoneyRequest } from './money.dto';
+import { PropertyDetailsRequest } from './property-details.dto';
 
 /** Omitted fields keep their value; null clears the ones that allow it. */
-export class UpdatePropertyDto {
+export class UpdatePropertyDto extends PropertyDetailsRequest {
   @ApiProperty({
     required: false,
     description: 'The name of the property',
@@ -22,59 +24,6 @@ export class UpdatePropertyDto {
   @IsString()
   @IsNotEmpty()
   name?: string;
-
-  @ApiProperty({
-    type: String,
-    required: false,
-    nullable: true,
-    description: 'The address, as free text',
-  })
-  @IsOptional()
-  @IsString()
-  address?: string | null;
-
-  @ApiProperty({
-    type: String,
-    required: false,
-    nullable: true,
-    description: 'Free-text notes',
-  })
-  @IsOptional()
-  @IsString()
-  notes?: string | null;
-
-  @ApiProperty({
-    type: String,
-    format: 'date',
-    required: false,
-    nullable: true,
-    description: 'The day it was bought',
-  })
-  @IsOptional()
-  @IsCalendarDay()
-  purchaseDate?: string | null;
-
-  @ApiProperty({
-    type: () => MoneyRequest,
-    required: false,
-    nullable: true,
-    description: 'The price paid. Needed if there is no valuation',
-  })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => MoneyRequest)
-  purchasePrice?: MoneyRequest | null;
-
-  @ApiProperty({
-    type: () => MoneyRequest,
-    required: false,
-    nullable: true,
-    description: 'Fees and taxes paid when buying. Needs a purchase price',
-  })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => MoneyRequest)
-  purchaseCosts?: MoneyRequest | null;
 
   @ApiProperty({
     type: String,
@@ -95,6 +44,7 @@ export class UpdatePropertyDto {
     description: 'The price it was sold for',
   })
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => MoneyRequest)
   salePrice?: MoneyRequest | null;

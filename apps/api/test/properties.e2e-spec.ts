@@ -5,6 +5,8 @@ import { DataSource } from 'typeorm';
 import { AddProperties1798622142670 } from '../src/database/migrations/1798622142670-AddProperties';
 import { AccountType } from '../src/features/accounts/entities/accountType.model';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { Property } from '../src/features/properties/entities/property.entity';
+import { UsersService } from '../src/features/users/users.service';
 import type { PropertyDto } from '../src/features/properties/dto/property.dto';
 import { createTestApp, signUp, type TestApp } from './test-app';
 
@@ -102,14 +104,24 @@ describe('Properties on PostgreSQL', () => {
       gain: gbp(48499.5),
     });
     expect(new Set(property.mortgageIds)).toEqual(new Set(mortgages));
-    const { body } = await send('get', `/properties/${property.id}`);
-    expect(body).toEqual(property);
+    const response = await send('get', `/properties/${property.id}`);
+    const { mortgageIds, ...rest } = response.body as PropertyDto;
+    expect({ ...rest, mortgageIds: property.mortgageIds }).toEqual(property);
+    expect(new Set(mortgageIds)).toEqual(new Set(mortgages));
   });
 
   it.each([
     ['no value at all', { purchasePrice: null }],
     ['an unknown currency', { purchasePrice: { amount: 1, currency: 'ZZZ' } }],
     ['too many decimals', { purchasePrice: { amount: 1.5, currency: 'JPY' } }],
+    ['too large a price', { purchasePrice: gbp(1e308) }],
+    ['a price as an array', { purchasePrice: [gbp(1)] }],
+    ['costs as an array', { purchaseCosts: [gbp(1)] }],
+    ['a valuation as an array', { valuation: [] }],
+    [
+      'the value of a valuation as an array',
+      { valuation: { date: '2025-01-01', value: [gbp(1)] } },
+    ],
     ['a negative price', { purchasePrice: gbp(-1) }],
     ['a price without a currency', { purchasePrice: { amount: 1 } }],
     ['two currencies', { purchaseCosts: { amount: 1, currency: 'EUR' } }],
@@ -286,6 +298,40 @@ describe('Properties on PostgreSQL', () => {
     await send('patch', path, { ...account, type: 'loan' }).expect(409);
   });
 
+  it('can still be changed after a sync changes the currency of a mortgage', async () => {
+    const mortgage = await createAccount();
+    const { id } = await create({ mortgageIds: [mortgage] });
+    const path = `/properties/${id}`;
+    await dataSource
+      .getRepository(Account)
+      .update({ id: mortgage }, { currency: 'EUR' });
+
+    await send('patch', path, { name: 'Renamed' }).expect(200);
+    await send('put', `${path}/valuations/2025-01-01`, {
+      value: gbp(210000),
+    }).expect(200);
+    await send('patch', path, {
+      saleDate: '2025-02-01',
+      salePrice: gbp(220000),
+    }).expect(200);
+
+    // Other mortgages still have to match.
+    const another = await createAccount({ currency: 'EUR' });
+    await send('patch', path, { mortgageIds: [mortgage, another] }).expect(400);
+    await send('patch', path, { mortgageIds: [] }).expect(200);
+    await send('patch', path, { mortgageIds: [mortgage] }).expect(400);
+  });
+
+  it('refuses a new currency while a mortgage has the old one', async () => {
+    const mortgage = await createAccount();
+    const { id } = await create({ mortgageIds: [mortgage] });
+    const purchasePrice = { amount: 1, currency: 'EUR' };
+
+    const path = `/properties/${id}`;
+    await send('patch', path, { purchasePrice }).expect(400);
+    await send('patch', path, { purchasePrice, mortgageIds: [] }).expect(200);
+  });
+
   it('keeps the mortgage when its property is deleted, and the reverse', async () => {
     const mortgage = await createAccount();
     const { id } = await create({ mortgageIds: [mortgage] });
@@ -326,6 +372,18 @@ describe('Properties on PostgreSQL', () => {
     const synced = await createAccount({
       properties: { propertyValue: 200000, interestRate: 3 },
     });
+    // A second loan on the first home.
+    const sameHome = await createAccount({
+      properties: { propertyValue: 350000.5 },
+    });
+    const otherCurrency = await createAccount({
+      currency: 'EUR',
+      properties: { propertyValue: 350000.5 },
+    });
+    const otherOwner = await createAccount({
+      owner: other,
+      properties: { propertyValue: 350000.5 },
+    });
     const withoutValue = await createAccount({
       properties: { propertyValue: null, interestRate: 5 },
     });
@@ -365,6 +423,22 @@ describe('Properties on PostgreSQL', () => {
           today: true,
         },
       ]);
+      const links: { id: string; propertyId: string }[] =
+        await queryRunner.query(
+          `SELECT "id", "propertyId" FROM "accounts" WHERE "id" = ANY($1)`,
+          [[withValue, sameHome, synced, otherCurrency, otherOwner]],
+        );
+      const homeOf = (id: string) =>
+        links.find((account) => account.id === id)?.propertyId;
+      expect(homeOf(sameHome)).toBe(homeOf(withValue));
+      expect(new Set(links.map(({ propertyId }) => propertyId)).size).toBe(4);
+      const [{ valuations }] = await queryRunner.query(
+        `SELECT count(*)::int AS "valuations" FROM "property_valuations"
+         WHERE "propertyId" = $1`,
+        [homeOf(withValue)],
+      );
+      expect(valuations).toBe(1);
+
       expect(await stored(withValue)).toEqual({ interestRate: 4 });
       expect(await stored(withoutValue)).toEqual({ interestRate: 5 });
 
@@ -378,11 +452,57 @@ describe('Properties on PostgreSQL', () => {
         propertyValue: 350000.5,
         interestRate: 4,
       });
+      expect(await stored(sameHome)).toEqual({ propertyValue: 350000.5 });
       expect(await stored(synced)).toEqual({ interestRate: 3 });
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();
     }
+  });
+
+  it('locks properties before mortgages when an account is closed', async () => {
+    const leaver = await signUp(app);
+    const mortgage = await createAccount({ owner: leaver });
+    const created = await send(
+      'post',
+      '/properties',
+      { name: 'Home', purchasePrice: gbp(1), mortgageIds: [mortgage] },
+      leaver,
+    ).expect(201);
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.startTransaction();
+    let removal: Promise<unknown> | undefined;
+    try {
+      const [{ pid }]: { pid: number }[] = await queryRunner.query(
+        `SELECT pg_backend_pid() AS "pid"`,
+      );
+      // What a change to the property does: its row first, then the mortgage.
+      await queryRunner.query(
+        `SELECT 1 FROM "properties" WHERE "id" = $1 FOR UPDATE`,
+        [created.body.id],
+      );
+      removal = app.get(UsersService).removeUser(leaver.id);
+      await vi.waitFor(async () => {
+        const waiting: unknown[] = await dataSource.query(
+          `SELECT 1 FROM "pg_stat_activity"
+           WHERE $1 = ANY(pg_blocking_pids("pid"))`,
+          [pid],
+        );
+        expect(waiting).toHaveLength(1);
+      });
+      // Fails if the removal already holds the mortgage: that is the deadlock.
+      await queryRunner.query(
+        `SELECT 1 FROM "accounts" WHERE "id" = $1 FOR UPDATE NOWAIT`,
+        [mortgage],
+      );
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+      await removal;
+    }
+    await expect(
+      dataSource.getRepository(Property).countBy({ user_id: leaver.id }),
+    ).resolves.toBe(0);
   });
 
   it('ignores an id that does not exist', async () => {
