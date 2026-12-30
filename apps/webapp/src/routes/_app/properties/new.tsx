@@ -1,4 +1,7 @@
+import { useUserSettings } from '@guallet/api-react';
+import { Box } from '@mantine/core';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { PropertyForm } from '@/features/properties/components/PropertyForm';
 
 export const Route = createFileRoute('/_app/properties/new')({
@@ -7,6 +10,16 @@ export const Route = createFileRoute('/_app/properties/new')({
 
 function NewPropertyPage() {
   const navigate = useNavigate();
+  const { isLoading } = useUserSettings();
+
+  // The form starts in the default currency, which can't be changed once saved.
+  if (isLoading) {
+    return (
+      <BaseScreen isLoading>
+        <Box mih={240} />
+      </BaseScreen>
+    );
+  }
 
   return (
     <PropertyForm
