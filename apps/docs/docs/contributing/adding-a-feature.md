@@ -36,9 +36,9 @@ Register the module in `app.module.ts` and
   decorators. The compiler plugin and mapped types such as `PartialType` aren't
   used.
 - Endpoints accept only sessions unless you add `@ApiScopes(...)`. If you do,
-  update `api-scopes.contract.spec.ts` and the
-  [scopes](../api/scopes.md) page with it. Never add it to endpoints that manage
-  sign-in, tokens, credentials or the account.
+  update `api-scopes.contract.spec.ts`, the table in `docs/external-apps.md` and
+  the [scopes](../api/scopes.md) page with it. Never add it to endpoints that manage
+  sign-in, OAuth apps, consents, tokens, credentials or the account.
 - Money is an amount and a currency. Use `Money` and `Currency` from
   `src/utils/Money.ts`.
 

@@ -26,6 +26,7 @@ database. Point the tests at it with environment variables:
 
 ```bash
 DATABASE_USERNAME=guallet DATABASE_PASSWORD=secret DATABASE_NAME=guallet_test \
+  REDIS_PASSWORD=secret \
   pnpm --filter api test:e2e
 ```
 

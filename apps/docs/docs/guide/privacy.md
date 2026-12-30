@@ -8,6 +8,9 @@ description: Where your data lives, what leaves Guallet, and how to delete it.
 Your data is in the database of the Guallet server you use. If you
 [host it yourself](../self-hosting/overview.md), that is your own machine.
 
+Files you import also stay for a while in Redis, the server's job queue. Closing
+your account removes them.
+
 Bank credentials, AI provider tokens and suggestion service credentials are
 encrypted in the database. Guallet never shows them again after you save them.
 

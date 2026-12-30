@@ -50,5 +50,9 @@ The export holds the date, description, amount, currency, account, category and
 notes of each transaction. **You receive it by email**, so the server needs
 [email set up](../self-hosting/configuration.md#email).
 
+OFX files leave out the category and round amounts to two decimals. Use CSV or
+JSON if you need categories, or a currency with three decimals such as the
+Kuwaiti dinar.
+
 For regular exports, a script with a
 [personal token](../api/personal-tokens.md) is a better fit.

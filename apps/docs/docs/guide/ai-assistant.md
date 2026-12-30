@@ -18,20 +18,22 @@ Your token is stored encrypted. Guallet only shows its last characters.
 
 ## What the model sees
 
-Each message sends the provider a summary, never your individual transactions:
+Each message sends the provider the recent messages of the chat and a summary of
+your finances. The summary has:
 
 - account names, types and balances;
 - the value, debt and equity of the properties you own;
 - income and spending per month, and per category, for the last 24 months;
 - your budgets, saving goals and regular payments.
 
-Addresses and notes are never sent. The provider handles what it receives under
+The summary never has single transactions, addresses or notes. Anything you type
+in the chat is sent as you wrote it. The provider handles what it receives under
 its own privacy policy.
 
 ## What it can't do
 
 - It can't change anything. It has no tools and can only answer.
-- It can't tell you about a single transaction, because it doesn't receive them.
+- It can't tell you about a single transaction, unless you type it in the chat.
   An [AI client connected to Guallet](ai-clients.md) can.
 - It can be wrong. Check important figures in [Reports](reports.md).
 

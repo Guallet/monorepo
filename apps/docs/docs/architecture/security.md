@@ -35,11 +35,11 @@ need that, encrypt the disk or use a database service that does.
 
 ## What goes to other services
 
-| Service            | Protection                                                                    |
-| ------------------ | ----------------------------------------------------------------------------- |
-| AI assistant       | Gets totals, not single transactions. No tools. No addresses or notes         |
-| MCP server         | Read-only, and only after consent. Returns single transactions                |
-| Suggestion service | Descriptions are masked. Private network addresses are refused unless allowed |
+| Service            | Protection                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI assistant       | Gets a [summary](../guide/ai-assistant.md#what-the-model-sees) without single transactions, addresses or notes, and the chat messages. No tools |
+| MCP server         | Read-only, and only after consent. Returns single transactions                                                                                  |
+| Suggestion service | Descriptions are masked. Private network addresses are refused unless allowed                                                                   |
 
 ## Limits to know about
 

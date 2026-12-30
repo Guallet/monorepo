@@ -40,6 +40,11 @@ api.example.com {
   respond @internal 404
   reverse_proxy localhost:5000
 }
+
+# Only with the MCP server
+mcp.example.com {
+  reverse_proxy localhost:5100
+}
 ```
 
 `/internal/*` is only for the MCP server, which reaches the API directly.
@@ -61,7 +66,7 @@ Then build again, because the webapp's address is part of its files. Compose set
 
 ## Close the internal ports
 
-The Compose file publishes PostgreSQL, Redis and pgAdmin, and Docker's port rules
+The Compose file publishes the ports of every service, and Docker's port rules
 can bypass a firewall such as `ufw`. Create this file next to
 `docker-compose.yml`:
 
@@ -80,6 +85,9 @@ services:
   webapp:
     ports: !override
       - '127.0.0.1:3000:8080'
+  mcp:
+    ports: !override
+      - '127.0.0.1:5100:5100'
 ```
 
 Compose picks it up on its own. `!reset` and `!override` need Compose 2.24.4 or

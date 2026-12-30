@@ -19,8 +19,9 @@ Household, Transport, and Bills and subscriptions.
 ## 2. Set your preferences
 
 Open **Settings → User preferences** and choose your language, default currency,
-preferred currencies and date format. The default currency matters: imported
-accounts use it unless you choose another.
+preferred currencies and date format. The default currency matters: accounts
+that a CSV import creates use it. For another currency, add the account by hand
+first and import into it.
 
 ## 3. Add an account
 

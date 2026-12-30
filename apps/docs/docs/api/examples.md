@@ -66,9 +66,12 @@ Scope: `transactions:write`. With `transactions:read` too, the answer is the ful
 transaction. Without it, only its id.
 
 ```bash
+# A new key for each new transaction
+KEY=$(uuidgen)
+
 curl "$GUALLET_API/transactions" \
   -H "Authorization: Bearer $GUALLET_TOKEN" \
-  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Idempotency-Key: $KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "accountId": "ACCOUNT_ID",
@@ -78,7 +81,8 @@ curl "$GUALLET_API/transactions" \
   }'
 ```
 
-To retry after a lost answer, send the **same** key again. See
+To retry after a lost answer, run only the `curl` command again, so it sends the
+**same** key. See
 [Retry writes safely](idempotency.md).
 
 Adding a transaction doesn't change the account's balance.

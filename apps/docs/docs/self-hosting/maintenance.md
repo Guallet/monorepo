@@ -13,20 +13,37 @@ hold the encryption key. Keep them in different places.
 
 ```bash
 docker compose exec -T postgres \
-  sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > guallet.dump
+  sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > guallet.dump.new \
+  && mv guallet.dump.new guallet.dump
 ```
+
+The last line keeps your previous backup if the new one fails.
 
 Redis holds queues, rate limits and temporary data. It doesn't need a backup.
 
 ## Restore
 
-This replaces what is in the database.
+First stop the API and restore into a new, empty database. If this fails, your
+current data is untouched: run `docker compose start api` to go back to it.
 
 ```bash
 docker compose stop api
-docker compose exec -T postgres \
-  sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' \
-  < guallet.dump
+docker compose exec -T postgres sh -ec '
+  dropdb -U "$POSTGRES_USER" --if-exists guallet_restore
+  createdb -U "$POSTGRES_USER" guallet_restore
+  pg_restore -U "$POSTGRES_USER" -d guallet_restore --exit-on-error
+' < guallet.dump
+```
+
+If it worked, replace the current database with the restored one. **This deletes
+the current data.**
+
+```bash
+docker compose exec -T postgres sh -ec '
+  dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB"
+  psql -U "$POSTGRES_USER" -d postgres \
+    -c "ALTER DATABASE guallet_restore RENAME TO \"$POSTGRES_DB\""
+'
 docker compose start api
 ```
 
@@ -43,10 +60,16 @@ and AI credentials can't be read.
    docker compose up -d --build
    ```
 
+   If you use the [MCP server](mcp-server.md), add its profile, or it stays on
+   the old version: `docker compose --profile mcp up -d --build`. On a public
+   server, export `GUALLET_AUTH_ISSUER` first.
+
 3. Follow the log until the API runs: `docker compose logs -f api`.
 
-The API updates the database schema when it starts. To go back to an older
-version, restore the backup too: old code may not work with a newer schema.
+The API updates the database schema when it starts, and old code may not work with
+a newer schema. To go back to an older version, [restore](#restore) the backup
+from before the upgrade, but don't start the API at the end. Check out the old
+version instead, and build and start it as in step 2.
 
 Compare your files with the `.env.sample` files after an upgrade, in case there
 are new settings.
@@ -62,11 +85,11 @@ access it reports an error.
 These run inside the API, in the time zone of its container. That is UTC unless
 you change it.
 
-| When       | What                                                             |
-| ---------- | ---------------------------------------------------------------- |
-| 03:00      | Syncs bank connections, and removes old category suggestion data |
-| 04:00      | Deletes AI chats without messages for 30 days                    |
-| Every hour | Cleans up abandoned imports and old idempotency keys             |
+| When       | What                                                                       |
+| ---------- | -------------------------------------------------------------------------- |
+| 03:00      | Syncs bank connections, and removes old category suggestion data           |
+| 04:00      | Deletes AI chats, with their messages, after 30 days without a new message |
+| Every hour | Cleans up abandoned imports and old idempotency keys                       |
 
 ## Roles
 
@@ -79,4 +102,5 @@ cd apps/api
 pnpm script:set-role -- --email someone@example.com --role admin
 ```
 
-Use `--role ""` to remove it.
+Use `--role ""` to remove it. If the database needs TLS, set `DATABASE_SSL=true`
+for this script: it doesn't read `DATABASE_SSL_ENABLED`.

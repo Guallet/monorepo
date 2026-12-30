@@ -16,7 +16,7 @@ monthly total.
 
 Each has an amount, a currency, a first payment date and a frequency: weekly,
 every two weeks, monthly, quarterly or yearly. Guallet works out the next
-payment date from those. A category and logo are optional.
+payment date from those. A logo is optional.
 
 This is a list you maintain. It doesn't create transactions, and Guallet doesn't
 detect subscriptions for you.

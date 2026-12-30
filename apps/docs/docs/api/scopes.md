@@ -6,11 +6,13 @@ description: What each scope gives access to, and what tokens can never reach.
 Every endpoint that accepts a token needs particular scopes. A `write` scope
 doesn't include `read`, so ask for both when you need both. With only the
 `write` scope, a write answers with just `{ "id": "…" }` instead of the full
-record.
+record. A write that returns a list, such as `POST /rules/reorder`, answers with a
+list of those.
 
 | Scope                | Gives access to                                      |
 | -------------------- | ---------------------------------------------------- |
-| `profile`, `email`   | Your profile (`GET /users`) and settings             |
+| `profile`            | Your settings (`GET /users/settings`)                |
+| `profile` + `email`  | Your profile (`GET /users`), which needs both        |
 | `accounts:read`      | Accounts and balances                                |
 | `accounts:write`     | Creating, changing and deleting accounts             |
 | `institutions:read`  | Institutions                                         |
