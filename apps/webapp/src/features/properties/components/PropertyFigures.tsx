@@ -19,8 +19,15 @@ export function PropertyFigures({
 }: Readonly<PropertyFiguresProps>) {
   const { t } = useTranslation();
   const { locale } = useLocale();
-  const { currentValue, valuedOn, saleDate, salePrice, gain, equity } =
-    property;
+  const {
+    currentValue,
+    valuedOn,
+    saleDate,
+    salePrice,
+    gain,
+    equity,
+    mortgageDebt,
+  } = property;
   const gainShare = gainPercentage(property);
   const ltv = loanToValue(property);
   const hasMortgage = property.mortgageIds.length > 0;
@@ -88,14 +95,24 @@ export function PropertyFigures({
           }
         />
       )}
-      {hasMortgage && equity && (
+      {hasMortgage && equity && mortgageDebt && (
         <StatCard
           label={t('feature.properties.figures.equity', 'Equity')}
           value={toMoney(equity).format()}
           note={t(
             'feature.properties.figures.debt',
             '{{amount}} left on mortgages',
-            { amount: toMoney(property.mortgageDebt).format() },
+            { amount: toMoney(mortgageDebt).format() },
+          )}
+        />
+      )}
+      {hasMortgage && !saleDate && !mortgageDebt && (
+        <StatCard
+          label={t('feature.properties.figures.equity', 'Equity')}
+          value="–"
+          note={t(
+            'feature.properties.figures.debtUnknown',
+            'A mortgage is in another currency',
           )}
         />
       )}

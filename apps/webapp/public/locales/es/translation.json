@@ -3027,6 +3027,7 @@
         "afterCosts": "Descontados los gastos de compra",
         "equity": "Capital propio",
         "debt": "{{amount}} pendientes de hipoteca",
+        "debtUnknown": "Hay una hipoteca en otra moneda",
         "loanToValue": "Deuda sobre el valor",
         "loanToValueNote": "Parte del valor que aún debes"
       },

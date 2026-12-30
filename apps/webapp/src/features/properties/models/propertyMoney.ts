@@ -54,12 +54,11 @@ export function propertyWorth(property: PropertyDto): MoneyDto {
   return property.salePrice ?? property.currentValue;
 }
 
-/** Share of the value still owed on the mortgages; null for a worthless one. */
+/** Share of the value still owed; null without a value or a known debt. */
 export function loanToValue(property: PropertyDto): number | null {
-  if (property.currentValue.amount <= 0) return null;
-  return (
-    toMoney(property.mortgageDebt).ratio(toMoney(property.currentValue)) * 100
-  );
+  const { currentValue, mortgageDebt } = property;
+  if (currentValue.amount <= 0 || !mortgageDebt) return null;
+  return toMoney(mortgageDebt).ratio(toMoney(currentValue)) * 100;
 }
 
 /** The gain against everything paid; null without a price to compare to. */

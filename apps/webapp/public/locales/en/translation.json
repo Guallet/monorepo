@@ -2984,6 +2984,7 @@
         "afterCosts": "After purchase costs",
         "equity": "Equity",
         "debt": "{{amount}} left on mortgages",
+        "debtUnknown": "A mortgage is in another currency",
         "loanToValue": "Loan to value",
         "loanToValueNote": "Share of the value still owed"
       },

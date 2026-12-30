@@ -64,6 +64,7 @@ describe('loanToValue', () => {
   it('is the debt as a percentage of the value', () => {
     expect(loanToValue(property)).toBe(40);
     expect(loanToValue({ ...property, currentValue: gbp(0) })).toBeNull();
+    expect(loanToValue({ ...property, mortgageDebt: null })).toBeNull();
   });
 });
 
