@@ -18,6 +18,7 @@ function toInputValue(d: Date | null): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Midnight local time: `new Date(s)` would be the day before, west of UTC. */
 function fromInputValue(s: string): Date | null {
   if (!s) return null;
   const [y, m, day] = s.split('-').map(Number);
@@ -71,8 +72,8 @@ export function CalendarDateRangePicker({
         value={[startDate ?? null, endDate ?? null]}
         onChange={(x) => {
           onRangeChanged({
-            startDate: x[0] ? new Date(x[0]) : null,
-            endDate: x[1] ? new Date(x[1]) : null,
+            startDate: fromInputValue(x[0] ?? ''),
+            endDate: fromInputValue(x[1] ?? ''),
           });
         }}
       />
