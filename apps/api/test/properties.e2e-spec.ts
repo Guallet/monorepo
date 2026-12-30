@@ -293,12 +293,24 @@ describe('Properties on PostgreSQL', () => {
   it('keeps the type and currency of a linked mortgage', async () => {
     const mortgage = await createAccount();
     await create({ mortgageIds: [mortgage] });
-    const account = { name: 'Renamed', type: 'mortgage', currency: 'GBP' };
+    // The apps sent the property value until it had its own place.
+    const properties = { interestRate: 4, propertyValue: 350000 };
+    const account = {
+      name: 'Renamed',
+      type: 'mortgage',
+      currency: 'GBP',
+      properties,
+    };
     const path = `/accounts/${mortgage}`;
 
-    await send('patch', path, account).expect(200);
+    const saved = await send('patch', path, account).expect(200);
+    expect(saved.body.properties).toEqual({ interestRate: 4 });
     await send('patch', path, { ...account, currency: 'EUR' }).expect(409);
-    await send('patch', path, { ...account, type: 'loan' }).expect(409);
+    await send('patch', path, {
+      ...account,
+      type: 'loan',
+      properties: null,
+    }).expect(409);
   });
 
   it('can still be changed after a sync changes the currency of a mortgage', async () => {
@@ -309,7 +321,8 @@ describe('Properties on PostgreSQL', () => {
       .getRepository(Account)
       .update({ id: mortgage }, { currency: 'EUR' });
 
-    await send('patch', path, { name: 'Renamed' }).expect(200);
+    const renamed = await send('patch', path, { name: 'Renamed' }).expect(200);
+    expect(renamed.body).toMatchObject({ mortgageDebt: null, equity: null });
     await send('put', `${path}/valuations/2025-01-01`, {
       value: gbp(210000),
     }).expect(200);

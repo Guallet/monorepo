@@ -158,7 +158,7 @@ export const registerTools = (
     {
       title: 'List properties',
       description:
-        "The user's real estate, sold properties included (those have a saleDate), with the current value, purchase and sale figures, gain, mortgage debt and equity. Amounts are decimal strings in the property's currency; a positive mortgageDebt is money still owed. The linked mortgages are also in list_accounts, so net worth is the account balances plus the current value of the unsold properties. Never add amounts in different currencies: give a separate total for each currency, unless you have a conversion rate.",
+        "The user's real estate, sold properties included (those have a saleDate), with the current value, purchase and sale figures, gain, mortgage debt and equity. Amounts are decimal strings in the property's currency; a positive mortgageDebt is money still owed. mortgageDebt and equity are null when a linked mortgage is in another currency. The linked mortgages are also in list_accounts, so net worth is the account balances plus the current value of the unsold properties. Never add amounts in different currencies: give a separate total for each currency, unless you have a conversion rate.",
       annotations: READ_ONLY,
     },
     () => call(() => api.get('properties')),

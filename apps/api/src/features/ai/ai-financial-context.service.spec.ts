@@ -167,6 +167,11 @@ describe('AiFinancialContextService', () => {
     mockPropertiesService.findAllUserProperties.mockResolvedValue([
       property,
       { ...property, name: 'Old home', sale_date: '2026-02-01' },
+      {
+        ...property,
+        name: 'Mixed home',
+        mortgages: [{ balance: '-100000', currency: 'EUR' }],
+      },
     ]);
 
     const text = await service.buildSummary('user-123');
@@ -178,6 +183,14 @@ describe('AiFinancialContextService', () => {
         valuedOn: '2026-01-01',
         mortgageDebt: 100000,
         equity: 200000,
+        currency: 'GBP',
+      },
+      {
+        name: 'Mixed home',
+        currentValue: 300000,
+        valuedOn: '2026-01-01',
+        mortgageDebt: null,
+        equity: null,
         currency: 'GBP',
       },
     ]);

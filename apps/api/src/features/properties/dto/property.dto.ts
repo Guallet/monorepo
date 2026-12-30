@@ -4,6 +4,8 @@ import { getPropertyFigures, toMoneyValue } from '../property-figures';
 import { MoneyDto } from './money.dto';
 import { PropertyValuationDto } from './property-valuation.dto';
 
+const NEEDS_ONE_CURRENCY =
+  'Null when a linked mortgage is in another currency than the property';
 const NEEDS_ACCOUNTS_READ = 'Null for tokens without the accounts:read scope';
 
 export class PropertyDto {
@@ -87,14 +89,14 @@ export class PropertyDto {
   @ApiProperty({
     type: () => MoneyDto,
     nullable: true,
-    description: `What is still owed on the linked mortgages: positive is debt. ${NEEDS_ACCOUNTS_READ}`,
+    description: `What is still owed on the linked mortgages: positive is debt. ${NEEDS_ONE_CURRENCY}. ${NEEDS_ACCOUNTS_READ}`,
   })
   mortgageDebt: MoneyDto | null;
 
   @ApiProperty({
     type: () => MoneyDto,
     nullable: true,
-    description: `The current value minus the mortgage debt. Null once sold. ${NEEDS_ACCOUNTS_READ}`,
+    description: `The current value minus the mortgage debt. Null once sold. ${NEEDS_ONE_CURRENCY}. ${NEEDS_ACCOUNTS_READ}`,
   })
   equity: MoneyDto | null;
 

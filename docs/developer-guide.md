@@ -60,7 +60,8 @@ The debt and equity of a property come from the balances of its mortgages, so
 they need `accounts:read` too. Without it, `mortgageDebt` and `equity` are
 `null`. Sending `mortgageIds` also needs `accounts:read`. Every amount of a
 property is an object with an `amount` and a `currency`, and all of them must be
-in the same currency.
+in the same currency. A bank sync can still change the currency of a linked
+mortgage: `mortgageDebt` and `equity` are then `null` too.
 
 `GET /users` needs both `profile` and `email`. An OAuth app that also has
 `openid` can read the user's email with `email` alone, from
