@@ -21,7 +21,15 @@ import { AccountCardsPicker } from '@/features/accounts/components/AccountCardsP
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { isSameCurrency } from '@/utils/sumMoney';
 import { today } from '../models/propertyDays';
-import { AmountValue, toMoneyDto } from '../models/propertyMoney';
+import {
+  propertyChanges,
+  type PropertyFields,
+} from '../models/propertyChanges';
+import {
+  type AmountValue,
+  isAmountValid,
+  toMoneyDto,
+} from '../models/propertyMoney';
 import { MoneyInput } from './MoneyInput';
 
 interface PropertyFormProps {
@@ -48,6 +56,16 @@ interface FormValues {
 const amountOf = (money: MoneyDto | null | undefined): AmountValue =>
   money?.amount ?? '';
 
+const toFields = (values: FormValues): PropertyFields => ({
+  name: values.name.trim(),
+  address: values.address.trim() || null,
+  notes: values.notes.trim() || null,
+  purchaseDate: values.purchaseDate,
+  purchasePrice: toMoneyDto(values.purchasePrice, values.currency),
+  purchaseCosts: toMoneyDto(values.purchaseCosts, values.currency),
+  mortgageIds: values.mortgageIds,
+});
+
 /** Full-window form for a new or existing property. */
 export function PropertyForm({
   property,
@@ -61,6 +79,11 @@ export function PropertyForm({
   const { createPropertyMutation, updatePropertyMutation } =
     usePropertyMutations();
   const isEditing = !!property;
+
+  const validateAmount = (amount: AmountValue, values: FormValues) =>
+    isAmountValid(amount, values.currency)
+      ? null
+      : t('feature.properties.form.amount.invalid', 'Enter a valid amount');
 
   const form = useForm<FormValues>({
     initialValues: {
@@ -81,7 +104,7 @@ export function PropertyForm({
           ? t('feature.properties.form.name.required', 'Name is required')
           : null,
       purchasePrice: (price, values) => {
-        if (price !== '') return null;
+        if (price !== '') return validateAmount(price, values);
         if (values.purchaseCosts !== '') {
           return t(
             'feature.properties.form.purchasePrice.requiredForCosts',
@@ -98,6 +121,8 @@ export function PropertyForm({
               'Enter the price paid or a current value',
             );
       },
+      purchaseCosts: validateAmount,
+      value: validateAmount,
       valuationDate: (date, values) =>
         values.value !== '' && !date
           ? t('feature.properties.form.valuationDate.required', 'Pick a date')
@@ -114,27 +139,25 @@ export function PropertyForm({
   const mortgages = accounts.filter(
     (account) =>
       account.type === AccountTypeDto.MORTGAGE &&
-      isSameCurrency(account.currency, currency) &&
-      !linkedElsewhere.has(account.id),
+      !linkedElsewhere.has(account.id) &&
+      // A bank sync can change the currency of a linked mortgage. It stays in
+      // the list then, so it can be unlinked.
+      (isSameCurrency(account.currency, currency) ||
+        property?.mortgageIds.includes(account.id)),
   );
 
   const save = (values: FormValues) => {
-    const request = {
-      name: values.name.trim(),
-      address: values.address.trim() || null,
-      notes: values.notes.trim() || null,
-      purchaseDate: values.purchaseDate,
-      purchasePrice: toMoneyDto(values.purchasePrice, currency),
-      purchaseCosts: toMoneyDto(values.purchaseCosts, currency),
-      mortgageIds: values.mortgageIds,
-    };
+    const fields = toFields(values);
     if (property) {
-      return updatePropertyMutation.mutateAsync({ id: property.id, request });
+      return updatePropertyMutation.mutateAsync({
+        id: property.id,
+        request: propertyChanges(toFields(form.getInitialValues()), fields),
+      });
     }
     const value = toMoneyDto(values.value, currency);
     return createPropertyMutation.mutateAsync({
       request: {
-        ...request,
+        ...fields,
         valuation:
           value && values.valuationDate
             ? { date: values.valuationDate, value }

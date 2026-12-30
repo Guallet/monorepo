@@ -2626,12 +2626,12 @@
         "title": "Accounts",
         "searchPlaceholder": "Search accounts...",
         "addAccount": "Add account",
+        "propertiesError": "Couldn't load your properties, so your net worth may leave them out.",
         "emptyQuery": {
           "title": "No matching accounts",
           "description": "Try a different search term or clear the current filter to see all your accounts.",
           "clearSearch": "Clear search"
-        },
-        "propertiesError": "Couldn't load your properties, so your net worth may leave them out."
+        }
       },
       "add": {
         "errors": {
@@ -2988,6 +2988,9 @@
         "loanToValueNote": "Share of the value still owed"
       },
       "form": {
+        "amount": {
+          "invalid": "Enter a valid amount"
+        },
         "name": {
           "required": "Name is required",
           "label": "Name",

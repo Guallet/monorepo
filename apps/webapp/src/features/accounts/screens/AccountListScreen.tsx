@@ -31,7 +31,11 @@ const GROUP_ORDER: AccountTypeDto[] = [
 
 export function AccountListScreen() {
   const navigate = useNavigate();
-  const { accounts, isLoading: accountsLoading } = useAccounts();
+  const {
+    accounts,
+    isLoading: accountsLoading,
+    isError: accountsFailed,
+  } = useAccounts();
   const propertiesQuery = useProperties();
   const { properties } = propertiesQuery;
   // The net worth needs both.
@@ -65,6 +69,12 @@ export function AccountListScreen() {
     }));
   }, [filteredAccounts]);
 
+  const hasAccounts = accounts.length > 0;
+  const hasNoMatches = hasAccounts && groupedAccounts.length === 0;
+  // A property counts on its own, but not in place of accounts that failed.
+  const hasNetWorth =
+    hasAccounts || (!accountsFailed && propertyValues.length > 0);
+
   function goToAddManualAccount() {
     navigate({ to: '/accounts/new' });
   }
@@ -95,15 +105,32 @@ export function AccountListScreen() {
       }
     >
       <Stack maw={1100} mx="auto" gap={spacing.md} pb={spacing.xl}>
-        {!isLoading && (!accounts || accounts.length === 0) ? (
+        {!isLoading && !hasNoMatches && (
+          <>
+            {propertiesQuery.isError && (
+              <LoadErrorAlert
+                message={t(
+                  'feature.accounts.list.propertiesError',
+                  "Couldn't load your properties, so your net worth may leave them out.",
+                )}
+                isRetrying={propertiesQuery.isRefetching}
+                onRetry={() => void propertiesQuery.refetch()}
+              />
+            )}
+            {hasNetWorth && (
+              <NetWorthSummary
+                accounts={accounts}
+                propertyValues={propertyValues}
+              />
+            )}
+          </>
+        )}
+        {!isLoading && !hasAccounts ? (
           <AccountsEmptyState
             onConnectBank={goToConnectBank}
             onAddManual={goToAddManualAccount}
           />
-        ) : !isLoading &&
-          accounts &&
-          accounts.length > 0 &&
-          groupedAccounts.length === 0 ? (
+        ) : hasNoMatches ? (
           <EmptyState
             title={t(
               'feature.accounts.list.emptyQuery.title',
@@ -122,43 +149,24 @@ export function AccountListScreen() {
             }}
           />
         ) : (
-          <>
-            {propertiesQuery.isError && (
-              <LoadErrorAlert
-                message={t(
-                  'feature.accounts.list.propertiesError',
-                  "Couldn't load your properties, so your net worth may leave them out.",
-                )}
-                isRetrying={propertiesQuery.isRefetching}
-                onRetry={() => void propertiesQuery.refetch()}
-              />
-            )}
-            {accounts && accounts.length > 0 && (
-              <NetWorthSummary
-                accounts={accounts}
-                propertyValues={propertyValues}
-              />
-            )}
-
-            {groupedAccounts.map(({ type, data }) => (
-              <Card key={type} withBorder shadow="sm" radius="lg" p={0}>
-                <AccountsListHeader accountType={type} accounts={data} />
-                {data.map((account, i) => (
-                  <AccountRow
-                    key={account.id}
-                    account={account}
-                    isLast={i === data.length - 1}
-                    onClick={() =>
-                      navigate({
-                        to: '/accounts/$id',
-                        params: { id: account.id },
-                      })
-                    }
-                  />
-                ))}
-              </Card>
-            ))}
-          </>
+          groupedAccounts.map(({ type, data }) => (
+            <Card key={type} withBorder shadow="sm" radius="lg" p={0}>
+              <AccountsListHeader accountType={type} accounts={data} />
+              {data.map((account, i) => (
+                <AccountRow
+                  key={account.id}
+                  account={account}
+                  isLast={i === data.length - 1}
+                  onClick={() =>
+                    navigate({
+                      to: '/accounts/$id',
+                      params: { id: account.id },
+                    })
+                  }
+                />
+              ))}
+            </Card>
+          ))
         )}
       </Stack>
     </BaseScreen>

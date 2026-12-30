@@ -2,6 +2,7 @@ import type { PropertyDto } from '@guallet/api-client';
 import { describe, expect, it } from 'vitest';
 import {
   gainPercentage,
+  isAmountValid,
   loanToValue,
   propertyWorth,
   toMoneyDto,
@@ -33,6 +34,22 @@ describe('toMoneyDto', () => {
     expect(toMoneyDto('', 'GBP')).toBeNull();
     expect(toMoneyDto(0, 'GBP')).toEqual(gbp(0));
     expect(toMoneyDto('12.5', 'GBP')).toEqual(gbp(12.5));
+  });
+});
+
+describe('isAmountValid', () => {
+  it('refuses an amount that would be saved as another one', () => {
+    expect(isAmountValid('9007199254740993', 'GBP')).toBe(false);
+    expect(() => toMoneyDto('9007199254740993', 'GBP')).toThrow();
+    // The input rounds a large amount to the nearest number it can hold.
+    expect(isAmountValid(9007199254740992, 'GBP')).toBe(false);
+    expect(isAmountValid(1.5, 'JPY')).toBe(false);
+  });
+
+  it('accepts empty, partly typed and normal amounts', () => {
+    for (const value of ['', '12.', '0.50', 0, 250000.75]) {
+      expect(isAmountValid(value, 'GBP')).toBe(true);
+    }
   });
 });
 

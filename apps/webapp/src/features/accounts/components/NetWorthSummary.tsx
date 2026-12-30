@@ -94,17 +94,19 @@ export function NetWorthSummary({
               </Text>
             ))}
           </Group>
-          <Text size="xs" c="dimmed">
-            {t('feature.accounts.list.summary.coverage', {
-              count: accounts.length,
-              accountCount: accounts.length,
-              currencyCount: currencies.length,
-              defaultValue_one:
-                'Across {{accountCount}} account in {{currencyCount}} currencies',
-              defaultValue_other:
-                'Across {{accountCount}} accounts in {{currencyCount}} currencies',
-            })}
-          </Text>
+          {accounts.length > 0 && (
+            <Text size="xs" c="dimmed">
+              {t('feature.accounts.list.summary.coverage', {
+                count: accounts.length,
+                accountCount: accounts.length,
+                currencyCount: currencies.length,
+                defaultValue_one:
+                  'Across {{accountCount}} account in {{currencyCount}} currencies',
+                defaultValue_other:
+                  'Across {{accountCount}} accounts in {{currencyCount}} currencies',
+              })}
+            </Text>
+          )}
           {propertyValues.length > 0 && (
             <Text size="xs" c="dimmed">
               {t('feature.accounts.list.summary.properties', {

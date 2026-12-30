@@ -2668,12 +2668,12 @@
         "title": "Cuentas",
         "searchPlaceholder": "Buscar cuentas...",
         "addAccount": "Añadir cuenta",
+        "propertiesError": "No se han podido cargar tus propiedades, así que puede que tu patrimonio neto no las incluya.",
         "emptyQuery": {
           "title": "Ninguna cuenta coincide",
           "description": "Prueba con otra búsqueda o borra el filtro actual para ver todas tus cuentas.",
           "clearSearch": "Borrar búsqueda"
-        },
-        "propertiesError": "No se han podido cargar tus propiedades, así que puede que tu patrimonio neto no las incluya."
+        }
       },
       "add": {
         "errors": {
@@ -3031,6 +3031,9 @@
         "loanToValueNote": "Parte del valor que aún debes"
       },
       "form": {
+        "amount": {
+          "invalid": "Introduce un importe válido"
+        },
         "name": {
           "required": "El nombre es obligatorio",
           "label": "Nombre",

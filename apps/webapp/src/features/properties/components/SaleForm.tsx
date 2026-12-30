@@ -6,7 +6,11 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 import { today } from '../models/propertyDays';
-import { AmountValue, toMoneyDto } from '../models/propertyMoney';
+import {
+  type AmountValue,
+  isAmountValid,
+  toMoneyDto,
+} from '../models/propertyMoney';
 import { MoneyInput } from './MoneyInput';
 
 interface SaleFormProps {
@@ -27,13 +31,17 @@ export function SaleForm({ property, onDone }: Readonly<SaleFormProps>) {
         date
           ? null
           : t('feature.properties.saleForm.dateRequired', 'Pick a date'),
-      salePrice: (price) =>
-        price === ''
-          ? t(
-              'feature.properties.saleForm.priceRequired',
-              'Enter the sale price',
-            )
-          : null,
+      salePrice: (price) => {
+        if (price === '') {
+          return t(
+            'feature.properties.saleForm.priceRequired',
+            'Enter the sale price',
+          );
+        }
+        return isAmountValid(price, currency)
+          ? null
+          : t('feature.properties.form.amount.invalid', 'Enter a valid amount');
+      },
     },
   });
 

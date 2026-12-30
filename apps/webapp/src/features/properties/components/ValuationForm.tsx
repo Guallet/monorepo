@@ -6,7 +6,11 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 import { today } from '../models/propertyDays';
-import { AmountValue, toMoneyDto } from '../models/propertyMoney';
+import {
+  type AmountValue,
+  isAmountValid,
+  toMoneyDto,
+} from '../models/propertyMoney';
 import { MoneyInput } from './MoneyInput';
 
 interface ValuationFormProps {
@@ -36,10 +40,17 @@ export function ValuationForm({
         date
           ? null
           : t('feature.properties.valuationForm.dateRequired', 'Pick a date'),
-      value: (value) =>
-        value === ''
-          ? t('feature.properties.valuationForm.valueRequired', 'Enter a value')
-          : null,
+      value: (value) => {
+        if (value === '') {
+          return t(
+            'feature.properties.valuationForm.valueRequired',
+            'Enter a value',
+          );
+        }
+        return isAmountValid(value, currency)
+          ? null
+          : t('feature.properties.form.amount.invalid', 'Enter a valid amount');
+      },
     },
   });
 
