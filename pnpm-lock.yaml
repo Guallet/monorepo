@@ -433,6 +433,9 @@ importers:
       '@mdx-js/react':
         specifier: 3.1.1
         version: 3.1.1(@types/react@19.3.4)(react@19.3.0)
+      '@sentry/browser':
+        specifier: 11.29.0
+        version: 11.29.0
       prism-react-renderer:
         specifier: 2.4.1
         version: 2.4.1(react@19.3.0)
