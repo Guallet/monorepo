@@ -25,10 +25,6 @@ export function useResourceLabels(): Record<PersonalTokenResource, string> {
       'screens.settings.personalTokens.form.resources.budgets',
       'Budgets',
     ),
-    properties: t(
-      'screens.settings.personalTokens.form.resources.properties',
-      'Properties',
-    ),
     reports: t(
       'screens.settings.personalTokens.form.resources.reports',
       'Reports',

@@ -57,10 +57,6 @@ export function NewPersonalTokenScreen() {
       'screens.settings.personalTokens.form.resourceDescriptions.budgets',
       'Includes your saving goals and regular payments.',
     ),
-    properties: t(
-      'screens.settings.personalTokens.form.resourceDescriptions.properties',
-      'Includes their addresses and notes. Debt and equity also need access to accounts.',
-    ),
   };
 
   const form = useForm<PersonalTokenFormValues>({

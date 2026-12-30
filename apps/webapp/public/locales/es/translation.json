@@ -217,8 +217,7 @@
   },
   "common": {
     "actions": {
-      "cancel": "Cancelar",
-      "save": "Guardar"
+      "cancel": "Cancelar"
     },
     "cancel": "Cancelar",
     "retry": "Reintentar",
@@ -257,7 +256,6 @@
       },
       "dashboard": "Panel",
       "accounts": "Cuentas",
-      "properties": "Propiedades",
       "transactions": "Movimientos",
       "inbox": "Bandeja de entrada",
       "budgets": "Presupuestos",
@@ -949,13 +947,11 @@
             "transactions": "Transacciones",
             "categories": "Categorías",
             "budgets": "Presupuestos",
-            "properties": "Propiedades",
             "reports": "Informes"
           },
           "resourceDescriptions": {
             "categories": "Incluye tus reglas de categorización.",
-            "budgets": "Incluye tus objetivos de ahorro y pagos periódicos.",
-            "properties": "Incluye sus direcciones y notas. La deuda y el capital propio también necesitan acceso a las cuentas."
+            "budgets": "Incluye tus objetivos de ahorro y pagos periódicos."
           },
           "name": {
             "required": "El nombre es obligatorio",
@@ -1282,19 +1278,15 @@
       "kpis": {
         "unavailable": "No disponible",
         "loadFailed": "No se pudo cargar esta cifra",
-        "accountCount_one": "{{count}} cuenta",
-        "accountCount_many": "{{count}} cuentas",
-        "accountCount_other": "{{count}} cuentas",
-        "accountsAndProperties": "{{accounts}} y {{properties}}",
-        "propertyCount_one": "{{count}} propiedad",
-        "propertyCount_many": "{{count}} propiedades",
-        "propertyCount_other": "{{count}} propiedades",
         "vsPrevious": "frente al periodo anterior",
         "comparisonFailed": "No se pudo cargar el periodo anterior",
         "netWorth": "Patrimonio neto",
-        "netWorthMoreCurrencies_one": "Más {{count}} divisa adicional",
-        "netWorthMoreCurrencies_many": "Más {{count}} divisas adicionales",
-        "netWorthMoreCurrencies_other": "Más {{count}} divisas adicionales",
+        "netWorthOtherCurrencies_one": "Más cuentas en {{count}} otra divisa",
+        "netWorthOtherCurrencies_many": "Más cuentas en otras {{count}} divisas",
+        "netWorthOtherCurrencies_other": "Más cuentas en otras {{count}} divisas",
+        "netWorthAccounts_one": "En {{count}} cuenta",
+        "netWorthAccounts_many": "En {{count}} cuentas",
+        "netWorthAccounts_other": "En {{count}} cuentas",
         "income": "Ingresos",
         "spending": "Gastos",
         "saved": "Ahorrado",
@@ -2583,6 +2575,7 @@
           "interestRate": "Tipo de interés",
           "creditLimit": "Límite de crédito",
           "cycleDay": "Día de facturación",
+          "propertyValue": "Valor de la vivienda",
           "mortgageAmount": "Importe de la hipoteca",
           "termLength": "Plazo",
           "termLengthYears_one": "{{count}} año",
@@ -2659,9 +2652,6 @@
           "coverage_one": "En {{accountCount}} cuenta y {{currencyCount}} monedas",
           "coverage_many": "En {{accountCount}} cuentas y {{currencyCount}} monedas",
           "coverage_other": "En {{accountCount}} cuentas y {{currencyCount}} monedas",
-          "properties_one": "Incluye {{count}} propiedad",
-          "properties_many": "Incluye {{count}} propiedades",
-          "properties_other": "Incluye {{count}} propiedades",
           "assets": "Activos",
           "liabilities": "Pasivos"
         },
@@ -2672,8 +2662,7 @@
           "title": "Ninguna cuenta coincide",
           "description": "Prueba con otra búsqueda o borra el filtro actual para ver todas tus cuentas.",
           "clearSearch": "Borrar búsqueda"
-        },
-        "propertiesError": "No se han podido cargar tus propiedades, así que puede que tu patrimonio neto no las incluya."
+        }
       },
       "add": {
         "errors": {
@@ -2723,6 +2712,9 @@
           },
           "cycleDay": {
             "label": "Día de facturación"
+          },
+          "propertyValue": {
+            "label": "Valor de la vivienda"
           },
           "mortgageAmount": {
             "label": "Importe de la hipoteca"
@@ -2811,6 +2803,7 @@
         "interestRate": "El tipo de interés es obligatorio",
         "creditLimit": "El límite de crédito es obligatorio",
         "cycleDay": "El día de facturación es obligatorio",
+        "propertyValue": "El valor de la vivienda es obligatorio",
         "mortgageAmount": "El importe de la hipoteca es obligatorio",
         "termLength": "El plazo es obligatorio",
         "loanAmount": "El importe del préstamo es obligatorio"
@@ -2991,165 +2984,6 @@
           "title": "Eliminar institución",
           "message": "¿Eliminar {{name}}? Primero hay que mover sus cuentas a otra institución."
         }
-      }
-    },
-    "properties": {
-      "linkedCard": {
-        "title": "Propiedad"
-      },
-      "delete": {
-        "deleted": "Propiedad eliminada.",
-        "failed": "No se ha podido eliminar la propiedad. Inténtalo de nuevo.",
-        "dialogTitle": "Eliminar propiedad",
-        "dialogMessage": "¿Eliminar «{{name}}» y sus tasaciones?",
-        "title": "Eliminar esta propiedad",
-        "description": "Se elimina con todas sus tasaciones. Las cuentas de hipoteca vinculadas se conservan.",
-        "action": "Eliminar propiedad"
-      },
-      "details": {
-        "purchaseDate": "Fecha de compra",
-        "purchasePrice": "Precio pagado",
-        "purchaseCosts": "Gastos de compra",
-        "title": "Detalles",
-        "error": "No se ha podido cargar esta propiedad.",
-        "screenTitle": "Propiedad",
-        "sold": "Vendida",
-        "edit": "Editar"
-      },
-      "figures": {
-        "salePrice": "Precio de venta",
-        "soldOn": "Vendida el {{date}}",
-        "value": "Valor actual",
-        "valuedOn": "Tasada el {{date}}",
-        "fromPurchase": "Según el precio de compra",
-        "finalGain": "Ganancia final",
-        "gain": "Ganancia desde la compra",
-        "afterCosts": "Descontados los gastos de compra",
-        "equity": "Capital propio",
-        "debt": "{{amount}} pendientes de hipoteca",
-        "loanToValue": "Deuda sobre el valor",
-        "loanToValueNote": "Parte del valor que aún debes"
-      },
-      "form": {
-        "name": {
-          "required": "El nombre es obligatorio",
-          "label": "Nombre",
-          "placeholder": "Por ejemplo, casa o piso en la playa"
-        },
-        "purchasePrice": {
-          "requiredForCosts": "Indica también el precio pagado",
-          "required": "Indica el precio pagado o un valor actual",
-          "label": "Precio pagado"
-        },
-        "valuationDate": {
-          "required": "Elige una fecha",
-          "label": "Fecha de la tasación"
-        },
-        "saved": "Propiedad guardada.",
-        "failed": "No se ha podido guardar la propiedad. Inténtalo de nuevo.",
-        "optional": "(opcional)",
-        "eyebrow": "Propiedades",
-        "editTitle": "Editar propiedad",
-        "newTitle": "Nueva propiedad",
-        "update": "Guardar cambios",
-        "create": "Añadir propiedad",
-        "address": {
-          "label": "Dirección"
-        },
-        "currency": {
-          "label": "Divisa",
-          "description": "Para todos sus importes. Tiene que ser la misma que la de la hipoteca."
-        },
-        "value": {
-          "title": "Valor actual",
-          "description": "Tu mejor estimación a día de hoy. Si no la indicas, el precio pagado cuenta como valor.",
-          "label": "Valor"
-        },
-        "purchase": {
-          "title": "Compra",
-          "description": "Se usa para calcular tu ganancia."
-        },
-        "purchaseDate": {
-          "clear": "Quitar la fecha",
-          "label": "Fecha de compra"
-        },
-        "purchaseCosts": {
-          "label": "Gastos de compra",
-          "description": "Impuestos, notaría y agencia."
-        },
-        "mortgages": {
-          "title": "Hipotecas",
-          "description": "Vincula las cuentas de hipoteca de esta propiedad para ver tu capital propio.",
-          "empty": "No tienes cuentas de hipoteca libres en {{currency}}."
-        },
-        "notes": {
-          "label": "Notas"
-        }
-      },
-      "mortgages": {
-        "title": "Hipotecas",
-        "empty": "No hay ninguna hipoteca vinculada. Edita la propiedad para vincular una y ver tu capital propio."
-      },
-      "row": {
-        "sold": "Vendida el {{date}}",
-        "equity": "Capital propio: {{amount}}"
-      },
-      "sale": {
-        "undone": "La propiedad vuelve a ser tuya.",
-        "undoFailed": "No se ha podido deshacer la venta. Inténtalo de nuevo.",
-        "formTitle": "Marcar como vendida",
-        "soldTitle": "Vendiste esta propiedad",
-        "title": "¿Has vendido esta propiedad?",
-        "soldDescription": "Ya no cuenta en tu patrimonio neto. Deshaz la venta si fue un error.",
-        "description": "Sale de tu patrimonio neto y conserva su historial y la ganancia final.",
-        "undo": "Deshacer venta",
-        "action": "Marcar como vendida"
-      },
-      "valuations": {
-        "deleted": "Tasación eliminada.",
-        "deleteFailed": "No se ha podido eliminar la tasación. Inténtalo de nuevo.",
-        "addTitle": "Añadir una tasación",
-        "editTitle": "Editar tasación",
-        "deleteTitle": "Eliminar tasación",
-        "deleteMessage": "¿Eliminar la tasación del {{date}}?",
-        "title": "Tasaciones",
-        "add": "Añadir tasación",
-        "empty": "Aún no hay tasaciones, así que el precio de compra cuenta como valor.",
-        "editLabel": "Editar la tasación del {{date}}",
-        "deleteLabel": "Eliminar la tasación del {{date}}"
-      },
-      "chart": {
-        "title": "Evolución del valor",
-        "value": "Valor"
-      },
-      "saleForm": {
-        "dateRequired": "Elige una fecha",
-        "priceRequired": "Indica el precio de venta",
-        "saved": "Propiedad marcada como vendida.",
-        "failed": "No se ha podido guardar la venta. Inténtalo de nuevo.",
-        "date": "Fecha de venta",
-        "price": "Precio de venta",
-        "submit": "Marcar como vendida"
-      },
-      "valuationForm": {
-        "dateRequired": "Elige una fecha",
-        "valueRequired": "Indica un valor",
-        "saved": "Tasación guardada.",
-        "failed": "No se ha podido guardar la tasación. Inténtalo de nuevo.",
-        "date": "Fecha",
-        "replaces": "Sustituye la tasación que tienes de este día.",
-        "value": "Valor"
-      },
-      "list": {
-        "add": "Añadir propiedad",
-        "title": "Propiedades",
-        "error": "No se han podido cargar tus propiedades.",
-        "empty": {
-          "title": "Aún no hay propiedades",
-          "description": "Añade tu casa o cualquier otra propiedad para seguir su valor, vincular su hipoteca e incluirla en tu patrimonio neto."
-        },
-        "owned": "En propiedad",
-        "sold": "Vendidas"
       }
     }
   },
@@ -3630,7 +3464,7 @@
       "profile": "Ver tu nombre y foto de perfil",
       "email": "Ver tu dirección de correo electrónico",
       "offlineAccess": "Seguir conectada hasta que la desconectes",
-      "gualletRead": "Leer tus cuentas, movimientos, categorías, presupuestos, propiedades, objetivos de ahorro y pagos recurrentes. No puede cambiar nada.",
+      "gualletRead": "Leer tus cuentas, movimientos, categorías, presupuestos, objetivos de ahorro y pagos recurrentes. No puede cambiar nada.",
       "accountsRead": "Leer tus cuentas y sus saldos",
       "accountsWrite": "Crear, cambiar y eliminar tus cuentas",
       "institutionsRead": "Leer tus instituciones",
@@ -3641,8 +3475,6 @@
       "categoriesWrite": "Crear, cambiar y eliminar tus categorías y reglas de categorización",
       "budgetsRead": "Leer tus presupuestos, objetivos de ahorro y pagos recurrentes",
       "budgetsWrite": "Crear, cambiar y eliminar tus presupuestos, objetivos de ahorro y pagos recurrentes",
-      "propertiesRead": "Leer tus propiedades, con sus direcciones, notas y valores",
-      "propertiesWrite": "Crear, cambiar y eliminar tus propiedades",
       "reportsRead": "Ver informes sobre tus finanzas"
     },
     "authorize": {

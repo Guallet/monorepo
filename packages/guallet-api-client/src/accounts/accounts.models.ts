@@ -101,6 +101,7 @@ export interface SavingAccountProperties {
 }
 
 export interface MortgageAccountProperties {
+  propertyValue?: number | null;
   mortgageAmount?: number | null;
   interestRate?: number | null;
   termLength?: number | null;

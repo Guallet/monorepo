@@ -16,8 +16,6 @@ const API_SCOPES = [
   'categories:write',
   'budgets:read',
   'budgets:write',
-  'properties:read',
-  'properties:write',
   'reports:read',
 ];
 

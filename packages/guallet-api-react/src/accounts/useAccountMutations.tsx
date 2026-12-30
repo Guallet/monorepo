@@ -4,7 +4,6 @@ import {
   UpdateAccountRequest,
 } from '@guallet/api-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { PROPERTIES_QUERY_KEY } from '../properties/useProperties';
 import { useGualletClient } from './../GualletClientProvider';
 
 const ACCOUNTS_QUERY_KEY = 'accounts';
@@ -14,11 +13,9 @@ export function useAccountMutations() {
   const gualletClient = useGualletClient();
 
   const invalidateCacheData = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: [ACCOUNTS_QUERY_KEY] }),
-      // A mortgage's balance changes the equity of its property.
-      queryClient.invalidateQueries({ queryKey: [PROPERTIES_QUERY_KEY] }),
-    ]);
+    await queryClient.invalidateQueries({
+      queryKey: [ACCOUNTS_QUERY_KEY],
+    });
   };
 
   const createAccountMutation = useUserScopedMutation({

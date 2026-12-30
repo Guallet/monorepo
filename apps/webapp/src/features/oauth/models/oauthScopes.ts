@@ -20,7 +20,7 @@ export function describeOAuthScope(scope: string, t: TFunction): string {
     case 'guallet:read':
       return t(
         'oauth.scopes.gualletRead',
-        'Read your accounts, transactions, categories, budgets, properties, saving goals and regular payments. It cannot change anything.',
+        'Read your accounts, transactions, categories, budgets, saving goals and regular payments. It cannot change anything.',
       );
     case 'accounts:read':
       return t(
@@ -65,16 +65,6 @@ export function describeOAuthScope(scope: string, t: TFunction): string {
       return t(
         'oauth.scopes.budgetsWrite',
         'Create, change and delete your budgets, saving goals and regular payments',
-      );
-    case 'properties:read':
-      return t(
-        'oauth.scopes.propertiesRead',
-        'Read your properties, with their addresses, notes and values',
-      );
-    case 'properties:write':
-      return t(
-        'oauth.scopes.propertiesWrite',
-        'Create, change and delete your properties',
       );
     case 'reports:read':
       return t('oauth.scopes.reportsRead', 'Read reports about your finances');

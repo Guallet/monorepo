@@ -33,6 +33,7 @@ const createAccountFormBaseSchema = (t: TFunction) =>
     creditCardCreditLimit: z.number().nullable().optional(),
     creditCardCycleDay: z.number().nullable().optional(),
     savingsInterestRate: z.number().nullable().optional(),
+    mortgagePropertyValue: z.number().nullable().optional(),
     mortgageAmount: z.number().nullable().optional(),
     mortgageInterestRate: z.number().nullable().optional(),
     mortgageTermLength: z.number().nullable().optional(),
@@ -112,6 +113,14 @@ export const createAccountFormDataSchema = (t: TFunction) =>
         break;
       case AccountTypeDto.MORTGAGE:
         required(
+          values.mortgagePropertyValue,
+          'mortgagePropertyValue',
+          t(
+            'feature.accounts.validation.propertyValue',
+            'Property value is required',
+          ),
+        );
+        required(
           values.mortgageAmount,
           'mortgageAmount',
           t(
@@ -185,6 +194,7 @@ const SPECIFIC_FIELDS_BY_TYPE: Partial<
   ],
   [AccountTypeDto.SAVINGS]: ['savingsInterestRate'],
   [AccountTypeDto.MORTGAGE]: [
+    'mortgagePropertyValue',
     'mortgageAmount',
     'mortgageInterestRate',
     'mortgageTermLength',
@@ -234,6 +244,7 @@ export function getAccountProperties(
       };
     case AccountTypeDto.MORTGAGE:
       return {
+        propertyValue: values.mortgagePropertyValue ?? null,
         mortgageAmount: values.mortgageAmount ?? null,
         interestRate: values.mortgageInterestRate ?? null,
         termLength: values.mortgageTermLength ?? null,

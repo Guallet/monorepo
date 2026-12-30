@@ -213,8 +213,7 @@
   },
   "common": {
     "actions": {
-      "cancel": "Cancel",
-      "save": "Save"
+      "cancel": "Cancel"
     },
     "cancel": "Cancel",
     "retry": "Retry",
@@ -253,7 +252,6 @@
       },
       "dashboard": "Dashboard",
       "accounts": "Accounts",
-      "properties": "Properties",
       "transactions": "Transactions",
       "inbox": "Inbox",
       "budgets": "Budgets",
@@ -941,13 +939,11 @@
             "transactions": "Transactions",
             "categories": "Categories",
             "budgets": "Budgets",
-            "properties": "Properties",
             "reports": "Reports"
           },
           "resourceDescriptions": {
             "categories": "Includes your categorisation rules.",
-            "budgets": "Includes your saving goals and regular payments.",
-            "properties": "Includes their addresses and notes. Debt and equity also need access to accounts."
+            "budgets": "Includes your saving goals and regular payments."
           },
           "name": {
             "required": "Name is required",
@@ -1270,16 +1266,13 @@
       "kpis": {
         "unavailable": "Unavailable",
         "loadFailed": "Couldn't load this figure",
-        "accountCount_one": "{{count}} account",
-        "accountCount_other": "{{count}} accounts",
-        "accountsAndProperties": "{{accounts}}, {{properties}}",
-        "propertyCount_one": "{{count}} property",
-        "propertyCount_other": "{{count}} properties",
         "vsPrevious": "vs previous period",
         "comparisonFailed": "Couldn't load the previous period",
         "netWorth": "Net worth",
-        "netWorthMoreCurrencies_one": "Plus {{count}} other currency",
-        "netWorthMoreCurrencies_other": "Plus {{count}} other currencies",
+        "netWorthOtherCurrencies_one": "Plus accounts in {{count}} other currency",
+        "netWorthOtherCurrencies_other": "Plus accounts in {{count}} other currencies",
+        "netWorthAccounts_one": "Across {{count}} account",
+        "netWorthAccounts_other": "Across {{count}} accounts",
         "income": "Income",
         "spending": "Spending",
         "saved": "Saved",
@@ -2546,6 +2539,7 @@
           "interestRate": "Interest rate",
           "creditLimit": "Credit limit",
           "cycleDay": "Billing cycle day",
+          "propertyValue": "Property value",
           "mortgageAmount": "Mortgage amount",
           "termLength": "Term length",
           "termLengthYears_one": "{{count}} years",
@@ -2618,8 +2612,6 @@
           "netWorth": "Net worth",
           "coverage_one": "Across {{accountCount}} account in {{currencyCount}} currencies",
           "coverage_other": "Across {{accountCount}} accounts in {{currencyCount}} currencies",
-          "properties_one": "Includes {{count}} property",
-          "properties_other": "Includes {{count}} properties",
           "assets": "Assets",
           "liabilities": "Liabilities"
         },
@@ -2630,8 +2622,7 @@
           "title": "No matching accounts",
           "description": "Try a different search term or clear the current filter to see all your accounts.",
           "clearSearch": "Clear search"
-        },
-        "propertiesError": "Couldn't load your properties, so your net worth may leave them out."
+        }
       },
       "add": {
         "errors": {
@@ -2681,6 +2672,9 @@
           },
           "cycleDay": {
             "label": "Cycle day"
+          },
+          "propertyValue": {
+            "label": "Property value"
           },
           "mortgageAmount": {
             "label": "Mortgage amount"
@@ -2769,6 +2763,7 @@
         "interestRate": "Interest rate is required",
         "creditLimit": "Credit limit is required",
         "cycleDay": "Cycle day is required",
+        "propertyValue": "Property value is required",
         "mortgageAmount": "Mortgage amount is required",
         "termLength": "Term length is required",
         "loanAmount": "Loan amount is required"
@@ -2948,165 +2943,6 @@
           "title": "Delete institution",
           "message": "Delete {{name}}? Accounts must be moved to another institution first."
         }
-      }
-    },
-    "properties": {
-      "linkedCard": {
-        "title": "Property"
-      },
-      "delete": {
-        "deleted": "Property deleted.",
-        "failed": "Couldn't delete the property. Please try again.",
-        "dialogTitle": "Delete property",
-        "dialogMessage": "Delete \"{{name}}\" and its valuations?",
-        "title": "Delete this property",
-        "description": "Removes it with all its valuations. Linked mortgage accounts stay.",
-        "action": "Delete property"
-      },
-      "details": {
-        "purchaseDate": "Purchase date",
-        "purchasePrice": "Price paid",
-        "purchaseCosts": "Purchase costs",
-        "title": "Details",
-        "error": "Couldn't load this property.",
-        "screenTitle": "Property",
-        "sold": "Sold",
-        "edit": "Edit"
-      },
-      "figures": {
-        "salePrice": "Sale price",
-        "soldOn": "Sold on {{date}}",
-        "value": "Current value",
-        "valuedOn": "Valued on {{date}}",
-        "fromPurchase": "From the purchase price",
-        "finalGain": "Final gain",
-        "gain": "Gain since purchase",
-        "afterCosts": "After purchase costs",
-        "equity": "Equity",
-        "debt": "{{amount}} left on mortgages",
-        "loanToValue": "Loan to value",
-        "loanToValueNote": "Share of the value still owed"
-      },
-      "form": {
-        "name": {
-          "required": "Name is required",
-          "label": "Name",
-          "placeholder": "For example, home or beach flat"
-        },
-        "purchasePrice": {
-          "requiredForCosts": "Enter the price paid too",
-          "required": "Enter the price paid or a current value",
-          "label": "Price paid"
-        },
-        "valuationDate": {
-          "required": "Pick a date",
-          "label": "Valued on"
-        },
-        "saved": "Property saved.",
-        "failed": "Couldn't save the property. Please try again.",
-        "optional": "(optional)",
-        "eyebrow": "Properties",
-        "editTitle": "Edit property",
-        "newTitle": "New property",
-        "update": "Save changes",
-        "create": "Add property",
-        "address": {
-          "label": "Address"
-        },
-        "currency": {
-          "label": "Currency",
-          "description": "For all its amounts. It has to match the mortgage."
-        },
-        "value": {
-          "title": "Current value",
-          "description": "Your best estimate today. Without one, the price paid counts as the value.",
-          "label": "Value"
-        },
-        "purchase": {
-          "title": "Purchase",
-          "description": "Used to work out your gain."
-        },
-        "purchaseDate": {
-          "clear": "Remove the date",
-          "label": "Purchase date"
-        },
-        "purchaseCosts": {
-          "label": "Purchase costs",
-          "description": "Taxes, legal and agency fees."
-        },
-        "mortgages": {
-          "title": "Mortgages",
-          "description": "Link the mortgage accounts of this property to see your equity.",
-          "empty": "You have no free mortgage accounts in {{currency}}."
-        },
-        "notes": {
-          "label": "Notes"
-        }
-      },
-      "mortgages": {
-        "title": "Mortgages",
-        "empty": "No mortgage linked. Edit the property to link one and see your equity."
-      },
-      "row": {
-        "sold": "Sold {{date}}",
-        "equity": "Equity {{amount}}"
-      },
-      "sale": {
-        "undone": "The property is yours again.",
-        "undoFailed": "Couldn't undo the sale. Please try again.",
-        "formTitle": "Mark as sold",
-        "soldTitle": "You sold this property",
-        "title": "Sold this property?",
-        "soldDescription": "It no longer counts towards your net worth. Undo the sale if it was a mistake.",
-        "description": "It leaves your net worth and keeps its history and final gain.",
-        "undo": "Undo sale",
-        "action": "Mark as sold"
-      },
-      "valuations": {
-        "deleted": "Valuation deleted.",
-        "deleteFailed": "Couldn't delete the valuation. Please try again.",
-        "addTitle": "Add a valuation",
-        "editTitle": "Edit valuation",
-        "deleteTitle": "Delete valuation",
-        "deleteMessage": "Delete the valuation of {{date}}?",
-        "title": "Valuations",
-        "add": "Add valuation",
-        "empty": "No valuations yet, so the purchase price counts as the value.",
-        "editLabel": "Edit the valuation of {{date}}",
-        "deleteLabel": "Delete the valuation of {{date}}"
-      },
-      "chart": {
-        "title": "Value over time",
-        "value": "Value"
-      },
-      "saleForm": {
-        "dateRequired": "Pick a date",
-        "priceRequired": "Enter the sale price",
-        "saved": "Property marked as sold.",
-        "failed": "Couldn't save the sale. Please try again.",
-        "date": "Sale date",
-        "price": "Sale price",
-        "submit": "Mark as sold"
-      },
-      "valuationForm": {
-        "dateRequired": "Pick a date",
-        "valueRequired": "Enter a value",
-        "saved": "Valuation saved.",
-        "failed": "Couldn't save the valuation. Please try again.",
-        "date": "Date",
-        "replaces": "Replaces the valuation you have on this day.",
-        "value": "Value"
-      },
-      "list": {
-        "add": "Add property",
-        "title": "Properties",
-        "error": "Couldn't load your properties.",
-        "empty": {
-          "title": "No properties yet",
-          "description": "Add your home or any other property to follow its value, link its mortgage and include it in your net worth."
-        },
-        "owned": "Owned",
-        "sold": "Sold"
       }
     }
   },
@@ -3583,7 +3419,7 @@
       "profile": "See your name and profile picture",
       "email": "See your email address",
       "offlineAccess": "Stay connected until you disconnect it",
-      "gualletRead": "Read your accounts, transactions, categories, budgets, properties, saving goals and regular payments. It cannot change anything.",
+      "gualletRead": "Read your accounts, transactions, categories, budgets, saving goals and regular payments. It cannot change anything.",
       "accountsRead": "Read your accounts and their balances",
       "accountsWrite": "Create, change and delete your accounts",
       "institutionsRead": "Read your institutions",
@@ -3594,8 +3430,6 @@
       "categoriesWrite": "Create, change and delete your categories and categorisation rules",
       "budgetsRead": "Read your budgets, saving goals and regular payments",
       "budgetsWrite": "Create, change and delete your budgets, saving goals and regular payments",
-      "propertiesRead": "Read your properties, with their addresses, notes and values",
-      "propertiesWrite": "Create, change and delete your properties",
       "reportsRead": "Read reports about your finances"
     },
     "authorize": {

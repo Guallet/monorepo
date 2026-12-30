@@ -10,8 +10,6 @@ export type PersonalTokenScope =
   | 'categories:write'
   | 'budgets:read'
   | 'budgets:write'
-  | 'properties:read'
-  | 'properties:write'
   | 'reports:read'
   | 'profile'
   | 'email';

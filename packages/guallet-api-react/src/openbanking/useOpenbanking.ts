@@ -63,8 +63,6 @@ export function useBankJob(id?: string, jobId?: string) {
       [OPENBANKING_QUERY_KEY, 'accounts', id],
       [OPENBANKING_QUERY_KEY, 'connections'],
       ['accounts'],
-      // A synced mortgage changes the equity of its property.
-      ['properties'],
       ['transactions'],
       ['accounts-transactions'],
       ['accounts-charts'],

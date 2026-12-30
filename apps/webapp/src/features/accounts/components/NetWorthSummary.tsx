@@ -1,4 +1,4 @@
-import { AccountDto, MoneyDto } from '@guallet/api-client';
+import { AccountDto } from '@guallet/api-client';
 import { Money } from '@guallet/money';
 import { useTheme } from '@guallet/ui-react';
 import { Card, Divider, Group, Stack, Text } from '@mantine/core';
@@ -14,26 +14,18 @@ function formatMoney(amount: number, currency: string): string {
 
 interface NetWorthSummaryProps {
   accounts: AccountDto[];
-  /** Current values of the properties the user owns. */
-  propertyValues: MoneyDto[];
 }
 
-export function NetWorthSummary({
-  accounts,
-  propertyValues,
-}: Readonly<NetWorthSummaryProps>) {
+export function NetWorthSummary({ accounts }: Readonly<NetWorthSummaryProps>) {
   const { spacing } = useTheme();
   const { t } = useTranslation();
   const defaultCurrency = useDefaultCurrency();
 
   const { totals, assets, liabilities, primary, currencies } = useMemo(() => {
-    const balances = [
-      ...accounts.map((account) => ({
-        currency: account.currency.toUpperCase(),
-        amount: Number(account.balance.amount),
-      })),
-      ...propertyValues,
-    ];
+    const balances = accounts.map((account) => ({
+      currency: account.currency.toUpperCase(),
+      amount: Number(account.balance.amount),
+    }));
     const totals = sumByCurrency(balances);
     const counts: Record<string, number> = {};
     for (const { currency } of balances) {
@@ -51,7 +43,7 @@ export function NetWorthSummary({
       primary,
       currencies: Object.keys(totals),
     };
-  }, [accounts, propertyValues, defaultCurrency]);
+  }, [accounts, defaultCurrency]);
 
   const primaryTotal = totals[primary] ?? 0;
   const secondaryCurrencies = currencies.filter((c) => c !== primary);
@@ -105,15 +97,6 @@ export function NetWorthSummary({
                 'Across {{accountCount}} accounts in {{currencyCount}} currencies',
             })}
           </Text>
-          {propertyValues.length > 0 && (
-            <Text size="xs" c="dimmed">
-              {t('feature.accounts.list.summary.properties', {
-                count: propertyValues.length,
-                defaultValue_one: 'Includes {{count}} property',
-                defaultValue_other: 'Includes {{count}} properties',
-              })}
-            </Text>
-          )}
         </Stack>
 
         <Group gap="lg" align="flex-start">
