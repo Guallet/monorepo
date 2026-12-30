@@ -6,12 +6,15 @@ import {
 } from '@nestjs/common';
 import { Account } from './entities/account.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { CreateAccountRequest } from './dto/create-account-request.dto';
 import { AccountType } from './entities/accountType.model';
 import { UpdateAccountRequest } from './dto/update-account-request.dto';
 import { AccountSource } from './entities/accountSource.model';
 import { Transaction } from '../transactions/entities/transaction.entity';
+import { BankConnection } from '../openbanking/entities/bank-connection.entity';
+import { ConnectedAccount } from '../openbanking/entities/connected-account.entity';
+import { SavingGoal } from '../saving-goals/entities/saving-goal.entity';
 import { InstitutionsService } from '../institutions/institutions.service';
 import { balanceAdjustment } from './balance-adjustment';
 import { removeEntity } from 'src/database/remove-entity';
@@ -229,30 +232,73 @@ export class AccountsService {
     });
   }
 
+  /**
+   * Deletes the account and all its transactions, and takes it out of the
+   * user's saving goals.
+   */
   async removeUserAccount(args: {
     user_id: string;
     account_id: string;
   }): Promise<Account> {
-    const account = await this.repository.findOne({
-      where: {
-        id: args.account_id,
-        user_id: args.user_id,
-      },
+    return this.repository.manager.transaction(async (manager) => {
+      await this.waitForBankJobs(manager, args);
+      const accounts = manager.getRepository(Account);
+      // Locked, so nobody adds transactions to it in the meantime.
+      const account = await accounts.findOne({
+        where: { id: args.account_id, user_id: args.user_id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!account) {
+        throw new NotFoundException();
+      }
+
+      await manager
+        .getRepository(Transaction)
+        .delete({ accountId: account.id });
+      await this.removeFromSavingGoals(manager, account);
+      return removeEntity(accounts, account);
     });
-
-    if (account) {
-      return removeEntity(this.repository, account);
-    }
-
-    throw new NotFoundException();
   }
 
-  async remove(id: string): Promise<Account> {
-    const account = await this.repository.findOne({ where: { id: id } });
-    if (account) {
-      return removeEntity(this.repository, account);
-    }
+  /**
+   * Bank jobs hold the lock of their connection while they write through other
+   * database connections. Waiting for them before locking anything else avoids
+   * a deadlock with a sync of this account.
+   */
+  private async waitForBankJobs(
+    manager: EntityManager,
+    { user_id, account_id }: { user_id: string; account_id: string },
+  ): Promise<void> {
+    const links = await manager.getRepository(ConnectedAccount).find({
+      where: { user_id, guallet_account_id: account_id },
+    });
+    if (links.length === 0) return;
+    await manager.getRepository(BankConnection).find({
+      where: {
+        user_id,
+        provider_id: In(links.map(({ provider }) => provider)),
+      },
+      lock: { mode: 'pessimistic_write' },
+    });
+  }
 
-    throw new NotFoundException();
+  /** Goals keep a plain list of account ids, so no foreign key does this. */
+  private async removeFromSavingGoals(
+    manager: EntityManager,
+    account: Account,
+  ): Promise<void> {
+    const repository = manager.getRepository(SavingGoal);
+    const goals = await repository.find({
+      where: { userId: account.user_id },
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_write' },
+    });
+    const linked = goals.filter(({ accounts }) =>
+      accounts.includes(account.id),
+    );
+    for (const goal of linked) {
+      goal.accounts = goal.accounts.filter((id) => id !== account.id);
+    }
+    if (linked.length > 0) await repository.save(linked);
   }
 }

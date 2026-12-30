@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AccountsService } from '../src/features/accounts/accounts.service';
 import { Account } from '../src/features/accounts/entities/account.entity';
@@ -9,6 +10,9 @@ import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
 import type { InstitutionsService } from '../src/features/institutions/institutions.service';
+import { BankConnection } from '../src/features/openbanking/entities/bank-connection.entity';
+import { ConnectedAccount } from '../src/features/openbanking/entities/connected-account.entity';
+import { SavingGoal } from '../src/features/saving-goals/entities/saving-goal.entity';
 import { Transaction } from '../src/features/transactions/entities/transaction.entity';
 import { User } from '../src/features/users/entities/user.entity';
 
@@ -27,11 +31,14 @@ describe('Account balance updates on PostgreSQL', () => {
       password: process.env.DATABASE_PASSWORD,
       entities: [
         Account,
+        BankConnection,
+        ConnectedAccount,
         Property,
         PropertyValuation,
         Budget,
         Category,
         Institution,
+        SavingGoal,
         Transaction,
         User,
       ],
@@ -90,5 +97,120 @@ describe('Account balance updates on PostgreSQL', () => {
     for (const { amount } of adjustments) {
       expect(String(amount)).toMatch(/^-?\d+(\.\d{1,2})?$/);
     }
+  });
+
+  it('deletes an account with its transactions, and nothing else', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const transactions = dataSource.getRepository(Transaction);
+    const service = new AccountsService(accounts, {} as InstitutionsService);
+    const [deleted, kept] = await accounts.save(
+      ['Deleted', 'Kept'].map((name) => ({
+        type: AccountType.CURRENT_ACCOUNT,
+        currency: 'GBP',
+        user_id: userId,
+        name,
+        balance: 0,
+      })),
+    );
+    await transactions.save(
+      [deleted, deleted, kept].map(({ id }) => ({
+        accountId: id,
+        amount: 1,
+        currency: 'GBP',
+        date: new Date(),
+      })),
+    );
+
+    const goals = dataSource.getRepository(SavingGoal);
+    const [shared, single] = await goals.save(
+      [[deleted.id, kept.id], [deleted.id]].map((ids) => ({
+        userId,
+        name: 'Goal',
+        target_amount: 10,
+        accounts: ids,
+      })),
+    );
+
+    await expect(
+      service.removeUserAccount({
+        user_id: randomUUID(),
+        account_id: deleted.id,
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(await transactions.countBy({ accountId: deleted.id })).toBe(2);
+
+    const removed = await service.removeUserAccount({
+      user_id: userId,
+      account_id: deleted.id,
+    });
+
+    expect(removed.id).toBe(deleted.id);
+    expect(await accounts.existsBy({ id: deleted.id })).toBe(false);
+    expect(await transactions.countBy({ accountId: deleted.id })).toBe(0);
+    expect(await transactions.countBy({ accountId: kept.id })).toBe(1);
+    expect((await goals.findOneByOrFail({ id: shared.id })).accounts).toEqual([
+      kept.id,
+    ]);
+    expect((await goals.findOneByOrFail({ id: single.id })).accounts).toEqual(
+      [],
+    );
+  });
+
+  it('waits for a bank sync before it locks the account', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const service = new AccountsService(accounts, {} as InstitutionsService);
+    const account = await accounts.save({
+      type: AccountType.CURRENT_ACCOUNT,
+      currency: 'GBP',
+      user_id: userId,
+      name: 'Synced',
+      balance: 0,
+    });
+    const connection = await dataSource.getRepository(BankConnection).save({
+      user_id: userId,
+      provider_id: 'nordigen',
+      accounts: [],
+    });
+    await dataSource.getRepository(ConnectedAccount).save({
+      user_id: userId,
+      provider: 'nordigen',
+      remote_account_id: 'remote',
+      guallet_account_id: account.id,
+    });
+    // A sync holds this lock and writes through other database connections.
+    const sync = dataSource.createQueryRunner();
+    await sync.startTransaction();
+    let removal: Promise<unknown> | undefined;
+    try {
+      const [{ pid }]: { pid: number }[] = await sync.query(
+        'SELECT pg_backend_pid() AS "pid"',
+      );
+      await sync.query(
+        'SELECT 1 FROM "bank_connections" WHERE "id" = $1 FOR UPDATE',
+        [connection.id],
+      );
+      removal = service.removeUserAccount({
+        user_id: userId,
+        account_id: account.id,
+      });
+      await vi.waitFor(async () => {
+        const waiting: unknown[] = await dataSource.query(
+          `SELECT 1 FROM "pg_stat_activity"
+           WHERE $1 = ANY(pg_blocking_pids("pid"))`,
+          [pid],
+        );
+        expect(waiting).toHaveLength(1);
+      });
+      // Fails if the removal already holds the account: that is the deadlock.
+      await dataSource.query(
+        'SELECT 1 FROM "accounts" WHERE "id" = $1 FOR UPDATE NOWAIT',
+        [account.id],
+      );
+    } finally {
+      await sync.rollbackTransaction();
+      await sync.release();
+      await removal;
+    }
+    expect(await accounts.existsBy({ id: account.id })).toBe(false);
   });
 });

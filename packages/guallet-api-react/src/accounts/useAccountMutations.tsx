@@ -1,5 +1,6 @@
 import { useUserScopedMutation } from '../userScopedMutation';
 import {
+  AccountDto,
   CreateAccountRequest,
   UpdateAccountRequest,
 } from '@guallet/api-client';
@@ -8,6 +9,14 @@ import { PROPERTIES_QUERY_KEY } from '../properties/propertyCache';
 import { useGualletClient } from './../GualletClientProvider';
 
 const ACCOUNTS_QUERY_KEY = 'accounts';
+// What an account's transactions and balance count towards.
+const DEPENDENT_QUERY_KEYS = [
+  'transactions',
+  'budgets',
+  'reports',
+  'savingGoals',
+  'openbanking',
+];
 
 export function useAccountMutations() {
   const queryClient = useQueryClient();
@@ -51,7 +60,19 @@ export function useAccountMutations() {
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.accounts.delete(id);
     },
-    onSuccess: invalidateCacheData,
+    onSuccess: (_, { id }) => {
+      // At once: the refetch below isn't awaited, and may fail.
+      queryClient.setQueryData<AccountDto[]>([ACCOUNTS_QUERY_KEY], (accounts) =>
+        accounts?.filter((account) => account?.id !== id),
+      );
+      // Not awaited: the screen of the deleted account would wait for its own
+      // query, which can only fail now, before it could close.
+      void invalidateCacheData();
+      // Deleting an account deletes its transactions too.
+      for (const key of DEPENDENT_QUERY_KEYS) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    },
     onError: async (error) => {
       console.error(error);
     },
