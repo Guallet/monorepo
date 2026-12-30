@@ -2,6 +2,7 @@ import type { PropertyDto } from '@guallet/api-client';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { primeQueryCache } from '../primeQueryCache';
+import { startUserCacheScope } from '../userScopedMutation';
 import {
   cacheSavedProperty,
   forgetDeletedProperty,
@@ -65,6 +66,37 @@ describe('property cache', () => {
 
     expect(queryClient.getQueryData(detailKey)).toBeUndefined();
   });
+
+  it.each([
+    [
+      'saved',
+      (queryClient: QueryClient) =>
+        cacheSavedProperty(queryClient, property(2)),
+    ],
+    [
+      'deleted',
+      (queryClient: QueryClient) => forgetDeletedProperty(queryClient, 'home'),
+    ],
+  ])(
+    "leaves the next user's cache alone when a property was being %s",
+    async (_change, change) => {
+      const { queryClient } = setup();
+
+      const changing = change(queryClient);
+      // The user signs out, and another one signs in, during the cancellation.
+      startUserCacheScope(queryClient);
+      queryClient.clear();
+      const next = property(3);
+      queryClient.setQueryData(detailKey, next);
+      queryClient.setQueryData([PROPERTIES_QUERY_KEY], [next]);
+      await changing;
+
+      expect(queryClient.getQueryData(detailKey)).toBe(next);
+      expect(
+        queryClient.getQueryState([PROPERTIES_QUERY_KEY])?.isInvalidated,
+      ).toBe(false);
+    },
+  );
 
   it('leaves the requests of other properties alone', async () => {
     const { queryClient } = setup();

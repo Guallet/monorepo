@@ -1,5 +1,6 @@
 import type { PropertyDto } from '@guallet/api-client';
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { rememberUserCacheScope } from '../userScopedMutation';
 
 export const PROPERTIES_QUERY_KEY = 'properties';
 
@@ -20,7 +21,19 @@ async function cancelOlderReads(
   ]);
 }
 
-async function refreshList(queryClient: QueryClient): Promise<void> {
+/**
+ * Changes the cache of one property, and refreshes the list. Does nothing if
+ * the signed-in user changes meanwhile: the cache is then another user's.
+ */
+async function changeCache(
+  queryClient: QueryClient,
+  id: string,
+  change: (queryKey: QueryKey) => void,
+): Promise<void> {
+  const isSameUser = rememberUserCacheScope(queryClient);
+  await cancelOlderReads(queryClient, id);
+  if (!isSameUser()) return;
+  change([PROPERTIES_QUERY_KEY, id]);
   await queryClient.invalidateQueries({
     queryKey: [PROPERTIES_QUERY_KEY],
     exact: true,
@@ -32,9 +45,9 @@ export async function cacheSavedProperty(
   queryClient: QueryClient,
   property: PropertyDto,
 ): Promise<void> {
-  await cancelOlderReads(queryClient, property.id);
-  queryClient.setQueryData([PROPERTIES_QUERY_KEY, property.id], property);
-  await refreshList(queryClient);
+  await changeCache(queryClient, property.id, (queryKey) =>
+    queryClient.setQueryData(queryKey, property),
+  );
 }
 
 /** Drops a deleted property from the cache, and refreshes the list. */
@@ -42,7 +55,7 @@ export async function forgetDeletedProperty(
   queryClient: QueryClient,
   id: string,
 ): Promise<void> {
-  await cancelOlderReads(queryClient, id);
-  queryClient.removeQueries({ queryKey: [PROPERTIES_QUERY_KEY, id] });
-  await refreshList(queryClient);
+  await changeCache(queryClient, id, (queryKey) =>
+    queryClient.removeQueries({ queryKey }),
+  );
 }
