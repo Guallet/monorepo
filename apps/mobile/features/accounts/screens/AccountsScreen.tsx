@@ -15,11 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AccountDto, AccountTypeDto } from '@guallet/api-client';
-import {
-  ownedPropertyValues,
-  useAccounts,
-  useProperties,
-} from '@guallet/api-react';
+import { useAccounts } from '@guallet/api-react';
+import { useOwnedPropertyValues } from '@/features/properties/useOwnedPropertyValues';
 import { AccountRow } from '../components/AccountRow';
 import { AccountsSummary } from '../components/AccountsSummary';
 import { AccountTypeIcon } from '../components/AccountTypeIcon';
@@ -39,25 +36,20 @@ export default function AccountsScreen() {
   const router = useRouter();
   const {
     accounts,
-    isLoading: accountsLoading,
+    isLoading,
     isError,
-    isRefetching,
-    refetch,
+    isRefetching: accountsRefetching,
+    refetch: refetchAccounts,
   } = useAccounts();
   const {
-    properties,
+    propertyValues,
     isLoading: propertiesLoading,
-    isError: propertiesFailed,
+    mayBeIncomplete,
+    isRefetching: propertiesRefetching,
     refetch: refetchProperties,
-  } = useProperties();
-  // The net worth needs both.
-  const isLoading = accountsLoading || propertiesLoading;
-  const propertyValues = useMemo(
-    () => ownedPropertyValues(properties),
-    [properties],
-  );
+  } = useOwnedPropertyValues();
   const refresh = () => {
-    void refetch();
+    void refetchAccounts();
     void refetchProperties();
   };
   const [searchQuery, setSearchQuery] = useState('');
@@ -93,7 +85,7 @@ export default function AccountsScreen() {
         refreshControl={
           <RefreshControl
             onRefresh={refresh}
-            refreshing={isRefetching}
+            refreshing={accountsRefetching || propertiesRefetching}
             tintColor={colors.accent.primary}
           />
         }
@@ -126,16 +118,34 @@ export default function AccountsScreen() {
           </Button>
         </View>
 
+        {!isLoading && !isError && (
+          <>
+            {propertiesLoading ? (
+              <LoadingCard />
+            ) : (
+              (accounts.length > 0 || propertyValues.length > 0) && (
+                <AccountsSummary
+                  accounts={accounts}
+                  propertyValues={propertyValues}
+                />
+              )
+            )}
+            {mayBeIncomplete && (
+              <Text
+                style={{
+                  color: colors.status.error,
+                  fontSize: typography.sizes.sm,
+                }}
+              >
+                Couldn’t load your properties, so your net worth may leave them
+                out. Pull down to try again.
+              </Text>
+            )}
+          </>
+        )}
+
         {isLoading ? (
-          <View
-            style={[
-              styles.loadingCard,
-              {
-                backgroundColor: colors.surface.background.secondary,
-                borderRadius: borderRadius.lg,
-              },
-            ]}
-          />
+          <LoadingCard />
         ) : isError ? (
           <View
             style={[
@@ -164,7 +174,7 @@ export default function AccountsScreen() {
               Check your connection and try again.
             </Text>
             <Button
-              onClick={() => void refetch()}
+              onClick={refresh}
               variant="outline"
               style={styles.messageButton}
             >
@@ -224,21 +234,6 @@ export default function AccountsScreen() {
           </View>
         ) : (
           <>
-            <AccountsSummary
-              accounts={accounts}
-              propertyValues={propertyValues}
-            />
-            {propertiesFailed && (
-              <Text
-                style={{
-                  color: colors.status.error,
-                  fontSize: typography.sizes.sm,
-                }}
-              >
-                Couldn’t load your properties, so your net worth may leave them
-                out. Pull down to try again.
-              </Text>
-            )}
             <TextInput
               label="Search accounts"
               onChangeText={setSearchQuery}
@@ -310,6 +305,21 @@ export default function AccountsScreen() {
         <View style={styles.bottomPad} />
       </KeyboardAwareScrollView>
     </SafeAreaView>
+  );
+}
+
+function LoadingCard() {
+  const { colors, borderRadius } = useTheme();
+  return (
+    <View
+      style={[
+        styles.loadingCard,
+        {
+          backgroundColor: colors.surface.background.secondary,
+          borderRadius: borderRadius.lg,
+        },
+      ]}
+    />
   );
 }
 

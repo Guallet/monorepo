@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAccounts, useAccountCharts } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import { useDashboardDateRange } from '../hooks/useDashboardDateRange';
+import { useOwnedPropertyValues } from '@/features/properties/useOwnedPropertyValues';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import {
   groupBalancesByCurrency,
@@ -30,7 +31,12 @@ interface WealthCardProps {
 export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
   const { defaultCurrency } = useMobileUserPreferences();
-  const { accounts, isLoading } = useAccounts();
+  const { accounts, isLoading: accountsLoading } = useAccounts();
+  const {
+    propertyValues,
+    isLoading: propertiesLoading,
+    mayBeIncomplete,
+  } = useOwnedPropertyValues();
 
   const firstAccountId = accounts[0]?.id ?? '';
   const { startDate: chartStartDate, endDate: chartEndDate } =
@@ -43,8 +49,12 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
   );
 
   const balances = useMemo(
-    () => groupBalancesByCurrency(accounts, defaultCurrency),
-    [accounts, defaultCurrency],
+    () =>
+      groupBalancesByCurrency(
+        [...accounts, ...propertyValues.map((balance) => ({ balance }))],
+        defaultCurrency,
+      ),
+    [accounts, propertyValues, defaultCurrency],
   );
   const singleCurrencyDelta =
     balances.length === 1 &&
@@ -70,7 +80,8 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
     }));
   }, [chartData]);
 
-  if (isLoading) {
+  // The total needs both.
+  if (accountsLoading || propertiesLoading) {
     return (
       <View
         style={[
@@ -123,6 +134,17 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
           {formatCurrency(amount, currency)}
         </Text>
       ))}
+
+      {mayBeIncomplete && (
+        <Text
+          style={{
+            color: colors.button.onPrimaryMuted.default,
+            fontSize: typography.sizes.xs,
+          }}
+        >
+          Couldn’t load your properties, so they may be missing here.
+        </Text>
+      )}
 
       {singleCurrencyDelta && (
         <Text
