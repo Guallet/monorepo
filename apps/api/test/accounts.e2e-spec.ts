@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AccountsService } from '../src/features/accounts/accounts.service';
 import { Account } from '../src/features/accounts/entities/account.entity';
@@ -90,5 +91,46 @@ describe('Account balance updates on PostgreSQL', () => {
     for (const { amount } of adjustments) {
       expect(String(amount)).toMatch(/^-?\d+(\.\d{1,2})?$/);
     }
+  });
+
+  it('deletes an account with its transactions, and nothing else', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const transactions = dataSource.getRepository(Transaction);
+    const service = new AccountsService(accounts, {} as InstitutionsService);
+    const [deleted, kept] = await accounts.save(
+      ['Deleted', 'Kept'].map((name) => ({
+        type: AccountType.CURRENT_ACCOUNT,
+        currency: 'GBP',
+        user_id: userId,
+        name,
+        balance: 0,
+      })),
+    );
+    await transactions.save(
+      [deleted, deleted, kept].map(({ id }) => ({
+        accountId: id,
+        amount: 1,
+        currency: 'GBP',
+        date: new Date(),
+      })),
+    );
+
+    await expect(
+      service.removeUserAccount({
+        user_id: randomUUID(),
+        account_id: deleted.id,
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(await transactions.countBy({ accountId: deleted.id })).toBe(2);
+
+    const removed = await service.removeUserAccount({
+      user_id: userId,
+      account_id: deleted.id,
+    });
+
+    expect(removed.id).toBe(deleted.id);
+    expect(await accounts.existsBy({ id: deleted.id })).toBe(false);
+    expect(await transactions.countBy({ accountId: deleted.id })).toBe(0);
+    expect(await transactions.countBy({ accountId: kept.id })).toBe(1);
   });
 });

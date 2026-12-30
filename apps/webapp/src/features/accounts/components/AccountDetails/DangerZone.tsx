@@ -56,7 +56,7 @@ export function DangerZone({ accountId }: Readonly<DangerZoneProps>) {
         )}
         message={t(
           'feature.accounts.details.dangerZone.deleteDialog.message',
-          'Are you sure you want to delete this account? This action cannot be undone.',
+          'This deletes the account and all its transactions. This action cannot be undone.',
         )}
       />
 

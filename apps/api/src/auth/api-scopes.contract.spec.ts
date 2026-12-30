@@ -26,6 +26,7 @@ function crudRoutes(path: string, scope: string): Record<string, string[]> {
 
 const TOKEN_ROUTES: Record<string, string[]> = {
   ...crudRoutes('accounts', 'accounts'),
+  'DELETE /accounts/:id': ['accounts:write', 'transactions:write'],
   'GET /accounts/:id/transactions': ['accounts:read', 'transactions:read'],
   'GET /accounts/:id/charts': ['accounts:read'],
 

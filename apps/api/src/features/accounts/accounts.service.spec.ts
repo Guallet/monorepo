@@ -30,6 +30,7 @@ describe('AccountsService', () => {
 
   const mockTransactionRepository = {
     save: vi.fn(),
+    delete: vi.fn(),
   };
   const mockInstitutionsService = {
     findOne: vi.fn(),
@@ -792,6 +793,10 @@ describe('AccountsService', () => {
           id: accountId,
           user_id: userId,
         },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(mockTransactionRepository.delete).toHaveBeenCalledWith({
+        accountId,
       });
       expect(mockAccountRepository.remove).toHaveBeenCalledWith(mockAccount);
     });
@@ -805,38 +810,7 @@ describe('AccountsService', () => {
       await expect(
         service.removeUserAccount({ user_id: userId, account_id: accountId }),
       ).rejects.toThrow(NotFoundException);
-    });
-  });
-
-  describe('remove', () => {
-    it('should remove an account by id', async () => {
-      const accountId = 'account-1';
-      const mockAccount = {
-        id: accountId,
-        user_id: 'user-123',
-        name: 'Account',
-        balance: 1000,
-      };
-
-      mockAccountRepository.findOne.mockResolvedValue(mockAccount);
-      mockAccountRepository.remove.mockResolvedValue(mockAccount);
-
-      const result = await service.remove(accountId);
-
-      expect(result).toEqual(mockAccount);
-      expect(mockAccountRepository.findOne).toHaveBeenCalledWith({
-        where: { id: accountId },
-      });
-      expect(mockAccountRepository.remove).toHaveBeenCalledWith(mockAccount);
-    });
-
-    it('should throw NotFoundException when account does not exist', async () => {
-      const accountId = 'non-existent';
-      mockAccountRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.remove(accountId)).rejects.toThrow(
-        NotFoundException,
-      );
+      expect(mockTransactionRepository.delete).not.toHaveBeenCalled();
     });
   });
 });

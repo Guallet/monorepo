@@ -229,30 +229,26 @@ export class AccountsService {
     });
   }
 
+  /** Deletes the account and all its transactions. */
   async removeUserAccount(args: {
     user_id: string;
     account_id: string;
   }): Promise<Account> {
-    const account = await this.repository.findOne({
-      where: {
-        id: args.account_id,
-        user_id: args.user_id,
-      },
+    return this.repository.manager.transaction(async (manager) => {
+      const accounts = manager.getRepository(Account);
+      // Locked, so nobody adds transactions to it in the meantime.
+      const account = await accounts.findOne({
+        where: { id: args.account_id, user_id: args.user_id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!account) {
+        throw new NotFoundException();
+      }
+
+      await manager
+        .getRepository(Transaction)
+        .delete({ accountId: account.id });
+      return removeEntity(accounts, account);
     });
-
-    if (account) {
-      return removeEntity(this.repository, account);
-    }
-
-    throw new NotFoundException();
-  }
-
-  async remove(id: string): Promise<Account> {
-    const account = await this.repository.findOne({ where: { id: id } });
-    if (account) {
-      return removeEntity(this.repository, account);
-    }
-
-    throw new NotFoundException();
   }
 }

@@ -2602,7 +2602,7 @@
           },
           "deleteDialog": {
             "title": "Eliminar cuenta",
-            "message": "¿Seguro que quieres eliminar esta cuenta? Esta acción no se puede deshacer."
+            "message": "Se eliminará la cuenta con todas sus transacciones. Esta acción no se puede deshacer."
           },
           "title": "Zona de peligro",
           "deleteButton": "Eliminar cuenta"

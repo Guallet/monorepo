@@ -317,10 +317,14 @@ export class AccountsController {
     return AccountDto.fromDomain(updatedAccount);
   }
 
-  @ApiOperation({ summary: 'remove' })
+  @ApiOperation({
+    summary: 'Delete an account and all its transactions',
+  })
   @ApiOkResponse({ type: () => AccountDto })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
-  @ApiScopes('accounts:write')
+  @ApiNotFoundResponse({ description: 'Account not found.' })
+  // Deleting the account deletes its transactions too.
+  @ApiScopes('accounts:write', 'transactions:write')
   @Delete(':id')
   async remove(
     @RequestUser() user: UserPrincipal,
@@ -331,13 +335,5 @@ export class AccountsController {
       user_id: user.id,
     });
     return AccountDto.fromDomain(removedAccount);
-    /*
-    TODO: Delete user:
-    - Transactions
-    - Categories
-    - Institutions
-    - Connections
-    - Rules
-    */
   }
 }

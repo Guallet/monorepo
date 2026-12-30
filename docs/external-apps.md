@@ -159,6 +159,8 @@ from the table above:
 - `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
   writes a transaction, so it also needs `transactions:write`. The API checks
   it before saving anything.
+- `DELETE /accounts/:id` deletes the account's transactions too, so it also
+  needs `transactions:write`.
 - `GET /accounts/:id/connection` (open banking link details) and
   `POST /categories/seed` stay session-only.
 

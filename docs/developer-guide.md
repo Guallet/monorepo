@@ -45,8 +45,9 @@ record.
 Routes that return transactions under another resource, such as
 `GET /accounts/:id/transactions`, also need `transactions:read`. The live
 OpenAPI document at `/docs` shows each endpoint's scopes. The
-`create_balance_transaction` option on accounts writes a transaction, so it
-also needs `transactions:write`. An update that changes the currency as well
+`create_balance_transaction` option on accounts writes a transaction, so it also
+needs `transactions:write`. So does `DELETE /accounts/:id`, because it deletes
+the account's transactions too. An update that changes the currency as well
 records no transaction, because the two balances can't be compared.
 
 Currency codes are accepted in any case, and always saved and returned in upper
