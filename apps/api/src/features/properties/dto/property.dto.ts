@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Property } from '../entities/property.entity';
 import { getPropertyFigures, toMoneyValue } from '../property-figures';
-import { PropertyMoneyDto } from './money.dto';
+import { MoneyDto } from './money.dto';
 import { PropertyValuationDto } from './property-valuation.dto';
 
 const NEEDS_ACCOUNTS_READ = 'Null for tokens without the accounts:read scope';
@@ -27,15 +27,15 @@ export class PropertyDto {
   })
   purchaseDate: string | null;
 
-  @ApiProperty({ type: () => PropertyMoneyDto, nullable: true })
-  purchasePrice: PropertyMoneyDto | null;
+  @ApiProperty({ type: () => MoneyDto, nullable: true })
+  purchasePrice: MoneyDto | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyDto,
+    type: () => MoneyDto,
     nullable: true,
     description: 'Fees and taxes paid when buying',
   })
-  purchaseCosts: PropertyMoneyDto | null;
+  purchaseCosts: MoneyDto | null;
 
   @ApiProperty({
     type: String,
@@ -45,14 +45,14 @@ export class PropertyDto {
   })
   saleDate: string | null;
 
-  @ApiProperty({ type: () => PropertyMoneyDto, nullable: true })
-  salePrice: PropertyMoneyDto | null;
+  @ApiProperty({ type: () => MoneyDto, nullable: true })
+  salePrice: MoneyDto | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyDto,
+    type: () => MoneyDto,
     description: 'The latest valuation, or the purchase price without one',
   })
-  currentValue: PropertyMoneyDto;
+  currentValue: MoneyDto;
 
   @ApiProperty({
     type: String,
@@ -63,12 +63,12 @@ export class PropertyDto {
   valuedOn: string | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyDto,
+    type: () => MoneyDto,
     nullable: true,
     description:
       'The current value, or the sale price once sold, minus the purchase price and costs. Null without a purchase price',
   })
-  gain: PropertyMoneyDto | null;
+  gain: MoneyDto | null;
 
   @ApiProperty({
     type: () => [PropertyValuationDto],
@@ -84,18 +84,18 @@ export class PropertyDto {
   mortgageIds: string[];
 
   @ApiProperty({
-    type: () => PropertyMoneyDto,
+    type: () => MoneyDto,
     nullable: true,
     description: `What is still owed on the linked mortgages, as a positive amount. ${NEEDS_ACCOUNTS_READ}`,
   })
-  mortgageDebt: PropertyMoneyDto | null;
+  mortgageDebt: MoneyDto | null;
 
   @ApiProperty({
-    type: () => PropertyMoneyDto,
+    type: () => MoneyDto,
     nullable: true,
     description: `The current value minus the mortgage debt. Null once sold. ${NEEDS_ACCOUNTS_READ}`,
   })
-  equity: PropertyMoneyDto | null;
+  equity: MoneyDto | null;
 
   /** `showDebt` is false if the caller may not see account balances. */
   static fromDomain(

@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsDefined, ValidateNested } from 'class-validator';
 import { IsCalendarDay } from 'src/utils/calendar-day';
-import { PropertyMoneyDto, PropertyMoneyRequest } from './money.dto';
+import { MoneyDto, PropertyMoneyRequest } from './money.dto';
 
 export class SetPropertyValuationDto {
   @ApiProperty({
@@ -25,6 +25,6 @@ export class PropertyValuationDto {
   @ApiProperty({ format: 'date', description: 'The day of the valuation' })
   date: string;
 
-  @ApiProperty({ type: () => PropertyMoneyDto })
-  value: PropertyMoneyDto;
+  @ApiProperty({ type: () => MoneyDto })
+  value: MoneyDto;
 }

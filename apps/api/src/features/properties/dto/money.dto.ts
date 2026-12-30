@@ -23,7 +23,7 @@ export class PropertyMoneyRequest {
   currency: string;
 }
 
-export class PropertyMoneyDto {
+export class MoneyDto {
   @ApiProperty()
   amount: number;
 
