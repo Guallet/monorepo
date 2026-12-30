@@ -3426,71 +3426,121 @@
     "dismissTooltip": "Descartar sugerencia"
   },
   "landing": {
-    "footer": {
-      "terms": "Términos y condiciones",
-      "privacy": "Política de privacidad",
-      "github": "GitHub",
-      "copyright": "© {{year}} Guallet. Código abierto."
+    "preview": {
+      "groceries": "Supermercado",
+      "transport": "Transporte",
+      "fun": "Ocio",
+      "homeValue": "Valor de la vivienda",
+      "equity": "Tu parte",
+      "mortgage": "Hipoteca pendiente",
+      "emergencyFund": "Fondo de emergencia",
+      "target": "Objetivo",
+      "salary": "Nómina",
+      "income": "Ingresos",
+      "health": "Salud",
+      "suggested": "Sugerida por tu regla"
     },
-    "header": {
-      "goToDashboard": "Ir al panel",
-      "login": "Iniciar sesión",
-      "createAccount": "Crear cuenta"
+    "cta": {
+      "title": "¿Listo para tomar el control de tus finanzas?",
+      "subtitle": "Tus datos financieros son tuyos. Expórtalos o cierra tu cuenta cuando quieras.",
+      "button": "Crea tu cuenta gratuita"
+    },
+    "docs": {
+      "title": "Descubre cómo funciona todo",
+      "description": "Aprende a usar Guallet, alójalo tú mismo o crea algo con él.",
+      "guide": {
+        "title": "Guía de usuario",
+        "description": "Cuentas, presupuestos, objetivos e informes, explicados pantalla a pantalla."
+      },
+      "selfHosting": {
+        "title": "Autoalojamiento",
+        "description": "Ejecuta Guallet en tu propio servidor y mantenlo seguro y actualizado."
+      },
+      "api": {
+        "title": "API",
+        "description": "Lee y escribe tus datos desde un script, o crea una aplicación que otros puedan conectar."
+      },
+      "contributing": {
+        "title": "Contribuir",
+        "description": "Prepara el código, aprende cómo encaja todo y añade tu propia función."
+      }
     },
     "features": {
-      "accounts": {
-        "title": "Gestión de cuentas",
-        "description": "Controla todas tus cuentas bancarias, tarjetas de crédito y ahorros en un solo lugar."
-      },
+      "title": "Todo lo que necesitas para gestionar tu dinero",
       "transactions": {
-        "title": "Transacciones",
-        "description": "Registra y categoriza cada transacción automáticamente. Importa desde CSV o conecta tu banco."
-      },
-      "reports": {
-        "title": "Informes e información",
-        "description": "Visualiza tus patrones de gasto y flujo de caja con hermosos gráficos."
+        "title": "Cada transacción, en su sitio",
+        "description": "Tus reglas sugieren una categoría para cada transacción, y nada cambia hasta que la aceptas."
       },
       "budgets": {
-        "title": "Presupuestos",
+        "title": "Presupuestos siempre a la vista",
         "description": "Establece presupuestos por categoría y comprueba lo cerca que estás de tus límites."
+      },
+      "savingGoals": {
+        "title": "Objetivos con una meta clara",
+        "description": "Elige un importe y una fecha, y sigue el progreso con los saldos de tus cuentas."
+      },
+      "properties": {
+        "title": "Tu casa también cuenta",
+        "description": "Sigue el valor de tu propiedad, vincula su hipoteca y ve tu parte en tu patrimonio neto."
+      },
+      "bankConnections": {
+        "title": "Conexiones bancarias",
+        "description": "Conéctate con BankSync, Lunch Flow, Synci o Nordigen con tus propias credenciales, cifradas para tu cuenta."
+      },
+      "reports": {
+        "title": "Informes",
+        "description": "Consulta tu flujo de caja por mes y en qué se va tu dinero."
       },
       "subscriptions": {
         "title": "Suscripciones",
-        "description": "No te pierdas ningún pago recurrente. Controla todas tus suscripciones en un solo lugar."
+        "description": "Facturas, cuotas e ingresos que se repiten, con la fecha del próximo pago."
       },
-      "savingGoals": {
-        "title": "Objetivos de ahorro",
-        "description": "Establece y sigue objetivos de ahorro — desde un fondo de emergencia hasta tus próximas vacaciones."
+      "importExport": {
+        "title": "Importar y exportar",
+        "description": "Importa archivos CSV y llévate tus datos en CSV, OFX o JSON."
       },
-      "privacy": {
-        "title": "Privacidad primero",
-        "description": "Tus datos financieros son tuyos. Aloja Guallet tú mismo o usa nuestra nube segura."
+      "aiAssistant": {
+        "title": "Asistente de IA",
+        "description": "Pregunta por tus finanzas con el proveedor de IA que elijas. Recibe un resumen, no tus transacciones una a una."
       },
-      "personalProviderKeys": {
-        "title": "Conéctate con tus propias credenciales de proveedor",
-        "supportedProviders": "Conéctate a través de BankSync, Lunch Flow, Synci o Nordigen con tus propias credenciales. Guallet las cifra para tu cuenta."
-      },
-      "badge": "Características",
-      "title": "Todo lo que necesitas para gestionar tu dinero",
-      "subtitle": "Un conjunto completo de herramientas de finanzas personales — gratuito, de código abierto y diseñado para la privacidad."
+      "mobile": {
+        "title": "Aplicación móvil",
+        "description": "La misma cuenta y los mismos datos en tu teléfono."
+      }
+    },
+    "footer": {
+      "copyright": "© {{year}} Guallet. Código abierto.",
+      "docs": "Documentación",
+      "github": "GitHub",
+      "terms": "Términos y condiciones",
+      "privacy": "Política de privacidad"
+    },
+    "header": {
+      "features": "Funciones",
+      "docs": "Documentación",
+      "github": "GitHub",
+      "login": "Iniciar sesión",
+      "navigation": "Principal",
+      "goToDashboard": "Ir al panel",
+      "createAccount": "Crear cuenta",
+      "menu": "Menú"
     },
     "hero": {
-      "openSourceBadge": "Código abierto",
       "title": "Tus finanzas,\nbajo control.",
       "subtitle": "Guallet es un gestor de finanzas personales gratuito y de código abierto que te ayuda a controlar tus gastos, establecer presupuestos y alcanzar tus metas financieras.",
       "goToDashboard": "Ir al panel",
       "getStarted": "Comenzar — es gratis",
-      "login": "Iniciar sesión"
+      "viewOnGithub": "Ver en GitHub",
+      "screenshotAlt": "El panel de Guallet con patrimonio neto, ingresos, gastos, evolución del saldo y presupuestos"
     },
     "openSource": {
       "title": "Código abierto y gratuito para siempre",
       "description": "Guallet es 100% de código abierto bajo la licencia Apache 2.0. Inspecciona el código, contribuye con mejoras o alójalo en tu propia infraestructura.",
-      "viewOnGithub": "Ver en GitHub"
-    },
-    "cta": {
-      "title": "¿Listo para tomar el control de tus finanzas?",
-      "subtitle": "Únete a miles de personas que confían en Guallet para gestionar su dinero.",
-      "button": "Crea tu cuenta gratuita"
+      "viewOnGithub": "Ver en GitHub",
+      "selfHost": "Guía de autoalojamiento",
+      "commands": "Comandos para ejecutar Guallet con Docker",
+      "secretsNote": "Define tus contraseñas y secretos en los tres archivos antes del último comando.",
+      "dockerGuide": "Lee la guía de Docker"
     }
   },
   "privacy": {

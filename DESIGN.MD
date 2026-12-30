@@ -261,7 +261,7 @@ Desktop (≥ md, 62em)                      Phone (< md)
 | Page / app shell | `#F7FAFC` flat — never gradient, never patterned |
 | Cards / sheets | White, `radius="lg"`, `shadow="sm/md"`, 1 px `#E5E7EB` border |
 | Row hover | `#F8F9FA` (`gray.0`) |
-| Marketing hero | Blue → violet 135° gradient — **only here** |
+| Marketing hero | Brand-blue 135° gradient (`accent-dark` → `primary` → `accent-light`) behind the product screenshot — **only here** |
 | Sticky landing header | `rgba(255,255,255,0.85)` + `backdrop-filter: blur(10px)` |
 
 ---
@@ -455,7 +455,9 @@ Never hardcode `16`, `#F7FAFC`, or `16px` — always go through `useTheme()`.
 - **Dark mode** — not yet shipped. Mantine's `light-dark()` is used in some
   component overrides; full dark tokens are not in `@guallet/theme`. System is
   light-only until dark tokens are added.
-- **Imagery** — no photography or illustration in the codebase. Empty states
-  use a greyed Tabler icon.
-- **Landing page gradient** — blue → violet 135°. This is the only gradient in
-  the product; do not replicate elsewhere.
+- **Imagery** — no photography or illustration in the codebase; the landing page
+  shows a screenshot of the product. Empty states use a greyed Tabler icon.
+- **Landing page gradient** — brand blues, 135°, behind the hero screenshot. This
+  is the only gradient in the product; do not replicate elsewhere.
+- **Landing page screenshot** — `apps/webapp/src/features/landing/assets/dashboard.webp`
+  is a copy of the docs site's dashboard screenshot. Update both together.

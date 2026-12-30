@@ -3379,71 +3379,121 @@
     "dismissTooltip": "Dismiss suggestion"
   },
   "landing": {
-    "footer": {
-      "terms": "Terms & Conditions",
-      "privacy": "Privacy Policy",
-      "github": "GitHub",
-      "copyright": "© {{year}} Guallet. Open source."
-    },
-    "header": {
-      "goToDashboard": "Go to Dashboard",
-      "login": "Log in",
-      "createAccount": "Create account"
-    },
-    "features": {
-      "accounts": {
-        "title": "Account Management",
-        "description": "Track all your bank accounts, credit cards, and savings in one place."
-      },
-      "transactions": {
-        "title": "Transactions",
-        "description": "Log and categorise every transaction automatically. Import from CSV or connect your bank."
-      },
-      "reports": {
-        "title": "Reports & Insights",
-        "description": "Visualise your spending patterns and cash flow with beautiful charts."
-      },
-      "budgets": {
-        "title": "Budgets",
-        "description": "Set budgets for each category and see how close you are to your limits."
-      },
-      "subscriptions": {
-        "title": "Subscriptions",
-        "description": "Never miss a recurring payment. Track all your subscriptions in one place."
-      },
-      "savingGoals": {
-        "title": "Saving Goals",
-        "description": "Set and track savings goals — from an emergency fund to your next holiday."
-      },
-      "privacy": {
-        "title": "Privacy First",
-        "description": "Your financial data stays yours. Self-host Guallet or use our secure cloud."
-      },
-      "personalProviderKeys": {
-        "title": "Connect with your own provider credentials",
-        "supportedProviders": "Connect through BankSync, Lunch Flow, Synci, or Nordigen using your own credentials. Guallet encrypts them for your account."
-      },
-      "badge": "Features",
-      "title": "Everything you need to manage your money",
-      "subtitle": "A complete personal finance toolkit — free, open source, and designed for privacy."
-    },
-    "hero": {
-      "openSourceBadge": "Open Source",
-      "title": "Your finances,\nunder control.",
-      "subtitle": "Guallet is a free, open-source personal finance manager that helps you track spending, set budgets, and reach your financial goals.",
-      "goToDashboard": "Go to Dashboard",
-      "getStarted": "Get started — it's free",
-      "login": "Log in"
-    },
-    "openSource": {
-      "title": "Open Source & Free Forever",
-      "description": "Guallet is 100% open source under the Apache 2.0 licence. Inspect the code, contribute improvements, or self-host it on your own infrastructure.",
-      "viewOnGithub": "View on GitHub"
+    "preview": {
+      "groceries": "Groceries",
+      "transport": "Getting around",
+      "fun": "Fun",
+      "homeValue": "Home value",
+      "equity": "Equity",
+      "mortgage": "Mortgage left",
+      "emergencyFund": "Emergency fund",
+      "target": "Target",
+      "salary": "Salary",
+      "income": "Income",
+      "health": "Health",
+      "suggested": "Suggested by your rule"
     },
     "cta": {
       "title": "Ready to take control of your finances?",
-      "subtitle": "Join thousands of people who trust Guallet to manage their money.",
+      "subtitle": "Your financial data stays yours. Export it or close your account at any time.",
       "button": "Create your free account"
+    },
+    "docs": {
+      "title": "Read how it all works",
+      "description": "Learn to use Guallet, host it yourself, or build on it.",
+      "guide": {
+        "title": "User guide",
+        "description": "Accounts, budgets, goals and reports, explained screen by screen."
+      },
+      "selfHosting": {
+        "title": "Self-hosting",
+        "description": "Run Guallet on your own server, and keep it safe and up to date."
+      },
+      "api": {
+        "title": "API",
+        "description": "Read and write your data from a script, or build an app others can connect."
+      },
+      "contributing": {
+        "title": "Contributing",
+        "description": "Set up the code, learn how it fits together, and add your own feature."
+      }
+    },
+    "features": {
+      "title": "Everything you need to manage your money",
+      "transactions": {
+        "title": "Every transaction, sorted",
+        "description": "Your rules suggest a category for each transaction, and nothing changes until you accept it."
+      },
+      "budgets": {
+        "title": "Budgets you can keep an eye on",
+        "description": "Set budgets for each category and see how close you are to your limits."
+      },
+      "savingGoals": {
+        "title": "Goals with a finish line",
+        "description": "Pick an amount and a date, and follow progress through your account balances."
+      },
+      "properties": {
+        "title": "Your home, counted in",
+        "description": "Follow the value of your property, link its mortgage and see your equity in your net worth."
+      },
+      "bankConnections": {
+        "title": "Bank connections",
+        "description": "Connect through BankSync, Lunch Flow, Synci or Nordigen with your own credentials, encrypted for your account."
+      },
+      "reports": {
+        "title": "Reports",
+        "description": "See your cash flow by month, and where your money goes."
+      },
+      "subscriptions": {
+        "title": "Subscriptions",
+        "description": "Bills, memberships and income that repeat, with their next payment dates."
+      },
+      "importExport": {
+        "title": "Import and export",
+        "description": "Bring in CSV files, and take your data out as CSV, OFX or JSON."
+      },
+      "aiAssistant": {
+        "title": "AI assistant",
+        "description": "Ask about your finances with the AI provider you choose. It gets a summary, not your single transactions."
+      },
+      "mobile": {
+        "title": "Mobile app",
+        "description": "The same account and data on your phone."
+      }
+    },
+    "footer": {
+      "copyright": "© {{year}} Guallet. Open source.",
+      "docs": "Documentation",
+      "github": "GitHub",
+      "terms": "Terms & Conditions",
+      "privacy": "Privacy Policy"
+    },
+    "header": {
+      "features": "Features",
+      "docs": "Docs",
+      "github": "GitHub",
+      "login": "Log in",
+      "navigation": "Main",
+      "goToDashboard": "Go to dashboard",
+      "createAccount": "Create account",
+      "menu": "Menu"
+    },
+    "hero": {
+      "title": "Your finances,\nunder control.",
+      "subtitle": "Guallet is a free, open-source personal finance manager that helps you track spending, set budgets, and reach your financial goals.",
+      "goToDashboard": "Go to dashboard",
+      "getStarted": "Get started — it's free",
+      "viewOnGithub": "View on GitHub",
+      "screenshotAlt": "The Guallet dashboard with net worth, income, spending, a balance trend and budgets"
+    },
+    "openSource": {
+      "title": "Open source and free forever",
+      "description": "Guallet is 100% open source under the Apache 2.0 licence. Inspect the code, contribute improvements, or self-host it on your own infrastructure.",
+      "viewOnGithub": "View on GitHub",
+      "selfHost": "Self-hosting guide",
+      "commands": "Commands to run Guallet with Docker",
+      "secretsNote": "Set your passwords and secrets in the three files before the last command.",
+      "dockerGuide": "Read the Docker guide"
     }
   },
   "privacy": {
