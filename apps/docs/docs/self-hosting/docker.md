@@ -7,16 +7,6 @@ The repository has a Compose file that builds and starts everything.
 
 You need Git and Docker with Compose v2.
 
-:::caution[The API image needs a fix first]
-
-At the time of writing, `apps/api/Dockerfile` copies
-`apps/api/node_modules`, but the workspace installs its dependencies in the
-root `node_modules`, so the build stops at that step. `apps/mcp/Dockerfile`
-shows the copy that works. Until the file is fixed, run the API
-[from source](../contributing/local-development.md).
-
-:::
-
 ## 1. Get the code
 
 ```bash
@@ -54,17 +44,20 @@ The other values work as they are for a first try on your own computer.
 
 ## 3. Start it
 
-Compose reads some values from the settings files while it reads the Compose
-file itself, so name them in the command:
+The webapp's settings are built into its files, so Compose needs `webapp.env` in
+the command:
 
 ```bash
-docker compose --env-file database.env --env-file webapp.env up -d --build
+docker compose --env-file webapp.env up -d --build
 ```
+
+`pnpm docker:compose:up:build` does the same.
 
 :::warning
 
-Without the `--env-file` options, Compose leaves the Redis password and the
-webapp's API address empty. `pnpm docker:compose:up` doesn't pass them either.
+Without `--env-file webapp.env` the webapp's build stops, because `VITE_API_URL`
+isn't set. With it, Compose ignores a `.env` file in the same folder. Export
+other variables for Compose, such as `GUALLET_AUTH_ISSUER`, in your shell.
 
 :::
 
@@ -79,10 +72,10 @@ webapp's API address empty. `pnpm docker:compose:up` doesn't pass them either.
 
 ## Everyday commands
 
-Set the files once per shell and the commands get shorter:
+Set the file once per shell and the commands get shorter:
 
 ```bash
-export COMPOSE_ENV_FILES=database.env,webapp.env
+export COMPOSE_ENV_FILES=webapp.env
 
 docker compose ps              # what is running
 docker compose logs -f api     # follow the API's log
@@ -98,7 +91,7 @@ docker compose down            # stop, and keep the data
 
 ## Published ports
 
-The Compose file publishes PostgreSQL (5432), Redis (6379) and pgAdmin (5050) on
-every network interface of the machine. That is handy on a laptop, but not on a
-server. See
-[Close the internal ports](production.md#close-the-internal-ports).
+Only the machine that runs Docker can reach PostgreSQL (5432), Redis (6379) and
+pgAdmin (5050). The webapp (3000), the API (5000) and the MCP server (5100) are
+open to the network. On a server, put them behind a proxy and
+[close their ports](production.md#close-the-open-ports).

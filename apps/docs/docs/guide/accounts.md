@@ -60,8 +60,10 @@ rates, so a total in euros is never mixed into one in pounds.
 
 ## Delete an account
 
-Open the account and use its danger zone. This can't be undone. An account that
-still has transactions can't be deleted: delete those first.
+Open the account and use its danger zone. This deletes the account **and all its
+transactions**, and takes it out of your saving goals. It can't be undone, so
+[export](import-and-export.md#export) first if you want a copy.
 
 If the account is connected to a bank and you only want it to stop updating,
-[stop syncing it](bank-connections.md#stop-syncing) instead.
+[stop syncing it](bank-connections.md#stop-syncing) instead. If a
+sync is running, the delete waits until it finishes.

@@ -37,6 +37,10 @@ OpenAPI document at `/docs` shows each endpoint's scopes. The
 also needs `transactions:write`. An update that changes the currency as well
 records no transaction, because the two balances can't be compared.
 
+`DELETE /accounts/:id` deletes the account's transactions too, so it also needs
+`transactions:write`. `accounts:read` is enough to get the deleted account in the
+answer.
+
 ### Currencies
 
 Currency codes are accepted in any case, and always saved and returned in upper
