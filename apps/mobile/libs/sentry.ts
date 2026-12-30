@@ -28,9 +28,9 @@ Sentry.init({
     }),
   ],
   enableNativeFramesTracking: !isRunningInExpoGo(),
-  // Enable logs to be sent to Sentry
-  // Learn more at https://docs.sentry.io/platforms/react-native/logs/
-  enableLogs: true,
+  // Off, because the SDK would send everything written to the console. Failed
+  // changes are logged with the transaction or saving goal the user entered.
+  enableLogs: false,
   // Set tracesSampleRate to 1.0 to capture 100% of transactions for tracing.
   // We recommend adjusting this value in production.
   // Learn more at
