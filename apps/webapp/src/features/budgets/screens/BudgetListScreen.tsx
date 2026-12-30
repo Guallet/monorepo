@@ -93,7 +93,7 @@ export function BudgetListScreen() {
                 ),
                 body: t(
                   'screens.budgets.list.emptyState.trait3.body',
-                  'Get notified before you go over your limit.',
+                  'Compare your spending with your limit, month by month.',
                 ),
               },
             ]}

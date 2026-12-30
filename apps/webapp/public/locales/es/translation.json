@@ -705,7 +705,7 @@
           },
           "trait3": {
             "title": "Mantén el control",
-            "body": "Recibe un aviso antes de superar tu límite."
+            "body": "Compara tus gastos con tu límite, mes a mes."
           }
         }
       },
@@ -3452,7 +3452,7 @@
       },
       "budgets": {
         "title": "Presupuestos",
-        "description": "Establece presupuestos por categoría y recibe alertas cuando te acerques a tus límites."
+        "description": "Establece presupuestos por categoría y comprueba lo cerca que estás de tus límites."
       },
       "subscriptions": {
         "title": "Suscripciones",
