@@ -6,13 +6,15 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { LoadErrorAlert } from '@/components/LoadErrorAlert/LoadErrorAlert';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { isUnavailable } from '@/utils/isUnavailable';
 import { PropertyList } from '../components/PropertyList';
 
 export function PropertyListScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { properties, isLoading, isError, isRefetching, refetch } =
-    useProperties();
+  const propertiesQuery = useProperties();
+  const { properties, isLoading, isRefetching, refetch } = propertiesQuery;
+  const hasFailed = isUnavailable(propertiesQuery);
   const owned = properties.filter(({ saleDate }) => saleDate === null);
   const sold = properties.filter(({ saleDate }) => saleDate !== null);
   const addLabel = t('feature.properties.list.add', 'Add property');
@@ -29,7 +31,7 @@ export function PropertyListScreen() {
       }
     >
       <Stack gap="lg" mih={240}>
-        {isError && (
+        {hasFailed && (
           <LoadErrorAlert
             message={t(
               'feature.properties.list.error',
@@ -39,7 +41,7 @@ export function PropertyListScreen() {
             onRetry={() => void refetch()}
           />
         )}
-        {!isLoading && !isError && properties.length === 0 && (
+        {!isLoading && !hasFailed && properties.length === 0 && (
           <EmptyState
             illustration={<IconHome size={48} strokeWidth={1.5} />}
             title={t(

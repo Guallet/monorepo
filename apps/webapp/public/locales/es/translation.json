@@ -2669,6 +2669,7 @@
         "searchPlaceholder": "Buscar cuentas...",
         "addAccount": "Añadir cuenta",
         "propertiesError": "No se han podido cargar tus propiedades, así que puede que tu patrimonio neto no las incluya.",
+        "accountsError": "No se han podido cargar tus cuentas.",
         "emptyQuery": {
           "title": "Ninguna cuenta coincide",
           "description": "Prueba con otra búsqueda o borra el filtro actual para ver todas tus cuentas.",

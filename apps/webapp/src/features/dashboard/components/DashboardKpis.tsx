@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { useLocale } from '@/i18n/useLocale';
 import { StatCard, StatTrend } from './StatCard';
+import { isUnavailable } from '@/utils/isUnavailable';
 import { isSameCurrency, sumMoney } from '@/utils/sumMoney';
 
 interface DashboardKpisProps {
@@ -41,17 +42,13 @@ export function DashboardKpis({
   const { t } = useTranslation();
   const { locale } = useLocale();
   const currency = useDefaultCurrency();
-  const {
-    accounts,
-    isLoading: accountsLoading,
-    isError: accountsFailed,
-  } = useAccounts();
-  const {
-    properties,
-    isLoading: propertiesLoading,
-    isError: propertiesFailed,
-  } = useProperties();
-  const netWorthFailed = accountsFailed || propertiesFailed;
+  const accountsQuery = useAccounts();
+  const { accounts } = accountsQuery;
+  const propertiesQuery = useProperties();
+  const { properties } = propertiesQuery;
+  // Part of the net worth is not a net worth.
+  const netWorthFailed =
+    isUnavailable(accountsQuery) || isUnavailable(propertiesQuery);
 
   const start = startDate ? dayjs(startDate) : null;
   const end = endDate ? dayjs(endDate) : null;
@@ -173,7 +170,7 @@ export function DashboardKpis({
                 currency,
               ).format()
         }
-        isLoading={accountsLoading || propertiesLoading}
+        isLoading={accountsQuery.isLoading || propertiesQuery.isLoading}
         note={
           netWorthFailed
             ? loadFailed

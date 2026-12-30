@@ -2627,6 +2627,7 @@
         "searchPlaceholder": "Search accounts...",
         "addAccount": "Add account",
         "propertiesError": "Couldn't load your properties, so your net worth may leave them out.",
+        "accountsError": "Couldn't load your accounts.",
         "emptyQuery": {
           "title": "No matching accounts",
           "description": "Try a different search term or clear the current filter to see all your accounts.",

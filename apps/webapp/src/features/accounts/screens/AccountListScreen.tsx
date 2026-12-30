@@ -13,6 +13,7 @@ import { IconPlus } from '@tabler/icons-react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isUnavailable } from '@/utils/isUnavailable';
 import { AccountRow } from '../components/AccountRow';
 import { AccountsEmptyState } from '../components/AccountsEmptyState';
 import { AccountsListHeader } from '../components/AccountsListHeader';
@@ -31,15 +32,13 @@ const GROUP_ORDER: AccountTypeDto[] = [
 
 export function AccountListScreen() {
   const navigate = useNavigate();
-  const {
-    accounts,
-    isLoading: accountsLoading,
-    isError: accountsFailed,
-  } = useAccounts();
+  const accountsQuery = useAccounts();
+  const { accounts } = accountsQuery;
+  const accountsUnavailable = isUnavailable(accountsQuery);
   const propertiesQuery = useProperties();
   const { properties } = propertiesQuery;
   // The net worth needs both.
-  const isLoading = accountsLoading || propertiesQuery.isLoading;
+  const isLoading = accountsQuery.isLoading || propertiesQuery.isLoading;
   const propertyValues = useMemo(
     () => ownedPropertyValues(properties),
     [properties],
@@ -71,9 +70,9 @@ export function AccountListScreen() {
 
   const hasAccounts = accounts.length > 0;
   const hasNoMatches = hasAccounts && groupedAccounts.length === 0;
-  // A property counts on its own, but not in place of accounts that failed.
+  // A property counts on its own, but not in place of missing accounts.
   const hasNetWorth =
-    hasAccounts || (!accountsFailed && propertyValues.length > 0);
+    hasAccounts || (!accountsUnavailable && propertyValues.length > 0);
 
   function goToAddManualAccount() {
     navigate({ to: '/accounts/new' });
@@ -107,7 +106,7 @@ export function AccountListScreen() {
       <Stack maw={1100} mx="auto" gap={spacing.md} pb={spacing.xl}>
         {!isLoading && !hasNoMatches && (
           <>
-            {propertiesQuery.isError && (
+            {isUnavailable(propertiesQuery) && (
               <LoadErrorAlert
                 message={t(
                   'feature.accounts.list.propertiesError',
@@ -125,7 +124,16 @@ export function AccountListScreen() {
             )}
           </>
         )}
-        {!isLoading && !hasAccounts ? (
+        {!isLoading && !hasAccounts && accountsUnavailable ? (
+          <LoadErrorAlert
+            message={t(
+              'feature.accounts.list.accountsError',
+              "Couldn't load your accounts.",
+            )}
+            isRetrying={accountsQuery.isRefetching}
+            onRetry={() => void accountsQuery.refetch()}
+          />
+        ) : !isLoading && !hasAccounts ? (
           <AccountsEmptyState
             onConnectBank={goToConnectBank}
             onAddManual={goToAddManualAccount}
