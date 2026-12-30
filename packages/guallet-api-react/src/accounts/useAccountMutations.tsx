@@ -4,7 +4,7 @@ import {
   UpdateAccountRequest,
 } from '@guallet/api-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { PROPERTIES_QUERY_KEY } from '../properties/useProperties';
+import { PROPERTIES_QUERY_KEY } from '../properties/propertyCache';
 import { useGualletClient } from './../GualletClientProvider';
 
 const ACCOUNTS_QUERY_KEY = 'accounts';

@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import { primeQueryCache } from '../primeQueryCache';
-
-export const PROPERTIES_QUERY_KEY = 'properties';
+import { PROPERTIES_QUERY_KEY } from './propertyCache';
 
 export function useProperties() {
   const gualletClient = useGualletClient();
