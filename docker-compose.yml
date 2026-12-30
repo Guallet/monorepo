@@ -107,9 +107,10 @@ services:
     build:
       context: .
       dockerfile: apps/webapp/Dockerfile
-      # Built into the files, so they come from `--env-file webapp.env`.
+      # Built into the files, so they come from `--env-file webapp.env`. The
+      # build stops without VITE_API_URL; other commands don't need it.
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000}
+        VITE_API_URL: ${VITE_API_URL:-}
         VITE_SENTRY_ENABLED: ${VITE_SENTRY_ENABLED:-false}
         VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
     container_name: guallet-webapp
@@ -123,7 +124,7 @@ services:
     depends_on:
       - api
 
-  # MCP Server (optional): docker compose --profile mcp up
+  # MCP Server (optional): docker compose --env-file webapp.env --profile mcp up
   mcp:
     profiles: ['mcp']
     build:

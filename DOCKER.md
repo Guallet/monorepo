@@ -66,6 +66,11 @@ The Docker setup includes the following services:
    pnpm docker:compose:up
    ```
 
+   Compose needs `--env-file webapp.env` to build the webapp: without it, the
+   build stops because `VITE_API_URL` is not set. With that option Compose no
+   longer reads a `.env` file in this folder, so export any other variable for
+   Compose itself, such as `GUALLET_AUTH_ISSUER`, in your shell.
+
 5. **Access the application**
    - **Webapp**: http://localhost:3000
    - **API**: http://localhost:5000
@@ -95,7 +100,10 @@ consents in the webapp. It is off by default.
 Compose points the MCP server at the API over the internal network and sets
 `GUALLET_AUTH_ISSUER` to `http://localhost:5000/auth`. When the API is served
 at another public URL, export `GUALLET_AUTH_ISSUER` as that URL plus `/auth`
-before starting. AI clients connect to `http://localhost:5100/mcp`. See
+before starting. Setting it in `.env` or `mcp.env` has no effect: the first
+isn't read with `--env-file`, and Compose overrides the second.
+
+AI clients connect to `http://localhost:5100/mcp`. See
 [docs/mcp-server.md](./docs/mcp-server.md) for the design.
 
 ## Configuration
