@@ -22,6 +22,17 @@ describe('buildSentryOptions', () => {
   ])('takes the environment from %j', (environment, expected) => {
     expect(buildSentryOptions(environment).environment).toBe(expected);
   });
+
+  it.each([
+    [undefined, undefined],
+    ['', undefined],
+    ['0', 0],
+    ['0.2', 0.2],
+  ])('turns the trace sample rate %j into %j', (rate, expected) => {
+    const options = buildSentryOptions({ SENTRY_TRACES_SAMPLE_RATE: rate });
+
+    expect(options.tracesSampleRate).toBe(expected);
+  });
 });
 
 describe('markAppFrame', () => {

@@ -22,6 +22,8 @@ const isProduction = process.env.NODE_ENV === 'production';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: isProduction,
+    // Reject instead of exiting, so that Sentry gets the error of a failed start.
+    abortOnError: false,
     // Disable bodyParser because Better-Auth.
     // Don't worry, the library will automatically re-add the default body parsers.
     // bodyParser: false,

@@ -21,7 +21,7 @@ export const markAppFrame = (frame: StackFrame): StackFrame => ({
 /**
  * Sentry settings for the API. Without `SENTRY_DSN` nothing is sent.
  *
- * The SDK also reads `SENTRY_RELEASE` and `SENTRY_TRACES_SAMPLE_RATE` itself.
+ * The SDK also reads `SENTRY_RELEASE` itself.
  */
 export const buildSentryOptions = (
   environment: NodeJS.ProcessEnv,
@@ -30,6 +30,11 @@ export const buildSentryOptions = (
   enabled: Boolean(environment.SENTRY_DSN),
   environment:
     environment.SENTRY_ENVIRONMENT || environment.ENVIRONMENT || 'development',
+  // The SDK reads this variable too, but only after it has left out the
+  // integrations that trace the database, Redis and AI calls.
+  tracesSampleRate: environment.SENTRY_TRACES_SAMPLE_RATE
+    ? Number(environment.SENTRY_TRACES_SAMPLE_RATE)
+    : undefined,
   integrations: [
     rewriteFramesIntegration({ iteratee: markAppFrame }),
     // Exit after an unhandled rejection, as Node does by itself. Otherwise a
