@@ -533,10 +533,11 @@ function categorySummary(
 
 function excludedTransactionsNotice(count: number, currencies: string[]) {
   if (count === 0) return '';
-  const transactions = countLabel(count, 'transaction', 'transactions');
   let codes = '';
   if (currencies.length) codes = ` (${currencies.join(', ')})`;
-  return `${transactions} in unsupported currencies${codes} aren’t included.`;
+  if (count === 1)
+    return `1 transaction in an unsupported currency${codes} isn’t included.`;
+  return `${count} transactions in unsupported currencies${codes} aren’t included.`;
 }
 
 function scopeLabel(filters: ReportFilters) {

@@ -39,10 +39,9 @@ balance or a savings figure. Uncategorized transactions appear as Untagged.
 
 The existing yearly cash-flow endpoint keeps its original contract. Monthly
 category totals are direct totals, so clients roll up the hierarchy once.
-Amounts use `@guallet/money`, including currency precision and displayed format.
-The API uses the package’s compiled `@guallet/money/node` entry; its build and
-development commands build that dependency first. Mobile keeps using the
-original source entry.
+Mobile formats amounts with `@guallet/money`, including currency precision. The
+API can't load that package and checks currencies with
+`apps/api/src/utils/Money.ts` instead.
 
 ## Validation
 
@@ -52,7 +51,6 @@ validation, client query serialization, category rollups and month navigation.
 Run:
 
 ```bash
-pnpm --filter @guallet/money build
 pnpm --filter api exec vitest run src/features/reports src/openapi/dto-schemas.spec.ts
 pnpm --filter @guallet/api-client exec vitest run src/reports/reports.api.test.ts
 pnpm --filter mobile exec vitest run features/reports/reportModels.test.ts

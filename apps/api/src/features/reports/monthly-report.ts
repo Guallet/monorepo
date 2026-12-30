@@ -1,4 +1,4 @@
-import { Currency, InvalidCurrencyError } from '@guallet/money/node';
+import { Currency, InvalidCurrencyError } from 'src/utils/Money';
 import {
   absDecimal,
   addDecimals,
