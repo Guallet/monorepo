@@ -1,0 +1,87 @@
+@import '@fontsource-variable/inter';
+
+:root {
+  --ifm-font-family-base:
+    'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ifm-heading-font-weight: 650;
+  --ifm-code-font-size: 90%;
+  --ifm-global-radius: 8px;
+  --ifm-color-primary: #005eb8;
+  --ifm-color-primary-dark: #0055a6;
+  --ifm-color-primary-darker: #00509c;
+  --ifm-color-primary-darkest: #004281;
+  --ifm-color-primary-light: #0067ca;
+  --ifm-color-primary-lighter: #006cd4;
+  --ifm-color-primary-lightest: #007aef;
+  --docusaurus-highlighted-code-line-bg: rgb(0 94 184 / 12%);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #6cb2f7;
+  --ifm-color-primary-dark: #4aa1f5;
+  --ifm-color-primary-darker: #3998f4;
+  --ifm-color-primary-darkest: #0d7ee9;
+  --ifm-color-primary-light: #8ec3f9;
+  --ifm-color-primary-lighter: #9fccfa;
+  --ifm-color-primary-lightest: #d3e7fd;
+  --docusaurus-highlighted-code-line-bg: rgb(108 178 247 / 18%);
+}
+
+/* Screenshots have a light background, so the border frames them in both modes. */
+.markdown img[src$='.webp'] {
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+}
+
+.markdown table {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Diagrams use Mermaid's neutral theme in both modes, and take their colours
+ * from here, so they follow the mode of the page.
+ */
+.docusaurus-mermaid-container {
+  --mermaid-fontFamily: var(--ifm-font-family-base);
+  --mermaid-background: #ffffff;
+  --mermaid-mainBkg: #e8f1fa;
+  --mermaid-nodeBorder: var(--ifm-color-primary);
+  --mermaid-nodeTextColor: var(--ifm-font-color-base);
+  --mermaid-titleColor: var(--ifm-font-color-base);
+  --mermaid-lineColor: var(--ifm-color-emphasis-700);
+  --mermaid-arrowheadColor: var(--ifm-color-emphasis-700);
+  --mermaid-clusterBkg: var(--ifm-color-emphasis-100);
+  --mermaid-clusterBorder: var(--ifm-color-emphasis-300);
+  --mermaid-edgeLabelBackground: var(--mermaid-background);
+  --mermaid-erEdgeLabelBackground: var(--mermaid-background);
+  --mermaid-flowchartEdgeLabelBackground: var(--mermaid-background);
+  --mermaid-erEdgeLabelColor: var(--ifm-font-color-base);
+  --mermaid-flowchartEdgeLabelColor: var(--ifm-font-color-base);
+  --mermaid-erMarkerFill: var(--mermaid-background);
+  --mermaid-actorBkg: var(--mermaid-mainBkg);
+  --mermaid-actorBorder: var(--ifm-color-primary);
+  --mermaid-actorTextColor: var(--ifm-font-color-base);
+  --mermaid-actorLineColor: var(--ifm-color-emphasis-400);
+  --mermaid-signalColor: var(--ifm-color-emphasis-700);
+  --mermaid-signalTextColor: var(--ifm-font-color-base);
+  --mermaid-labelBoxBkgColor: var(--mermaid-mainBkg);
+  --mermaid-labelBoxBorderColor: var(--ifm-color-primary);
+  --mermaid-labelTextColor: var(--ifm-font-color-base);
+  --mermaid-loopTextColor: var(--ifm-font-color-base);
+  --mermaid-noteBkgColor: var(--ifm-color-emphasis-200);
+  --mermaid-noteBorderColor: var(--ifm-color-emphasis-400);
+  --mermaid-noteTextColor: var(--ifm-font-color-base);
+
+  /* A wide diagram scrolls inside its own box instead of the page. */
+  overflow-x: auto;
+}
+
+[data-theme='dark'] .docusaurus-mermaid-container {
+  --mermaid-background: #1b1b1d;
+  --mermaid-mainBkg: #17324d;
+}
+
+/* Below this width the text of a diagram is too small to read. */
+.docusaurus-mermaid-container > svg {
+  min-width: 34rem;
+}

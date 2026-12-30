@@ -6,7 +6,7 @@ the reviewed endpoints, token rate limits, Developer apps, Connected apps and
 the consent page). From phase 5, idempotency keys and "last used" for
 connected apps are implemented; the rest is still to do. This document describes how users connect
 external apps and scripts to the Guallet API. For app developers, see
-[developer-guide.md](developer-guide.md). Update this document as the
+the [API guide](../apps/docs/docs/api/overview.md). Update this document as the
 implementation lands, and turn the open questions into decisions.
 
 ## Goals
@@ -496,7 +496,7 @@ Mobile can show Connected apps later. Developer settings stay web-only.
 - `@ApiScopes` also applies `@ApiSecurity` for both schemes, so the contract
   shows which endpoints accept tokens. OpenAPI 3.0 allows scopes only on
   OAuth schemes, so a personal token needs the scopes listed under `oauth2`.
-- The developer guide is [developer-guide.md](developer-guide.md):
+- The developer guide is the [API section of the docs site](../apps/docs/docs/api/overview.md):
   registering an app, the authorization flow, scopes, token refresh, PATs,
   rate limits and errors.
 - Add Bruno requests for the new endpoints and an example bearer-token call.

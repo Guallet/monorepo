@@ -11,6 +11,7 @@ files under `.agents/skills/` contain detailed, task-specific workflows.
 | Webapp            | Vite 7, React 19, TanStack Router + Query, Mantine 9 | `apps/webapp`                  |
 | Mobile            | Expo 54, React Native 0.81, Expo Router, Luna UI     | `apps/mobile`                  |
 | MCP server        | MCP TypeScript SDK v2, Better Auth resource server   | `apps/mcp`                     |
+| Docs site         | Docusaurus 3, Mermaid                                | `apps/docs`                    |
 | API client types  | TypeScript (no runtime, types + fetch wrappers)      | `packages/guallet-api-client`  |
 | React query hooks | TanStack Query wrappers over the API client          | `packages/guallet-api-react`   |
 | Authentication    | Better Auth configuration shared across apps         | `packages/guallet-auth`        |
@@ -50,6 +51,8 @@ pnpm --filter webapp lint         # Oxlint
 pnpm --filter webapp i18n:extract # extract translation keys
 pnpm --filter mcp dev             # MCP server with file watching
 pnpm --filter mcp test            # MCP server Vitest tests
+pnpm --filter docs dev            # docs site on port 3001
+pnpm --filter docs build          # docs site; fails on broken links
 pnpm --filter mobile start        # Expo dev server
 pnpm --filter mobile ios          # run on the iOS simulator
 pnpm --filter mobile android      # run on the Android emulator
@@ -133,7 +136,8 @@ clients through Better Auth's server-only admin endpoints with the marker from
 client write. `connected-apps` lists and revokes the apps a user authorised.
 Token writes accept an `Idempotency-Key` header (global interceptor in
 `apps/api/src/idempotency/`).
-The developer guide is `docs/developer-guide.md`.
+The developer guide is the API section of the docs site, `apps/docs/docs/api/`.
+Keep its `scopes.md` in step with the scopes too.
 
 ### Webapp
 
@@ -370,3 +374,10 @@ as text with `parseAmount()` or, in the API, `Money.parse()`; never with
 Always write documentation in Markdown (`.md`). Never add documentation as
 `.html` or `.htm`, including design mockups. Link images from Markdown when a
 visual is needed.
+
+The public docs site (docs.guallet.io) is `apps/docs`: user guide, self-hosting,
+API, contributing and architecture. When a change alters what users see, a
+setting, a scope or the architecture, update its page in the same change. Design
+documents stay in `docs/`, and the site shows them under `/design`. Every page
+of `apps/docs/docs` needs an entry in `apps/docs/sidebars.ts`. See
+`apps/docs/docs/contributing/documentation.md`.
