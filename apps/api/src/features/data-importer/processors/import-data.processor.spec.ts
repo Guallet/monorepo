@@ -2,6 +2,7 @@
 /* oxlint-disable typescript/unbound-method */
 /* oxlint-disable typescript/no-unsafe-argument */
 import { Test, TestingModule } from '@nestjs/testing';
+import { inspect } from 'node:util';
 import type { Mocked } from 'vitest';
 import { Job } from 'bullmq';
 import { ImportDataProcessor, ImportJobData } from './import-data.processor';
@@ -11,7 +12,6 @@ import { NotificationsService } from '../../notifications/notifications.service'
 import { CsvImportEngine } from '../engines/csv-import.engine';
 import { OfeImportEngine } from '../engines/ofe-import.engine';
 import { JsonImportEngine } from '../engines/json-import.engine';
-import { ImportMappingError } from '../errors/import-mapping.error';
 import { DataImportRequestDto } from '../dto/data-import-request.dto';
 
 describe('ImportDataProcessor', () => {
@@ -299,7 +299,7 @@ describe('ImportDataProcessor', () => {
 
       ofeEngine.execute.mockRejectedValue(new Error('Parse error'));
 
-      await expect(processor.process(job)).rejects.toThrow('Parse error');
+      await expect(processor.process(job)).rejects.toThrow('OFE import failed');
 
       expect(emailService.sendImportErrorEmail).toHaveBeenCalledWith({
         to: mockUserEmail,
@@ -309,21 +309,24 @@ describe('ImportDataProcessor', () => {
       });
     });
 
-    it('names a failed mapping in the email but not in the error', async () => {
+    it('tells the user what failed but not the error that is reported', async () => {
       const dto: DataImportRequestDto = { format: 'csv' };
       const job = {
         id: 'job-10',
         data: { userId: mockUserId, dto } as ImportJobData,
         updateProgress: vi.fn(),
       } as unknown as Job<ImportJobData>;
-      csvEngine.execute.mockRejectedValue(
-        new ImportMappingError('A mapping failed', 'Mapping "Rent" failed'),
-      );
+      const message = 'Category mapping for "Groceries" could not be created';
+      csvEngine.execute.mockRejectedValue(new Error(message));
 
-      await expect(processor.process(job)).rejects.toThrow('A mapping failed');
+      const error: unknown = await processor
+        .process(job)
+        .catch((e: unknown) => e);
 
+      expect(error).toMatchObject({ message: 'CSV import failed: Error' });
+      expect(inspect(error, { showHidden: true })).not.toContain('Groceries');
       expect(emailService.sendImportErrorEmail).toHaveBeenCalledWith(
-        expect.objectContaining({ errorMessage: 'Mapping "Rent" failed' }),
+        expect.objectContaining({ errorMessage: message }),
       );
     });
 
@@ -377,7 +380,7 @@ describe('ImportDataProcessor', () => {
 
       csvEngine.execute.mockRejectedValue(new Error('DB error'));
 
-      await expect(processor.process(job)).rejects.toThrow('DB error');
+      await expect(processor.process(job)).rejects.toThrow('CSV import failed');
 
       expect(
         notificationsService.createSystemNotification,

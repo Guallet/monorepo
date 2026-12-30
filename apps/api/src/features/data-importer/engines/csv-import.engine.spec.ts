@@ -54,7 +54,7 @@ function setup() {
     findOneById: vi.fn().mockResolvedValue({ currency: 'EUR' }),
     getUserAccount: vi.fn().mockResolvedValue({ id: 'account-1' }),
   };
-  const categories = { create: vi.fn(), findUserCategory: vi.fn() };
+  const categories = { create: vi.fn() };
 
   const engine = new CsvImportEngine(
     { createQueryRunner } as unknown as DataSource,
@@ -124,37 +124,9 @@ describe('CsvImportEngine', () => {
           Groceries: { name: 'Groceries', shouldCreate: true },
         },
       }),
-    ).rejects.toMatchObject({
-      message:
-        'A mapped category could not be created: Category creation failed',
-      userMessage:
-        'Category mapping for "Groceries" could not be created: Category creation failed',
-    });
-  });
-
-  it('names a mapping only in the message for the user', async () => {
-    const { categories, run } = setup();
-    categories.findUserCategory.mockResolvedValue(null);
-
-    await expect(
-      run({
-        accountMappings: { Secret: { name: 'Secret', shouldCreate: false } },
-      }),
-    ).rejects.toMatchObject({
-      message: expect.not.stringContaining('Secret'),
-      userMessage: expect.stringContaining('"Secret"'),
-    });
-    await expect(
-      run({
-        accountMappings: {},
-        categoryMappings: {
-          Secret: { id: 'gone', name: 'Secret', shouldCreate: false },
-        },
-      }),
-    ).rejects.toMatchObject({
-      message: expect.not.stringContaining('Secret'),
-      userMessage: expect.stringContaining('"Secret"'),
-    });
+    ).rejects.toThrow(
+      'Category mapping for "Groceries" could not be created: Category creation failed',
+    );
   });
 
   it('looks up mapped accounts within the importing user scope', async () => {
