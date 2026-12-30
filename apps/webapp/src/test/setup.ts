@@ -21,9 +21,9 @@ if (typeof window !== 'undefined') {
     dispatchEvent: vi.fn(),
   });
   window.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
   };
   Object.defineProperty(document, 'fonts', {
     configurable: true,
