@@ -9,9 +9,10 @@ pnpm --filter webapp dev          # Vite dev server on port 3000
 pnpm --filter webapp build        # tsc + vite build (runs i18n:extract first)
 pnpm --filter webapp lint         # Oxlint
 pnpm --filter webapp i18n:extract # Extract i18n keys from source
+pnpm --filter webapp test         # Vitest unit tests
 ```
 
-Run from the monorepo root. No test suite in the webapp itself.
+Run from the monorepo root.
 
 ## Architecture
 

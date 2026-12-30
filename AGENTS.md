@@ -7,9 +7,9 @@ files under `.agents/skills/` contain detailed, task-specific workflows.
 
 | App / Package     | Tech                                                 | Path                           |
 | ----------------- | ---------------------------------------------------- | ------------------------------ |
-| API               | NestJS 11, TypeORM, Better Auth, BullMQ              | `apps/api`                     |
-| Webapp            | Vite 7, React 19, TanStack Router + Query, Mantine 9 | `apps/webapp`                  |
-| Mobile            | Expo 54, React Native 0.81, Expo Router, Luna UI     | `apps/mobile`                  |
+| API               | NestJS 12, TypeORM, Better Auth, BullMQ              | `apps/api`                     |
+| Webapp            | Vite 8, React 19, TanStack Router + Query, Mantine 9 | `apps/webapp`                  |
+| Mobile            | Expo 58, React Native 0.88, Expo Router, Luna UI     | `apps/mobile`                  |
 | MCP server        | MCP TypeScript SDK v2, Better Auth resource server   | `apps/mcp`                     |
 | API client types  | TypeScript (no runtime, types + fetch wrappers)      | `packages/guallet-api-client`  |
 | React query hooks | TanStack Query wrappers over the API client          | `packages/guallet-api-react`   |
@@ -234,7 +234,8 @@ base64 key with `openssl rand -base64 32`.
   configuration.
 - `guallet-money` enforces 80% coverage for branches, functions, lines, and
   statements.
-- The mobile app does not currently have a configured test suite.
+- The webapp and the mobile app have Vitest unit tests: `pnpm --filter webapp test`
+  and `pnpm --filter mobile test`.
 
 ## Available Skills
 
