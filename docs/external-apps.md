@@ -134,6 +134,8 @@ both scopes get the normal response.
 | `categories:write`   | Category and rule writes (except `POST /categories/seed`)                 |
 | `budgets:read`       | `GET /budgets…`, `/saving-goals…`, `/regular-payments…`                   |
 | `budgets:write`      | Writes on budgets, saving goals and regular payments                      |
+| `properties:read`    | `GET /properties`, `/properties/:id`                                      |
+| `properties:write`   | `POST`, `PATCH`, `DELETE /properties…`, `PUT /properties/:id/valuations…` |
 | `reports:read`       | `GET /reports/cashflow`, `/reports/money-flow`                            |
 | `offline_access`     | Refresh tokens (OAuth only)                                               |
 
@@ -151,6 +153,9 @@ from the table above:
   `accounts:read` as well. Without it, `currentAmount`, `progressPercentage`,
   `isCompleted`, `isOverdue` and `remainingAmount` are `null`, because each of
   them says something about that balance.
+- Properties show `mortgageDebt` and `equity` only with `accounts:read` as well,
+  because either one gives the mortgage balance away. Setting `mortgageIds`
+  needs `accounts:read` too: the answer tells whether an account exists.
 - `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
   writes a transaction, so it also needs `transactions:write`. The API checks
   it before saving anything.
@@ -305,7 +310,8 @@ Every write that accepts tokens supports an `Idempotency-Key` header, because
 scripts retry (`apps/api/src/idempotency/`). `IdempotencyInterceptor` is global
 and runs after `ApiAuthGuard`; it ignores sessions, reads and requests without
 the header. Keys are stored in `api_idempotency_keys`, per caller (the same
-caller as the rate limits), with a hash of the method, URL and body:
+caller as the rate limits), with a hash of the method, URL, body and the
+token's scopes:
 
 - Claiming a key is one `INSERT … ON CONFLICT`, so of several requests at the
   same time only one runs. The others get `409` until it finishes, then its
@@ -317,9 +323,10 @@ caller as the rate limits), with a hash of the method, URL and body:
   the account and its opening transaction together, and reordering rules sets
   the same order twice.
 - A replayed response passes `WriteOnlyResponseInterceptor` again, with the
-  scopes of the token that retries. A handler must not filter its response by
-  scope itself, because a replay skips the handler.
-- The same key with a different request answers `422`.
+  scopes of the token that retries.
+- The same key with a different request answers `422`. So does a retry after
+  the token's scopes changed, because a handler can leave fields out for
+  missing scopes (`mortgageDebt` of a property) and a replay skips the handler.
 - A key whose request never finished (a crash) can be taken over after five
   minutes. A write that takes longer than that could therefore run twice. Each
   claim has its own id, so the earlier request can't overwrite or release the

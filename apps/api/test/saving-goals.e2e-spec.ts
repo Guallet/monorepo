@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { Property } from '../src/features/properties/entities/property.entity';
+import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
@@ -52,6 +54,8 @@ describe('Saving goals on PostgreSQL', () => {
       password: process.env.DATABASE_PASSWORD,
       entities: [
         Account,
+        Property,
+        PropertyValuation,
         Budget,
         Category,
         Institution,

@@ -5,6 +5,8 @@ import { Account } from 'src/features/accounts/entities/account.entity';
 import { BudgetsService } from 'src/features/budgets/budgets.service';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
 import { Category } from 'src/features/categories/entities/category.entity';
+import { PropertiesService } from 'src/features/properties/properties.service';
+import { getPropertyFigures } from 'src/features/properties/property-figures';
 import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
 import { SavingGoal } from 'src/features/saving-goals/entities/saving-goal.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
@@ -19,6 +21,7 @@ import {
   McpBudget,
   McpCategory,
   McpProfile,
+  McpProperty,
   McpRegularPayment,
   McpSavingGoal,
   McpSummary,
@@ -50,6 +53,7 @@ export class McpDataService {
     @InjectRepository(RegularPayment)
     private readonly regularPayments: Repository<RegularPayment>,
     private readonly budgetsService: BudgetsService,
+    private readonly propertiesService: PropertiesService,
   ) {}
 
   async getProfile(userId: string): Promise<McpProfile> {
@@ -323,6 +327,31 @@ export class McpDataService {
     }));
   }
 
+  async getProperties(userId: string): Promise<McpProperty[]> {
+    const properties =
+      await this.propertiesService.findAllUserProperties(userId);
+
+    return properties.map((property) => {
+      const figures = getPropertyFigures(property);
+      return {
+        id: property.id,
+        name: property.name,
+        currency: figures.currentValue.currency,
+        currentValue: String(figures.currentValue.amount),
+        valuedOn: figures.valuedOn,
+        purchaseDate: property.purchase_date,
+        purchasePrice: toAmount(property.purchase_price_amount),
+        purchaseCosts: toAmount(property.purchase_costs_amount),
+        saleDate: property.sale_date,
+        salePrice: toAmount(property.sale_price_amount),
+        gain: toAmount(figures.gain?.amount),
+        mortgageDebt: toAmount(figures.mortgageDebt?.amount),
+        equity: toAmount(figures.equity?.amount),
+        mortgageAccountIds: property.mortgages.map(({ id }) => id),
+      };
+    });
+  }
+
   async getRegularPayments(userId: string): Promise<McpRegularPayment[]> {
     const payments = await this.regularPayments.find({
       relations: { category: true },
@@ -363,6 +392,9 @@ const applyDateRange = (
 
 export const escapeLikePattern = (value: string): string =>
   value.replace(/[\\%_]/g, (character) => `\\${character}`);
+
+const toAmount = (value: number | null | undefined): string | null =>
+  value == null ? null : String(value);
 
 const toIsoDate = (value: Date | string): string =>
   new Date(value).toISOString().slice(0, 10);

@@ -8,7 +8,7 @@ const IDEMPOTENCY_KEY_PARAMETER = {
   in: 'header' as const,
   required: false,
   description:
-    'Token requests only. A unique value, such as a UUID, for this write. A retry with the same key, method, URL and body within 24 hours gets the first response (with `Idempotent-Replayed: true`) instead of writing again. Reusing a key for a different request answers 422; a retry while the first request is still running answers 409 with `Retry-After`.',
+    'Token requests only. A unique value, such as a UUID, for this write. A retry with the same key, method, URL, body and token scopes within 24 hours gets the first response (with `Idempotent-Replayed: true`) instead of writing again. Reusing a key for a different request, or after the token scopes changed, answers 422; a retry while the first request is still running answers 409 with `Retry-After`.',
   schema: { type: 'string', minLength: 1, maxLength: 255 },
 };
 
@@ -19,7 +19,7 @@ const IDEMPOTENCY_RESPONSES = {
   },
   '422': {
     description:
-      'The `Idempotency-Key` was already used for a different request.',
+      'The `Idempotency-Key` was already used for a different request, or with other token scopes.',
   },
 };
 

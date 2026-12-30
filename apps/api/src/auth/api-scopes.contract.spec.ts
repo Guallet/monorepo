@@ -37,6 +37,10 @@ const TOKEN_ROUTES: Record<string, string[]> = {
   ...crudRoutes('regular-payments', 'budgets'),
   ...crudRoutes('saving-goals', 'budgets'),
 
+  ...crudRoutes('properties', 'properties'),
+  'PUT /properties/:id/valuations/:date': ['properties:write'],
+  'DELETE /properties/:id/valuations/:date': ['properties:write'],
+
   'GET /reports/cashflow': ['reports:read'],
   'GET /reports/money-flow': ['reports:read'],
 

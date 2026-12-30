@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AccountsService } from './accounts.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Account } from './entities/account.entity';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { AccountType } from './entities/accountType.model';
 import { AccountSource } from './entities/accountSource.model';
 import { CreateAccountRequest } from './dto/create-account-request.dto';
@@ -390,7 +390,6 @@ describe('AccountsService', () => {
         type: AccountType.MORTGAGE,
         currency: 'GBP',
         properties: {
-          propertyValue: 350000,
           mortgageAmount: 250000,
           interestRate: 4.2,
           termLength: 30,
@@ -529,6 +528,31 @@ describe('AccountsService', () => {
           expect.objectContaining({ properties: null }),
         );
       });
+    });
+
+    it.each([
+      ['type', { type: AccountType.LOAN }],
+      ['currency', { currency: 'EUR' }],
+    ])('should keep the %s of a linked mortgage', async (_name, change) => {
+      mockAccountRepository.findOne.mockResolvedValue({
+        id: 'account-1',
+        type: AccountType.MORTGAGE,
+        currency: 'GBP',
+        propertyId: 'property-1',
+      });
+
+      await expect(
+        service.update({
+          accountId: 'account-1',
+          userId: 'user-123',
+          dto: {
+            name: 'Mortgage',
+            type: AccountType.MORTGAGE,
+            currency: 'GBP',
+            ...change,
+          },
+        }),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('should throw NotFoundException when account does not exist', async () => {

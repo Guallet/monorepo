@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Account } from './entities/account.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -150,6 +155,17 @@ export class AccountsService {
 
       const balance = dto.balance ?? dbEntity.balance;
       const currency = dto.currency ?? dbEntity.currency;
+      const type = dto.type ?? dbEntity.type;
+
+      if (
+        dbEntity.propertyId &&
+        (type !== AccountType.MORTGAGE ||
+          currency.toUpperCase() !== dbEntity.currency.toUpperCase())
+      ) {
+        throw new ConflictException(
+          "Unlink the mortgage from its property before you change the account's type or currency",
+        );
+      }
 
       if (typeof dto.balance === 'number' && dto.create_balance_transaction) {
         const amount = balanceAdjustment(dbEntity, {
@@ -177,7 +193,7 @@ export class AccountsService {
         user_id: userId,
         name: dto.name ?? dbEntity.name,
         currency,
-        type: dto.type ?? dbEntity.type,
+        type,
         // Omitted keeps the stored value; an explicit null clears it.
         institutionId:
           dto.institution_id === undefined

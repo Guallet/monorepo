@@ -1,0 +1,15 @@
+meta {
+  name: Delete property
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/properties/{{propertyId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Deletes the property. Its mortgage accounts stay, without the link.
+}

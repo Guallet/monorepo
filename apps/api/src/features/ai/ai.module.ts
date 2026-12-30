@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
+import { PropertiesModule } from 'src/features/properties/properties.module';
 import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
 import { SavingGoal } from 'src/features/saving-goals/entities/saving-goal.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
@@ -21,6 +22,7 @@ import { AiProviderRegistryService } from './providers/ai-provider-registry.serv
 @Module({
   imports: [
     UserCredentialsModule,
+    PropertiesModule,
     TypeOrmModule.forFeature([
       AiProviderConnection,
       AiAgent,

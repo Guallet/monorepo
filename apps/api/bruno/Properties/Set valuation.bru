@@ -1,0 +1,22 @@
+meta {
+  name: Set valuation
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/properties/{{propertyId}}/valuations/2025-07-01
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "value": { "amount": 260000, "currency": "GBP" }
+  }
+}
+
+docs {
+  Adds the valuation of that day, or replaces the one it has. Returns the
+  updated property.
+}

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { Budget } from 'src/features/budgets/entities/budget.entity';
+import { PropertiesService } from 'src/features/properties/properties.service';
 import { RegularPayment } from 'src/features/regular-payments/entities/regular-payment.entity';
 import { SavingGoal } from 'src/features/saving-goals/entities/saving-goal.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
@@ -10,6 +11,7 @@ import { AiFinancialContextService } from './ai-financial-context.service';
 describe('AiFinancialContextService', () => {
   let service: AiFinancialContextService;
 
+  const mockPropertiesService = { findAllUserProperties: vi.fn() };
   const mockAccountRepository = { find: vi.fn() };
   const mockTransactionRepository = { find: vi.fn() };
   const mockBudgetRepository = { find: vi.fn() };
@@ -20,6 +22,10 @@ describe('AiFinancialContextService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AiFinancialContextService,
+        {
+          provide: PropertiesService,
+          useValue: mockPropertiesService,
+        },
         {
           provide: getRepositoryToken(Account),
           useValue: mockAccountRepository,
@@ -45,6 +51,7 @@ describe('AiFinancialContextService', () => {
 
     service = module.get<AiFinancialContextService>(AiFinancialContextService);
     vi.clearAllMocks();
+    mockPropertiesService.findAllUserProperties.mockResolvedValue([]);
     mockAccountRepository.find.mockResolvedValue([]);
     mockTransactionRepository.find.mockResolvedValue([]);
     mockBudgetRepository.find.mockResolvedValue([]);
@@ -142,5 +149,52 @@ describe('AiFinancialContextService', () => {
         category: 'Entertainment',
       },
     ]);
+  });
+
+  it('includes owned properties without their address and notes', async () => {
+    const property = {
+      name: 'Home',
+      address: 'Secret street',
+      notes: 'Secret note',
+      purchase_date: null,
+      sale_date: null,
+      valuations: [
+        { date: '2026-01-01', amount: '300000', currency: 'GBP' },
+        { date: '2025-01-01', amount: '280000', currency: 'GBP' },
+      ],
+      mortgages: [{ balance: '-100000', currency: 'GBP' }],
+    };
+    mockPropertiesService.findAllUserProperties.mockResolvedValue([
+      property,
+      { ...property, name: 'Old home', sale_date: '2026-02-01' },
+      {
+        ...property,
+        name: 'Mixed home',
+        mortgages: [{ balance: '-100000', currency: 'EUR' }],
+      },
+    ]);
+
+    const text = await service.buildSummary('user-123');
+
+    expect((JSON.parse(text) as { properties: unknown }).properties).toEqual([
+      {
+        name: 'Home',
+        currentValue: 300000,
+        valuedOn: '2026-01-01',
+        mortgageDebt: 100000,
+        equity: 200000,
+        currency: 'GBP',
+      },
+      {
+        name: 'Mixed home',
+        currentValue: 300000,
+        valuedOn: '2026-01-01',
+        mortgageDebt: null,
+        equity: null,
+        currency: 'GBP',
+      },
+    ]);
+    expect(text).not.toContain('Secret');
+    expect(text).toContain('a separate total for each currency');
   });
 });

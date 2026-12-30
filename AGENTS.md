@@ -63,7 +63,7 @@ pnpm --filter @guallet/money test:cov # money package coverage
 
 API features live under `apps/api/src/features/`: `accounts`, `ai`, `budgets`,
 `categories`, `transactions`, `institutions`, `reports`, `rules`,
-`saving-goals`, `subscriptions`, `regular-payments`, `data-importer`,
+`saving-goals`, `properties`, `subscriptions`, `regular-payments`, `data-importer`,
 `data-exporter`, `openbanking`, `nordigen`, `webhooks`, `notifications`,
 `email`, `classification`, `mcp`, `personal-tokens`, `developer-apps`,
 `connected-apps`, `user-credentials`, and `users`. Authentication uses Better Auth; database configuration
@@ -85,6 +85,16 @@ service is called from a BullMQ worker fed by a PostgreSQL outbox
 (`classification_work`, filled by database triggers). Suggestions never change a
 transaction until the user accepts one. Read `docs/transaction-classification.md`
 before changing transaction ingestion, category or rule writes, or deletion.
+
+The properties feature holds real estate with dated valuations. Mortgages link to
+it through `accounts.propertyId`, so each belongs to one property at most. Money
+values are an amount and a currency column; `PropertiesService` keeps all of a
+property's money in one currency, links only mortgages in that currency, and is
+the only writer of `propertyId`. A bank sync can still change the currency of a
+linked mortgage; that must not block other changes to the property, and its debt
+and equity are then null. Net worth is the account balances plus the current
+value of the properties not sold. MCP and the AI assistant never get addresses
+or notes.
 
 Emails (`email` feature) are Handlebars templates wrapped in the shared
 `templates/partials/layout.hbs`, which owns the header, footer and styles. Texts

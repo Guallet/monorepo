@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { AccountsService } from '../src/features/accounts/accounts.service';
 import { Account } from '../src/features/accounts/entities/account.entity';
+import { Property } from '../src/features/properties/entities/property.entity';
+import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { AccountType } from '../src/features/accounts/entities/accountType.model';
 import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
@@ -23,7 +25,16 @@ describe('Account balance updates on PostgreSQL', () => {
       database: process.env.DATABASE_NAME,
       username: process.env.DATABASE_USERNAME,
       password: process.env.DATABASE_PASSWORD,
-      entities: [Account, Budget, Category, Institution, Transaction, User],
+      entities: [
+        Account,
+        Property,
+        PropertyValuation,
+        Budget,
+        Category,
+        Institution,
+        Transaction,
+        User,
+      ],
     }).initialize();
     await dataSource.getRepository(User).insert({
       id: userId,

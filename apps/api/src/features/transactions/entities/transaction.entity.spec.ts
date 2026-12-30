@@ -1,3 +1,5 @@
+import { Property } from 'src/features/properties/entities/property.entity';
+import { PropertyValuation } from 'src/features/properties/entities/property-valuation.entity';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { User } from 'src/features/users/entities/user.entity';
@@ -17,7 +19,16 @@ describe('Transaction PostgreSQL metadata', () => {
   it('validates nullable text and foreign keys without a database connection', async () => {
     const dataSource = new MetadataDataSource({
       type: 'postgres',
-      entities: [Transaction, Account, Category, Institution, Budget, User],
+      entities: [
+        Transaction,
+        Account,
+        Property,
+        PropertyValuation,
+        Category,
+        Institution,
+        Budget,
+        User,
+      ],
     });
 
     await expect(dataSource.validateMetadata()).resolves.toBeUndefined();
