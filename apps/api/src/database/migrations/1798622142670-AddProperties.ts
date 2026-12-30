@@ -1,9 +1,19 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
+const SAME_VALUE_NOTE = {
+  en: 'Check this property: another of your mortgages had the same property value. If both are loans on one home, delete one of the two properties and link both mortgages to the other. If they are different homes, you can delete this note.',
+  es: 'Revisa esta propiedad: otra de tus hipotecas tenía el mismo valor de la vivienda. Si las dos son préstamos sobre una misma casa, elimina una de las dos propiedades y vincula ambas hipotecas a la otra. Si son casas distintas, puedes borrar esta nota.',
+};
+
 /**
  * Adds properties. Mortgage accounts used to hold the property's value: each
  * one above zero becomes a property, linked to its mortgage and valued today,
  * because the day of the old value is not known.
+ *
+ * Mortgages of a user with the same value can be loans on one home, or on two
+ * homes worth the same. Nothing stored tells which, so none are merged: each
+ * keeps its own property, with a note that asks the user to check. Until they
+ * do, one home with two loans counts twice in the net worth.
  */
 export class AddProperties1798622142670 implements MigrationInterface {
   name = 'AddProperties1798622142670';
@@ -22,31 +32,25 @@ export class AddProperties1798622142670 implements MigrationInterface {
     await queryRunner.query(
       `CREATE INDEX "IDX_7fa84fa4f0dd1f29888ca24a22" ON "accounts"  ("propertyId") `,
     );
-    // Mortgages of a user with the same value and currency are taken as loans on
-    // one home: one property each would count that home twice in net worth.
     // Accounts whose user is gone are left alone: properties need an owner.
-    await queryRunner.query(`WITH "mortgages" AS (
-            SELECT "id", "user_id", upper("currency") AS "currency",
-              CASE WHEN jsonb_typeof("properties"->'propertyValue') = 'number'
-                THEN ("properties"->>'propertyValue')::numeric END AS "value"
-            FROM "accounts"
-            WHERE "type" = 'mortgage'
-              AND "deleted_at" IS NULL
-              AND EXISTS (SELECT 1 FROM "users" WHERE "users"."id" = "accounts"."user_id")
-          ), "homes" AS MATERIALIZED (
-            SELECT uuid_generate_v4() AS "id", "user_id", "currency", "value"
-            FROM "mortgages" WHERE "value" > 0
-            GROUP BY "user_id", "currency", "value"
-          )
-          UPDATE "accounts" SET "propertyId" = "homes"."id"
-          FROM "mortgages" JOIN "homes" USING ("user_id", "currency", "value")
-          WHERE "accounts"."id" = "mortgages"."id"`);
-    await queryRunner.query(`INSERT INTO "properties" ("id", "user_id", "name")
-          SELECT DISTINCT ON ("propertyId") "propertyId", "user_id", "name"
-          FROM "accounts" WHERE "propertyId" IS NOT NULL
-          ORDER BY "propertyId", "created_at", "id"`);
+    await queryRunner.query(`UPDATE "accounts" SET "propertyId" = uuid_generate_v4()
+          WHERE "type" = 'mortgage'
+            AND "deleted_at" IS NULL
+            AND CASE WHEN jsonb_typeof("properties"->'propertyValue') = 'number'
+              THEN ("properties"->>'propertyValue')::numeric > 0 ELSE false END
+            AND EXISTS (SELECT 1 FROM "users" WHERE "users"."id" = "accounts"."user_id")`);
+    await queryRunner.query(
+      `INSERT INTO "properties" ("id", "user_id", "name", "notes")
+          SELECT "accounts"."propertyId", "accounts"."user_id", "accounts"."name",
+            CASE WHEN count(*) OVER (
+                PARTITION BY "accounts"."user_id", upper("accounts"."currency"), ("accounts"."properties"->>'propertyValue')::numeric
+              ) > 1 THEN CASE WHEN "users"."language" LIKE 'es%' THEN $2 ELSE $1 END END
+          FROM "accounts" JOIN "users" ON "users"."id" = "accounts"."user_id"
+          WHERE "accounts"."propertyId" IS NOT NULL`,
+      [SAME_VALUE_NOTE.en, SAME_VALUE_NOTE.es],
+    );
     await queryRunner.query(`INSERT INTO "property_valuations" ("propertyId", "date", "amount", "currency")
-          SELECT DISTINCT ON ("propertyId") "propertyId", CURRENT_DATE, ("properties"->>'propertyValue')::numeric, upper("currency")
+          SELECT "propertyId", CURRENT_DATE, ("properties"->>'propertyValue')::numeric, upper("currency")
           FROM "accounts" WHERE "propertyId" IS NOT NULL`);
     await queryRunner.query(`UPDATE "accounts" SET "properties" = "properties" - 'propertyValue'
           WHERE jsonb_typeof("properties") = 'object' AND "properties" ? 'propertyValue'`);

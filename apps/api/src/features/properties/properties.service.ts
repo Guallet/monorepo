@@ -67,10 +67,12 @@ function assertNotFuture(day: string | null | undefined, field: string) {
 /**
  * Loads the valuations, and what the figures need of the mortgages, with one
  * query each for all the properties. Joined, every valuation would be repeated
- * for every mortgage.
+ * for every mortgage. The foreign key of a mortgage does not check its owner, so
+ * the query does.
  */
 async function withDetails(
   manager: EntityManager,
+  userId: string,
   properties: Property[],
 ): Promise<Property[]> {
   if (properties.length === 0) return properties;
@@ -81,7 +83,7 @@ async function withDetails(
   });
   const mortgages = await manager.getRepository(Account).find({
     select: { id: true, propertyId: true, balance: true, currency: true },
-    where: { propertyId },
+    where: { propertyId, user_id: userId },
     order: { created_at: 'ASC', id: 'ASC' },
   });
   const byId = new Map(properties.map((property) => [property.id, property]));
@@ -175,6 +177,7 @@ export class PropertiesService {
     return this.readSnapshot(async (manager) =>
       withDetails(
         manager,
+        userId,
         await manager.getRepository(Property).find({
           where: { user_id: userId },
           order: { created_at: 'ASC', id: 'ASC' },
@@ -275,7 +278,7 @@ export class PropertiesService {
       if (!locked) {
         throw new NotFoundException('Property not found');
       }
-      const [before] = await withDetails(manager, [locked]);
+      const [before] = await withDetails(manager, userId, [locked]);
       const foreignMortgages = findForeignMortgages(before);
       await work(manager, locked.id);
       return this.loadConsistent(manager, userId, id, foreignMortgages);
@@ -314,7 +317,7 @@ export class PropertiesService {
     if (!property) {
       throw new NotFoundException('Property not found');
     }
-    await withDetails(manager, [property]);
+    await withDetails(manager, userId, [property]);
     return property;
   }
 
