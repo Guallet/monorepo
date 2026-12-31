@@ -80,7 +80,7 @@ export class DataImportRequestDto {
     required: false,
     type: Object,
     additionalProperties: { $ref: '#/components/schemas/AccountMapping' },
-    description: `Account of each value in the account column, or of "default" for the rows without one (required for format=csv). Up to ${IMPORT_LIMITS.mappings}`,
+    description: `Account of each value in the account column, or of "default" for the rows without one (required for format=csv). Every row needs one. Up to ${IMPORT_LIMITS.mappings}`,
   })
   @ImportContent('csv', findAccountMappingsProblem)
   accountMappings?: Record<string, AccountMapping>;

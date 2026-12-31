@@ -38,6 +38,16 @@ const json = (transactions: unknown) => ({
   format: 'json',
   jsonContent: JSON.stringify(transactions),
 });
+const jsonText = (jsonContent: string) => ({ format: 'json', jsonContent });
+/** Rows with these accounts, and mappings with these keys. */
+const withAccounts = (accounts: unknown[], keys: string[]) =>
+  csv({
+    csvData: accounts.map((Account) => ({ ...csv().csvData[0], Account })),
+    fieldMappings: { ...csv().fieldMappings, account: 'Account' },
+    accountMappings: Object.fromEntries(
+      keys.map((key) => [key, { name: 'New', shouldCreate: true }]),
+    ),
+  });
 const mappings = (count: number) =>
   Object.fromEntries(
     Array.from({ length: count }, (_, index) => [
@@ -121,9 +131,22 @@ describe('POST /data/import validation', () => {
     [
       'CSV with the most mappings',
       csv({
-        accountMappings: mappings(IMPORT_LIMITS.mappings),
+        accountMappings: {
+          ...csv().accountMappings,
+          ...mappings(IMPORT_LIMITS.mappings - 1),
+        },
         categoryMappings: mappings(IMPORT_LIMITS.mappings),
       }),
+    ],
+    [
+      'CSV with an account column',
+      withAccounts(['Everyday', '', ' ', 1], ['Everyday', 'default', '1']),
+    ],
+    [
+      'JSON with the longest number',
+      jsonText(
+        `[{"date":"","amount":${'1'.repeat(IMPORT_LIMITS.textLength)}}]`,
+      ),
     ],
     ['OFE', ofe(`<OFX>${ofeTransaction}${ofeTransaction}</OFX>`)],
     ['JSON', json([{ date: '2026-01-31', amount: -12.5 }])],
@@ -264,6 +287,18 @@ describe('POST /data/import validation', () => {
       csv({ accountMappings: mapping({ name: TOO_LONG }) }),
     ],
     [
+      'accountMappings needs "default", because row 1 has no account',
+      csv({ accountMappings: { Checking: csv().accountMappings.default } }),
+    ],
+    [
+      'accountMappings needs "default", because row 2 has no account',
+      withAccounts(['Checking', ' '], ['Checking']),
+    ],
+    [
+      'accountMappings has no mapping for the account of row 2',
+      withAccounts(['Checking', 'checking'], ['Checking', 'default']),
+    ],
+    [
       'accountMappings has more than 1000 mappings',
       csv({ accountMappings: mappings(IMPORT_LIMITS.mappings + 1) }),
     ],
@@ -287,8 +322,20 @@ describe('POST /data/import validation', () => {
     ['ofeContent has no transactions', ofe('')],
     ['ofeContent has no transactions', ofe('<OFX></OFX>')],
     [
-      'ofeContent has a transaction without an end',
+      'ofeContent has a transaction without a start or an end',
       ofe(`${ofeTransaction}<STMTTRN>`),
+    ],
+    [
+      'ofeContent has a transaction without a start or an end',
+      ofe('</STMTTRN><STMTTRN>'),
+    ],
+    [
+      'ofeContent has a transaction without a start or an end',
+      ofe('<STMTTRN><STMTTRN></STMTTRN></STMTTRN>'),
+    ],
+    [
+      'ofeContent has a transaction without a start or an end',
+      ofe(`${ofeTransaction}</STMTTRN>`),
     ],
     [
       'ofeContent has a value longer than 10000 characters',
@@ -323,6 +370,12 @@ describe('POST /data/import validation', () => {
     [
       'jsonContent transaction 1 has a value longer than 10000 characters',
       json([{ date: '', amount: 1, notes: TOO_LONG }]),
+    ],
+    [
+      'jsonContent transaction 1 has a value longer than 10000 characters',
+      jsonText(
+        `[{"date":"","amount":${'1'.repeat(IMPORT_LIMITS.textLength + 1)}}]`,
+      ),
     ],
     [
       'jsonContent has more than 100000 transactions',

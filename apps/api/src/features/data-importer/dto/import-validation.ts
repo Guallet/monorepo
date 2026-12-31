@@ -1,6 +1,8 @@
 import { isUUID, ValidateBy, ValidateIf } from 'class-validator';
 import { IMPORT_LIMITS } from '../constants/import-limits';
+import { DEFAULT_ACCOUNT_KEY, getAccountKey } from '../utils/csv-account';
 import { JsonNumber, parseJsonKeepingAmounts } from '../utils/json-amounts';
+import type { CsvRowData } from './csv-import-request.dto';
 import type { DataImportRequestDto } from './data-import-request.dto';
 
 /**
@@ -52,8 +54,10 @@ export function ImportContent(
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const isTooLong = (value: unknown) =>
-  typeof value === 'string' && value.length > IMPORT_LIMITS.textLength;
+const isTooLong = (value: unknown) => {
+  const text = value instanceof JsonNumber ? value.source : value;
+  return typeof text === 'string' && text.length > IMPORT_LIMITS.textLength;
+};
 
 const TOO_LONG = `longer than ${IMPORT_LIMITS.textLength} characters`;
 
@@ -170,12 +174,35 @@ const findMappingsProblem = (
   );
 };
 
-export const findAccountMappingsProblem: FindProblem = (mappings) =>
-  isRecord(mappings) && Object.keys(mappings).length === 0
-    ? 'needs at least one account'
-    : findMappingsProblem(mappings, ({ id, shouldCreate }) =>
-        id || shouldCreate ? undefined : 'needs an id, or shouldCreate',
-      );
+/** Every row needs an account, or the import would leave it out. */
+function findUnmappedRowProblem(
+  mappings: Record<string, unknown>,
+  { csvData, fieldMappings }: DataImportRequestDto,
+): string | undefined {
+  // Without these, their own properties report the problem.
+  if (!Array.isArray(csvData) || !isRecord(fieldMappings)) return undefined;
+  const { account } = fieldMappings;
+  const column = typeof account === 'string' ? account : '';
+  const keys = new Set(Object.keys(mappings));
+  const index = csvData.findIndex(
+    (row: unknown) =>
+      isRecord(row) && !keys.has(getAccountKey(row as CsvRowData, column)),
+  );
+  if (index === -1) return undefined;
+  return getAccountKey(csvData[index], column) === DEFAULT_ACCOUNT_KEY
+    ? `needs "${DEFAULT_ACCOUNT_KEY}", because row ${index + 1} has no account`
+    : `has no mapping for the account of row ${index + 1}`;
+}
+
+export const findAccountMappingsProblem: FindProblem = (mappings, request) => {
+  if (!isRecord(mappings)) return 'must be an object';
+  if (Object.keys(mappings).length === 0) return 'needs at least one account';
+  return (
+    findMappingsProblem(mappings, ({ id, shouldCreate }) =>
+      id || shouldCreate ? undefined : 'needs an id, or shouldCreate',
+    ) ?? findUnmappedRowProblem(mappings, request)
+  );
+};
 
 /** A category without an id that isn't created leaves its rows without one. */
 export const findCategoryMappingsProblem: FindProblem = (mappings) =>
@@ -190,8 +217,12 @@ export const findOfeContentProblem: FindProblem = (content) => {
   const opened = content.match(/<STMTTRN>/gi)?.length ?? 0;
   const problem = findRowCountProblem(opened);
   if (problem) return problem;
-  if (opened !== content.match(/<\/STMTTRN>/gi)?.length) {
-    return 'has a transaction without an end';
+  const tags = content.match(/<\/?STMTTRN>/gi) ?? [];
+  const inPairs = tags.every(
+    (tag, index) => tag.startsWith('</') === (index % 2 === 1),
+  );
+  if (tags.length % 2 === 1 || !inPairs) {
+    return 'has a transaction without a start or an end';
   }
   return content.split(/[<\r\n]/).some(isTooLong)
     ? `has a value ${TOO_LONG}`
