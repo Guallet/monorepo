@@ -2,9 +2,9 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ExpectedUnavailableException } from 'src/utils/expected-unavailable.exception';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
@@ -48,7 +48,7 @@ export class McpInternalGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (!this.expectedKey) {
-      throw new ServiceUnavailableException('The MCP server is not enabled');
+      throw new ExpectedUnavailableException('The MCP server is not enabled');
     }
 
     const request = context.switchToHttp().getRequest<McpInternalRequest>();

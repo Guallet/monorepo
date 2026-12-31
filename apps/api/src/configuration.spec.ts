@@ -19,9 +19,6 @@ const validEnvironment = {
   BETTER_AUTH_SECRET: 'auth-secret',
   BETTER_AUTH_BASE_URL: 'http://localhost:5000',
   DATABASE_CREDENTIALS_ENCRYPTION_KEY: 'encryption-key',
-  NESTJS_OBSERVE_APP_KEY: '',
-  NESTJS_OBSERVE_APP_SECRET: '',
-  NESTJS_OBSERVE_SERVICE_ID: '',
   UNDECLARED_VARIABLE: 'preserved',
 };
 
@@ -82,9 +79,6 @@ describe('environment configuration', () => {
     const parsed = parseEnvironment(validEnvironment);
 
     expect(parsed.REDIS_PASSWORD).toBe('');
-    expect(parsed.NESTJS_OBSERVE_APP_KEY).toBe('');
-    expect(parsed.NESTJS_OBSERVE_APP_SECRET).toBe('');
-    expect(parsed.NESTJS_OBSERVE_SERVICE_ID).toBe('');
   });
 
   it.each([

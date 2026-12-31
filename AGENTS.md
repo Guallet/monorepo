@@ -139,6 +139,13 @@ Token writes accept an `Idempotency-Key` header (global interceptor in
 The developer guide is the API section of the docs site, `apps/docs/docs/api/`.
 Keep its `scopes.md` in step with the scopes too.
 
+Errors go to Sentry when `SENTRY_DSN` is set. `instrument.ts` must stay the first
+import of `main.ts`. `ErrorReportingFilter` reports unexpected errors and every
+5xx except `ExpectedUnavailableException`; `onAuthApiError` does so for
+Better Auth's own `/auth/*` endpoints; the SDK reports failed jobs, schedules and event handlers. Never widen
+`dataCollection` in `sentry-options.ts`, and keep user data out of error messages:
+they are sent as they are.
+
 ### Webapp
 
 The webapp uses TanStack Router for file-based routes, TanStack Query for server
@@ -227,7 +234,7 @@ OAuth provider. See
 [apps/mcp/README.md](apps/mcp/README.md).
 
 Local development uses PostgreSQL 18 and Redis 8 via Docker. Optional
-integrations such as open banking, email, Sentry, and NestJS Observe can remain
+integrations such as open banking, email, and Sentry can remain
 unconfigured.
 The API requires `DATABASE_CREDENTIALS_ENCRYPTION_KEY`; generate a 32-byte
 base64 key with `openssl rand -base64 32`.

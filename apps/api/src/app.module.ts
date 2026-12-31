@@ -2,6 +2,8 @@ import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_FILTER } from '@nestjs/core';
+import { SentryModule } from '@sentry/nestjs/setup';
 import { LoggerModule } from 'nestjs-pino';
 import { AccountsModule } from './features/accounts/accounts.module';
 import { InstitutionsModule } from './features/institutions/institutions.module';
@@ -31,18 +33,20 @@ import { createAuth } from './auth/better-auth';
 import { EventEmitterModule, EventEmitter2 } from '@nestjs/event-emitter';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
+import { ErrorReportingFilter } from './error-reporting.filter';
 import { OAuthDiscoveryController } from './auth/oauth-discovery.controller';
 import { ApiAuthModule } from './auth/api-auth.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { PersonalTokensModule } from './features/personal-tokens/personal-tokens.module';
 import { DeveloperAppsModule } from './features/developer-apps/developer-apps.module';
 import { ConnectedAppsModule } from './features/connected-apps/connected-apps.module';
-import { ObserveModule } from './observe';
 import { OpenbankingModule } from './features/openbanking/openbanking.module';
 import { DataSource } from 'typeorm';
 
 @Module({
   imports: [
+    // ERROR REPORTING (set up in instrument.ts)
+    SentryModule.forRoot(),
     // CONFIG AND ENVIRONMENT
     ConfigModule.forRoot({
       isGlobal: true,
@@ -114,21 +118,6 @@ import { DataSource } from 'typeorm';
     // No APP_GUARD is registered: throttling is opt-in per controller via
     // @UseGuards(ThrottlerGuard). This default applies where the guard is used.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
-    // OBSERVABILITY
-    ObserveModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService<AppConfig>) => {
-        const observeConfig = configService.getOrThrow('observe');
-
-        return {
-          appKey: observeConfig.appKey,
-          appSecret: observeConfig.appSecret,
-          serviceId: observeConfig.serviceId,
-          serviceVersion: observeConfig.serviceVersion,
-        };
-      },
-    }),
     // AUTHENTICATION VIA BETTER-AUTH
     AuthModule.forRootAsync({
       // ApiAuthGuard (ApiAuthModule) replaces the library's global guard: it
@@ -202,7 +191,7 @@ import { DataSource } from 'typeorm';
     HealthModule,
   ],
   controllers: [AppController, OAuthDiscoveryController],
-  providers: [],
+  providers: [{ provide: APP_FILTER, useClass: ErrorReportingFilter }],
 })
 export class AppModule {
   configure(consumer: MiddlewareConsumer) {
