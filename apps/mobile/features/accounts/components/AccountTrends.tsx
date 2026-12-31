@@ -32,7 +32,11 @@ export function AccountTrends({
     () => new Date(Date.UTC(months[0].year, months[0].month, 1)),
   );
   const { data, isLoading, refetch } = useAccountCharts(accountId, startDate);
-  const balances = getMonthEndBalances(months, data?.balanceHistory ?? []);
+  const balances = getMonthEndBalances(
+    months,
+    { balanceHistory: data?.balanceHistory ?? [], chart: data?.chart ?? [] },
+    currency,
+  );
   const inOut = getMonthlyInOut(months, data?.chart ?? []);
   const largestBalance = Math.max(
     ...balances.map(({ balance }) => Math.abs(balance)),

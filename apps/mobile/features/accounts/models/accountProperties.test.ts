@@ -71,6 +71,8 @@ describe('account properties', () => {
     expect(errorOf(CREDIT_CARD, 'cycleDay', '1.5')).toBeDefined();
     expect(errorOf(LOAN, 'loanAmount', '10,50')).toBeUndefined();
     expect(errorOf(LOAN, 'loanAmount', '10.5', 'JPY')).toBeDefined();
+    // It would be stored as ...992.
+    expect(errorOf(LOAN, 'loanAmount', '9007199254740993')).toBeDefined();
   });
 
   it('shows only what is set', () => {

@@ -7,6 +7,7 @@ import {
   getPropertyValues,
   type PropertyKey,
 } from './accountProperties';
+import { parseTypedAmount } from './typedAmount';
 
 const text = z.string();
 const propertiesSchema: Record<PropertyKey, typeof text> = {
@@ -76,8 +77,9 @@ export const getAccountFormSchema = (account?: AccountDto | null) => {
         return;
       }
 
-      const normalizedBalance = value.balance.trim().replace(',', '.');
-      if (!Number.isFinite(Number(normalizedBalance))) {
+      try {
+        parseTypedAmount(value.balance);
+      } catch {
         context.addIssue({
           code: 'custom',
           path: ['balance'],
@@ -86,7 +88,7 @@ export const getAccountFormSchema = (account?: AccountDto | null) => {
         return;
       }
 
-      const fraction = normalizedBalance.split('.')[1] ?? '';
+      const fraction = value.balance.trim().split(/[.,]/)[1] ?? '';
       if (fraction.length > currency.decimalPlaces) {
         context.addIssue({
           code: 'custom',

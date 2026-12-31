@@ -27,6 +27,7 @@ import {
   getPropertyValues,
   toAccountProperties,
 } from '../models/accountProperties';
+import { parseTypedAmount } from '../models/typedAmount';
 import { AccountTypeIcon } from './AccountTypeIcon';
 
 interface AccountFormProps {
@@ -65,7 +66,7 @@ export function AccountForm({
       setError(null);
       try {
         const normalizedCurrency = value.currency.trim().toUpperCase();
-        const parsedBalance = Number(value.balance.trim().replace(',', '.'));
+        const parsedBalance = parseTypedAmount(value.balance);
         const savedAccount = account
           ? await updateAccountMutation.mutateAsync({
               id: account.id,

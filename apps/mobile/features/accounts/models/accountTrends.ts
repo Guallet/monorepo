@@ -2,11 +2,17 @@ import type {
   AccountChartData,
   BalanceHistoryPoint,
 } from '@guallet/api-client';
+import { Money } from '@guallet/money';
 
 export interface TrendMonth {
   year: number;
   /** From 0 to 11, as in the API's charts. */
   month: number;
+}
+
+interface Trends {
+  balanceHistory: BalanceHistoryPoint[];
+  chart: AccountChartData[];
 }
 
 /** The last months, oldest first. The current one is included. */
@@ -26,17 +32,32 @@ export const getMonthLabel = ({ year, month }: TrendMonth): string =>
 
 /**
  * The balance at the end of each month. The API only has a point for days with
- * transactions, so a month without any keeps the balance of the one before.
+ * transactions, so a month without any keeps the balance of the one before, and
+ * the months before the first one have the balance from before the period.
  */
 export function getMonthEndBalances(
   months: TrendMonth[],
-  history: BalanceHistoryPoint[],
+  { balanceHistory, chart }: Trends,
+  currencyCode: string,
 ): (TrendMonth & { balance: number })[] {
-  const points = [...history].sort((a, b) => a.date.localeCompare(b.date));
-  return months.flatMap((month) => {
+  const points = [...balanceHistory].sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+  const latest = points.at(-1);
+  if (!latest) return [];
+  const change = chart.reduce(
+    (sum, { total_in, total_out }) => sum + total_in + total_out,
+    0,
+  );
+  const opening = Money.fromCurrencyCode({
+    amount: latest.balance - change,
+    currencyCode,
+  }).round().amount;
+
+  return months.map((month) => {
     const key = `${month.year}-${String(month.month + 1).padStart(2, '0')}`;
     const last = points.findLast(({ date }) => date.slice(0, 7) <= key);
-    return last ? [{ ...month, balance: last.balance }] : [];
+    return { ...month, balance: last?.balance ?? opening };
   });
 }
 

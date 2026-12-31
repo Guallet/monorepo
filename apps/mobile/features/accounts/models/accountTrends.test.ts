@@ -16,18 +16,34 @@ it('counts back over the start of a year', () => {
   ]);
 });
 
-it('keeps the last known balance in a month without transactions', () => {
+it('keeps the balance in the months without transactions', () => {
   expect(
-    getMonthEndBalances(months, [
-      { date: '2027-02-03', balance: 40 },
-      { date: '2026-12-01', balance: 10 },
-      { date: '2026-12-30', balance: 20 },
-    ]).map(({ month, balance }) => [month, balance]),
+    getMonthEndBalances(
+      months,
+      {
+        balanceHistory: [
+          { date: '2027-02-03', balance: 40.3 },
+          { date: '2026-12-01', balance: 10 },
+          { date: '2026-12-30', balance: 20 },
+        ],
+        chart: [
+          { year: 2026, month: 11, total_in: 15.1, total_out: -0.1 },
+          { year: 2027, month: 1, total_in: 20.3, total_out: 0 },
+        ],
+      },
+      'GBP',
+    ).map(({ month, balance }) => [month, balance]),
   ).toEqual([
+    [10, 5],
     [11, 20],
     [0, 20],
-    [1, 40],
+    [1, 40.3],
   ]);
+});
+
+it('has no balances without transactions', () => {
+  const none = { balanceHistory: [], chart: [] };
+  expect(getMonthEndBalances(months, none, 'GBP')).toEqual([]);
 });
 
 it('fills months without transactions and shows money out as positive', () => {

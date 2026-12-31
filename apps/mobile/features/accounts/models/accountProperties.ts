@@ -5,6 +5,7 @@ import {
 } from '@guallet/api-client';
 import { Currency } from '@guallet/money';
 import { formatAccountCurrency } from './account';
+import { parseTypedAmount } from './typedAmount';
 
 const propertyKeys = [
   'accountNumber',
@@ -102,6 +103,11 @@ export function getPropertyError(
   }
   if (kind !== 'amount') return undefined;
   try {
+    parseTypedAmount(value);
+  } catch {
+    return 'Enter a shorter number.';
+  }
+  try {
     const { decimalPlaces } = Currency.fromISOCode(currency);
     const decimals = value.split(/[.,]/)[1] ?? '';
     if (decimals.length > decimalPlaces) {
@@ -125,7 +131,9 @@ export function toAccountProperties(
     fields.map(({ key, kind }) => {
       const value = values[key].trim();
       if (kind === 'text') return [key, value];
-      return [key, value === '' ? null : parseNumber(value)];
+      if (value === '') return [key, null];
+      if (kind === 'amount') return [key, parseTypedAmount(value)];
+      return [key, parseNumber(value)];
     }),
   );
   if (type !== AccountTypeDto.CURRENT_ACCOUNT) {
