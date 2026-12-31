@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -10,18 +11,17 @@ import {
   Post,
   Put,
   Query,
-  Redirect,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiBody,
   ApiCreatedResponse,
-  ApiFoundResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiProduces,
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
@@ -31,7 +31,7 @@ import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { OpenbankingService } from './openbanking.service';
 import {
-  getMobileCallbackUrl,
+  getMobileCallbackPage,
   type MobileCallbackQuery,
 } from './models/mobile-callback.model';
 import {
@@ -275,7 +275,8 @@ export class OpenbankingController {
 
   @Get('mobile-callback')
   @AllowAnonymous()
-  @Redirect()
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'no-store')
   @ApiOperation({
     summary: 'Open the mobile app after the page of the bank',
     description:
@@ -284,9 +285,13 @@ export class OpenbankingController {
   @ApiQuery({ name: 'connectionId', type: String, required: false })
   @ApiQuery({ name: 'authorizationId', type: String, required: false })
   @ApiQuery({ name: 'error', type: String, required: false })
-  @ApiFoundResponse({ description: 'Redirects to the mobile app' })
-  mobileCallback(@Query() query: MobileCallbackQuery): { url: string } {
-    return { url: getMobileCallbackUrl(query) };
+  @ApiProduces('text/html')
+  @ApiOkResponse({
+    description: 'A page that opens the mobile app',
+    schema: { type: 'string' },
+  })
+  mobileCallback(@Query() query: MobileCallbackQuery): string {
+    return getMobileCallbackPage(query);
   }
 
   @Post('connections/:id/authorizations/:authorizationId/complete')

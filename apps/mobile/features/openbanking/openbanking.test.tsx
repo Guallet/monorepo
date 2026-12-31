@@ -127,6 +127,7 @@ const api = {
   importAccounts: vi.fn(),
   replaceCredentials: vi.fn(),
   syncAccounts: vi.fn(),
+  refreshAccounts: vi.fn(),
   unlinkAccount: vi.fn(),
 };
 
@@ -402,6 +403,22 @@ it('syncs, and shows what went wrong', async () => {
   );
   expect(text()).not.toContain('remote-id');
   expect(button('Sync now')!.props.disabled).toBe(false);
+});
+
+it('finds the accounts again after replacing the credentials', async () => {
+  api.getAccounts.mockResolvedValue({ accounts: [], refreshedAt: null });
+  api.refreshAccounts.mockResolvedValue({ jobId: 'job' });
+  show(<BankConnectionScreen providerId="nordigen" />);
+  await until(() => expect(button('Find accounts')).toBeDefined());
+  expect(text()).not.toContain('No accounts yet.');
+
+  api.getAccounts.mockResolvedValue({
+    accounts: [{ ...current, linkedAccountId: 'local' }],
+    refreshedAt: '2026-12-31T00:00:00.000Z',
+  });
+  await press('Find accounts');
+  await until(() => expect(button('Unlink Current')).toBeDefined());
+  expect(button('Find accounts')).toBeUndefined();
 });
 
 it('unlinks an account and disconnects only after a confirmation', async () => {

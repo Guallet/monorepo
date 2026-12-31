@@ -67,7 +67,7 @@ export function useBankConnectionMutations() {
       id: string;
       authorizationId: string;
     }) => client.openbanking.completeAuthorization(id, authorizationId),
-    onSuccess: invalidate,
+    // Nothing to load again yet: that happens when the job it starts ends.
   });
   return {
     create,

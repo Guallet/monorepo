@@ -17,11 +17,14 @@ import { getAccountDescription } from '../bankAccounts';
 interface LinkedBankAccountsProps {
   connectionId: string;
   isDisabled: boolean;
+  /** Asks the provider for the accounts. */
+  onRefresh: () => void;
 }
 
 export function LinkedBankAccounts({
   connectionId,
   isDisabled,
+  onRefresh,
 }: Readonly<LinkedBankAccountsProps>) {
   const { spacing } = useTheme();
   const router = useRouter();
@@ -77,7 +80,22 @@ export function LinkedBankAccounts({
           </InstitutionButton>
         </>
       )}
-      {linked?.length === 0 && (
+      {data && !data.refreshedAt && (
+        // Also after replacing the credentials, with accounts still linked.
+        <>
+          <InstitutionText secondary>
+            Guallet hasn’t read your accounts with these credentials yet.
+          </InstitutionText>
+          <InstitutionButton
+            disabled={isDisabled}
+            variant="outline"
+            onClick={onRefresh}
+          >
+            Find accounts
+          </InstitutionButton>
+        </>
+      )}
+      {data?.refreshedAt && linked?.length === 0 && (
         <InstitutionText secondary>
           No accounts yet. Add the ones you want to see in Guallet.
         </InstitutionText>

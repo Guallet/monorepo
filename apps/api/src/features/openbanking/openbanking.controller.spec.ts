@@ -274,7 +274,7 @@ describe('Openbanking controller response boundary', () => {
     ['', ''],
     [
       `?connectionId=${connectionId}&authorizationId=${jobId}&ref=x`,
-      `connectionId=${connectionId}&authorizationId=${jobId}`,
+      `connectionId=${connectionId}&amp;authorizationId=${jobId}`,
     ],
     [
       `?connectionId=//evil.example&connectionId=2&error=UserCancelledSession`,
@@ -284,10 +284,11 @@ describe('Openbanking controller response boundary', () => {
   ])('opens the app after the page of the bank: %s', async (query, params) => {
     const response = await request(app.getHttpServer())
       .get(`/openbanking/mobile-callback${query}`)
-      .expect(302);
-    expect(response.headers.location).toBe(
-      `guallet://bank-connections/callback?${params}`,
-    );
+      .expect(200)
+      .expect('Content-Type', /^text\/html/);
+    const url = `guallet://bank-connections/callback?${params}`;
+    expect(response.text).toContain(`content="0;url=${url}"`);
+    expect(response.text).toContain(`<a href="${url}">Open Guallet</a>`);
   });
 
   it.each([base, `${base}/accounts/remote/link`])(

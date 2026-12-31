@@ -8,10 +8,9 @@ export function useOnlineManager() {
     // React Query already supports on reconnect auto refetch in web browser
     if (Platform.OS !== 'web') {
       return NetInfo.addEventListener((state) => {
+        // Null means that it is not known yet, as after opening the app.
         onlineManager.setOnline(
-          state.isConnected != null &&
-            state.isConnected &&
-            Boolean(state.isInternetReachable),
+          state.isConnected !== false && state.isInternetReachable !== false,
         );
       });
     }

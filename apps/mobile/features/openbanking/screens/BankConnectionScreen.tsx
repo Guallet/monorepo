@@ -114,7 +114,11 @@ function ConnectionDetails({
         <BankTaskStatus {...task.status} onRetry={task.refetchStatus} />
       </InstitutionCard>
 
-      <LinkedBankAccounts connectionId={connection.id} isDisabled={isLocked} />
+      <LinkedBankAccounts
+        connectionId={connection.id}
+        isDisabled={isLocked}
+        onRefresh={() => void task.run({ operation: 'refresh' })}
+      />
       {provider.supportsBankAuthorization && (
         <InstitutionButton
           disabled={isLocked}

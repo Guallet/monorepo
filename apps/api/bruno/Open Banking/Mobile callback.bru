@@ -15,11 +15,7 @@ params:query {
   authorizationId: {{authorizationId}}
 }
 
-settings {
-  followRedirects: false
-}
-
 docs {
   Public page where the bank returns to when the mobile app started the
-  authorization. Redirects (302) to guallet://bank-connections/callback.
+  authorization. Returns HTML that opens guallet://bank-connections/callback.
 }
