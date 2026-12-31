@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -181,6 +181,61 @@ describe('database TLS', () => {
         /Production needs DATABASE_SSL_ENABLED=true/,
       );
     });
+  });
+
+  describe('of the role script', () => {
+    const run = (variables: NodeJS.ProcessEnv) =>
+      spawnSync(
+        process.execPath,
+        [
+          ...['-r', 'ts-node/register'],
+          ...['-r', 'tsconfig-paths/register', 'scripts/set-user-role.ts'],
+          ...['--email', 'someone@example.com', '--role', 'admin'],
+        ],
+        {
+          cwd: join(__dirname, '../..'),
+          encoding: 'utf8',
+          // Empty values, so that a local .env doesn't fill them in.
+          env: {
+            ...process.env,
+            ENVIRONMENT: '',
+            DATABASE_SSL: '',
+            DATABASE_SSL_ENABLED: '',
+            DATABASE_SSL_CA: file('provider.crt'),
+            DATABASE_HOST: 'localhost',
+            DATABASE_PORT: '1',
+            ...variables,
+          },
+        },
+      ).stderr;
+
+    it.each([{}, { DATABASE_SSL_ENABLED: 'false' }])(
+      'refuses the old variable without the new one: %o',
+      (variables) => {
+        const output = run({
+          ENVIRONMENT: 'development',
+          DATABASE_SSL: 'true',
+          ...variables,
+        });
+
+        expect(output).toContain('Set DATABASE_SSL_ENABLED=true instead');
+        expect(output).not.toContain('ECONNREFUSED');
+      },
+      20_000,
+    );
+
+    it.each([
+      { DATABASE_SSL: 'false' },
+      { DATABASE_SSL: 'true', DATABASE_SSL_ENABLED: 'true' },
+    ])(
+      'connects with %o',
+      (variables) => {
+        expect(run({ ENVIRONMENT: 'development', ...variables })).toContain(
+          'ECONNREFUSED',
+        );
+      },
+      20_000,
+    );
   });
 
   it('takes the certificate as text in one line', () => {
