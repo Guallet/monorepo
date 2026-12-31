@@ -126,7 +126,7 @@ describe('account HTTP query validation', () => {
     it('returns the current month by default', async () => {
       await get().expect(200);
       expect(requestedRange()).toEqual([
-        new Date(2026, 9, 1).toISOString(),
+        '2026-10-01T00:00:00.000Z',
         '2026-10-15T10:00:00.000Z',
       ]);
     });
@@ -136,7 +136,7 @@ describe('account HTTP query validation', () => {
       transactions.getAccountTransactions.mockClear();
       await get({ endDate: '2026-10-20', startDate: '' }).expect(200);
       expect(requestedRange()).toEqual([
-        new Date(2026, 9, 1).toISOString(),
+        '2026-10-01T00:00:00.000Z',
         '2026-10-20T23:59:59.999Z',
       ]);
     });
@@ -151,7 +151,7 @@ describe('account HTTP query validation', () => {
       // Still September in New York when October starts in UTC.
       await get({ endDate: '2026-09-30' }).expect(200);
       expect(requestedRange()).toEqual([
-        new Date(2026, 8, 1).toISOString(),
+        '2026-09-01T00:00:00.000Z',
         '2026-09-30T23:59:59.999Z',
       ]);
     });

@@ -18,7 +18,7 @@ const isoDate = z.string().refine(
 const emptyAsMissing = (value: unknown) => (value === '' ? undefined : value);
 
 const startOfMonth = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), 1);
+  new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 
 /** Days are in UTC, as in the other transaction endpoints. */
 function endOfDay(date: Date): Date {
