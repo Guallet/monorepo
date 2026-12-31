@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { getTypeOrmOptions } from './database/typeorm-options';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER } from '@nestjs/core';
 import { SentryModule } from '@sentry/nestjs/setup';
@@ -93,24 +94,8 @@ import { DataSource } from 'typeorm';
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<AppConfig>) => {
-        const dbConfig = configService.get('database', { infer: true })!;
-        return {
-          type: 'postgres',
-          host: dbConfig.host,
-          port: dbConfig.port,
-          username: dbConfig.username,
-          password: dbConfig.password,
-          database: dbConfig.database,
-          entities: [],
-          autoLoadEntities: true,
-          synchronize: false,
-          migrations: [__dirname + '/database/migrations/**/*{.js,.ts}'],
-          migrationsRun: true,
-          migrationsTableName: 'migrations',
-          ssl: dbConfig.ssl ? { rejectUnauthorized: false } : false,
-        };
-      },
+      useFactory: (configService: ConfigService<AppConfig>) =>
+        getTypeOrmOptions(configService.get('database', { infer: true })!),
     }),
     // EVENTS
     EventEmitterModule.forRoot(),

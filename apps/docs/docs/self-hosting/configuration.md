@@ -44,19 +44,40 @@ credentials can't be read any more, and every user has to enter theirs again.
 
 ### Database and Redis
 
-| Variable               | Default     | Description                                                      |
-| ---------------------- | ----------- | ---------------------------------------------------------------- |
-| `DATABASE_HOST`        | `localhost` | PostgreSQL host                                                  |
-| `DATABASE_PORT`        | `5432`      | PostgreSQL port                                                  |
-| `DATABASE_USERNAME`    | Required    | PostgreSQL user                                                  |
-| `DATABASE_PASSWORD`    | Required    | PostgreSQL password                                              |
-| `DATABASE_NAME`        | Required    | Database name                                                    |
-| `DATABASE_SSL_ENABLED` | `false`     | Encrypts the connection. The server's certificate isn't verified |
-| `REDIS_HOST`           | Required    | Redis host                                                       |
-| `REDIS_PORT`           | `6379`      | Redis port                                                       |
-| `REDIS_PASSWORD`       |             | Redis password                                                   |
+| Variable                     | Default     | Description                                                                            |
+| ---------------------------- | ----------- | -------------------------------------------------------------------------------------- |
+| `DATABASE_HOST`              | `localhost` | PostgreSQL host                                                                        |
+| `DATABASE_PORT`              | `5432`      | PostgreSQL port                                                                        |
+| `DATABASE_USERNAME`          | Required    | PostgreSQL user                                                                        |
+| `DATABASE_PASSWORD`          | Required    | PostgreSQL password                                                                    |
+| `DATABASE_NAME`              | Required    | Database name                                                                          |
+| `DATABASE_SSL_ENABLED`       | `false`     | Encrypts the connection and [checks the server](#database-tls). Required in production |
+| `DATABASE_SSL_CA`            |             | CA certificate of the database, as a file path or as PEM text                          |
+| `DATABASE_ALLOW_UNENCRYPTED` | `false`     | Lets production connect without TLS. Only for a private network                        |
+| `REDIS_HOST`                 | Required    | Redis host                                                                             |
+| `REDIS_PORT`                 | `6379`      | Redis port                                                                             |
+| `REDIS_PASSWORD`             |             | Redis password                                                                         |
 
-Compose sets the hosts and ports for you.
+Compose sets the hosts, the ports and TLS for you.
+
+#### Database TLS
+
+With `ENVIRONMENT=production` the API doesn't start without
+`DATABASE_SSL_ENABLED=true`. It then only connects if the server's certificate is
+valid, comes from a trusted authority and is for the name in `DATABASE_HOST`.
+Migrations and scripts follow the same rules.
+
+| Your database                                   | Settings                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| Bundled with Compose, or on your own computer   | None                                                                   |
+| Has a certificate from a public authority       | `DATABASE_SSL_ENABLED=true`                                            |
+| Has a certificate from the provider's authority | Also `DATABASE_SSL_CA`, with the CA certificate the provider publishes |
+| Has a self-signed certificate                   | Also `DATABASE_SSL_CA`, with that certificate                          |
+| On a private network, without TLS               | `DATABASE_ALLOW_UNENCRYPTED=true`                                      |
+
+`DATABASE_SSL_CA` is the path of a PEM file the API can read, or the text of the
+certificate in one line, with `\n` for line breaks. It can hold several
+certificates, and replaces the public authorities. No setting skips the checks.
 
 ### Email
 

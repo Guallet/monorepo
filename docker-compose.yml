@@ -82,7 +82,9 @@ services:
       # Database - Using internal Docker network
       DATABASE_HOST: postgres
       DATABASE_PORT: 5432
+      # The bundled PostgreSQL has no TLS; only this network reaches it.
       DATABASE_SSL_ENABLED: false
+      DATABASE_ALLOW_UNENCRYPTED: true
 
       # Redis - Using internal Docker network
       REDIS_HOST: redis

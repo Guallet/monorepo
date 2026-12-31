@@ -15,6 +15,12 @@ needs them too.
 `POSTGRES_PASSWORD`. PostgreSQL only reads `POSTGRES_PASSWORD` the first time it
 starts. To change it later, change it inside PostgreSQL as well.
 
+**Production needs `DATABASE_SSL_ENABLED=true`**, **`self-signed certificate`**,
+**`unable to get local issuer certificate`** or **`does not match certificate's
+altnames`.** The API can't verify the database. Follow
+[Database TLS](configuration.md#database-tls), and use the host name of the
+certificate as `DATABASE_HOST`.
+
 **Redis doesn't start, or refuses the password.** Set `REDIS_PASSWORD` and
 `REDISCLI_AUTH` in `database.env` to the same value, then run
 `docker compose up -d` again. Redis doesn't start without a password.

@@ -64,9 +64,16 @@ describe('environment configuration', () => {
     expect(parsed.REDIS_PORT).toBe(6379);
   });
 
+  it('names the setting when production would connect without TLS', () => {
+    expect(() =>
+      parseEnvironment({ ...validEnvironment, DATABASE_SSL_ENABLED: 'false' }),
+    ).toThrow(/Production needs DATABASE_SSL_ENABLED=true/);
+  });
+
   it('applies defaults to empty environment values', () => {
     const parsed = parseEnvironment({
       ...validEnvironment,
+      ENVIRONMENT: 'development',
       DATABASE_SSL_ENABLED: '',
       REDIS_PORT: '',
     });

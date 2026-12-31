@@ -18,6 +18,7 @@
 
 import 'dotenv/config';
 import { Pool } from 'pg';
+import { type DatabaseTls, getDatabaseTls } from '../src/database/database-tls';
 
 const VALID_ROLES = ['admin', 'beta'] as const;
 type UserRole = (typeof VALID_ROLES)[number];
@@ -28,7 +29,7 @@ interface DatabaseConfig {
   user: string;
   password: string;
   database: string;
-  ssl: boolean;
+  ssl: DatabaseTls;
 }
 
 function getDatabaseConfig(): DatabaseConfig {
@@ -38,7 +39,7 @@ function getDatabaseConfig(): DatabaseConfig {
     user: process.env.DATABASE_USERNAME ?? 'postgres',
     password: process.env.DATABASE_PASSWORD ?? '',
     database: process.env.DATABASE_NAME ?? 'guallet',
-    ssl: (process.env.DATABASE_SSL ?? 'false').toLowerCase() === 'true',
+    ssl: getDatabaseTls(process.env),
   };
 }
 
@@ -117,7 +118,7 @@ async function main(argv: string[]) {
     user: config.user,
     password: config.password,
     database: config.database,
-    ssl: config.ssl ? { rejectUnauthorized: false } : false,
+    ssl: config.ssl,
   });
 
   try {

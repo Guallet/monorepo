@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  type DatabaseTls,
+  databaseTlsVariables,
+  getDatabaseTls,
+} from './database/database-tls';
 
 /**
  * Environment variables validated by ConfigModule before the configuration
@@ -23,27 +28,12 @@ export const environmentSchema = z
       .min(1)
       .max(120)
       .default(60),
-    ENVIRONMENT: z.enum(['development', 'production']).default('development'),
+    ...databaseTlsVariables,
     DATABASE_HOST: z.string().min(1).default('localhost'),
     DATABASE_PORT: z.coerce.number().default(5432),
     DATABASE_USERNAME: z.string().min(1),
     DATABASE_PASSWORD: z.string().min(1),
     DATABASE_NAME: z.string().min(1),
-    DATABASE_SSL_ENABLED: z.preprocess((value) => {
-      if (value === '') {
-        return undefined;
-      }
-
-      if (value === 'true') {
-        return true;
-      }
-
-      if (value === 'false') {
-        return false;
-      }
-
-      return value;
-    }, z.boolean().default(false)),
     REDIS_HOST: z.string().min(1),
     REDIS_PORT: z.preprocess(
       (value) => (value === '' ? undefined : value),
@@ -75,6 +65,16 @@ export const environmentSchema = z
   })
   .loose()
   .superRefine((environment, context) => {
+    try {
+      getDatabaseTls(environment);
+    } catch (error) {
+      context.addIssue({
+        code: 'custom',
+        path: ['DATABASE_SSL_ENABLED'],
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+
     const required: [keyof typeof environment, string][] = [];
     if (environment.MCP_RESOURCE_URL) {
       required.push(
@@ -162,7 +162,7 @@ export interface DatabaseConfig {
   username: string;
   password: string;
   database: string;
-  ssl: boolean;
+  ssl: DatabaseTls;
 }
 
 export interface LoggingConfig {
@@ -281,7 +281,7 @@ const configuration = (): AppConfig => {
       username: environment.DATABASE_USERNAME,
       password: environment.DATABASE_PASSWORD,
       database: environment.DATABASE_NAME,
-      ssl: environment.DATABASE_SSL_ENABLED,
+      ssl: getDatabaseTls(environment),
     },
     logging: {
       level: process.env.NODE_ENV !== 'production' ? 'debug' : 'info',

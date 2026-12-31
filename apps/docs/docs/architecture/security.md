@@ -46,7 +46,7 @@ need that, encrypt the disk or use a database service that does.
 - Guallet doesn't review [OAuth apps](../api/oauth-apps.md). The consent screen
   says who made one and calls it unverified.
 - Only some endpoints have a rate limit for signed-in users, such as the AI ones.
-- `DATABASE_SSL_ENABLED` encrypts the connection but doesn't verify the server's
-  certificate. Keep the database on a private network.
+- The database that Compose starts has no TLS. Keep it on its private network. For
+  any other, production requires [verified TLS](../self-hosting/configuration.md#database-tls).
 - Anyone who can open the webapp can register. See
   [Going to production](../self-hosting/production.md#who-can-register).
