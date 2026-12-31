@@ -67,6 +67,9 @@ export default function BudgetFormScreen({
   const [saveError, setSaveError] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const hasSelectedCurrency = useRef(false);
+  // The form keeps what it loaded first: a later refetch must not change it.
+  const [loadedBudget, setLoadedBudget] = useState(budget);
+  if (budget && budget.id !== loadedBudget?.id) setLoadedBudget(budget);
 
   const accountCurrencies = useMemo(
     () => [
@@ -104,14 +107,14 @@ export default function BudgetFormScreen({
     [allowedCurrencies],
   );
   const form = useForm({
-    // Replaces the values once the budget loads, until the first edit.
+    // Unlike form.reset(), these stay after the next render.
     defaultValues: {
-      name: budget?.name ?? '',
-      amount: budget ? String(budget.amount) : '',
-      currency: budget?.currency ?? '',
-      colour: budget?.colour ?? '',
-      icon: budget?.icon ?? '',
-      categoryIds: budget?.categories ?? [],
+      name: loadedBudget?.name ?? '',
+      amount: loadedBudget ? String(loadedBudget.amount) : '',
+      currency: loadedBudget?.currency ?? '',
+      colour: loadedBudget?.colour ?? '',
+      icon: loadedBudget?.icon ?? '',
+      categoryIds: loadedBudget?.categories ?? [],
     },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: budgetSchema },

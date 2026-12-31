@@ -64,13 +64,18 @@ export default function CategoryFormScreen({
     deleteCategoryMutation,
   } = useCategoryMutations();
   const category = categories.find((item) => item.id === categoryId);
+  // The form keeps what it loaded first: a later refetch must not change it.
+  const [loadedCategory, setLoadedCategory] = useState(category);
+  if (category && category.id !== loadedCategory?.id) {
+    setLoadedCategory(category);
+  }
   let initialForm: CategoryForm = {
     name: '',
     parentId: initialParentId ?? null,
     icon: 'IconTag',
     colour: colors.accent.primary,
   };
-  if (category) initialForm = categoryForm(category);
+  if (loadedCategory) initialForm = categoryForm(loadedCategory);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -91,7 +96,7 @@ export default function CategoryFormScreen({
     colour: categoryId ? z.string() : z.string().min(1, 'Select a colour.'),
   });
   const form = useForm({
-    // Replaces the values once the category loads, until the first edit.
+    // Unlike form.reset(), these stay after the next render.
     defaultValues: initialForm,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },

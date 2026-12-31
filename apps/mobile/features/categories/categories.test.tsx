@@ -246,3 +246,14 @@ it('asks to move the subcategories before deleting their parent', async () => {
     .findAllByType(host('luna-button'));
   expect(actions.map(({ props }) => props.children)).toEqual(['Keep category']);
 });
+
+it('is not changed by a category that was edited elsewhere', async () => {
+  await openForm('travel');
+  await act(async () => nameInput().props.onBlur());
+  api.categories.getAll.mockResolvedValue([category('travel', 'Trips')]);
+  await act(() => queryClient.invalidateQueries());
+  await until(() => expect(api.categories.getAll).toHaveBeenCalledTimes(2));
+
+  expect(nameInput().props.value).toBe('Travel');
+  expect(button('Save changes')!.props.disabled).toBe(true);
+});

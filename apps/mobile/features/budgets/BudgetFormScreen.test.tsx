@@ -90,6 +90,11 @@ it('fills the form with a budget that loads later, and saves it', async () => {
   expect(inputs().map(({ props }) => props.value)).toEqual(['Eating', '250']);
   expect(Object.values(currency())).toContain('USD');
 
+  // A refetch doesn't replace what the form shows.
+  const changed = { ...budget, name: 'Changed', categories: [] };
+  act(() => renderer.update(<BudgetFormScreen budget={changed} />));
+  expect(inputs()[0].props.value).toBe('Eating');
+
   await act(async () => inputs()[0].props.onChangeText('Food'));
   await act(async () =>
     renderer.root
