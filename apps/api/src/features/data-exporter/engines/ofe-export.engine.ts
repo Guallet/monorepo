@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Currency, InvalidCurrencyError } from 'src/utils/Money';
 import {
   ExportEngine,
   ExportEngineParams,
@@ -23,10 +24,11 @@ export class OfeExportEngine implements ExportEngine {
     let trnUid = 1;
     const stmtBlocks = [...byCurrency.entries()]
       .map(([currency, txs]) => {
+        const decimalPlaces = this.getDecimalPlaces(currency);
         const stmtTrns = txs
           .map((tx) => {
             const normalizedAmount = normalizeAmount(tx.amount);
-            const amount = normalizedAmount.toFixed(2);
+            const amount = normalizedAmount.toFixed(decimalPlaces);
             const trnType = normalizedAmount < 0 ? 'DEBIT' : 'CREDIT';
             const description = this.escapeOfe(tx.description || '');
             const memo = this.escapeOfe(tx.notes || '');
@@ -73,6 +75,16 @@ export class OfeExportEngine implements ExportEngine {
       }
     }
     return map;
+  }
+
+  private getDecimalPlaces(currency: string): number {
+    try {
+      return Currency.fromISOCode(currency).decimalPlaces;
+    } catch (error) {
+      // An unknown currency must not stop the export of the other transactions.
+      if (error instanceof InvalidCurrencyError) return 2;
+      throw error;
+    }
   }
 
   private formatOfeDate(date: Date): string {
