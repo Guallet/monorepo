@@ -207,6 +207,7 @@ describe('ReportsService', () => {
         {
           id: 'trans-1',
           amount: 50,
+          currency: 'GBP',
           categoryId: 'cat-1',
           date: new Date(year, 0, 15),
           category: mockCategories[0] as Category,
@@ -215,6 +216,7 @@ describe('ReportsService', () => {
         {
           id: 'trans-2',
           amount: 30,
+          currency: 'GBP',
           categoryId: 'cat-2',
           date: new Date(year, 1, 20),
           category: mockCategories[1] as Category,
@@ -272,6 +274,7 @@ describe('ReportsService', () => {
         {
           id: 'trans-1',
           amount: 50,
+          currency: 'GBP',
           categoryId: undefined,
           date: new Date(year, 0, 15),
           category: undefined,
@@ -307,6 +310,7 @@ describe('ReportsService', () => {
         {
           id: 'trans-1',
           amount: 50,
+          currency: 'GBP',
           categoryId: 'cat-1',
           date: new Date(year, 0, 15), // January
           category: mockCategories[0] as Category,
@@ -315,6 +319,7 @@ describe('ReportsService', () => {
         {
           id: 'trans-2',
           amount: 30,
+          currency: 'GBP',
           categoryId: 'cat-1',
           date: new Date(year, 5, 20), // June
           category: mockCategories[0] as Category,
@@ -359,6 +364,7 @@ describe('ReportsService', () => {
         {
           id: 'trans-1',
           amount: 30,
+          currency: 'GBP',
           categoryId: 'cat-2',
           date: new Date(year, 0, 15),
           category: { ...mockCategories[1], parentId: 'cat-1' } as Category,
@@ -381,6 +387,102 @@ describe('ReportsService', () => {
         // If Food category is not there, at least check that data is returned
         expect(result.data).toBeDefined();
       }
+    });
+
+    describe('with several currencies', () => {
+      const food = { id: 'food', name: 'Food', parentId: null };
+      const shop = { id: 'shop', name: 'Groceries', parentId: 'food' };
+      // PostgreSQL sends amounts as text.
+      const spend = (
+        currency: string,
+        amount: string,
+        month = 0,
+        category: typeof food | typeof shop | null = food,
+      ) => ({
+        currency,
+        amount,
+        date: new Date(2026, month, 15),
+        categoryId: category?.id ?? null,
+        category,
+      });
+      const getReport = (transactions: object[]) => {
+        mockCategoriesRepository.find.mockResolvedValue([food, shop]);
+        mockTransactionsRepository.find.mockResolvedValue(transactions);
+        return service.getCashFlowReport({ user_id: 'user-123', year: 2026 });
+      };
+      const year = (totals: Record<number, string>, zero: string) =>
+        Array.from({ length: 12 }, (_, month) => totals[month] ?? zero);
+
+      it('never adds amounts of different currencies', async () => {
+        const report = await getReport([
+          spend('GBP', '100.00'),
+          spend('JPY', '100'),
+          spend('GBP', '-20.50', 1, shop),
+          spend('JPY', '7', 1, null),
+        ]);
+
+        expect(report.totalTransactions).toBe(4);
+        expect(report.data).toEqual([
+          {
+            currency: 'GBP',
+            categoryId: 'food',
+            categoryName: 'Food',
+            isParent: true,
+            totalTransactions: 2,
+            values: year({ 0: '100.00', 1: '-20.50' }, '0.00'),
+            subcategories: [
+              {
+                categoryId: 'shop',
+                categoryName: 'Groceries',
+                totalTransactions: 1,
+                values: year({ 1: '-20.50' }, '0.00'),
+              },
+            ],
+          },
+          expect.objectContaining({
+            currency: 'GBP',
+            categoryId: null,
+            totalTransactions: 0,
+          }),
+          expect.objectContaining({
+            currency: 'JPY',
+            categoryId: 'food',
+            values: year({ 0: '100' }, '0'),
+          }),
+          expect.objectContaining({
+            currency: 'JPY',
+            categoryId: null,
+            values: year({ 1: '7' }, '0'),
+          }),
+        ]);
+      });
+
+      it.each([
+        ['JPY', ['100', '250'], '350'],
+        ['GBP', ['0.10', '0.20'], '0.30'],
+        ['KWD', ['1.005', '0.001'], '1.006'],
+        // More digits than a JavaScript number holds.
+        ['GBP', ['9007199254740993.01', '0.01'], '9007199254740993.02'],
+        // An older amount with too many decimals isn't rounded.
+        ['JPY', ['1.5', '1'], '2.5'],
+        ['ZZZ', ['1', '2'], '3.00'],
+      ])('adds %s exactly', async (currency, amounts, total) => {
+        const report = await getReport(
+          amounts.map((amount) => spend(currency, amount)),
+        );
+
+        expect(report.data[0].values[0]).toBe(total);
+      });
+
+      it('reads the same code in any case as one currency', async () => {
+        const report = await getReport([
+          spend('gbp', '1.00'),
+          spend('GBP', '2.00'),
+        ]);
+
+        expect(report.data[0]).toMatchObject({ currency: 'GBP' });
+        expect(report.data[0].values[0]).toBe('3.00');
+      });
     });
 
     it('includes descendant categories when filtering by a parent', async () => {
@@ -427,7 +529,7 @@ describe('ReportsService', () => {
 
       expect(mockTransactionsRepository.find).not.toHaveBeenCalled();
       expect(result.totalTransactions).toBe(0);
-      expect(result.data[0].values).toEqual(Array(12).fill('0.00'));
+      expect(result.data).toEqual([]);
     });
   });
 });

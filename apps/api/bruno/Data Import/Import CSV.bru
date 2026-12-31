@@ -52,4 +52,8 @@ docs {
   1'234.56. It is optional, but without it the rows with amounts that can be
   read in more than one way, such as "1,234", fail. Rows with more decimals
   than the currency of the account has fail too.
+
+  Wrong requests return 400 and import nothing. The limits are 100,000 rows,
+  200 columns, 1,000 mappings of each kind, 10,000 characters per value, and
+  10 MB for the whole request.
 }

@@ -5,7 +5,8 @@ export const DEFAULT_ACCOUNT_KEY = 'default';
 
 /** The key of the account of a row, like the API reads it. */
 export function getAccountKey(row: CsvRowData, accountColumn: string): string {
-  return String(row[accountColumn] ?? '') || DEFAULT_ACCOUNT_KEY;
+  const value = String(row[accountColumn] ?? '');
+  return value.trim() ? value : DEFAULT_ACCOUNT_KEY;
 }
 
 /** The keys of all the accounts the rows need, without duplicates. */

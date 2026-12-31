@@ -18,6 +18,7 @@ import {
   ApiBody,
   ApiHeader,
   ApiParam,
+  ApiBadRequestResponse,
 } from '@nestjs/swagger';
 import type { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
@@ -64,6 +65,11 @@ export class DataImporterController {
     status: HttpStatus.ACCEPTED,
     description: 'Import job has been queued for processing',
     type: DataImportResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'The request is not valid, and nothing was queued. The message says ' +
+      'which row or mapping to fix',
   })
   async importData(
     @RequestUser() user: UserPrincipal,

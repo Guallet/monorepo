@@ -35,6 +35,22 @@ These formats are recognised. `YYYY-MM-DD` is the safest, because a date such as
 `YYYY-MM-DD` · `YYYY/MM/DD` · `DD/MM/YYYY` · `DD-MM-YYYY` · `DD.MM.YYYY` ·
 `MM/DD/YYYY`
 
+### Limits
+
+A file that breaks one of these limits is refused before anything is imported.
+Split it into smaller ones.
+
+| Limit                                        | Maximum       |
+| -------------------------------------------- | ------------- |
+| Transactions                                 | 100,000       |
+| Columns                                      | 200           |
+| Characters in one cell                       | 10,000        |
+| Different accounts, and different categories | 1,000 of each |
+| Data sent to the server                      | 10 MB         |
+
+The server receives the column names again in every row, so a 5 MB file with many
+columns can go over the last limit.
+
 ## Export
 
 Open **Settings → Export data**. Choose a date range and accounts, or leave both

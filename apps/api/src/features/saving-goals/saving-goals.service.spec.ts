@@ -3,7 +3,8 @@ import { SavingGoalsService } from './saving-goals.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { SavingGoal } from './entities/saving-goal.entity';
 import { Account } from 'src/features/accounts/entities/account.entity';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Any } from 'typeorm';
 
 describe('SavingGoalsService', () => {
   let service: SavingGoalsService;
@@ -17,7 +18,7 @@ describe('SavingGoalsService', () => {
     remove: vi.fn(),
   };
 
-  const mockAccountRepository = { find: vi.fn() };
+  const mockAccountRepository = { find: vi.fn(), countBy: vi.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -81,14 +82,53 @@ describe('SavingGoalsService', () => {
         target_amount: createData.request.targetAmount,
       };
 
+      mockAccountRepository.countBy.mockResolvedValue(1);
       mockSavingGoalRepository.create.mockReturnValue(mockGoal);
       mockSavingGoalRepository.save.mockResolvedValue(mockGoal);
 
       const result = await service.create(createData);
 
       expect(result).toEqual(mockGoal);
-      expect(mockSavingGoalRepository.create).toHaveBeenCalled();
+      expect(mockSavingGoalRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ accounts: ['account-1'] }),
+      );
       expect(mockSavingGoalRepository.save).toHaveBeenCalledWith(mockGoal);
+      expect(mockAccountRepository.countBy).toHaveBeenCalledExactlyOnceWith({
+        id: Any(['account-1']),
+        user_id: 'user-123',
+      });
+    });
+
+    it.each([
+      ['only', ['not-mine'], 0],
+      ['also', ['mine', 'not-mine'], 1],
+    ])(
+      "should save nothing with %s an account that isn't the user's",
+      async (_name, accounts, owned) => {
+        mockAccountRepository.countBy.mockResolvedValue(owned);
+
+        await expect(
+          service.create({
+            userId: 'user-123',
+            request: { name: 'Vacation', targetAmount: 5000, accounts },
+          }),
+        ).rejects.toThrow(new BadRequestException('Account not found'));
+
+        expect(mockSavingGoalRepository.save).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should link an account sent twice, in either case, once', async () => {
+      mockAccountRepository.countBy.mockResolvedValue(1);
+
+      await service.create({
+        userId: 'user-123',
+        request: { name: 'Trip', targetAmount: 1, accounts: ['AB-1', 'ab-1'] },
+      });
+
+      expect(mockSavingGoalRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ accounts: ['ab-1'] }),
+      );
     });
   });
 
@@ -222,6 +262,49 @@ describe('SavingGoalsService', () => {
         target_amount: 6000,
       });
       expect(mockSavingGoalRepository.save).toHaveBeenCalledWith(result);
+      expect(mockAccountRepository.countBy).not.toHaveBeenCalled();
+    });
+
+    it("should link other accounts of the user's", async () => {
+      mockSavingGoalRepository.findOne.mockResolvedValue({
+        id: 'goal-1',
+        accounts: ['account-1', 'account-2'],
+      });
+      mockAccountRepository.countBy.mockResolvedValue(1);
+      mockSavingGoalRepository.save.mockImplementation((goal) => goal);
+
+      await expect(
+        service.update({
+          userId: 'user-123',
+          savingGoalId: 'goal-1',
+          request: { accounts: ['account-3'] },
+        }),
+      ).resolves.toMatchObject({ accounts: ['account-3'] });
+      expect(mockAccountRepository.countBy).toHaveBeenCalledExactlyOnceWith({
+        id: Any(['account-3']),
+        user_id: 'user-123',
+      });
+    });
+
+    it("should change nothing with an account that isn't the user's", async () => {
+      const goal = { id: 'goal-1', name: 'Vacation', accounts: ['mine'] };
+      mockSavingGoalRepository.findOne.mockResolvedValue(goal);
+      mockAccountRepository.countBy.mockResolvedValue(1);
+
+      await expect(
+        service.update({
+          userId: 'user-123',
+          savingGoalId: 'goal-1',
+          request: { name: 'Trip', accounts: ['mine', 'not-mine'] },
+        }),
+      ).rejects.toThrow(new BadRequestException('Account not found'));
+
+      expect(goal).toEqual({
+        id: 'goal-1',
+        name: 'Vacation',
+        accounts: ['mine'],
+      });
+      expect(mockSavingGoalRepository.save).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when goal not found', async () => {

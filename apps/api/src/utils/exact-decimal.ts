@@ -33,3 +33,26 @@ export function addExact(a: Decimal, b: Decimal): number {
 export function subtractExact(a: Decimal, b: Decimal): number {
   return combine(a, b, (left, right) => left - right);
 }
+
+/**
+ * The exact sum, written with at least `decimals` decimals, or more if an
+ * amount has them: 0.1 + 0.2 with 2 decimals is '0.30'.
+ */
+export function sumExact(amounts: Decimal[], decimals: number): string {
+  const parsed = amounts.map(parse);
+  // Not Math.max(...): a month can have more amounts than a call has arguments.
+  const scale = parsed.reduce(
+    (most, amount) => Math.max(most, amount.decimals),
+    decimals,
+  );
+  const units = parsed.reduce(
+    (sum, amount) =>
+      sum + amount.units * 10n ** BigInt(scale - amount.decimals),
+    0n,
+  );
+  const digits = String(units < 0n ? -units : units).padStart(scale + 1, '0');
+  const whole = digits.slice(0, digits.length - scale);
+  const fraction = digits.slice(digits.length - scale);
+  const sign = units < 0n ? '-' : '';
+  return sign + whole + (fraction && `.${fraction}`);
+}

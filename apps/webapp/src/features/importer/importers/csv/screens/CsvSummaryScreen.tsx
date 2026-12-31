@@ -1,5 +1,6 @@
 import {
   AccountDto,
+  ApiError,
   CategoryDto,
   CsvRowData,
   CategoryMapping,
@@ -121,6 +122,17 @@ export function CsvSummaryScreen() {
       });
     } catch (e) {
       console.error(e);
+      if (e instanceof ApiError && e.status === 400) {
+        const reason = await e.readDetail();
+        setError(
+          t('screens.importer.csv.summary.error.invalid', {
+            defaultValue:
+              'Nothing was imported, because the file or its mappings are not valid. {{reason}}',
+            reason: reason ?? '',
+          }),
+        );
+        return;
+      }
       setError(
         t(
           'screens.importer.csv.summary.error.message',
