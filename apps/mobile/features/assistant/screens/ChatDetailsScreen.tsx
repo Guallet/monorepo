@@ -1,5 +1,6 @@
 import { AppScreen } from '@/components/layout/AppScreen';
 import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
+import { useFormExit } from '@/utils/useFormExit';
 import type { AiChatSessionDto } from '@guallet/api-client';
 import { useAiChatMutations, useAiChatSessions } from '@guallet/api-react';
 import {
@@ -11,7 +12,7 @@ import {
   useTheme,
   useToast,
 } from '@guallet/luna-mobile';
-import { revalidateLogic, useForm } from '@tanstack/react-form';
+import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, Text } from 'react-native';
@@ -81,10 +82,14 @@ function ChatForm({ chat }: Readonly<{ chat: AiChatSessionDto }>) {
   const { renameChatSessionMutation, deleteChatSessionMutation } =
     useAiChatMutations();
   const [error, setError] = useState<string | null>(null);
+  const [isDeleted, setIsDeleted] = useState(false);
   const isDeleting = deleteChatSessionMutation.isPending;
 
+  // The new name comes back before the screen closes.
+  const [initialTitle] = useState(chat.title);
+
   const form = useForm({
-    defaultValues: { title: chat.title },
+    defaultValues: { title: initialTitle },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     listeners: { onChange: () => setError(null) },
@@ -99,7 +104,7 @@ function ChatForm({ chat }: Readonly<{ chat: AiChatSessionDto }>) {
           }),
         );
         toast.success('Chat renamed');
-        router.back();
+        finish();
       } catch (cause) {
         setError(
           changeErrorMessage(cause, 'Couldn’t rename the chat. Try again.'),
@@ -108,12 +113,27 @@ function ChatForm({ chat }: Readonly<{ chat: AiChatSessionDto }>) {
     },
   });
 
+  const isDirty = useSelector(
+    form.store,
+    ({ values }) => values.title !== initialTitle,
+  );
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  const finish = useFormExit({
+    isDirty,
+    isPending: isSubmitting || isDeleting,
+    onClose: () => {
+      if (isDeleted) router.dismissTo('/assistant');
+      if (!isDeleted) router.back();
+    },
+  });
+
   async function remove() {
     setError(null);
     try {
       await onlineOnly(() => deleteChatSessionMutation.mutateAsync(chat.id));
+      setIsDeleted(true);
       toast.success('Chat deleted');
-      router.dismissTo('/assistant');
+      finish();
     } catch (cause) {
       setError(
         changeErrorMessage(cause, 'Couldn’t delete the chat. Try again.'),
@@ -137,6 +157,8 @@ function ChatForm({ chat }: Readonly<{ chat: AiChatSessionDto }>) {
     });
   }
 
+  let saveLabel = 'Save name';
+  if (isSubmitting) saveLabel = 'Saving…';
   let deleteLabel = 'Delete chat';
   if (isDeleting) deleteLabel = 'Deleting…';
 
@@ -175,33 +197,21 @@ function ChatForm({ chat }: Readonly<{ chat: AiChatSessionDto }>) {
             {error}
           </Text>
         )}
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => {
-            let label = 'Save name';
-            if (isSubmitting) label = 'Saving…';
-            return (
-              <>
-                <Button
-                  disabled={isSubmitting || isDeleting}
-                  onClick={() => {
-                    if (!form.state.isSubmitting) void form.handleSubmit();
-                  }}
-                >
-                  {label}
-                </Button>
-                <Button
-                  disabled={isSubmitting || isDeleting}
-                  variant="subtle"
-                  onClick={confirmRemove}
-                >
-                  <Text style={{ color: colors.status.error }}>
-                    {deleteLabel}
-                  </Text>
-                </Button>
-              </>
-            );
+        <Button
+          disabled={isSubmitting || isDeleting}
+          onClick={() => {
+            if (!form.state.isSubmitting) void form.handleSubmit();
           }}
-        </form.Subscribe>
+        >
+          {saveLabel}
+        </Button>
+        <Button
+          disabled={isSubmitting || isDeleting}
+          variant="subtle"
+          onClick={confirmRemove}
+        >
+          <Text style={{ color: colors.status.error }}>{deleteLabel}</Text>
+        </Button>
       </Stack>
     </KeyboardAwareScrollView>
   );

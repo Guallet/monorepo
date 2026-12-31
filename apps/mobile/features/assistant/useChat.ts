@@ -123,7 +123,10 @@ export function useChat(initialChatId?: string) {
       }
       if (!isOpen.current) return true;
 
-      const index = messages.length;
+      let index = messages.length;
+      const last = messages.at(-1);
+      // The server takes it as another try, and doesn't store it twice.
+      if (last?.role === 'user' && last.content === content) index -= 1;
       const reply = await getReply(id, { content, index });
       const saved = queryClient.getQueryData<AiChatMessageDto[]>([
         AI_CHAT_MESSAGES_QUERY_KEY,

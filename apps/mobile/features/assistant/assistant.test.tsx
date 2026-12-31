@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   announce: vi.fn(),
   back: vi.fn(),
   dismissTo: vi.fn(),
+  preventRemove: vi.fn(),
   push: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -67,6 +68,10 @@ vi.mock('expo-router', () => {
   };
   return { useRouter: () => router };
 });
+vi.mock('expo-router/react-navigation', () => ({
+  useNavigation: () => ({ dispatch: vi.fn() }),
+  usePreventRemove: mocks.preventRemove,
+}));
 vi.mock('@guallet/luna-mobile', async () => {
   const { DefaultTheme } =
     await import('../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme');
@@ -366,6 +371,19 @@ it('loads a reply that was saved instead of asking for it again', async () => {
   expect(api.ai.streamChatMessage).not.toHaveBeenCalled();
 });
 
+it('writes a question once when it is sent again by hand', async () => {
+  api.ai.getChatMessages.mockResolvedValue([message('user', 'Hello')]);
+  openReply();
+  show(<ChatScreen chatId="chat" />);
+  await untilText('This message has no reply yet.');
+  await write('Hello');
+  await press('Send');
+  expect(bubbles()).toEqual(['You: Hello']);
+  await press('Stop');
+  await untilText('You stopped the reply.');
+  expect(bubbles()).toEqual(['You: Hello']);
+});
+
 it('does not wait for the connection to end a reply', async () => {
   const reply = openReply();
   show(<ChatScreen chatId="chat" />);
@@ -441,7 +459,9 @@ it('renames a chat', async () => {
     id: 'chat',
     request: { title: 'Groceries' },
   });
-  await until(() => expect(mocks.back).toHaveBeenCalled());
+  expect(mocks.preventRemove).toHaveBeenCalledWith(true, expect.anything());
+  await until(() => expect(mocks.back).toHaveBeenCalledOnce());
+  expect(mocks.preventRemove.mock.lastCall![0]).toBe(false);
 });
 
 it('deletes a chat after asking', async () => {
