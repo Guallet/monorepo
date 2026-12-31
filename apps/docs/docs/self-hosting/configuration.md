@@ -79,6 +79,13 @@ settings.
 certificate in one line, with `\n` for line breaks. It can hold several
 certificates.
 
+With Docker Compose, `docker-compose.yml` sets `DATABASE_HOST`, `DATABASE_PORT`
+and `DATABASE_SSL_ENABLED` for the bundled database, and ignores their values in
+`api.env`. For an external database, change these three in the `environment` of
+the `api` service, or in a Compose override file. Otherwise the API does not
+start with `DATABASE_SSL_CA`. A CA file must also be mounted into the container,
+and `DATABASE_SSL_CA` is then its path there. The one-line text needs no mount.
+
 ### Email
 
 Without `SMTP_HOST`, Guallet sends no email and logs a warning.

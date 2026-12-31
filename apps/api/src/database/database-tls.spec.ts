@@ -11,6 +11,9 @@ import { getDatabaseTls } from './database-tls';
 import { getTypeOrmOptions } from './typeorm-options';
 
 const CONNECTED = 'Reached the server over TLS';
+const CONNECTED_IN_PLAIN_TEXT = 'Reached the server without TLS';
+// Protocol 3.0, which opens a connection that never asks for TLS.
+const STARTUP_VERSION = 196608;
 const directory = mkdtempSync(join(tmpdir(), 'guallet-tls-'));
 const file = (name: string) => join(directory, name);
 const openssl = (...args: string[]) =>
@@ -43,8 +46,18 @@ function createCertificate(name: string, subjectAltName: string) {
   );
 }
 
+/** An ErrorResponse of the PostgreSQL protocol. */
+function errorResponse(text: string): Buffer {
+  const fields = `SFATAL\0C28000\0M${text}\0\0`;
+  const message = Buffer.alloc(5 + fields.length);
+  message.write('E');
+  message.writeInt32BE(4 + fields.length, 1);
+  message.write(fields, 5);
+  return message;
+}
+
 /**
- * Speaks as much PostgreSQL as a client needs to start TLS, and then answers
+ * Speaks as much PostgreSQL as a client needs to connect, and then answers
  * with an error, so no test can take a refused certificate for a connection.
  */
 async function startServer(certificate: string): Promise<Server> {
@@ -54,18 +67,15 @@ async function startServer(certificate: string): Promise<Server> {
   });
   const server = createServer((socket) => {
     socket.on('error', () => {});
-    socket.once('data', () => {
+    socket.once('data', (request: Buffer) => {
+      if (request.readInt32BE(4) === STARTUP_VERSION) {
+        socket.end(errorResponse(CONNECTED_IN_PLAIN_TEXT));
+        return;
+      }
       socket.write('S');
       const secure = new TLSSocket(socket, { isServer: true, secureContext });
       secure.on('error', () => {});
-      secure.once('data', () => {
-        const fields = `SFATAL\0C28000\0M${CONNECTED}\0\0`;
-        const message = Buffer.alloc(5 + fields.length);
-        message.write('E');
-        message.writeInt32BE(4 + fields.length, 1);
-        message.write(fields, 5);
-        secure.end(message);
-      });
+      secure.once('data', () => secure.end(errorResponse(CONNECTED)));
     });
   });
   await new Promise<void>((resolve) =>
@@ -178,11 +188,11 @@ describe('database TLS', () => {
     it('connects without TLS in production without the settings', async () => {
       vi.stubEnv('DATABASE_SSL_ENABLED', undefined);
       vi.stubEnv('DATABASE_SSL_CA', undefined);
-      // Not "localhost": with two addresses, the error has no message.
       vi.stubEnv('DATABASE_HOST', '127.0.0.1');
-      vi.stubEnv('DATABASE_PORT', '1');
+      const { port } = servers.address.address() as AddressInfo;
+      vi.stubEnv('DATABASE_PORT', String(port));
 
-      await expect(connect()).rejects.toThrow(/ECONNREFUSED/);
+      await expect(connect()).rejects.toThrow(CONNECTED_IN_PLAIN_TEXT);
     });
   });
 
