@@ -178,7 +178,8 @@ describe('database TLS', () => {
     it('connects without TLS in production without the settings', async () => {
       vi.stubEnv('DATABASE_SSL_ENABLED', undefined);
       vi.stubEnv('DATABASE_SSL_CA', undefined);
-      vi.stubEnv('DATABASE_HOST', 'localhost');
+      // Not "localhost": with two addresses, the error has no message.
+      vi.stubEnv('DATABASE_HOST', '127.0.0.1');
       vi.stubEnv('DATABASE_PORT', '1');
 
       await expect(connect()).rejects.toThrow(/ECONNREFUSED/);
