@@ -8,7 +8,7 @@ interface IProps {
   row: CategoryDataRowDto;
 }
 
-export function CashFlowRow({ row }: IProps) {
+export function CashFlowRow({ row }: Readonly<IProps>) {
   const [isExpanded, setIsExpanded] = useState(false);
   const renderValues = (values: string[]) =>
     values.map((value, month) => (

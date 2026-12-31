@@ -63,6 +63,21 @@ it('shows and adds up each currency on its own', async () => {
   expect(within(jpy).queryByText('Rent')).toBeNull();
 });
 
+it('keeps every digit, also with a currency the app does not know', async () => {
+  const rows = (currency: string) => [
+    row(currency, 'Food', year('9007199254740993.01', '0.00')),
+    row(currency, 'Rent', year('-0.50', '-0.05')),
+  ];
+  await render([...rows('ZZZ'), ...rows('GBP')]);
+  const [gbp, unknown] = await screen.findAllByRole('table');
+
+  expect(january(unknown, 'Food')).toBe('9007199254740993.01 ZZZ');
+  expect(january(unknown, 'Rent')).toBe('-0.5 ZZZ');
+  expect(january(unknown, 'Total')).toBe('9007199254740992.51 ZZZ');
+  expect(within(unknown).getAllByText('-0.05 ZZZ')).toHaveLength(22);
+  expect(january(gbp, 'Total')).toBe('£9,007,199,254,740,992.51');
+});
+
 it('shows one currency without a heading, with its empty categories', async () => {
   const { user } = await render([
     row('EUR', 'Food', year('-12.50', '0.00'), {

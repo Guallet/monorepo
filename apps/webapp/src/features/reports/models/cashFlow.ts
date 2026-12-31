@@ -48,13 +48,25 @@ function sumDecimals(values: string[]): string {
     const [whole, fraction = ''] = value.split('.');
     return sum + BigInt(whole + fraction.padEnd(scale, '0'));
   }, 0n);
-  return `${units}e-${scale}`;
+  if (scale === 0) return String(units);
+  const digits = String(units < 0n ? -units : units).padStart(scale + 1, '0');
+  const sign = units < 0n ? '-' : '';
+  return `${sign}${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
+}
+
+/** 1.50 is 1.5, and 5.00 is 5. As text, because a number can round it. */
+function trimZeros(value: string): string {
+  if (!value.includes('.')) return value;
+  let end = value.length;
+  while (value[end - 1] === '0') end--;
+  if (value[end - 1] === '.') end--;
+  return value.slice(0, end);
 }
 
 export function formatCashFlowAmount(value: string, currency: string): string {
   // Synced transactions can have a code the app doesn't know.
   if (!Object.hasOwn(ISO4217Currencies, currency)) {
-    return `${Number(value)} ${currency}`.trim();
+    return `${trimZeros(value)} ${currency}`.trim();
   }
   return Money.formatDecimal(
     value as `${number}`,

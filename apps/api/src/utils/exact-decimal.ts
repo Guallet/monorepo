@@ -53,5 +53,6 @@ export function sumExact(amounts: Decimal[], decimals: number): string {
   const digits = String(units < 0n ? -units : units).padStart(scale + 1, '0');
   const whole = digits.slice(0, digits.length - scale);
   const fraction = digits.slice(digits.length - scale);
-  return `${units < 0n ? '-' : ''}${whole}${fraction && `.${fraction}`}`;
+  const sign = units < 0n ? '-' : '';
+  return sign + whole + (fraction && `.${fraction}`);
 }
