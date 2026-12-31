@@ -27,6 +27,7 @@ export function InstitutionLogo({
     <Avatar
       {...avatarProps}
       src={institution?.image_src}
+      contentFit="contain"
       accessibilityLabel={
         accessibilityLabel ?? institution?.name ?? 'Institution'
       }

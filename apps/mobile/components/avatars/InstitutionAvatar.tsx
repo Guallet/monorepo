@@ -36,6 +36,7 @@ export function InstitutionAvatar({
       {...avatarProps}
       size={size}
       src={institution?.image_src}
+      contentFit="contain"
       accessibilityLabel={
         accessibilityLabel ?? institution?.name ?? 'Institution'
       }

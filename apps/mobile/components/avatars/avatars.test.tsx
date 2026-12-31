@@ -85,7 +85,10 @@ describe('AccountAvatar', () => {
   it('shows the logo of the institution and says both names', async () => {
     render(<AccountAvatar accountId="a1" size={58} />);
     await until(() => expect(images()).toHaveLength(1));
-    expect(images()[0].props.source).toEqual({ uri: bank.image_src });
+    expect(images()[0].props).toMatchObject({
+      source: { uri: bank.image_src },
+      contentFit: 'contain',
+    });
     expect(label()).toBe('Joint Bills Account, Monzo');
     expect(flat(avatar().style)).toMatchObject({ width: 58, height: 58 });
   });

@@ -1,5 +1,5 @@
 import { useAccount, useInstitution } from '@guallet/api-react';
-import { Avatar, type AvatarProps, useTheme } from '@guallet/luna-mobile';
+import { Avatar, type AvatarProps } from '@guallet/luna-mobile';
 import { StyleSheet } from 'react-native';
 import { getAccountHue } from '@/features/accounts/models/account';
 
@@ -20,21 +20,21 @@ export interface AccountImageProps extends AvatarStyleProps {
   institutionId: string | null;
 }
 
-/** For lists, which already have the accounts. See `AccountAvatar`. */
+/**
+ * For screens that already have the account, so it isn't requested again.
+ * Otherwise, use `AccountAvatar`.
+ */
 export function AccountImage({
   name = '',
   institutionId,
   variant,
   style,
   textStyle,
-  imageStyle,
   accessibilityLabel,
   ...avatarProps
 }: Readonly<AccountImageProps>) {
-  const { colors } = useTheme();
   const { institution } = useInstitution(institutionId);
   const words = name.trim().split(/\s+/).filter(Boolean);
-  const imageUri = institution?.image_src;
   const hue = getAccountHue(name);
   // The colours of the name, unless the caller picks a variant.
   const isTinted = words.length > 0 && !variant;
@@ -43,7 +43,7 @@ export function AccountImage({
     <Avatar
       {...avatarProps}
       variant={variant}
-      src={imageUri}
+      src={institution?.image_src}
       // The initials of the first two words, as on the web.
       name={words.slice(0, 2).join(' ')}
       accessibilityLabel={
@@ -52,20 +52,15 @@ export function AccountImage({
           'Account')
       }
       style={[
-        isTinted && { backgroundColor: `hsl(${hue}, 55%, 92%)` },
-        isTinted &&
-          !imageUri && {
-            borderColor: `hsl(${hue}, 45%, 70%)`,
-            borderWidth: StyleSheet.hairlineWidth,
-          },
+        isTinted && {
+          backgroundColor: `hsl(${hue}, 55%, 92%)`,
+          borderColor: `hsl(${hue}, 45%, 70%)`,
+          borderWidth: StyleSheet.hairlineWidth,
+        },
         style,
       ]}
       textStyle={[isTinted && { color: `hsl(${hue}, 45%, 32%)` }, textStyle]}
-      // Behind logos with transparent parts, instead of the tint.
-      imageStyle={[
-        { backgroundColor: colors.surface.background.primary },
-        imageStyle,
-      ]}
+      contentFit="contain"
     />
   );
 }

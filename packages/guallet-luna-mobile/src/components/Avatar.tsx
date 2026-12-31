@@ -36,6 +36,11 @@ export interface AvatarProps extends Omit<ViewProps, 'style'> {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   imageStyle?: StyleProp<ImageStyle>;
+  /**
+   * `cover` fills the avatar and may crop the image. `contain` shows all of it
+   * with a margin, for logos.
+   */
+  contentFit?: 'cover' | 'contain';
 }
 
 /** Width and height of each named size. */
@@ -195,6 +200,7 @@ interface AvatarContentProps {
   cornerRadius: number;
   colors: AvatarColors;
   imageStyle?: StyleProp<ImageStyle>;
+  contentFit: 'cover' | 'contain';
   textStyle?: StyleProp<TextStyle>;
   placeholderColor: ColorValue;
   initialsColor: ColorValue;
@@ -211,10 +217,31 @@ function AvatarContent({
   cornerRadius,
   colors,
   imageStyle,
+  contentFit,
   textStyle,
   placeholderColor,
   initialsColor,
 }: Readonly<AvatarContentProps>) {
+  if (source && contentFit === 'contain') {
+    return (
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          styles.contained,
+          { backgroundColor: colors.surface.background.primary },
+        ]}
+      >
+        <Image
+          source={avatarImageSource(source)}
+          accessible={false}
+          contentFit="contain"
+          onError={onImageError}
+          style={[styles.containedImage, imageStyle]}
+        />
+      </View>
+    );
+  }
+
   if (source) {
     return (
       <Image
@@ -273,6 +300,7 @@ function AvatarComponent({
   style,
   textStyle,
   imageStyle,
+  contentFit = 'cover',
   ...viewProps
 }: Readonly<AvatarProps>) {
   const { colors, borderRadius } = useTheme();
@@ -327,6 +355,7 @@ function AvatarComponent({
         cornerRadius={cornerRadius}
         colors={colors}
         imageStyle={imageStyle}
+        contentFit={contentFit}
         textStyle={textStyle}
         placeholderColor={avatarColors.placeholder}
         initialsColor={avatarColors.initials}
@@ -382,6 +411,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  contained: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // The largest square that fits in a circle.
+  containedImage: {
+    height: '70%',
+    width: '70%',
   },
   initials: {
     fontWeight: '600',
