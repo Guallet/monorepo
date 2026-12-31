@@ -1,5 +1,13 @@
 import { NotificationDto, NotificationType } from '@guallet/api-client';
-import { ActionIcon, Box, Group, Stack, Tooltip, Text } from '@mantine/core';
+import {
+  ActionIcon,
+  Box,
+  Group,
+  Stack,
+  Tooltip,
+  Text,
+  UnstyledButton,
+} from '@mantine/core';
 import { IconCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -21,6 +29,10 @@ export function NotificationItem({
   onMarkAsRead,
 }: Readonly<NotificationItemProps>) {
   const { t } = useTranslation();
+  const markAsReadLabel = t(
+    'screens.notifications.screen.actions.markAsRead',
+    'Mark as read',
+  );
 
   return (
     <Group
@@ -34,23 +46,28 @@ export function NotificationItem({
     >
       <Box>{getIcon(notification.type)}</Box>
       <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-        <Text size="xs" lineClamp={2}>
-          {notification.message}
-        </Text>
+        {notification.action ? (
+          // Its click reaches the row, which opens the notification.
+          <UnstyledButton>
+            <Text size="xs" lineClamp={2}>
+              {notification.message}
+            </Text>
+          </UnstyledButton>
+        ) : (
+          <Text size="xs" lineClamp={2}>
+            {notification.message}
+          </Text>
+        )}
         <Text size="xs" c="dimmed">
           {dayjs(notification.createdAt).fromNow()}
         </Text>
       </Stack>
       {!notification.isRead && (
-        <Tooltip
-          label={t(
-            'screens.notifications.screen.actions.markAsRead',
-            'Mark as read',
-          )}
-        >
+        <Tooltip label={markAsReadLabel}>
           <ActionIcon
             variant="subtle"
             size="sm"
+            aria-label={markAsReadLabel}
             onClick={(e) => {
               e.stopPropagation();
               onMarkAsRead();

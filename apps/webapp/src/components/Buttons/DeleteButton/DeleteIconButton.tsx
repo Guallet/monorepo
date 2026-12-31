@@ -42,7 +42,12 @@ export function DeleteIconButton({
         message={modalMessage}
       />
       <Tooltip label={tooltipLabel}>
-        <ActionIcon variant="light" color="red" onClick={openModal}>
+        <ActionIcon
+          variant="light"
+          color="red"
+          aria-label={tooltipLabel}
+          onClick={openModal}
+        >
           <IconTrash style={{ width: '70%', height: '70%' }} stroke={1.5} />
         </ActionIcon>
       </Tooltip>

@@ -71,6 +71,10 @@ export function TransactionFormFields({
     <FormCard>
       <FormSection>
         <SegmentedControl
+          aria-label={t(
+            'screens.transactions.form.typeLabel',
+            'Transaction type',
+          )}
           value={form.values.type}
           onChange={(value) =>
             form.setFieldValue('type', value as 'expense' | 'income')

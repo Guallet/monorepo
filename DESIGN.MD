@@ -328,6 +328,8 @@ Always tabular-nums and `nowrap`.
   `category · account` ("Uncategorised" when empty).
 - **Amount**: right-aligned `AmountLabel colored`.
 - Clickable rows are keyboard reachable (`role="button"`, Enter and Space).
+  `getPressableProps` from `@guallet/ui-react` does this for a row or card
+  without other controls. When it has some, put a real button around its title.
 - `TransactionList` groups rows by day inside one card, with a day header
   showing the date and the day's total.
 

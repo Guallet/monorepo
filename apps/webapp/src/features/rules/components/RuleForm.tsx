@@ -281,6 +281,10 @@ export function RuleForm({
               <Select
                 size="xs"
                 w={120}
+                aria-label={t(
+                  'screens.rules.form.conditions.title',
+                  'Conditions',
+                )}
                 value={conditionLogic}
                 onChange={(value) =>
                   setConditionLogic((value as 'and' | 'or') ?? 'and')

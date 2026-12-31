@@ -33,7 +33,14 @@ export function SavingGoalPreview({
           {Math.round(percent)}%
         </Text>
       </Group>
-      <Progress value={percent} size="sm" radius="xl" />
+      <Progress
+        aria-label={
+          name || t('screens.savingGoals.preview.noName', 'Goal name')
+        }
+        value={percent}
+        size="sm"
+        radius="xl"
+      />
       <Text size="xs" c="dimmed" mt="xs" className="gu-money" fw={400}>
         {t('screens.savingGoals.preview.savedOf', {
           defaultValue: '{{saved}} of {{target}}',

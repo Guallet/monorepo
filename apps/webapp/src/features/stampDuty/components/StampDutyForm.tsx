@@ -68,6 +68,10 @@ export function StampDutyForm({
             {t('screens.tools.stampDuty.form.buyerTypeLabel', 'Buyer type')}
           </Text>
           <SegmentedControl
+            aria-label={t(
+              'screens.tools.stampDuty.form.buyerTypeLabel',
+              'Buyer type',
+            )}
             value={values.buyerType}
             onChange={(v) => onChange('buyerType', v as BuyerType)}
             data={buyerTypeOptions}

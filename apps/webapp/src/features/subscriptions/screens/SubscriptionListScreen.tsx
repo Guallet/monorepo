@@ -7,16 +7,8 @@ import {
   RecurrenceCadence,
 } from '@guallet/api-client';
 import { useSubscriptions } from '@guallet/api-react';
-import {
-  Stack,
-  Button,
-  Text,
-  Card,
-  Group,
-  Badge,
-  Avatar,
-  ActionIcon,
-} from '@mantine/core';
+import { getPressableProps } from '@guallet/ui-react';
+import { Stack, Button, Text, Card, Group, Badge, Avatar } from '@mantine/core';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { IconPlus, IconChevronRight } from '@tabler/icons-react';
@@ -185,8 +177,8 @@ function SubscriptionRow({
       shadow="sm"
       radius="md"
       padding="md"
-      onClick={onClick}
       style={{ cursor: 'pointer' }}
+      {...getPressableProps(onClick)}
     >
       <Group justify="space-between">
         <Group>
@@ -227,9 +219,11 @@ function SubscriptionRow({
           <Text fw={600} size="lg">
             {formatCurrency(subscription.amount, subscription.currency)}
           </Text>
-          <ActionIcon variant="subtle" color="gray">
-            <IconChevronRight size={16} />
-          </ActionIcon>
+          <IconChevronRight
+            size={16}
+            color="var(--mantine-color-gray-6)"
+            aria-hidden
+          />
         </Group>
       </Group>
     </Card>

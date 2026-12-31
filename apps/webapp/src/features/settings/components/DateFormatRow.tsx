@@ -61,6 +61,10 @@ export function DateFormatRow() {
       >
         <Stack>
           <Select
+            aria-label={t(
+              'screens.settings.preferences.dateFormat.modal.title',
+              'Select date format',
+            )}
             data={ALLOWED_DATE_FORMATS}
             value={settings?.date_format ?? ''}
             placeholder={t(

@@ -65,6 +65,10 @@ export function BudgetListHeader({ budgets }: Readonly<BudgetListHeaderProps>) {
             <Box key={currency}>
               {/* Overall progress bar */}
               <Progress
+                aria-label={t(
+                  'screens.budgets.header.spentLabel',
+                  'Budget spent',
+                )}
                 value={Math.min(percent, 100)}
                 size="md"
                 radius="xl"

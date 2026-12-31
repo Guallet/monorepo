@@ -1,7 +1,7 @@
-import { TextInput } from '@mantine/core';
-import { useDebouncedState } from '@mantine/hooks';
-import { IconSearch, IconSquareRoundedXFilled } from '@tabler/icons-react';
-import { useEffect } from 'react';
+import { CloseButton, TextInput } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
+import { IconSearch } from '@tabler/icons-react';
+import { useEffect, useState } from 'react';
 
 interface SearchBoxInputProps extends React.ComponentProps<typeof TextInput> {
   label?: string;
@@ -9,6 +9,8 @@ interface SearchBoxInputProps extends React.ComponentProps<typeof TextInput> {
   description?: string;
   placeholder?: string;
   debounceWait?: number;
+  /** Name of the button that empties the box. */
+  clearLabel?: string;
   onSearchQueryChanged?: (newSearchQuery: string) => void;
 }
 
@@ -19,9 +21,11 @@ export function SearchBoxInput({
   placeholder,
   onSearchQueryChanged,
   debounceWait = 200,
+  clearLabel = 'Clear search',
   ...props
 }: Readonly<SearchBoxInputProps>) {
-  const [filterValue, setFilterValue] = useDebouncedState(query, debounceWait);
+  const [inputValue, setInputValue] = useState(query);
+  const [filterValue] = useDebouncedValue(inputValue, debounceWait);
 
   useEffect(() => {
     onSearchQueryChanged?.(filterValue);
@@ -31,21 +35,22 @@ export function SearchBoxInput({
     <TextInput
       placeholder={placeholder ?? 'Search...'}
       label={label}
+      aria-label={label ? undefined : (placeholder ?? 'Search...')}
       description={description}
       leftSection={<IconSearch />}
       rightSection={
-        filterValue !== '' && (
-          <IconSquareRoundedXFilled
+        inputValue !== '' && (
+          <CloseButton
+            aria-label={clearLabel}
             onClick={() => {
-              setFilterValue('');
+              setInputValue('');
             }}
           />
         )
       }
-      defaultValue={query}
+      value={inputValue}
       onChange={(event) => {
-        const input = event.currentTarget.value;
-        setFilterValue(input);
+        setInputValue(event.currentTarget.value);
       }}
       {...props}
     />

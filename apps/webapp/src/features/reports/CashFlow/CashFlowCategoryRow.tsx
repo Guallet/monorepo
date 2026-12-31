@@ -1,4 +1,4 @@
-import { Group, Table, Text } from '@mantine/core';
+import { Group, Table, Text, UnstyledButton } from '@mantine/core';
 import { CategoryDataRowDto } from '@guallet/api-client';
 import { useState } from 'react';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
@@ -28,15 +28,18 @@ export function CashFlowRow({ row }: Readonly<IProps>) {
         }}
       >
         <Table.Td>
-          <Group>
-            {isExpanded === false ? (
-              <IconChevronDown size={15} />
-            ) : (
-              <IconChevronRight size={15} />
-            )}
+          {/* Its click reaches the row, which opens and closes it. */}
+          <UnstyledButton aria-expanded={isExpanded}>
+            <Group>
+              {isExpanded === false ? (
+                <IconChevronDown size={15} />
+              ) : (
+                <IconChevronRight size={15} />
+              )}
 
-            <Text fw={700}>{row.categoryName}</Text>
-          </Group>
+              <Text fw={700}>{row.categoryName}</Text>
+            </Group>
+          </UnstyledButton>
         </Table.Td>
         {renderValues(row.values)}
       </Table.Tr>

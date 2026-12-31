@@ -193,6 +193,7 @@ export function CurrencyPickerModal({
       }}
     >
       <SearchBoxInput
+        clearLabel={t('common.clearSearch', 'Clear search')}
         query={query}
         onSearchQueryChanged={(newQuery) => {
           setQuery(newQuery);

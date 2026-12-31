@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { CategoryDto } from '@guallet/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
@@ -28,9 +29,16 @@ export function useCategories() {
     },
   });
 
-  return {
-    categories:
+  // The same array until the data changes: the category picker's tree resets
+  // itself, and renders again, for every new one.
+  const categories = useMemo(
+    () =>
       query.data?.filter((dto): dto is CategoryDto => dto !== undefined) ?? [],
+    [query.data],
+  );
+
+  return {
+    categories,
     ...query,
   };
 }
