@@ -49,6 +49,7 @@ pnpm --filter webapp dev          # Vite dev server; regenerates the route tree
 pnpm --filter webapp build        # i18n extraction, TypeScript, and Vite build
 pnpm --filter webapp lint         # Oxlint
 pnpm --filter webapp i18n:extract # extract translation keys
+pnpm --filter webapp analyze      # build and open a bundle size report
 pnpm --filter mcp dev             # MCP server with file watching
 pnpm --filter mcp test            # MCP server Vitest tests
 pnpm --filter docs dev            # docs site on port 3001

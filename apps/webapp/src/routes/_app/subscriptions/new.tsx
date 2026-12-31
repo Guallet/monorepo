@@ -5,6 +5,6 @@ export const Route = createFileRoute('/_app/subscriptions/new')({
   component: AddSubscriptionPage,
 });
 
-export function AddSubscriptionPage() {
+function AddSubscriptionPage() {
   return <AddSubscriptionScreen />;
 }

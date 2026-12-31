@@ -24,6 +24,10 @@ TanStack Router with file-system routing. **`src/routeTree.gen.ts` is auto-gener
 - `src/routes/_app.tsx` — authenticated layout guard (redirects to `/login` if unauthenticated), wraps `GualletAppShell`
 - `src/routes/_app/<feature>/` — protected feature routes
 - `src/routes/login`, `register`, `privacy`, `terms` — public routes
+- A route file exports only `Route`. The router can't split an exported
+  component out of the first bundle, and charts and other large packages come
+  with it. `pnpm --filter webapp analyze` builds the webapp and opens a report
+  of what is in each bundle.
 
 Route files are thin: they define `createFileRoute(...)` and render the feature screen component. Business logic lives in the screen, not the route.
 
