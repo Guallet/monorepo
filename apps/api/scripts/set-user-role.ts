@@ -33,6 +33,17 @@ interface DatabaseConfig {
 }
 
 function getDatabaseConfig(): DatabaseConfig {
+  // This script had its own variable. Ignoring it would send the password and
+  // the user's data without TLS to someone who asked for it.
+  if (
+    process.env.DATABASE_SSL?.toLowerCase() === 'true' &&
+    process.env.DATABASE_SSL_ENABLED !== 'true'
+  ) {
+    throw new Error(
+      'DATABASE_SSL is not used any more. Set DATABASE_SSL_ENABLED=true instead',
+    );
+  }
+
   return {
     host: process.env.DATABASE_HOST ?? '127.0.0.1',
     port: Number(process.env.DATABASE_PORT ?? '5432'),
