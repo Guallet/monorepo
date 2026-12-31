@@ -32,6 +32,10 @@ export function AuthNavigator() {
   const [coordinator] = useState(createAuthNavigationCoordinator);
   const [isNavigationReady, setNavigationReady] = useState(false);
   const isReady = !isLoading && isInitialLinkReady;
+  // The session of a signed-out user also loads again when the app returns to
+  // the foreground. Hiding the screens then would empty a half-filled form.
+  const [hasBeenReady, setHasBeenReady] = useState(isReady);
+  if (isReady && !hasBeenReady) setHasBeenReady(true);
   const isLoginRoute = segments[0] === 'login';
   const isWelcomeRoute = segments[0] === 'welcome';
   const isCallbackRoute = isLoginRoute && segments[1] === 'callback';
@@ -82,7 +86,7 @@ export function AuthNavigator() {
     routeKey,
   ]);
 
-  if (!isReady) {
+  if (!hasBeenReady) {
     return (
       <View
         style={[

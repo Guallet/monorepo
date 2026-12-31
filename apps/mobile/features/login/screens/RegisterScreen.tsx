@@ -150,6 +150,7 @@ export function RegisterScreen() {
               accessibilityHint={field.state.meta.errors[0]?.message}
               autoCapitalize="none"
               autoComplete="new-password"
+              autoCorrect={false}
               disabled={isBusy}
               error={field.state.meta.errors[0]?.message}
               label="Password"
@@ -169,6 +170,7 @@ export function RegisterScreen() {
               accessibilityHint={field.state.meta.errors[0]?.message}
               autoCapitalize="none"
               autoComplete="new-password"
+              autoCorrect={false}
               disabled={isBusy}
               error={field.state.meta.errors[0]?.message}
               label="Confirm password"
