@@ -140,16 +140,19 @@ export class AiChatService {
 
   /**
    * Persists the user message and returns a streaming completion. The
-   * assistant reply is persisted only when the stream finishes successfully.
+   * assistant reply is persisted only when the stream finishes successfully,
+   * and never once `abortSignal` stops it.
    */
   async streamReply({
     userId,
     sessionId,
     content,
+    abortSignal,
   }: {
     userId: string;
     sessionId: string;
     content: string;
+    abortSignal?: AbortSignal;
   }): Promise<StreamTextResult<ToolSet, never, never>> {
     const session = await this.sessionRepository.findOne({
       relations: { agent: { connection: true } },
@@ -214,7 +217,10 @@ export class AiChatService {
       })),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       // Guardrail: no `tools` are ever passed — the model cannot act.
-      onFinish: async ({ text }) => {
+      abortSignal,
+      onFinish: async ({ text, finishReason }) => {
+        // Half a reply, or none, leaves the message free to be sent again.
+        if (finishReason === 'error' || !text.trim()) return;
         await this.messageRepository.save(
           this.messageRepository.create({
             user_id: userId,

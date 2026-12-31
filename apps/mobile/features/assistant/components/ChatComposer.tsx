@@ -26,7 +26,9 @@ export function ChatComposer({
     if (!content || isDisabled || isReplying) return;
     setDraft('');
     const isAccepted = await onSend(content);
-    if (!isAccepted) setDraft((current) => current || content);
+    if (!isAccepted) {
+      setDraft((current) => [content, current].filter(Boolean).join('\n\n'));
+    }
   }
 
   return (

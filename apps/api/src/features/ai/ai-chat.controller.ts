@@ -24,6 +24,7 @@ import { Response } from 'express';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { AiChatService } from './ai-chat.service';
+import { pipeReplyToResponse } from './pipe-reply-to-response';
 import { AiChatMessageDto } from './dto/ai-chat-message.dto';
 import { AiChatSessionDto } from './dto/ai-chat-session.dto';
 import { CreateAiChatSessionDto } from './dto/create-ai-chat-session.dto';
@@ -109,7 +110,8 @@ export class AiChatController {
   // outbound request to the user's AI provider, hence the stricter limit.
   @ApiOperation({ summary: 'sendMessage' })
   @ApiOkResponse({
-    description: 'Streamed assistant response',
+    description:
+      'Streamed assistant response. The connection is cut if the reply fails.',
     content: {
       'text/plain': {
         schema: { type: 'string' },
@@ -126,12 +128,17 @@ export class AiChatController {
     @Body() dto: SendAiChatMessageDto,
     @Res() response: Response,
   ): Promise<void> {
-    const result = await this.aiChatService.streamReply({
+    // Nobody reads the reply of a closed connection, and the user pays for it.
+    const abortController = new AbortController();
+    response.once('close', () => abortController.abort());
+
+    const { stream } = await this.aiChatService.streamReply({
       userId: user.id,
       sessionId: id,
       content: dto.content,
+      abortSignal: abortController.signal,
     });
 
-    void result.pipeTextStreamToResponse(response);
+    await pipeReplyToResponse({ stream, response });
   }
 }

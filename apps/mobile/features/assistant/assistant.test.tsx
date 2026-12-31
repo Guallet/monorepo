@@ -1,6 +1,7 @@
 import { ApiError, type GualletClient } from '@guallet/api-client';
 import {
-  AI_CHAT_TIMEOUT_MS,
+  AI_CHAT_FIRST_TEXT_TIMEOUT_MS,
+  AI_CHAT_NEXT_TEXT_TIMEOUT_MS,
   GualletClientProvider,
   onlineManager,
 } from '@guallet/api-react';
@@ -145,6 +146,7 @@ function openReply() {
     write: (text: string) =>
       act(async () => controller.enqueue(new TextEncoder().encode(text))),
     close: () => act(async () => controller.close()),
+    fail: () => act(async () => controller.error(new Error('cut'))),
   };
 }
 
@@ -305,24 +307,94 @@ it('says why there is no reply', async () => {
 });
 
 it('gives up a reply that stops arriving', async () => {
+  const wait = (time: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(time);
+    });
   const reply = openReply();
   show(<ChatScreen chatId="chat" />);
   await untilText('Ask about your finances');
   await write('Hello');
+  api.ai.getChatMessages.mockResolvedValue([message('user', 'Hello')]);
   vi.useFakeTimers();
   await press('Send');
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(AI_CHAT_TIMEOUT_MS - 1);
-  });
+  await wait(AI_CHAT_FIRST_TEXT_TIMEOUT_MS - 1);
   await reply.write('On ');
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(AI_CHAT_TIMEOUT_MS - 1);
-  });
+  await wait(AI_CHAT_NEXT_TEXT_TIMEOUT_MS - 1);
   expect(text()).not.toContain('took too long');
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(1);
-  });
+  await wait(1);
   expect(text()).toContain('The assistant took too long to reply.');
+});
+
+it('does not take half a reply for a whole one', async () => {
+  const reply = openReply();
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write('Hello');
+  await press('Send');
+  await reply.write('On ');
+  api.ai.getChatMessages.mockResolvedValue([message('user', 'Hello')]);
+  await reply.fail();
+  await untilText('The assistant couldn’t reply.');
+  expect(bubbles()).toEqual(['You: Hello']);
+  expect(mocks.announce).not.toHaveBeenCalled();
+});
+
+it('gives back a message that the server did not store', async () => {
+  api.ai.streamChatMessage.mockRejectedValueOnce(new ApiError('', 429));
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write('Hello');
+  await press('Send');
+  await until(() => expect(input().props.value).toBe('Hello'));
+  expect(bubbles()).toEqual([]);
+  expect(mocks.toast.error).toHaveBeenCalledWith(
+    'You sent too many messages. Wait a minute and try again.',
+  );
+});
+
+it('loads a reply that was saved instead of asking for it again', async () => {
+  api.ai.getChatMessages.mockResolvedValue([message('user', 'Hello')]);
+  show(<ChatScreen chatId="chat" />);
+  await untilText('This message has no reply yet.');
+  api.ai.getChatMessages.mockResolvedValue([
+    message('user', 'Hello'),
+    message('assistant', 'Hi'),
+  ]);
+  await press('Try again');
+  await until(() => expect(bubbles()).toEqual(['You: Hello', 'Assistant: Hi']));
+  expect(api.ai.streamChatMessage).not.toHaveBeenCalled();
+});
+
+it('does not wait for the connection to end a reply', async () => {
+  const reply = openReply();
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write('Hello');
+  await press('Send');
+  await reply.write('On food.');
+  vi.useFakeTimers();
+  act(() => onlineManager.setOnline(false));
+  await reply.close();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5_000);
+  });
+  expect(text()).toContain('the reply couldn’t be loaded');
+  expect(button('Send')).toBeDefined();
+});
+
+it('stops the reply on leaving the chat', async () => {
+  openReply();
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write('Hello');
+  await press('Send');
+  const { signal } = api.ai.streamChatMessage.mock.calls[0][0] as {
+    signal: AbortSignal;
+  };
+  expect(signal.aborted).toBe(false);
+  act(() => renderer.unmount());
+  expect(signal.aborted).toBe(true);
 });
 
 it('keeps what was written if the chat could not be made', async () => {

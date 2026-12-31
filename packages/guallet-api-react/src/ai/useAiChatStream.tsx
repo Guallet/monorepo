@@ -6,8 +6,12 @@ import {
   AI_CHAT_SESSIONS_QUERY_KEY,
 } from './useAiChat';
 
-/** Time without receiving anything after which a reply is given up. */
-export const AI_CHAT_TIMEOUT_MS = 90_000;
+/** How long to wait for the first text: some models think before they write. */
+export const AI_CHAT_FIRST_TEXT_TIMEOUT_MS = 5 * 60_000;
+/** How long to wait for more text once the reply has started. */
+export const AI_CHAT_NEXT_TEXT_TIMEOUT_MS = 90_000;
+/** How long the end of a reply waits for the saved messages to load. */
+const REFRESH_LIMIT_MS = 5_000;
 
 export class AiChatTimeoutError extends Error {
   constructor() {
@@ -15,13 +19,15 @@ export class AiChatTimeoutError extends Error {
   }
 }
 
+export type AiChatReplyResult = {
+  status: 'replied' | 'stopped' | 'failed';
+  error: Error | null;
+};
+
 /**
  * Sends a chat message and exposes the assistant reply as it streams in.
  * On completion the messages query is invalidated so the persisted messages
  * replace the locally streamed text.
- *
- * `sendMessage` resolves to whether the assistant replied. When its provider
- * fails, the server only closes the stream, so an empty reply is an error.
  */
 export function useAiChatStream() {
   const gualletClient = useGualletClient();
@@ -32,7 +38,13 @@ export function useAiChatStream() {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const sendMessage = useCallback(
-    async ({ sessionId, content }: { sessionId: string; content: string }) => {
+    async ({
+      sessionId,
+      content,
+    }: {
+      sessionId: string;
+      content: string;
+    }): Promise<AiChatReplyResult> => {
       setError(null);
       setIsStreaming(true);
       setStreamingReply('');
@@ -41,17 +53,18 @@ export function useAiChatStream() {
       abortControllerRef.current = abortController;
       let hasTimedOut = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const waitForMore = () => {
+      const waitForText = (limit: number) => {
         clearTimeout(timer);
         timer = setTimeout(() => {
           hasTimedOut = true;
           abortController.abort();
-        }, AI_CHAT_TIMEOUT_MS);
+        }, limit);
       };
-      let hasReply = false;
+      let hasText = false;
+      let result: AiChatReplyResult = { status: 'replied', error: null };
 
       try {
-        waitForMore();
+        waitForText(AI_CHAT_FIRST_TEXT_TIMEOUT_MS);
         const response = await gualletClient.ai.streamChatMessage({
           sessionId,
           request: { content },
@@ -64,37 +77,52 @@ export function useAiChatStream() {
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
-            waitForMore();
+            waitForText(AI_CHAT_NEXT_TEXT_TIMEOUT_MS);
             const chunk = decoder.decode(value, { stream: true });
-            hasReply ||= chunk.length > 0;
+            hasText ||= chunk.trim() !== '';
             setStreamingReply((previous) => previous + chunk);
           }
         }
-        if (!hasReply) throw new Error('The assistant did not reply');
-        return true;
+        // The model can end without writing anything.
+        if (!hasText) throw new Error('The assistant did not reply');
       } catch (streamError) {
         if (hasTimedOut) {
-          setError(new AiChatTimeoutError());
-        } else if (!abortController.signal.aborted) {
-          setError(
-            streamError instanceof Error
-              ? streamError
-              : new Error('Failed to send message'),
-          );
+          result = { status: 'failed', error: new AiChatTimeoutError() };
+        } else if (abortController.signal.aborted) {
+          result = { status: 'stopped', error: null };
+        } else {
+          result = {
+            status: 'failed',
+            error:
+              streamError instanceof Error
+                ? streamError
+                : new Error('Failed to send message'),
+          };
         }
-        return false;
-      } finally {
-        clearTimeout(timer);
-        abortControllerRef.current = null;
-        await queryClient.invalidateQueries({
-          queryKey: [AI_CHAT_MESSAGES_QUERY_KEY, sessionId],
-        });
-        await queryClient.invalidateQueries({
-          queryKey: [AI_CHAT_SESSIONS_QUERY_KEY],
-        });
-        setIsStreaming(false);
-        setStreamingReply('');
       }
+
+      clearTimeout(timer);
+      abortControllerRef.current = null;
+      setError(result.error);
+      setIsStreaming(false);
+
+      // Without a connection the messages wait for it, but the chat shouldn't.
+      await Promise.race([
+        Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: [AI_CHAT_MESSAGES_QUERY_KEY, sessionId],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [AI_CHAT_SESSIONS_QUERY_KEY],
+          }),
+        ]),
+        new Promise((resolve) => {
+          setTimeout(resolve, REFRESH_LIMIT_MS);
+        }),
+      ]);
+      // Another message can have been sent meanwhile.
+      if (!abortControllerRef.current) setStreamingReply('');
+      return result;
     },
     [gualletClient, queryClient],
   );

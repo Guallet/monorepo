@@ -177,13 +177,15 @@ describe('AiChatService', () => {
         created_at: now,
       },
     ]);
-    const streamResult = { pipeTextStreamToResponse: vi.fn() };
+    const streamResult = { stream: {} };
     (streamText as Mock).mockReturnValue(streamResult);
 
+    const { signal: abortSignal } = new AbortController();
     const result = await service.streamReply({
       userId,
       sessionId: session.id,
       content: 'What did I spend on groceries?',
+      abortSignal,
     });
 
     expect(result).toBe(streamResult);
@@ -203,6 +205,7 @@ describe('AiChatService', () => {
 
     const options = (streamText as Mock).mock.calls[0][0];
     expect(options.tools).toBeUndefined();
+    expect(options.abortSignal).toBe(abortSignal);
     expect(options.maxOutputTokens).toBe(1500);
     expect(options.system).toContain('<financial_data>');
     expect(options.messages).toEqual([
@@ -235,7 +238,11 @@ describe('AiChatService', () => {
     expect(assistantSaves).toHaveLength(0);
 
     const options = (streamText as Mock).mock.calls[0][0];
-    await options.onFinish({ text: 'You spent £200.' });
+    await options.onFinish({ text: 'You ', finishReason: 'error' });
+    await options.onFinish({ text: ' ', finishReason: 'length' });
+    expect(mockMessageRepository.save).toHaveBeenCalledOnce();
+
+    await options.onFinish({ text: 'You spent £200.', finishReason: 'stop' });
 
     expect(mockMessageRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({

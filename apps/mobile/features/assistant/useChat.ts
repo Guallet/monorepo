@@ -1,56 +1,69 @@
 import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
-import { ApiError } from '@guallet/api-client';
+import { ApiError, type AiChatMessageDto } from '@guallet/api-client';
 import {
+  AI_CHAT_MESSAGES_QUERY_KEY,
   AiChatTimeoutError,
   useAiChatMessages,
   useAiChatMutations,
   useAiChatStream,
+  useQueryClient,
+  type AiChatReplyResult,
 } from '@guallet/api-react';
 import { useToast } from '@guallet/luna-mobile';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import type { ChatItem } from './components/MessageBubble';
+
+const REFETCH_LIMIT_MS = 10_000;
 
 /** The last message sent, until the server returns it with its reply. */
 interface SentMessage {
   content: string;
-  /** Its place in the chat. */
+  /** Its place among the messages of the server. */
   index: number;
 }
 
-function getProblem(error: Error | null, result: SendResult | null): string {
+function getProblem(result: AiChatReplyResult | null): string {
+  if (!result) return 'This message has no reply yet.';
+  const { status, error } = result;
+  if (status === 'stopped') return 'You stopped the reply.';
+  if (status === 'replied') {
+    return 'The assistant replied, but the reply couldn’t be loaded.';
+  }
   if (error instanceof AiChatTimeoutError) {
     return 'The assistant took too long to reply.';
   }
   if (error instanceof ApiError && error.status === 429) {
     return 'You sent too many messages. Wait a minute and try again.';
   }
-  if (error) {
-    return 'The assistant couldn’t reply. Check your connection, and the provider of this agent.';
-  }
-  if (result === 'replied') {
-    return 'The assistant replied, but the reply couldn’t be loaded.';
-  }
-  if (result === 'stopped') return 'You stopped the reply.';
-  return 'This message has no reply yet.';
+  return 'The assistant couldn’t reply. Check your connection, and the provider of this agent.';
 }
-
-type SendResult = 'replied' | 'stopped';
 
 /** A chat with the assistant, made with the first message if it is new. */
 export function useChat(initialChatId?: string) {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [chatId, setChatId] = useState(initialChatId);
   const [sent, setSent] = useState<SentMessage | null>(null);
-  const [result, setResult] = useState<SendResult | null>(null);
+  const [result, setResult] = useState<AiChatReplyResult | null>(null);
   const [isSending, setIsSending] = useState(false);
   // The same, for a second press before the next render.
   const isLocked = useRef(false);
+  const isOpen = useRef(true);
   const query = useAiChatMessages(chatId);
   const { createChatSessionMutation } = useAiChatMutations();
-  const { sendMessage, abort, streamingReply, isStreaming, error } =
-    useAiChatStream();
+  const { sendMessage, abort, streamingReply, isStreaming } = useAiChatStream();
   const { messages } = query;
+
+  // A reply that goes on after leaving would look missing on the way back, and
+  // asking for it again would be paid twice.
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+      abort();
+    };
+  }, [abort]);
 
   const items: ChatItem[] = [...messages];
   if (sent && messages.length <= sent.index) {
@@ -63,45 +76,91 @@ export function useChat(initialChatId?: string) {
   const lastItem = items.at(-1);
   const isWaiting = isSending && lastItem?.role === 'user';
   let problem: string | null = null;
-  if (!isSending && lastItem?.role === 'user') {
-    problem = getProblem(error, result);
-  }
+  if (!isSending && lastItem?.role === 'user') problem = getProblem(result);
 
-  /** Resolves to whether the message is in the chat, with or without a reply. */
-  async function send(
-    content: string,
-    index: number,
-    agentId?: string,
+  /** Runs one thing at a time, and resolves to false if it fails. */
+  async function run(
+    action: () => Promise<boolean>,
+    message: string,
   ): Promise<boolean> {
     if (isLocked.current) return false;
     isLocked.current = true;
     setIsSending(true);
     try {
-      const id = await onlineOnly(async () => {
-        if (chatId) return chatId;
-        if (!agentId) throw new Error('Select an agent');
-        const chat = await createChatSessionMutation.mutateAsync({ agentId });
-        setChatId(chat.id);
-        return chat.id;
-      });
-      setSent({ content, index });
-      setResult(null);
-      const hasReplied = await sendMessage({ sessionId: id, content });
-      // An error, if there was one, says more than this.
-      setResult(hasReplied ? 'replied' : 'stopped');
-      if (hasReplied) {
-        AccessibilityInfo.announceForAccessibility('The assistant replied');
-      }
-      return true;
+      return await onlineOnly(action);
     } catch (cause) {
-      toast.error(
-        changeErrorMessage(cause, 'Couldn’t send the message. Try again.'),
-      );
+      toast.error(changeErrorMessage(cause, message));
       return false;
     } finally {
       isLocked.current = false;
       setIsSending(false);
     }
+  }
+
+  async function getReply(id: string, message: SentMessage) {
+    setSent(message);
+    setResult(null);
+    const reply = await sendMessage({
+      sessionId: id,
+      content: message.content,
+    });
+    setResult(reply);
+    if (reply.status === 'replied') {
+      AccessibilityInfo.announceForAccessibility('The assistant replied');
+    }
+    return reply;
+  }
+
+  /** Resolves to false if the message has to be written again. */
+  function send(content: string, agentId?: string): Promise<boolean> {
+    return run(async () => {
+      let id = chatId;
+      if (!id) {
+        if (!agentId) throw new Error('Select an agent');
+        const chat = await createChatSessionMutation.mutateAsync({ agentId });
+        id = chat.id;
+        setChatId(id);
+      }
+      if (!isOpen.current) return true;
+
+      const index = messages.length;
+      const reply = await getReply(id, { content, index });
+      const saved = queryClient.getQueryData<AiChatMessageDto[]>([
+        AI_CHAT_MESSAGES_QUERY_KEY,
+        id,
+      ]);
+      if (reply.status === 'replied' || (saved?.length ?? 0) > index) {
+        return true;
+      }
+      // It didn't reach the server.
+      setSent(null);
+      setResult(null);
+      if (reply.error) toast.error(getProblem(reply));
+      return false;
+    }, 'Couldn’t send the message. Try again.');
+  }
+
+  /** Asks again for the reply to the last message, unless there is one now. */
+  function retry(): Promise<boolean> {
+    return run(async () => {
+      if (!chatId || lastItem?.role !== 'user') return false;
+      let index = messages.length;
+      if (lastItem.id !== 'sent') index -= 1;
+
+      const refreshed = await Promise.race([
+        query.refetch(),
+        new Promise<null>((resolve) => {
+          setTimeout(() => resolve(null), REFETCH_LIMIT_MS);
+        }),
+      ]);
+      if (!refreshed?.data || refreshed.isError) {
+        throw new Error('The messages did not load');
+      }
+      if (refreshed.data.length > index + 1 || !isOpen.current) return true;
+      // The server doesn't store the message twice if it has no reply.
+      await getReply(chatId, { content: lastItem.content, index });
+      return true;
+    }, 'Couldn’t check the chat. Try again.');
   }
 
   return {
@@ -117,12 +176,7 @@ export function useChat(initialChatId?: string) {
     problem,
     canStop: isStreaming,
     stop: abort,
-    send: (content: string, agentId?: string) =>
-      send(content, items.length, agentId),
-    /** Sends the last message again. The server doesn't store it twice. */
-    retry: () => {
-      if (lastItem?.role !== 'user') return;
-      void send(lastItem.content, items.length - 1);
-    },
+    send,
+    retry: () => void retry(),
   };
 }
