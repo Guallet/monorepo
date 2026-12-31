@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
   useInfiniteTransactions,
+  useTransactionInbox,
   useAccounts,
   useCategories,
 } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import { useRouter } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { type ComponentProps, useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -18,14 +19,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TransactionFiltersSheet } from '../components/TransactionFiltersSheet';
+import { TransactionState } from '../components/TransactionState';
 import { TransactionRow } from '../components/TransactionRow';
 import { TransactionListFilters } from '../models';
+import { useTransactionQuickEdit } from '../useTransactionQuickEdit';
 import { groupTransactionsByDate } from '../utils';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
 
 export function TransactionsListScreen() {
-  const { colors, spacing, typography, borderRadius } = useTheme();
+  const { colors, spacing, typography } = useTheme();
   const router = useRouter();
   const [filters, setFilters] = useState<TransactionListFilters>({});
   const [filtersVisible, setFiltersVisible] = useState(false);
@@ -47,6 +50,14 @@ export function TransactionsListScreen() {
     [dateFormat, query.transactions],
   );
 
+  const { openQuickEdit, quickEditSheets } =
+    useTransactionQuickEdit(categories);
+  // One row is enough: only the total is used.
+  const { metadata: inboxMetadata } = useTransactionInbox({ pageSize: 1 });
+  const inboxCount = inboxMetadata?.total ?? 0;
+  let inboxLabel = 'Inbox';
+  if (inboxCount > 0) inboxLabel = `Inbox, ${inboxCount} to review`;
+
   const activeFilterCount =
     Number(Boolean(filters.accounts?.length)) +
     Number(Boolean(filters.categories?.length)) +
@@ -55,42 +66,37 @@ export function TransactionsListScreen() {
   let transactionsContent: ReactNode;
   if (query.isLoading) {
     transactionsContent = (
-      <View style={styles.centerState}>
-        <ActivityIndicator color={colors.accent.primary} />
-        <Text
-          style={{
-            color: colors.text.secondary,
-            fontSize: typography.sizes.sm,
-          }}
-        >
-          Loading transactions…
-        </Text>
-      </View>
+      <TransactionState title="Loading transactions…" isLoading />
     );
-  } else if (query.isError) {
+  } else if (!query.data) {
+    // Also without a connection, where the request waits and doesn't fail.
     transactionsContent = (
-      <View style={styles.centerState}>
-        <Text
-          style={{
-            color: colors.text.primary,
-            fontSize: typography.sizes.md,
-          }}
-        >
-          We couldn’t load your transactions.
-        </Text>
-        <Pressable onPress={() => query.refetch()}>
-          <Text
-            style={{
-              color: colors.accent.primary,
-              fontSize: typography.sizes.sm,
-            }}
-          >
-            Try again
-          </Text>
-        </Pressable>
-      </View>
+      <TransactionState
+        title="We couldn’t load your transactions"
+        body="Check your connection and try again."
+        action="Try again"
+        onAction={() => void query.refetch()}
+      />
     );
   } else {
+    let emptyState = (
+      <TransactionState
+        title="No transactions yet"
+        body="Add one, or connect a bank account on the web."
+        action="Add transaction"
+        onAction={() => router.push('/transactions/new')}
+      />
+    );
+    if (activeFilterCount > 0) {
+      emptyState = (
+        <TransactionState
+          title="No transactions found"
+          body="Try other filters."
+          action="Clear filters"
+          onAction={() => setFilters({})}
+        />
+      );
+    }
     let listFooter: ReactNode = undefined;
     if (query.isFetchingNextPage) {
       listFooter = (
@@ -128,6 +134,7 @@ export function TransactionsListScreen() {
             accountName={accountNames.get(item.accountId)}
             categoryName={getCategoryName(item.categoryId, categoryNames)}
             onPress={() => router.push(`/transactions/${item.id}`)}
+            onMore={() => openQuickEdit(item)}
           />
         )}
         contentContainerStyle={[
@@ -151,26 +158,7 @@ export function TransactionsListScreen() {
             tintColor={colors.accent.primary}
           />
         }
-        ListEmptyComponent={
-          <View style={styles.centerState}>
-            <Text
-              style={{
-                color: colors.text.primary,
-                fontSize: typography.sizes.md,
-              }}
-            >
-              No transactions found
-            </Text>
-            <Text
-              style={{
-                color: colors.text.secondary,
-                fontSize: typography.sizes.sm,
-              }}
-            >
-              Try changing or resetting your filters.
-            </Text>
-          </View>
-        }
+        ListEmptyComponent={emptyState}
         ListFooterComponent={listFooter}
       />
     );
@@ -185,8 +173,10 @@ export function TransactionsListScreen() {
       ]}
     >
       <View style={[styles.header, { paddingHorizontal: spacing.md }]}>
-        <View>
+        <View style={styles.headerText}>
           <Text
+            adjustsFontSizeToFit
+            numberOfLines={1}
             style={[
               styles.title,
               { color: colors.text.primary, fontSize: typography.sizes.xxl },
@@ -203,42 +193,25 @@ export function TransactionsListScreen() {
             Your spending and income
           </Text>
         </View>
-        <Pressable
-          onPress={() => setFiltersVisible(true)}
-          style={({ pressed }) => {
-            let opacity = 1;
-            if (pressed) opacity = 0.7;
-
-            return [
-              styles.filterButton,
-              {
-                backgroundColor: colors.surface.background.primary,
-                borderColor: colors.surface.border.primary,
-                borderRadius: borderRadius.md,
-                opacity,
-              },
-            ];
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Filter transactions"
-        >
-          <Ionicons
-            name="options-outline"
-            size={21}
-            color={colors.text.primary}
+        <View style={styles.headerActions}>
+          <HeaderButton
+            count={inboxCount}
+            icon="file-tray-outline"
+            label={inboxLabel}
+            onPress={() => router.push('/transactions/inbox')}
           />
-          {activeFilterCount > 0 && (
-            <View
-              style={[styles.badge, { backgroundColor: colors.accent.primary }]}
-            >
-              <Text
-                style={{ color: colors.button.onPrimary.default, fontSize: 11 }}
-              >
-                {activeFilterCount}
-              </Text>
-            </View>
-          )}
-        </Pressable>
+          <HeaderButton
+            count={activeFilterCount}
+            icon="options-outline"
+            label="Filter transactions"
+            onPress={() => setFiltersVisible(true)}
+          />
+          <HeaderButton
+            icon="add"
+            label="Add transaction"
+            onPress={() => router.push('/transactions/new')}
+          />
+        </View>
       </View>
 
       <View style={[styles.chips, { paddingHorizontal: spacing.md }]}>
@@ -269,6 +242,7 @@ export function TransactionsListScreen() {
 
       {transactionsContent}
 
+      {quickEditSheets}
       <TransactionFiltersSheet
         visible={filtersVisible}
         filters={filters}
@@ -281,6 +255,56 @@ export function TransactionsListScreen() {
         }}
       />
     </SafeAreaView>
+  );
+}
+
+function HeaderButton({
+  icon,
+  label,
+  count = 0,
+  onPress,
+}: Readonly<{
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  count?: number;
+  onPress: () => void;
+}>) {
+  const { borderRadius, colors } = useTheme();
+  let badge = String(count);
+  if (count > 99) badge = '99+';
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => {
+        let opacity = 1;
+        if (pressed) opacity = 0.7;
+
+        return [
+          styles.headerButton,
+          {
+            backgroundColor: colors.surface.background.primary,
+            borderColor: colors.surface.border.primary,
+            borderRadius: borderRadius.md,
+            opacity,
+          },
+        ];
+      }}
+    >
+      <Ionicons name={icon} size={21} color={colors.text.primary} />
+      {count > 0 && (
+        <View
+          style={[styles.badge, { backgroundColor: colors.accent.primary }]}
+        >
+          <Text
+            style={{ color: colors.button.onPrimary.default, fontSize: 11 }}
+          >
+            {badge}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -374,7 +398,14 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: '700',
   },
-  filterButton: {
+  headerText: {
+    flex: 1,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  headerButton: {
     width: 44,
     height: 44,
     borderWidth: 1,
@@ -408,13 +439,6 @@ const styles = StyleSheet.create({
   },
   emptyListContent: {
     justifyContent: 'center',
-  },
-  centerState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    padding: 24,
   },
   sectionTitle: {
     fontWeight: '700',
