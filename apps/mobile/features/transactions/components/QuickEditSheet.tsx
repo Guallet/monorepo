@@ -144,34 +144,38 @@ function NotesForm({
   return (
     <View style={{ padding: spacing.lg }}>
       <Stack gap={spacing.sm}>
-        <form.Field name="notes">
-          {(field) => (
-            <TextInput
-              accessibilityLabel="Notes"
-              multiline
-              numberOfLines={3}
-              onBlur={field.handleBlur}
-              onChangeText={field.handleChange}
-              placeholder="Add a note"
-              style={{ minHeight: spacing.xxl * 2 }}
-              textAlignVertical="top"
-              value={field.state.value}
-            />
-          )}
-        </form.Field>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => {
             let label = 'Save notes';
             if (isSubmitting) label = 'Saving…';
             return (
-              <Button
-                disabled={isSubmitting}
-                onClick={() => {
-                  if (!form.state.isSubmitting) void form.handleSubmit();
-                }}
-              >
-                {label}
-              </Button>
+              <>
+                <form.Field name="notes">
+                  {(field) => (
+                    <TextInput
+                      accessibilityLabel="Notes"
+                      // What is typed while it saves would be lost.
+                      disabled={isSubmitting}
+                      multiline
+                      numberOfLines={3}
+                      onBlur={field.handleBlur}
+                      onChangeText={field.handleChange}
+                      placeholder="Add a note"
+                      style={{ minHeight: spacing.xxl * 2 }}
+                      textAlignVertical="top"
+                      value={field.state.value}
+                    />
+                  )}
+                </form.Field>
+                <Button
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    if (!form.state.isSubmitting) void form.handleSubmit();
+                  }}
+                >
+                  {label}
+                </Button>
+              </>
             );
           }}
         </form.Subscribe>

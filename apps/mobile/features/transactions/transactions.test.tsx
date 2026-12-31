@@ -356,6 +356,7 @@ it('closes only the notes that were saved', async () => {
   await pressRow('Quick edit Coffee');
   await press('Notes');
   await press('Save notes');
+  expect(input('Notes').props.disabled).toBe(true);
   await act(async () => byType('bottom-sheet').props.onClose());
 
   await pressRow('Quick edit Lunch');
