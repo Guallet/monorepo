@@ -4,8 +4,16 @@ import type { Period } from './period';
 
 type Item = Pick<Transaction, 'amount' | 'categoryId' | 'currency' | 'date'>;
 
-const dayKey = (date: Date) =>
+/** The day picked for a period, which is in the user's time zone. */
+const periodDay = (date: Date) =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+
+/**
+ * The day of a transaction. The API filters by UTC day, and banks give days
+ * without a time, so the local one could be outside the period.
+ */
+const transactionDay = (date: Date) =>
+  Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 
 export function isCategorisedSpending({ amount, categoryId }: Item): boolean {
   return amount < 0 && !!categoryId;
@@ -28,7 +36,12 @@ export function spendingByCategory(
   })).sort((a, b) => b.amount - a.amount);
 }
 
-export type MonthInAndOut = { month: Date; income: number; spending: number };
+export type MonthInAndOut = {
+  /** The first day of the month, in the user's time zone. */
+  month: Date;
+  income: number;
+  spending: number;
+};
 
 /** Income and spending per month in one currency, oldest first. */
 export function monthlyInAndOut(
@@ -38,7 +51,11 @@ export function monthlyInAndOut(
   const months = new Map<number, number[]>();
   for (const { amount, currency: itemCurrency, date } of transactions) {
     if (itemCurrency !== currency) continue;
-    const month = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
+    const month = new Date(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      1,
+    ).getTime();
     months.set(month, [...(months.get(month) ?? []), amount]);
   }
   return Array.from(months, ([month, amounts]) => ({
@@ -69,14 +86,14 @@ export function balanceTrend(
   currency: string,
   { startDate, endDate }: Period,
 ): TrendPoint[] {
-  const start = dayKey(startDate);
+  const start = periodDay(startDate);
   // The balance of a day counts at its end, so a one-day period has a length.
   const dayLength = 24 * 60 * 60 * 1000;
-  const length = dayKey(endDate) + dayLength - start;
+  const length = periodDay(endDate) + dayLength - start;
   const days = new Map<number, number[]>();
   for (const item of transactions) {
     if (item.currency !== currency) continue;
-    const day = dayKey(item.date);
+    const day = transactionDay(item.date);
     days.set(day, [...(days.get(day) ?? []), item.amount]);
   }
 

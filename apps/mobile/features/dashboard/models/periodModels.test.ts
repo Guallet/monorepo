@@ -65,10 +65,10 @@ describe('period breakdown', () => {
     expect(
       monthlyInAndOut(
         [
-          item(-1.1, new Date(2027, 1, 3)),
-          item(-2.2, new Date(2027, 1, 9)),
-          item(100, new Date(2026, 1, 9)),
-          item(1, new Date(2027, 1, 9), { currency: 'EUR' }),
+          item(-1.1, new Date('2027-02-01T00:00:00Z')),
+          item(-2.2, new Date('2027-02-28T23:59:59Z')),
+          item(100, new Date('2026-02-09')),
+          item(1, new Date('2027-02-09'), { currency: 'EUR' }),
         ],
         'GBP',
       ),
@@ -87,9 +87,9 @@ describe('period breakdown', () => {
     expect(
       balanceTrend(
         [
-          item(-30, new Date(2027, 0, 3, 12)),
-          item(100, new Date(2027, 0, 1, 9)),
-          item(-0.5, new Date(2027, 0, 1, 23)),
+          item(-30, new Date('2027-01-03')),
+          item(100, new Date('2027-01-01')),
+          item(-0.5, new Date('2027-01-01T23:00:00Z')),
         ],
         'GBP',
         period,

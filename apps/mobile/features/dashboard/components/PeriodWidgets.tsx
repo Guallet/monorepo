@@ -29,7 +29,6 @@ import {
 type PeriodWidgetProps = Readonly<{ period: Period }>;
 
 const MAX_CATEGORIES = 5;
-const MAX_MONTHS = 6;
 
 /** Money coming in has a plus sign and money going out a minus one. */
 function formatSigned(amount: number, currency: string): string {
@@ -177,9 +176,7 @@ export function MonthlyInAndOutWidget({ period }: PeriodWidgetProps) {
     'monthly in and out',
     query.transactions,
   );
-  const months = monthlyInAndOut(query.transactions, currency).slice(
-    -MAX_MONTHS,
-  );
+  const months = monthlyInAndOut(query.transactions, currency);
   const largest = Math.max(
     ...months.flatMap(({ income, spending }) => [income, spending]),
   );
