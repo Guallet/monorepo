@@ -1,0 +1,34 @@
+meta {
+  name: Create regular payment
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/regular-payments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Music streaming",
+    "amount": 10.99,
+    "currency": "EUR",
+    "accountId": "{{accountId}}",
+    "cadence": "monthly",
+    "startDate": "2027-01-15",
+    "type": "subscription"
+  }
+}
+
+vars:post-response {
+  regularPaymentId: res.body.id
+}
+
+docs {
+  imageUrl, categoryId, accountId and startDate are optional. accountId is the
+  account it is paid from, or paid into for an income. An account that isn't
+  yours is refused, and a token needs the accounts:read scope to send one. The
+  returned id is stored in the regularPaymentId variable.
+}

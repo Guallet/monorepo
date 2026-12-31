@@ -1,0 +1,15 @@
+meta {
+  name: Delete regular payment
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/regular-payments/{{regularPaymentId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Deletes one of your regular payments; an unknown id returns 404.
+}

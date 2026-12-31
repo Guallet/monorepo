@@ -1,0 +1,22 @@
+meta {
+  name: Unlink regular payment account
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/regular-payments/{{regularPaymentId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "accountId": null
+  }
+}
+
+docs {
+  Sends accountId as null, which removes the link to the account. Leave
+  accountId out to keep it.
+}

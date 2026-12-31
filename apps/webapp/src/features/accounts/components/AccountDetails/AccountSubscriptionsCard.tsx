@@ -3,6 +3,7 @@ import { useSubscriptions } from '@guallet/api-react';
 import {
   Avatar,
   Card,
+  type CardProps,
   Group,
   Stack,
   Text,
@@ -18,13 +19,14 @@ import {
 } from '@/features/subscriptions/models/recurrence';
 import { useLocale } from '@/i18n/useLocale';
 
-interface AccountSubscriptionsCardProps {
+interface AccountSubscriptionsCardProps extends CardProps {
   accountId: string;
 }
 
 /** What is paid from or into an account regularly. Shows nothing without any. */
 export function AccountSubscriptionsCard({
   accountId,
+  ...props
 }: Readonly<AccountSubscriptionsCardProps>) {
   const { t } = useTranslation();
   const { subscriptions } = useSubscriptions();
@@ -46,7 +48,7 @@ export function AccountSubscriptionsCard({
   if (linked.length === 0) return null;
 
   return (
-    <Card withBorder shadow="sm" radius="lg" p={{ base: 'md', sm: 'lg' }}>
+    <Card {...props}>
       <Text fw={600} mb="xs">
         {t(
           'feature.accounts.details.subscriptions.title',
