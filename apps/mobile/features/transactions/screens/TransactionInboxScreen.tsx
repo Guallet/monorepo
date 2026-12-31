@@ -15,7 +15,7 @@ import {
 } from '@guallet/api-react';
 import { useTheme, useToast } from '@guallet/luna-mobile';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
 import { InboxTransactionCard } from '../components/InboxTransactionCard';
 import { TransactionState } from '../components/TransactionState';
@@ -34,11 +34,21 @@ export function TransactionInboxScreen() {
   const { categories } = useCategories();
   const { dateFormat } = useMobileUserPreferences();
   const { dismiss } = useClassificationMutations();
+  const [isEndReached, setIsEndReached] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
   const [busyIds, setBusyIds] = useState<string[]>([]);
   // The same, for a second press before the next render.
   const busy = useRef(new Set<string>());
   const [choosing, setChoosing] = useState<InboxTransaction | null>(null);
+
+  // The end can be reached while a change reloads the inbox. The list says so
+  // only once, so the next page waits here for the reload to finish.
+  const { hasNextPage, isFetching, fetchNextPage } = inbox;
+  useEffect(() => {
+    if (!isEndReached || isFetching) return;
+    setIsEndReached(false);
+    if (hasNextPage) void fetchNextPage();
+  }, [isEndReached, isFetching, hasNextPage, fetchNextPage]);
 
   /** One change at a time for each transaction, until the inbox is reloaded. */
   async function runOnce(id: string, change: () => Promise<unknown>) {
@@ -118,17 +128,14 @@ export function TransactionInboxScreen() {
             )}
           </>
         }
-        onEndReached={() => {
-          if (inbox.hasNextPage && !inbox.isFetching) {
-            void inbox.fetchNextPage();
-          }
-        }}
+        onEndReached={() => setIsEndReached(true)}
         onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
             onRefresh={() => void refresh()}
             // Not after each change, which also loads the inbox again.
-            refreshing={isPulling}
+            // Without a connection the request waits, and nothing is loading.
+            refreshing={isPulling && inbox.fetchStatus === 'fetching'}
             tintColor={colors.accent.primary}
           />
         }

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
+  type Transaction,
   useInfiniteTransactions,
   useTransactionInbox,
   useAccounts,
@@ -22,7 +23,7 @@ import { TransactionFiltersSheet } from '../components/TransactionFiltersSheet';
 import { TransactionState } from '../components/TransactionState';
 import { TransactionRow } from '../components/TransactionRow';
 import { TransactionListFilters } from '../models';
-import { useTransactionQuickEdit } from '../useTransactionQuickEdit';
+import { QuickEditSheet } from '../components/QuickEditSheet';
 import { groupTransactionsByDate } from '../utils';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
@@ -50,8 +51,7 @@ export function TransactionsListScreen() {
     [dateFormat, query.transactions],
   );
 
-  const { openQuickEdit, quickEditSheets } =
-    useTransactionQuickEdit(categories);
+  const [quickEdit, setQuickEdit] = useState<Transaction | null>(null);
   // One row is enough: only the total is used.
   const { metadata: inboxMetadata } = useTransactionInbox({ pageSize: 1 });
   const inboxCount = inboxMetadata?.total ?? 0;
@@ -134,7 +134,7 @@ export function TransactionsListScreen() {
             accountName={accountNames.get(item.accountId)}
             categoryName={getCategoryName(item.categoryId, categoryNames)}
             onPress={() => router.push(`/transactions/${item.id}`)}
-            onMore={() => openQuickEdit(item)}
+            onMore={() => setQuickEdit(item)}
           />
         )}
         contentContainerStyle={[
@@ -242,7 +242,11 @@ export function TransactionsListScreen() {
 
       {transactionsContent}
 
-      {quickEditSheets}
+      <QuickEditSheet
+        categories={categories}
+        onClose={() => setQuickEdit(null)}
+        transaction={quickEdit}
+      />
       <TransactionFiltersSheet
         visible={filtersVisible}
         filters={filters}

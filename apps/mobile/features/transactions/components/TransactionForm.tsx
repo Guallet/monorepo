@@ -44,7 +44,8 @@ export function TransactionForm({
   const { colors, spacing } = useTheme();
   const showAlert = useAlert();
   const navigation = useNavigation();
-  const { accounts, isLoading: areAccountsLoading } = useAccounts();
+  const accountsQuery = useAccounts();
+  const { accounts } = accountsQuery;
   const { categories } = useCategories();
   const { dateFormat, defaultCurrency } = useMobileUserPreferences();
   const {
@@ -72,7 +73,8 @@ export function TransactionForm({
       try {
         if (transaction) {
           // Banks can send the time too, which only a new date should replace.
-          const isNewDate = value.date !== initial.date;
+          const isNewDate =
+            value.date.toDateString() !== initial.date.toDateString();
           await onlineOnly(() =>
             updateTransactionMutation.mutateAsync({
               id: transaction.id,
@@ -163,13 +165,21 @@ export function TransactionForm({
   function selectAccount(id: string | null) {
     const account = accounts.find((candidate) => candidate.id === id);
     if (!account) return;
+    // A payment abroad keeps its currency, unless the new account has another.
+    const previous = accounts.find(
+      (candidate) => candidate.id === form.state.values.accountId,
+    );
+    if (previous?.currency !== account.currency) {
+      form.setFieldValue('currency', account.currency);
+    }
     form.setFieldValue('accountId', account.id);
-    form.setFieldValue('currency', account.currency);
   }
 
   const accountName =
     accounts.find((account) => account.id === accountId)?.name ??
     'Select an account';
+  let pointerEvents: 'none' | 'auto' = 'auto';
+  if (isPending) pointerEvents = 'none';
   let submitLabel = 'Add transaction';
   if (transaction) submitLabel = 'Save changes';
   if (isSubmitting) submitLabel = 'Saving…';
@@ -186,162 +196,180 @@ export function TransactionForm({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Stack gap={spacing.md}>
-          <form.Field name="type">
-            {(field) => (
-              <View style={styles.typeRow}>
-                <TypeButton
-                  label="Expense"
-                  selected={field.state.value === 'expense'}
-                  onPress={() => field.handleChange('expense')}
-                />
-                <TypeButton
-                  label="Income"
-                  selected={field.state.value === 'income'}
-                  onPress={() => field.handleChange('income')}
-                />
-              </View>
-            )}
-          </form.Field>
-          <form.Field name="description">
-            {(field) => (
-              <TextInput
-                accessibilityHint={field.state.meta.errors[0]?.message}
-                autoCapitalize="sentences"
-                disabled={isPending}
-                error={field.state.meta.errors[0]?.message}
-                label="Description"
-                onBlur={field.handleBlur}
-                onChangeText={field.handleChange}
-                placeholder="e.g. Groceries"
-                value={field.state.value}
-              />
-            )}
-          </form.Field>
-          <form.Field name="amount">
-            {(field) => (
-              <TextInput
-                accessibilityHint={field.state.meta.errors[0]?.message}
-                disabled={isPending}
-                error={field.state.meta.errors[0]?.message}
-                keyboardType="decimal-pad"
-                label="Amount"
-                onBlur={field.handleBlur}
-                onChangeText={field.handleChange}
-                placeholder="0.00"
-                value={field.state.value}
-              />
-            )}
-          </form.Field>
-          <form.Field name="accountId">
-            {(field) => (
-              <LabelledField
-                label="Account"
-                error={field.state.meta.errors[0]?.message}
-              >
-                <FieldButton
-                  label="Account"
-                  value={accountName}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setIsAccountSheetOpen(true);
-                  }}
-                />
-              </LabelledField>
-            )}
-          </form.Field>
-          {!areAccountsLoading && accounts.length === 0 && (
-            <HintText>
-              A transaction needs an account. Add one in Accounts first.
-            </HintText>
-          )}
-          <form.Field name="currency">
-            {(field) => (
-              <View>
-                <CurrencyInput
+        {/* What changes while it is saved would be lost. */}
+        <View pointerEvents={pointerEvents}>
+          <Stack gap={spacing.md}>
+            <form.Field name="type">
+              {(field) => (
+                <View style={styles.typeRow}>
+                  <TypeButton
+                    label="Expense"
+                    selected={field.state.value === 'expense'}
+                    onPress={() => field.handleChange('expense')}
+                  />
+                  <TypeButton
+                    label="Income"
+                    selected={field.state.value === 'income'}
+                    onPress={() => field.handleChange('income')}
+                  />
+                </View>
+              )}
+            </form.Field>
+            <form.Field name="description">
+              {(field) => (
+                <TextInput
+                  accessibilityHint={field.state.meta.errors[0]?.message}
+                  autoCapitalize="sentences"
                   disabled={isPending}
-                  onValueChanged={(currency) =>
-                    field.handleChange(currency ?? '')
+                  error={field.state.meta.errors[0]?.message}
+                  label="Description"
+                  onBlur={field.handleBlur}
+                  onChangeText={field.handleChange}
+                  placeholder="e.g. Groceries"
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
+            <form.Field name="amount">
+              {(field) => (
+                <TextInput
+                  accessibilityHint={field.state.meta.errors[0]?.message}
+                  disabled={isPending}
+                  error={field.state.meta.errors[0]?.message}
+                  keyboardType="decimal-pad"
+                  label="Amount"
+                  onBlur={field.handleBlur}
+                  onChangeText={field.handleChange}
+                  placeholder="0.00"
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
+            <form.Field name="accountId">
+              {(field) => (
+                <LabelledField
+                  label="Account"
+                  error={field.state.meta.errors[0]?.message}
+                >
+                  <FieldButton
+                    label="Account"
+                    value={accountName}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setIsAccountSheetOpen(true);
+                    }}
+                  />
+                </LabelledField>
+              )}
+            </form.Field>
+            {accountsQuery.data && accounts.length === 0 && (
+              <HintText>
+                A transaction needs an account. Add one in Accounts first.
+              </HintText>
+            )}
+            {!accountsQuery.data && !accountsQuery.isLoading && (
+              <>
+                <FieldError message="We couldn’t load your accounts." />
+                <Button
+                  variant="outline"
+                  onClick={() => void accountsQuery.refetch()}
+                >
+                  Load accounts again
+                </Button>
+              </>
+            )}
+            <form.Field name="currency">
+              {(field) => (
+                <View>
+                  <CurrencyInput
+                    disabled={isPending}
+                    onValueChanged={(currency) =>
+                      field.handleChange(currency ?? '')
+                    }
+                    value={field.state.value}
+                  />
+                  <FieldError message={field.state.meta.errors[0]?.message} />
+                </View>
+              )}
+            </form.Field>
+            <form.Field name="date">
+              {(field) => (
+                <DateInput
+                  error={field.state.meta.errors[0]?.message}
+                  formatValue={(date) =>
+                    formatTransactionDate(date, dateFormat)
                   }
+                  label="Date"
+                  maxDate={new Date()}
+                  onChange={(date) => {
+                    if (date) field.handleChange(date);
+                  }}
                   value={field.state.value}
                 />
-                <FieldError message={field.state.meta.errors[0]?.message} />
-              </View>
-            )}
-          </form.Field>
-          <form.Field name="date">
-            {(field) => (
-              <DateInput
-                error={field.state.meta.errors[0]?.message}
-                formatValue={(date) => formatTransactionDate(date, dateFormat)}
-                label="Date"
-                maxDate={new Date()}
-                onChange={(date) => {
-                  if (date) field.handleChange(date);
-                }}
-                value={field.state.value}
-              />
-            )}
-          </form.Field>
-          <form.Field name="categoryId">
-            {(field) => (
-              <LabelledField label="Category">
-                <CategoryPicker
-                  allowClear
-                  categories={categories}
-                  onChange={field.handleChange}
-                  placeholder="Uncategorised"
-                  selectionMode="single"
+              )}
+            </form.Field>
+            <form.Field name="categoryId">
+              {(field) => (
+                <LabelledField label="Category">
+                  <CategoryPicker
+                    allowClear
+                    categories={categories}
+                    onChange={field.handleChange}
+                    placeholder="Uncategorised"
+                    selectionMode="single"
+                    value={field.state.value}
+                  />
+                </LabelledField>
+              )}
+            </form.Field>
+            <form.Field name="notes">
+              {(field) => (
+                <TextInput
+                  disabled={isPending}
+                  label="Notes"
+                  multiline
+                  numberOfLines={4}
+                  onBlur={field.handleBlur}
+                  onChangeText={field.handleChange}
+                  placeholder="Add a note"
+                  style={styles.notesInput}
+                  textAlignVertical="top"
                   value={field.state.value}
                 />
-              </LabelledField>
-            )}
-          </form.Field>
-          <form.Field name="notes">
-            {(field) => (
-              <TextInput
-                disabled={isPending}
-                label="Notes"
-                multiline
-                numberOfLines={4}
-                onBlur={field.handleBlur}
-                onChangeText={field.handleChange}
-                placeholder="Add a note"
-                style={styles.notesInput}
-                textAlignVertical="top"
-                value={field.state.value}
-              />
-            )}
-          </form.Field>
+              )}
+            </form.Field>
 
-          <FieldError message={error ?? undefined} />
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSaving) => (
+            <FieldError message={error ?? undefined} />
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSaving) => (
+                <Button
+                  disabled={
+                    isSaving || isDeleting || (Boolean(transaction) && !isDirty)
+                  }
+                  onClick={() => {
+                    if (!form.state.isSubmitting) void form.handleSubmit();
+                  }}
+                >
+                  {submitLabel}
+                </Button>
+              )}
+            </form.Subscribe>
+            <Button variant="outline" disabled={isPending} onClick={onClose}>
+              Cancel
+            </Button>
+            {transaction && (
               <Button
-                disabled={
-                  isSaving || isDeleting || (Boolean(transaction) && !isDirty)
-                }
-                onClick={() => {
-                  if (!form.state.isSubmitting) void form.handleSubmit();
-                }}
+                variant="subtle"
+                disabled={isPending}
+                onClick={confirmRemove}
               >
-                {submitLabel}
+                <Text style={{ color: colors.status.error }}>
+                  {deleteLabel}
+                </Text>
               </Button>
             )}
-          </form.Subscribe>
-          <Button variant="outline" disabled={isPending} onClick={onClose}>
-            Cancel
-          </Button>
-          {transaction && (
-            <Button
-              variant="subtle"
-              disabled={isPending}
-              onClick={confirmRemove}
-            >
-              <Text style={{ color: colors.status.error }}>{deleteLabel}</Text>
-            </Button>
-          )}
-        </Stack>
+          </Stack>
+        </View>
       </KeyboardAwareScrollView>
 
       <SelectionSheet

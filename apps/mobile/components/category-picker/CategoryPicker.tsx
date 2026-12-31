@@ -136,7 +136,58 @@ export type CategoryPickerSheetProps = CategoryPickerProps & {
 };
 
 /** The sheet of the picker alone, for screens that open it themselves. */
-export function CategoryPickerSheet(props: Readonly<CategoryPickerSheetProps>) {
+export function CategoryPickerSheet({
+  isOpen,
+  onClose,
+  onCancel,
+  ...props
+}: Readonly<CategoryPickerSheetProps>) {
+  const { colors } = useTheme();
+  const [wasOpen, setWasOpen] = useState(false);
+  const [openings, setOpenings] = useState(0);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setOpenings(openings + 1);
+  }
+
+  function dismiss() {
+    // The native sheet also reports the close that follows a selection.
+    if (!isOpen) return;
+    onClose();
+    onCancel?.();
+  }
+
+  return (
+    <BottomSheet
+      containerColor={colors.surface.background.primary}
+      contentPadding={0}
+      isOpen={isOpen}
+      title="Choose category"
+      showCloseIcon
+      onClose={dismiss}
+      snapPoints={['full']}
+      testID="category-picker-sheet"
+    >
+      {/* Every time it opens, it starts from the current selection. */}
+      <CategoryPickerContent
+        {...props}
+        key={openings}
+        onCancel={dismiss}
+        onClose={onClose}
+      />
+    </BottomSheet>
+  );
+}
+
+export type CategoryPickerContentProps = CategoryPickerProps & {
+  /** Called after a selection. */
+  onClose: () => void;
+};
+
+/** The search and the categories, to show inside a sheet. */
+export function CategoryPickerContent(
+  props: Readonly<CategoryPickerContentProps>,
+) {
   const {
     categories,
     recentCategoryIds = [],
@@ -145,25 +196,14 @@ export function CategoryPickerSheet(props: Readonly<CategoryPickerSheetProps>) {
     bottomSheetStyle,
     categoryRowStyle,
     onCancel,
-    isOpen,
     onClose,
   } = props;
   const { colors, spacing, typography, borderRadius } = useTheme();
-  const [wasOpen, setWasOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
-  const [draftIds, setDraftIds] = useState<string[]>([]);
-
-  // Every time it opens, it starts from the current selection.
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-    if (isOpen) {
-      const selectedIds = getSelectedIds(props);
-      setQuery('');
-      setDraftIds(selectedIds);
-      setExpandedIds(selectedCategoryParentIds(categories, selectedIds));
-    }
-  }
+  const [draftIds, setDraftIds] = useState(() => getSelectedIds(props));
+  const [expandedIds, setExpandedIds] = useState(() =>
+    selectedCategoryParentIds(categories, draftIds),
+  );
 
   const tree = useMemo(
     () => buildCategoryPickerTree(categories, query),
@@ -174,13 +214,6 @@ export function CategoryPickerSheet(props: Readonly<CategoryPickerSheetProps>) {
     .filter(
       (category): category is CategoryPickerItem => category !== undefined,
     );
-
-  function dismiss() {
-    // The native sheet also reports the close that follows a selection.
-    if (!isOpen) return;
-    onClose();
-    onCancel?.();
-  }
 
   function toggleSelection(id: string) {
     if (props.selectionMode === 'single') {
@@ -208,175 +241,164 @@ export function CategoryPickerSheet(props: Readonly<CategoryPickerSheetProps>) {
   }
 
   return (
-    <BottomSheet
-      containerColor={colors.surface.background.primary}
-      contentPadding={0}
-      isOpen={isOpen}
-      title="Choose category"
-      showCloseIcon
-      onClose={dismiss}
-      snapPoints={['full']}
-      testID="category-picker-sheet"
+    <View
+      style={[
+        styles.sheet,
+        {
+          backgroundColor: colors.surface.background.primary,
+          padding: spacing.lg,
+        },
+        bottomSheetStyle,
+      ]}
     >
       <View
         style={[
-          styles.sheet,
+          styles.search,
           {
-            backgroundColor: colors.surface.background.primary,
-            padding: spacing.lg,
+            backgroundColor: colors.surface.background.input,
+            borderColor: colors.surface.border.input,
+            borderRadius: borderRadius.md,
+            marginBottom: spacing.md,
+            paddingHorizontal: spacing.md,
           },
-          bottomSheetStyle,
         ]}
       >
-        <View
-          style={[
-            styles.search,
-            {
-              backgroundColor: colors.surface.background.input,
-              borderColor: colors.surface.border.input,
-              borderRadius: borderRadius.md,
-              marginBottom: spacing.md,
-              paddingHorizontal: spacing.md,
-            },
-          ]}
-        >
-          <SearchIcon color={colors.text.secondary} size={18} />
-          <TextInput
-            accessibilityLabel="Search categories"
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={setQuery}
-            placeholder="Search categories"
-            placeholderTextColor={colors.text.placeholder}
-            style={{
-              color: colors.text.primary,
-              flex: 1,
-              fontSize: typography.sizes.md,
-              paddingVertical: spacing.sm,
-            }}
-            value={query}
-          />
-        </View>
-
-        {!query.trim() && recents.length > 0 && (
-          <View style={{ marginBottom: spacing.md }}>
-            <SectionLabel>Recent</SectionLabel>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: spacing.sm }}
-            >
-              {recents.map((category) => (
-                <RecentCategory
-                  key={category.id}
-                  category={category}
-                  onPress={() => toggleSelection(category.id)}
-                  selected={selectionIncludes(category.id)}
-                  selectionMode={props.selectionMode}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        )}
-
-        <SectionLabel>Categories</SectionLabel>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={{
-            gap: spacing.xs,
-            paddingBottom: spacing.md,
+        <SearchIcon color={colors.text.secondary} size={18} />
+        <TextInput
+          accessibilityLabel="Search categories"
+          autoCapitalize="none"
+          autoCorrect={false}
+          onChangeText={setQuery}
+          placeholder="Search categories"
+          placeholderTextColor={colors.text.placeholder}
+          style={{
+            color: colors.text.primary,
+            flex: 1,
+            fontSize: typography.sizes.md,
+            paddingVertical: spacing.sm,
           }}
-          showsVerticalScrollIndicator={false}
-          style={styles.categoryList}
-        >
-          {props.selectionMode === 'single' && allowClear && (
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityLabel={clearLabel}
-              accessibilityState={{ checked: props.value === null }}
-              onPress={() => {
-                props.onChange(null);
-                onClose();
-              }}
-              style={({ pressed }) => [
-                styles.clearRow,
-                {
-                  borderColor: colors.surface.border.primary,
-                  borderRadius: borderRadius.md,
-                  opacity: pressed ? 0.72 : 1,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: colors.text.primary,
-                  fontSize: typography.sizes.md,
-                }}
-              >
-                {clearLabel}
-              </Text>
-              <SelectionMark selected={props.value === null} />
-            </Pressable>
-          )}
-          {tree.map(({ category, children }) => {
-            const expanded = query.trim()
-              ? true
-              : expandedIds.includes(category.id);
-            return (
-              <View key={category.id}>
-                <CategoryRow
-                  category={category}
-                  expanded={expanded}
-                  hasChildren={children.length > 0}
-                  onExpand={() => toggleExpanded(category.id)}
-                  onSelect={() => toggleSelection(category.id)}
-                  selected={selectionIncludes(category.id)}
-                  selectionMode={props.selectionMode}
-                  rowStyle={categoryRowStyle}
-                />
-                {expanded &&
-                  children.map((child) => (
-                    <CategoryRow
-                      key={child.id}
-                      category={child}
-                      indented
-                      onSelect={() => toggleSelection(child.id)}
-                      selected={selectionIncludes(child.id)}
-                      selectionMode={props.selectionMode}
-                      rowStyle={categoryRowStyle}
-                    />
-                  ))}
-              </View>
-            );
-          })}
-          {tree.length === 0 && (
+          value={query}
+        />
+      </View>
+
+      {!query.trim() && recents.length > 0 && (
+        <View style={{ marginBottom: spacing.md }}>
+          <SectionLabel>Recent</SectionLabel>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm }}
+          >
+            {recents.map((category) => (
+              <RecentCategory
+                key={category.id}
+                category={category}
+                onPress={() => toggleSelection(category.id)}
+                selected={selectionIncludes(category.id)}
+                selectionMode={props.selectionMode}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      <SectionLabel>Categories</SectionLabel>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{
+          gap: spacing.xs,
+          paddingBottom: spacing.md,
+        }}
+        showsVerticalScrollIndicator={false}
+        style={styles.categoryList}
+      >
+        {props.selectionMode === 'single' && allowClear && (
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityLabel={clearLabel}
+            accessibilityState={{ checked: props.value === null }}
+            onPress={() => {
+              props.onChange(null);
+              onClose();
+            }}
+            style={({ pressed }) => [
+              styles.clearRow,
+              {
+                borderColor: colors.surface.border.primary,
+                borderRadius: borderRadius.md,
+                opacity: pressed ? 0.72 : 1,
+              },
+            ]}
+          >
             <Text
               style={{
-                color: colors.text.secondary,
-                fontSize: typography.sizes.sm,
-                paddingVertical: spacing.md,
+                color: colors.text.primary,
+                fontSize: typography.sizes.md,
               }}
             >
-              No categories found.
+              {clearLabel}
             </Text>
-          )}
-        </ScrollView>
-
-        {props.selectionMode === 'multiple' && (
-          <View
-            style={[styles.actions, { gap: spacing.sm, marginTop: spacing.sm }]}
-          >
-            <ActionButton label="Cancel" onPress={dismiss} secondary />
-            <ActionButton
-              label="Done"
-              onPress={confirmMultipleSelection}
-              secondary={false}
-            />
-          </View>
+            <SelectionMark selected={props.value === null} />
+          </Pressable>
         )}
-      </View>
-    </BottomSheet>
+        {tree.map(({ category, children }) => {
+          const expanded = query.trim()
+            ? true
+            : expandedIds.includes(category.id);
+          return (
+            <View key={category.id}>
+              <CategoryRow
+                category={category}
+                expanded={expanded}
+                hasChildren={children.length > 0}
+                onExpand={() => toggleExpanded(category.id)}
+                onSelect={() => toggleSelection(category.id)}
+                selected={selectionIncludes(category.id)}
+                selectionMode={props.selectionMode}
+                rowStyle={categoryRowStyle}
+              />
+              {expanded &&
+                children.map((child) => (
+                  <CategoryRow
+                    key={child.id}
+                    category={child}
+                    indented
+                    onSelect={() => toggleSelection(child.id)}
+                    selected={selectionIncludes(child.id)}
+                    selectionMode={props.selectionMode}
+                    rowStyle={categoryRowStyle}
+                  />
+                ))}
+            </View>
+          );
+        })}
+        {tree.length === 0 && (
+          <Text
+            style={{
+              color: colors.text.secondary,
+              fontSize: typography.sizes.sm,
+              paddingVertical: spacing.md,
+            }}
+          >
+            No categories found.
+          </Text>
+        )}
+      </ScrollView>
+
+      {props.selectionMode === 'multiple' && (
+        <View
+          style={[styles.actions, { gap: spacing.sm, marginTop: spacing.sm }]}
+        >
+          <ActionButton label="Cancel" onPress={() => onCancel?.()} secondary />
+          <ActionButton
+            label="Done"
+            onPress={confirmMultipleSelection}
+            secondary={false}
+          />
+        </View>
+      )}
+    </View>
   );
 }
 

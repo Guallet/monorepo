@@ -76,6 +76,7 @@ vi.mock('@guallet/luna-mobile/icons', () => ({
 vi.mock('@/components/layout/AppScreen', () => ({ AppScreen: 'app-screen' }));
 vi.mock('@/components/category-picker/CategoryPicker', () => ({
   CategoryPicker: 'category-picker',
+  CategoryPickerContent: 'category-content',
   CategoryPickerSheet: 'category-sheet',
 }));
 vi.mock('@/components/CurrencyInput', () => ({
@@ -260,6 +261,10 @@ it('edits a transaction and leaves its time alone', async () => {
   expect(button('Save changes')!.props.disabled).toBe(true);
 
   await type('Description', 'Tea');
+  // The picker gives a new object for the same day.
+  await act(async () =>
+    byType('date-input').props.onChange(new Date(2026, 11, 30)),
+  );
   api.transactions.update.mockRejectedValueOnce(new Error('down'));
   await press('Save changes');
   await until(() =>
@@ -304,6 +309,88 @@ it('does not wait for a connection to save', async () => {
   expect(api.transactions.update).not.toHaveBeenCalled();
 });
 
+it('keeps the currency of a payment abroad', async () => {
+  api.accounts.getAll.mockResolvedValue([
+    { id: 'bank', name: 'Bank', currency: 'GBP' },
+    { id: 'savings', name: 'Savings', currency: 'GBP' },
+    { id: 'french', name: 'French', currency: 'EUR' },
+  ]);
+  api.transactions.get.mockResolvedValue({ ...coffee, currency: 'USD' });
+  show(<TransactionDetailsScreen transactionId="coffee" />);
+  await until(() =>
+    expect(byType('selection-sheet').props.options).toHaveLength(3),
+  );
+  const choose = (id: string) =>
+    act(async () => byType('selection-sheet').props.onSelect(id));
+  await choose('savings');
+  expect(byType('currency-input').props.value).toBe('USD');
+  await choose('french');
+  expect(byType('currency-input').props.value).toBe('EUR');
+});
+
+it('does not say that there are no accounts when they fail to load', async () => {
+  api.accounts.getAll.mockRejectedValueOnce(new Error('down'));
+  show(<NewTransactionScreen />);
+  await until(() =>
+    expect(text()).toContain('We couldn’t load your accounts.'),
+  );
+  expect(text()).not.toContain('A transaction needs an account.');
+  await press('Load accounts again');
+  await until(() =>
+    expect(byType('selection-sheet').props.options).toHaveLength(1),
+  );
+});
+
+it('closes only the notes that were saved', async () => {
+  let finish!: (value: object) => void;
+  api.transactions.loadTransactions.mockResolvedValue(
+    page([coffee, { ...coffee, id: 'lunch', description: 'Lunch' }]),
+  );
+  api.transactions.update.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  show(<TransactionsListScreen />);
+  await until(() => expect(text()).toContain('Lunch'));
+  await pressRow('Quick edit Coffee');
+  await press('Notes');
+  await press('Save notes');
+  await act(async () => byType('bottom-sheet').props.onClose());
+
+  await pressRow('Quick edit Lunch');
+  await press('Notes');
+  await type('Notes', 'With Ana');
+  finish(coffee);
+  await until(() => expect(mocks.toast.success).toHaveBeenCalledOnce());
+  expect(byType('bottom-sheet').props.isOpen).toBe(true);
+  expect(input('Notes').props.value).toBe('With Ana');
+});
+
+it('loads the next page of the inbox after a reload', async () => {
+  const first = {
+    meta: { total: 2, page: 1, pageSize: 1, hasMore: true },
+    transactions: [coffee],
+  };
+  api.transactions.getInbox.mockResolvedValue(first);
+  show(<TransactionInboxScreen />);
+  await until(() => expect(text()).toContain('Coffee'));
+
+  let finish!: (value: object) => void;
+  api.transactions.getInbox.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  act(() => void queryClient.invalidateQueries());
+  await act(async () => byType('list').props.onEndReached());
+  api.transactions.getInbox.mockResolvedValue(
+    page([{ ...coffee, id: 'lunch', description: 'Lunch' }]),
+  );
+  finish(first);
+  await until(() => expect(text()).toContain('Lunch'));
+});
+
 it('filters the list, and clears filters that match nothing', async () => {
   show(<TransactionsListScreen />);
   await until(() => expect(text()).toContain('Coffee'));
@@ -339,12 +426,12 @@ it('changes the category and the notes from the list', async () => {
   await until(() => expect(text()).toContain('Coffee'));
 
   await pressRow('Quick edit Coffee');
-  await chooseAction('Change category');
-  expect(byType('category-sheet').props).toMatchObject({
-    isOpen: true,
-    value: 'food',
+  expect(byType('category-content').props.value).toBe('food');
+  await act(async () => {
+    byType('category-content').props.onChange(null);
+    byType('category-content').props.onClose();
   });
-  await act(async () => byType('category-sheet').props.onChange(null));
+  expect(byType('bottom-sheet').props.isOpen).toBe(false);
   await until(() =>
     expect(mocks.toast.success).toHaveBeenCalledWith('Category saved'),
   );
@@ -352,10 +439,9 @@ it('changes the category and the notes from the list', async () => {
     transactionId: 'coffee',
     request: { categoryId: null },
   });
-  await act(async () => byType('category-sheet').props.onClose());
 
   await pressRow('Quick edit Coffee');
-  await chooseAction('Edit notes');
+  await press('Notes');
   await type('Notes', ' With Ana ');
   api.transactions.update.mockRejectedValueOnce(new Error('down'));
   await press('Save notes');
@@ -363,7 +449,7 @@ it('changes the category and the notes from the list', async () => {
   expect(input('Notes').props.value).toBe(' With Ana ');
 
   await press('Save notes');
-  await until(() => expect(input('Notes')).toBeUndefined());
+  await until(() => expect(byType('bottom-sheet').props.isOpen).toBe(false));
   expect(api.transactions.update).toHaveBeenLastCalledWith({
     transactionId: 'coffee',
     request: { notes: 'With Ana' },
