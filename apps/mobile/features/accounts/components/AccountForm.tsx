@@ -22,6 +22,11 @@ import { CurrencyInput } from '@/components/CurrencyInput';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { ACCOUNT_TYPE_OPTIONS, getAccountTypeLabel } from '../models/account';
 import { accountFormSchema } from '../models/accountForm';
+import {
+  getPropertyFields,
+  getPropertyValues,
+  toAccountProperties,
+} from '../models/accountProperties';
 import { AccountTypeIcon } from './AccountTypeIcon';
 
 interface AccountFormProps {
@@ -51,6 +56,7 @@ export function AccountForm({
       currency: account?.currency ?? defaultCurrency,
       balance: account ? String(account.balance.amount) : '0',
       institutionId: account?.institutionId ?? null,
+      properties: getPropertyValues(account),
     },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: accountFormSchema },
@@ -74,6 +80,14 @@ export function AccountForm({
                   create_balance_transaction: true,
                 }),
                 institution_id: value.institutionId,
+                // The old ones don't fit another type of account.
+                ...((value.type !== account.type ||
+                  getPropertyFields(value.type).some(
+                    ({ key }) =>
+                      form.getFieldMeta(`properties.${key}`)?.isDirty,
+                  )) && {
+                  properties: toAccountProperties(value.type, value.properties),
+                }),
               },
             })
           : await createAccountMutation.mutateAsync({
@@ -83,6 +97,7 @@ export function AccountForm({
                 currency: normalizedCurrency,
                 initial_balance: parsedBalance,
                 create_balance_transaction: true,
+                properties: toAccountProperties(value.type, value.properties),
               },
             });
         onSaved(savedAccount);
@@ -101,6 +116,8 @@ export function AccountForm({
     form.store,
     (state) => state.values.institutionId,
   );
+  const type = useSelector(form.store, (state) => state.values.type);
+  const propertyFields = getPropertyFields(type);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const isPending =
     isSubmitting ||
@@ -368,6 +385,59 @@ export function AccountForm({
             );
           }}
         </form.Field>
+
+        {propertyFields.length > 0 && (
+          <View style={{ gap: spacing.sm }}>
+            <Text
+              accessibilityRole="header"
+              style={[
+                styles.sectionTitle,
+                { color: colors.text.primary, fontSize: typography.sizes.lg },
+              ]}
+            >
+              Details (optional)
+            </Text>
+            <View
+              style={[
+                styles.formCard,
+                {
+                  backgroundColor: colors.surface.background.primary,
+                  borderColor: colors.surface.border.primary,
+                  borderRadius: borderRadius.lg,
+                  padding: spacing.md,
+                },
+              ]}
+            >
+              {propertyFields.map(({ key, label, kind }) => {
+                let keyboardType: 'default' | 'decimal-pad' | 'number-pad' =
+                  'decimal-pad';
+                if (kind === 'text') keyboardType = 'default';
+                if (kind === 'day') keyboardType = 'number-pad';
+                return (
+                  <form.Field key={key} name={`properties.${key}`}>
+                    {(field) => {
+                      const message = field.state.meta.errors[0]?.message;
+                      return (
+                        <TextInput
+                          accessibilityHint={message}
+                          accessibilityLabel={`${label}, optional`}
+                          autoCorrect={false}
+                          disabled={isPending}
+                          error={message}
+                          keyboardType={keyboardType}
+                          label={label}
+                          onBlur={field.handleBlur}
+                          onChangeText={field.handleChange}
+                          value={field.state.value}
+                        />
+                      );
+                    }}
+                  </form.Field>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         {error && (
           <Text

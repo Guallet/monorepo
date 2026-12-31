@@ -1,6 +1,7 @@
 import { AccountTypeDto } from '@guallet/api-client';
 import { describe, expect, it } from 'vitest';
 import { accountFormSchema } from './accountForm';
+import { getPropertyValues } from './accountProperties';
 
 const account = {
   name: 'Travel wallet',
@@ -8,6 +9,7 @@ const account = {
   currency: 'USD',
   balance: '12.34',
   institutionId: null,
+  properties: getPropertyValues(null),
 };
 
 describe('account form validation', () => {

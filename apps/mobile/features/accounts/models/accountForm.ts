@@ -1,6 +1,24 @@
 import { AccountTypeDto } from '@guallet/api-client';
 import { Currency } from '@guallet/money';
 import { z } from 'zod';
+import {
+  getPropertyError,
+  getPropertyFields,
+  type PropertyKey,
+} from './accountProperties';
+
+const text = z.string();
+const propertiesSchema: Record<PropertyKey, typeof text> = {
+  accountNumber: text,
+  sortCode: text,
+  overdraft: text,
+  interestRate: text,
+  creditLimit: text,
+  cycleDay: text,
+  mortgageAmount: text,
+  loanAmount: text,
+  termLength: text,
+};
 
 export const accountFormSchema = z
   .object({
@@ -23,8 +41,24 @@ export const accountFormSchema = z
       .trim()
       .regex(/^-?(?:\d+|\d*[.,]\d+)$/, 'Enter a valid balance.'),
     institutionId: z.string().nullable(),
+    properties: z.object(propertiesSchema),
   })
   .superRefine((value, context) => {
+    // Only what the form shows for this type of account.
+    for (const field of getPropertyFields(value.type)) {
+      const message = getPropertyError(
+        field,
+        value.properties[field.key],
+        value.currency,
+      );
+      if (!message) continue;
+      context.addIssue({
+        code: 'custom',
+        path: ['properties', field.key],
+        message,
+      });
+    }
+
     let currency: Currency;
     try {
       currency = Currency.fromISOCode(value.currency);
