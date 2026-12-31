@@ -2,7 +2,6 @@ import type {
   AccountChartData,
   BalanceHistoryPoint,
 } from '@guallet/api-client';
-import { Money } from '@guallet/money';
 
 export interface TrendMonth {
   year: number;
@@ -38,7 +37,6 @@ export const getMonthLabel = ({ year, month }: TrendMonth): string =>
 export function getMonthEndBalances(
   months: TrendMonth[],
   { balanceHistory, chart }: Trends,
-  currencyCode: string,
 ): (TrendMonth & { balance: number })[] {
   const points = [...balanceHistory].sort((a, b) =>
     a.date.localeCompare(b.date),
@@ -49,10 +47,9 @@ export function getMonthEndBalances(
     (sum, { total_in, total_out }) => sum + total_in + total_out,
     0,
   );
-  const opening = Money.fromCurrencyCode({
-    amount: latest.balance - change,
-    currencyCode,
-  }).round().amount;
+  // Removes what adding decimals leaves behind, such as 0.30000000000000004.
+  // Adding 0 turns -0 into 0.
+  const opening = Math.round((latest.balance - change) * 1e6) / 1e6 + 0;
 
   return months.map((month) => {
     const key = `${month.year}-${String(month.month + 1).padStart(2, '0')}`;
