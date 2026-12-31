@@ -31,4 +31,7 @@ Vercel project:
 3. Use Node.js 24.
 4. Add the domain `docs.guallet.io`.
 
+To report errors in the browser to Sentry, set `SENTRY_DSN` when the site is
+built. Without it, Sentry isn't loaded.
+
 Any other static host works too: publish `dist/` after a build.
