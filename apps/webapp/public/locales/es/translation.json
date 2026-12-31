@@ -2428,7 +2428,8 @@
         "validation": {
           "account": "Selecciona una cuenta",
           "description": "La descripción debe tener al menos 2 letras",
-          "amount": "El importe debe ser cero o mayor"
+          "amount": "El importe debe ser cero o mayor",
+          "date": "Selecciona una fecha"
         }
       },
       "create": {

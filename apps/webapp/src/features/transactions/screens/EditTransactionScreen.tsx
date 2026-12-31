@@ -13,7 +13,12 @@ import {
   TransactionFormData,
   TransactionFormFields,
 } from '../components/TransactionFormFields';
-import { createTransactionFormSchema } from '../models/transactionForm';
+import {
+  createTransactionFormSchema,
+  fromTransactionDay,
+  getToday,
+  toTransactionDay,
+} from '../models/transactionForm';
 import { TransactionPreview } from '../components/TransactionPreview';
 
 interface EditTransactionScreenProps {
@@ -40,7 +45,7 @@ export function EditTransactionScreen({
       notes: '',
       amount: 0,
       currency: null,
-      date: new Date(),
+      date: getToday(),
       categoryId: null,
     },
   });
@@ -54,7 +59,7 @@ export function EditTransactionScreen({
         notes: transaction.notes ?? '',
         amount: Math.abs(transaction.amount),
         currency: transaction.currency ?? null,
-        date: new Date(transaction.date),
+        date: toTransactionDay(transaction.date),
         categoryId: transaction.categoryId ?? null,
       });
       syncedTransactionIdRef.current = transaction.id;
@@ -62,13 +67,17 @@ export function EditTransactionScreen({
   }, [form, transaction]);
 
   async function onFormSubmit(data: TransactionFormData) {
+    const isDateChanged =
+      !transaction || data.date !== toTransactionDay(transaction.date);
     try {
       const request: UpdateTransactionRequest = {
+        accountId: data.accountId,
         description: data.description,
         notes: data.notes ?? '',
         amount: data.type === 'income' ? data.amount : -data.amount,
         currency: data.currency,
-        date: data.date,
+        // Left out when unchanged, to keep the time some transactions have.
+        ...(isDateChanged && { date: fromTransactionDay(data.date) }),
         categoryId: data.categoryId ?? null,
       };
       await updateTransactionMutation.mutateAsync({

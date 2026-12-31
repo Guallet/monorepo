@@ -66,9 +66,9 @@ export function TransactionListScreen({
     page: page,
     pageSize: pageSize,
     accounts: selectedAccounts,
-    categories: null,
-    startDate: null,
-    endDate: null,
+    categories: selectedCategories,
+    startDate: dateRange?.startDate ?? null,
+    endDate: dateRange?.endDate ?? null,
   });
   const quickEditForm = useForm<QuickEditTransactionData>({
     initialValues: {

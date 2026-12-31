@@ -1,3 +1,5 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+import { ExpectedUnavailableException } from 'src/utils/expected-unavailable.exception';
 import { HealthService } from './health.service';
 
 describe('HealthService', () => {
@@ -73,6 +75,20 @@ describe('HealthService', () => {
       { timeout: 3000 },
     );
     expect(httpResult).toEqual(httpUpResult);
+  });
+
+  it('should answer a failed check with an expected 503', async () => {
+    const result = { status: 'error', error: { http: { status: 'down' } } };
+    mockHealthCheckService.check.mockRejectedValue(
+      new ServiceUnavailableException(result),
+    );
+
+    const error: unknown = await service.check().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ExpectedUnavailableException);
+    expect((error as ExpectedUnavailableException).getResponse()).toEqual(
+      result,
+    );
   });
 
   it('should return a down result when redis ping fails', async () => {

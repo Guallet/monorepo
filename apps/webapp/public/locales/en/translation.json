@@ -2391,7 +2391,8 @@
         "validation": {
           "account": "Select an account",
           "description": "Description should have at least 2 letters",
-          "amount": "Amount must be zero or greater"
+          "amount": "Amount must be zero or greater",
+          "date": "Select a date"
         }
       },
       "create": {

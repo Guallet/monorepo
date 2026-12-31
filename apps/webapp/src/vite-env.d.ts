@@ -5,8 +5,9 @@
 declare module '@fontsource-variable/inter';
 interface ImportMetaEnv {
   readonly VITE_API_URL: string;
-  readonly VITE_SENTRY_ENABLED: boolean;
-  readonly VITE_SENTRY_DSN: string;
+  readonly VITE_SENTRY_ENABLED?: string;
+  readonly VITE_SENTRY_DSN?: string;
+  readonly VITE_VERCEL_ENV?: string;
 }
 
 interface ImportMeta {

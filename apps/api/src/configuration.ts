@@ -1,4 +1,3 @@
-import { version } from '../package.json';
 import { z } from 'zod';
 
 /**
@@ -54,9 +53,6 @@ export const environmentSchema = z
     BETTER_AUTH_SECRET: z.string().min(1),
     BETTER_AUTH_BASE_URL: z.string().min(1),
     DATABASE_CREDENTIALS_ENCRYPTION_KEY: z.string().min(1),
-    NESTJS_OBSERVE_APP_KEY: z.string().optional(),
-    NESTJS_OBSERVE_APP_SECRET: z.string().optional(),
-    NESTJS_OBSERVE_SERVICE_ID: z.string().optional(),
     // OAUTH PROVIDER (optional). Setting MCP_RESOURCE_URL or API_RESOURCE_URL
     // turns the API into an OAuth authorization server. MCP_RESOURCE_URL is the
     // separate MCP app; API_RESOURCE_URL lets external apps call this API.
@@ -225,13 +221,6 @@ export interface UserCredentialsConfig {
   encryptionKey: string;
 }
 
-export interface NestObserveConfig {
-  appKey: string;
-  appSecret: string;
-  serviceId: string;
-  serviceVersion: string;
-}
-
 export interface AppConfig {
   environment: string;
   database: DatabaseConfig;
@@ -240,7 +229,6 @@ export interface AppConfig {
   redis: RedisConfig;
   email: EmailConfig;
   userCredentials: UserCredentialsConfig;
-  observe: NestObserveConfig;
   mcp: {
     /** Shared secret the MCP app sends to the internal data endpoints. */
     internalApiKey?: string;
@@ -345,12 +333,6 @@ const configuration = (): AppConfig => {
     },
     userCredentials: {
       encryptionKey: environment.DATABASE_CREDENTIALS_ENCRYPTION_KEY,
-    },
-    observe: {
-      appKey: environment.NESTJS_OBSERVE_APP_KEY ?? '',
-      appSecret: environment.NESTJS_OBSERVE_APP_SECRET ?? '',
-      serviceId: environment.NESTJS_OBSERVE_SERVICE_ID || 'guallet-api',
-      serviceVersion: version,
     },
   };
 };
