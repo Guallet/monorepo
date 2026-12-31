@@ -1,14 +1,18 @@
 export type CashflowDataDto = {
   year: number;
   totalTransactions: number;
+  /** The rows of each currency. Add up only those of the same currency. */
   data: CategoryDataRowDto[];
 };
 
 export type CategoryDataRowDto = {
+  /** Currency of the values, also in the subcategories. */
+  currency: string;
   categoryId: string | null;
   categoryName: string;
   isParent: boolean;
   totalTransactions: number;
+  /** The total of each month, from January to December. */
   values: string[];
   subcategories: SubCategoryDataRow[];
 };
@@ -17,6 +21,7 @@ export type SubCategoryDataRow = {
   categoryId: string;
   categoryName: string;
   totalTransactions: number;
+  /** The total of each month, from January to December. */
   values: string[];
 };
 

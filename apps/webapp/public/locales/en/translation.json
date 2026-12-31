@@ -283,9 +283,11 @@
     "reports": {
       "cashflow": {
         "title": "Cashflow",
-        "year": "Year",
+        "empty": "No transactions match these filters.",
+        "noCurrency": "Without currency",
         "total": "Total",
-        "category": "Category"
+        "category": "Category",
+        "year": "Year"
       },
       "moneyFlow": {
         "title": "Money flow",

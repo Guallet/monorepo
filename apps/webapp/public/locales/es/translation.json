@@ -287,9 +287,11 @@
     "reports": {
       "cashflow": {
         "title": "Flujo de caja",
-        "year": "Año",
+        "empty": "Ninguna transacción coincide con estos filtros.",
+        "noCurrency": "Sin moneda",
         "total": "Total",
-        "category": "Categoría"
+        "category": "Categoría",
+        "year": "Año"
       },
       "moneyFlow": {
         "title": "Flujo de dinero",
