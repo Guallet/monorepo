@@ -10,7 +10,7 @@ import {
 } from '@guallet/api-react';
 import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
 import { AppScreen } from '@/components/layout/AppScreen';
-import { InstitutionAvatar } from '../components/InstitutionAvatar';
+import { AccountAvatar } from '@/components/avatars';
 import { AccountTypeIcon } from '../components/AccountTypeIcon';
 import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
@@ -166,11 +166,7 @@ export default function AccountDetailsScreen() {
             ]}
           >
             <View style={styles.heroHeader}>
-              <InstitutionAvatar
-                fallbackName={account.name}
-                institutionId={account.institutionId}
-                size={58}
-              />
+              <AccountAvatar accountId={account.id} size={58} />
               <View style={styles.heroDetails}>
                 <Text
                   style={[

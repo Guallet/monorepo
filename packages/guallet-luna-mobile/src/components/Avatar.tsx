@@ -38,7 +38,8 @@ export interface AvatarProps extends Omit<ViewProps, 'style'> {
   imageStyle?: StyleProp<ImageStyle>;
 }
 
-const sizeValues: Record<AvatarSize, number> = {
+/** Width and height of each named size. */
+export const avatarSizes: Record<AvatarSize, number> = {
   xs: 24,
   sm: 32,
   md: 40,
@@ -284,7 +285,7 @@ function AvatarComponent({
     string | null
   >(null);
 
-  const dimension = typeof size === 'number' ? size : sizeValues[size];
+  const dimension = typeof size === 'number' ? size : avatarSizes[size];
   const cornerRadius = getCornerRadius(radius, dimension, borderRadius);
   const initialsColor = getInitialsColor(name, colors);
   const resolvedColor = color === 'initials' ? initialsColor : color;
