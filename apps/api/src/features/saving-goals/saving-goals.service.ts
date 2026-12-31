@@ -1,9 +1,14 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateSavingGoalDto } from './dto/create-saving-goal.dto';
 import { UpdateSavingGoalDto } from './dto/update-saving-goal.dto';
 import { SavingGoal } from './entities/saving-goal.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Any, Repository } from 'typeorm';
 import { ACCOUNT_ORDER } from 'src/features/accounts/accounts.service';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { removeEntity } from 'src/database/remove-entity';
@@ -27,6 +32,29 @@ export class SavingGoalsService {
     });
   }
 
+  /**
+   * Returns the ids without duplicates, as they are stored.
+   *
+   * @throws BadRequestException if any of them isn't an account of the user
+   */
+  private async getOwnedAccountIds(
+    userId: string,
+    accountIds: string[],
+  ): Promise<string[]> {
+    // UUIDs can be sent in upper case, but goals compare them as text.
+    const ids = [...new Set(accountIds.map((id) => id.toLowerCase()))];
+    const owned = await this.accountRepository.countBy({
+      // One parameter: In() has one per id, and PostgreSQL takes 65,535.
+      id: Any(ids),
+      user_id: userId,
+    });
+    if (owned !== ids.length) {
+      // Doesn't say which one: it could be the account of another user.
+      throw new BadRequestException('Account not found');
+    }
+    return ids;
+  }
+
   async create({
     userId,
     request,
@@ -34,6 +62,7 @@ export class SavingGoalsService {
     userId: string;
     request: CreateSavingGoalDto;
   }): Promise<SavingGoal> {
+    const accounts = await this.getOwnedAccountIds(userId, request.accounts);
     const savingGoal = this.repository.create({
       userId: userId,
       name: request.name,
@@ -42,7 +71,7 @@ export class SavingGoalsService {
       target_date: request.targetDate
         ? new Date(request.targetDate)
         : undefined,
-      accounts: request.accounts,
+      accounts,
       priority: request.priority,
     });
     return await this.repository.save(savingGoal);
@@ -96,8 +125,12 @@ export class SavingGoalsService {
       throw new NotFoundException('Saving goal not found');
     }
 
-    const { targetAmount, targetDate, ...fields } = request;
+    const { targetAmount, targetDate, accounts, ...fields } = request;
+    const accountIds = accounts
+      ? await this.getOwnedAccountIds(userId, accounts)
+      : goal.accounts;
     this.repository.merge(goal, fields);
+    goal.accounts = accountIds;
     goal.target_amount = targetAmount ?? goal.target_amount;
     if (targetDate !== undefined) {
       goal.target_date = targetDate ? new Date(targetDate) : null;

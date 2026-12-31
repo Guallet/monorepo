@@ -16,6 +16,7 @@ import { SavingGoalsService } from './saving-goals.service';
 import { CreateSavingGoalDto } from './dto/create-saving-goal.dto';
 import { UpdateSavingGoalDto } from './dto/update-saving-goal.dto';
 import {
+  ApiBadRequestResponse,
   ApiBody,
   ApiCreatedResponse,
   ApiParam,
@@ -41,6 +42,9 @@ export class SavingGoalsController {
   @ApiCreatedResponse({
     description: 'The record has been successfully created.',
     type: SavingGoalDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid fields, or an account that is not yours',
   })
   @HttpCode(HttpStatus.CREATED)
   @ApiScopes('budgets:write')
@@ -105,6 +109,9 @@ export class SavingGoalsController {
   @ApiOkResponse({
     description: 'The Updated saving goal',
     type: SavingGoalDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid fields, or an account that is not yours',
   })
   @ApiBody({ type: UpdateSavingGoalDto })
   @ApiScopes('budgets:write')
