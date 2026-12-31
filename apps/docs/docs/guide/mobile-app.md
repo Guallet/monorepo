@@ -17,6 +17,7 @@ The mobile app uses the same account and data as the web.
 | Properties                           | Yes | Counted in net worth only  |
 | Reports                              | Yes | No                         |
 | AI assistant                         | Yes | No                         |
+| AI providers and agents              | Yes | Yes                        |
 | CSV import, export                   | Yes | Yes                        |
 | Notifications                        | Yes | Yes, inside the app        |
 | Loan, mortgage, stamp duty           | Yes | Yes                        |

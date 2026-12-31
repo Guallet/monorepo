@@ -14,6 +14,7 @@ import TablerSunMoonIcon from '@tabler/icons-react-native/IconSunMoon';
 import TablerInfoCircleIcon from '@tabler/icons-react-native/IconInfoCircle';
 import TablerAlertTriangleIcon from '@tabler/icons-react-native/IconAlertTriangle';
 import TablerRepeatIcon from '@tabler/icons-react-native/IconRepeat';
+import TablerRobotIcon from '@tabler/icons-react-native/IconRobot';
 import TablerPlusIcon from '@tabler/icons-react-native/IconPlus';
 import TablerBellIcon from '@tabler/icons-react-native/IconBell';
 import TablerDotsIcon from '@tabler/icons-react-native/IconDots';
@@ -68,6 +69,7 @@ export const WarningIcon = createLunaIcon(
   'WarningIcon',
 );
 export const RepeatIcon = createLunaIcon(TablerRepeatIcon, 'RepeatIcon');
+export const RobotIcon = createLunaIcon(TablerRobotIcon, 'RobotIcon');
 export const PlusIcon = createLunaIcon(TablerPlusIcon, 'PlusIcon');
 
 export const BellIcon = createLunaIcon(TablerBellIcon, 'BellIcon');

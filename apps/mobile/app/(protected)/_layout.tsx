@@ -18,6 +18,7 @@ export default function ProtectedLayout() {
         <Stack.Screen name="saving-goals" options={{ headerShown: false }} />
         <Stack.Screen name="institutions" options={{ headerShown: false }} />
         <Stack.Screen name="categories" options={{ headerShown: false }} />
+        <Stack.Screen name="ai-settings" options={{ headerShown: false }} />
         <Stack.Screen name="recurring" options={{ headerShown: false }} />
         <Stack.Screen name="accounts" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />

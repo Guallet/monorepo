@@ -14,6 +14,9 @@ last year?". It uses an AI provider that you choose and pay for.
    optionally write a prompt with your preferences.
 3. Open **AI assistant** and start a chat.
 
+In the mobile app, providers and agents are in **Settings**, under
+**Providers & agents**.
+
 Your token is stored encrypted. Guallet only shows its last characters.
 
 ## What the model sees

@@ -12,6 +12,7 @@ import {
   AI_MODELS_QUERY_KEY,
   AI_PROVIDER_CONNECTIONS_QUERY_KEY,
 } from './useAi';
+import { AI_CHAT_SESSIONS_QUERY_KEY } from './useAiChat';
 
 export function useAiMutations() {
   const gualletClient = useGualletClient();
@@ -25,6 +26,13 @@ export function useAiMutations() {
 
   const invalidateAgents = async () => {
     await queryClient.invalidateQueries({ queryKey: [AI_AGENTS_QUERY_KEY] });
+  };
+
+  /** The chats of an agent are deleted with it. */
+  const invalidateChats = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: [AI_CHAT_SESSIONS_QUERY_KEY],
+    });
   };
 
   const createProviderConnectionMutation = useUserScopedMutation({
@@ -62,6 +70,7 @@ export function useAiMutations() {
       queryClient.removeQueries({ queryKey: [AI_MODELS_QUERY_KEY, id] });
       await invalidateConnections();
       await invalidateAgents();
+      await invalidateChats();
     },
   });
 
@@ -89,7 +98,10 @@ export function useAiMutations() {
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteAgent(id);
     },
-    onSuccess: invalidateAgents,
+    onSuccess: async () => {
+      await invalidateAgents();
+      await invalidateChats();
+    },
   });
 
   return {
