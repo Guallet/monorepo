@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import { Test } from '@nestjs/testing';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import request from 'supertest';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { OpenbankingController } from './openbanking.controller';
@@ -102,7 +102,7 @@ describe('Openbanking controller response boundary', () => {
       controllers: [OpenbankingController],
       providers: [{ provide: OpenbankingService, useValue: service }],
     })
-      .overrideGuard(ThrottlerGuard)
+      .overrideGuard(UserThrottlerGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication<INestApplication<Server>>({

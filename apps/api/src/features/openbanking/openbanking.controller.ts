@@ -23,7 +23,8 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { OpenbankingService } from './openbanking.service';
@@ -43,7 +44,7 @@ import {
 
 @ApiTags('Open Banking')
 @Controller('openbanking')
-@UseGuards(ThrottlerGuard)
+@UseGuards(UserThrottlerGuard)
 export class OpenbankingController {
   constructor(private readonly service: OpenbankingService) {}
 

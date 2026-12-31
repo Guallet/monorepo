@@ -2,6 +2,7 @@
 /* oxlint-disable typescript/unbound-method */
 /* oxlint-disable typescript/no-unsafe-argument */
 import { Test, TestingModule } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import type { Mocked } from 'vitest';
 import {
   BadRequestException,
@@ -46,6 +47,7 @@ describe('DataImporterController', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot([])],
       controllers: [DataImporterController],
       providers: [
         {

@@ -101,7 +101,7 @@ import { DataSource } from 'typeorm';
     EventEmitterModule.forRoot(),
     // RATE LIMITING
     // No APP_GUARD is registered: throttling is opt-in per controller via
-    // @UseGuards(ThrottlerGuard). This default applies where the guard is used.
+    // @UseGuards(UserThrottlerGuard). This default applies where the guard is used.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     // AUTHENTICATION VIA BETTER-AUTH
     AuthModule.forRootAsync({

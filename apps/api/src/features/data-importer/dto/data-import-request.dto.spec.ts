@@ -1,6 +1,7 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import express from 'express';
 import type { Server } from 'node:http';
 import request from 'supertest';
@@ -68,6 +69,7 @@ describe('POST /data/import validation', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot([])],
       controllers: [DataImporterController],
       providers: [
         { provide: getQueueToken(IMPORT_DATA_QUEUE), useValue: queue },

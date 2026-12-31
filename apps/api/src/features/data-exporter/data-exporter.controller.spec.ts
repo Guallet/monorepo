@@ -1,6 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-argument */
 /* oxlint-disable typescript/no-explicit-any */
 import { Test, TestingModule } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import type { Mocked } from 'vitest';
 import { DataExporterController } from './data-exporter.controller';
 import { getQueueToken } from '@nestjs/bullmq';
@@ -19,6 +20,7 @@ describe('DataExporterController', () => {
     };
 
     const module: TestingModule = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot([])],
       controllers: [DataExporterController],
       providers: [
         {
