@@ -176,8 +176,13 @@ describe('controls that show only an icon', () => {
     await waitFor(() =>
       expect(onSearchQueryChanged).toHaveBeenLastCalledWith('joint'),
     );
-    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Clear search' }),
+    );
+    await user.keyboard('{Enter}');
     expect(box.value).toBe('');
+    expect(document.activeElement).toBe(box);
     await waitFor(() =>
       expect(onSearchQueryChanged).toHaveBeenLastCalledWith(''),
     );

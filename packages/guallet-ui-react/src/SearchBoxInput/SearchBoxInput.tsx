@@ -1,9 +1,12 @@
 import { CloseButton, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconSearch } from '@tabler/icons-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-interface SearchBoxInputProps extends React.ComponentProps<typeof TextInput> {
+interface SearchBoxInputProps extends Omit<
+  React.ComponentProps<typeof TextInput>,
+  'ref'
+> {
   label?: string;
   query: string;
   description?: string;
@@ -24,6 +27,7 @@ export function SearchBoxInput({
   clearLabel = 'Clear search',
   ...props
 }: Readonly<SearchBoxInputProps>) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [inputValue, setInputValue] = useState(query);
   const [filterValue] = useDebouncedValue(inputValue, debounceWait);
 
@@ -33,6 +37,7 @@ export function SearchBoxInput({
 
   return (
     <TextInput
+      ref={inputRef}
       placeholder={placeholder ?? 'Search...'}
       label={label}
       aria-label={label ? undefined : (placeholder ?? 'Search...')}
@@ -44,6 +49,8 @@ export function SearchBoxInput({
             aria-label={clearLabel}
             onClick={() => {
               setInputValue('');
+              // The button goes away, and the focus would go with it.
+              inputRef.current?.focus();
             }}
           />
         )
