@@ -1,14 +1,6 @@
 import { AMOUNT_FORMATS, type AmountFormat } from 'src/utils/Money';
 import { ApiExtraModels, ApiProperty } from '@nestjs/swagger';
-import {
-  IsEnum,
-  IsIn,
-  IsOptional,
-  IsArray,
-  IsObject,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsEnum, IsIn, IsOptional } from 'class-validator';
 import {
   CsvRowData,
   FieldMappings,
@@ -16,6 +8,16 @@ import {
   CategoryMapping,
 } from './csv-import-request.dto';
 import { DataFormat } from '../../data-formats';
+import { IMPORT_LIMITS } from '../constants/import-limits';
+import {
+  findAccountMappingsProblem,
+  findCategoryMappingsProblem,
+  findCsvDataProblem,
+  findFieldMappingsProblem,
+  findJsonContentProblem,
+  findOfeContentProblem,
+  ImportContent,
+} from './import-validation';
 
 /** All formats the import pipeline accepts. Alias of {@link DataFormat}. */
 export type ImportFormat = DataFormat;
@@ -48,6 +50,8 @@ export class DataImportRequestDto {
   @ApiProperty({
     required: false,
     type: 'array',
+    minItems: 1,
+    maxItems: IMPORT_LIMITS.rows,
     items: {
       type: 'object',
       additionalProperties: {
@@ -58,60 +62,53 @@ export class DataImportRequestDto {
         ],
       },
     },
-    description: 'Rows of parsed CSV data (required for format=csv)',
+    description: `Rows of parsed CSV data (required for format=csv). Up to ${IMPORT_LIMITS.columns} columns per row, and ${IMPORT_LIMITS.textLength} characters per cell`,
   })
-  @IsOptional()
-  @IsArray()
+  @ImportContent('csv', findCsvDataProblem)
   csvData?: CsvRowData[];
 
   @ApiProperty({
     required: false,
     type: () => FieldMappings,
-    description: 'Field mappings for CSV columns (required for format=csv)',
+    description:
+      'Column of each field (required for format=csv). Date and amount need one; send an empty text for the others you do not have',
   })
-  @IsOptional()
-  @IsObject()
+  @ImportContent('csv', findFieldMappingsProblem)
   fieldMappings?: FieldMappings;
 
   @ApiProperty({
     required: false,
     type: Object,
     additionalProperties: { $ref: '#/components/schemas/AccountMapping' },
-    description: 'Account mappings (required for format=csv)',
+    description: `Account of each value in the account column, or of "default" for the rows without one (required for format=csv). Up to ${IMPORT_LIMITS.mappings}`,
   })
-  @IsOptional()
-  @IsObject()
+  @ImportContent('csv', findAccountMappingsProblem)
   accountMappings?: Record<string, AccountMapping>;
 
   @ApiProperty({
     required: false,
     type: Object,
     additionalProperties: { $ref: '#/components/schemas/CategoryMapping' },
-    description: 'Category mappings (required for format=csv)',
+    description: `Category of each value in the category column. Up to ${IMPORT_LIMITS.mappings}`,
   })
-  @IsOptional()
-  @IsObject()
+  @ImportContent('csv', findCategoryMappingsProblem, { required: false })
   categoryMappings?: Record<string, CategoryMapping>;
 
   // ── OFE-specific fields ─────────────────────────────────────────────
 
   @ApiProperty({
     required: false,
-    description: 'Raw OFE/OFX file content (required for format=ofe)',
+    description: `Raw OFE/OFX file content (required for format=ofe). Up to ${IMPORT_LIMITS.rows} transactions`,
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(10 * 1024 * 1024) // 10 MB max
+  @ImportContent('ofe', findOfeContentProblem)
   ofeContent?: string;
 
   // ── JSON-specific fields ────────────────────────────────────────────
 
   @ApiProperty({
     required: false,
-    description: 'Raw JSON content string (required for format=json)',
+    description: `JSON text with a list of up to ${IMPORT_LIMITS.rows} transactions (required for format=json). Each has a date and an amount, and optionally a description, notes and a currency`,
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(10 * 1024 * 1024) // 10 MB max
+  @ImportContent('json', findJsonContentProblem)
   jsonContent?: string;
 }
