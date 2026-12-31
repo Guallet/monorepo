@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useUser } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import {
@@ -9,12 +9,30 @@ import {
   NotificationBell,
 } from '@/features/notifications/components/DashboardNotifications';
 import { WealthCard } from '@/features/dashboard/components/WealthCard';
-import { CashflowSummaryRow } from '@/features/dashboard/components/CashflowSummaryRow';
-import { RecentTransactionsWidget } from '@/features/dashboard/components/RecentTransactionsWidget';
+import {
+  BudgetsWidget,
+  CurrentAccountsWidget,
+  RecentTransactionsWidget,
+  RecurringPaymentsWidget,
+  TransactionInboxWidget,
+} from '@/features/dashboard/components/OverviewWidgets';
+import {
+  BalanceTrendWidget,
+  IncomeAndSpendingWidget,
+  MonthlyInAndOutWidget,
+  SpendingByCategoryWidget,
+} from '@/features/dashboard/components/PeriodWidgets';
 import { SavingGoalsWidget } from '@/features/dashboard/components/SavingGoalsWidget';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
-import type { CurrencyAmount } from '@/features/dashboard/utils/currencyTotals';
+import { useToday } from '@/features/dashboard/hooks/useToday';
+import {
+  getPeriod,
+  PERIOD_OPTIONS,
+  type PeriodId,
+} from '@/features/dashboard/models/period';
+import { SelectionSheet } from '@/components/ui/SelectionSheet';
+import { ChevronDownIcon } from '@guallet/luna-mobile/icons';
 
 function formatGreetingDate(
   date: Date,
@@ -31,42 +49,15 @@ function getFirstName(fullName: string): string {
   return fullName.split(' ')[0] ?? fullName;
 }
 
-function sameCurrencyAmounts(
-  first: CurrencyAmount[] | null,
-  second: CurrencyAmount[] | null,
-): boolean {
-  if (first === null || second === null) return first === second;
-  return (
-    first.length === second.length &&
-    first.every(
-      (amount, index) =>
-        amount.currency === second[index].currency &&
-        amount.amount === second[index].amount,
-    )
-  );
-}
-
 export default function DashboardScreen() {
-  const { colors, spacing, typography } = useTheme();
+  const { borderRadius, colors, spacing, typography } = useTheme();
   const { user } = useUser();
   const { languageTag, dateFormat } = useMobileUserPreferences();
-  const router = useRouter();
-  const [monthDeltas, setMonthDeltas] = useState<CurrencyAmount[] | null>(null);
+  const today = useToday();
+  const [periodId, setPeriodId] = useState<PeriodId>('last30Days');
+  const [isPeriodSheetOpen, setIsPeriodSheetOpen] = useState(false);
+  const period = useMemo(() => getPeriod(periodId, today), [periodId, today]);
 
-  const handleMonthDeltaChange = useCallback(
-    (deltas: CurrencyAmount[] | null) => {
-      setMonthDeltas((current) =>
-        sameCurrencyAmounts(current, deltas) ? current : deltas,
-      );
-    },
-    [],
-  );
-
-  const handleSeeAllTransactions = useCallback(() => {
-    router.navigate('/(protected)/(tabs)/transactions');
-  }, [router]);
-
-  const today = new Date();
   const firstName = user ? getFirstName(user.name) : '';
 
   return (
@@ -109,23 +100,58 @@ export default function DashboardScreen() {
           <NotificationBell />
         </View>
 
-        {/* Total Wealth */}
-        <WealthCard monthDeltas={monthDeltas} />
+        <Pressable
+          accessibilityHint="Changes the dates of the dashboard"
+          accessibilityLabel={`Period: ${period.label}`}
+          accessibilityRole="button"
+          onPress={() => setIsPeriodSheetOpen(true)}
+          style={[
+            styles.period,
+            {
+              backgroundColor: colors.surface.background.primary,
+              borderColor: colors.surface.border.primary,
+              borderRadius: borderRadius.lg,
+              gap: spacing.sm,
+              paddingHorizontal: spacing.md,
+            },
+          ]}
+        >
+          <Text
+            style={{
+              color: colors.text.primary,
+              fontSize: typography.sizes.sm,
+              fontWeight: '600',
+            }}
+          >
+            {period.label}
+          </Text>
+          <ChevronDownIcon color={colors.text.secondary} size={18} />
+        </Pressable>
 
+        <WealthCard period={period} />
         <DashboardNotifications />
-
-        {/* Income / Expense 30-day summary */}
-        <CashflowSummaryRow onMonthDeltaChange={handleMonthDeltaChange} />
-
-        {/* Recent Transactions */}
-        <RecentTransactionsWidget onSeeAll={handleSeeAllTransactions} />
-
-        {/* Saving Goals */}
+        <IncomeAndSpendingWidget period={period} />
+        <BalanceTrendWidget period={period} />
+        <BudgetsWidget today={today} />
+        <RecentTransactionsWidget />
+        <RecurringPaymentsWidget />
+        <MonthlyInAndOutWidget period={period} />
+        <SpendingByCategoryWidget period={period} />
+        <TransactionInboxWidget />
         <SavingGoalsWidget />
+        <CurrentAccountsWidget />
 
         {/* Bottom padding for tab bar */}
         <View style={styles.bottomPad} />
       </ScrollView>
+      <SelectionSheet
+        onClose={() => setIsPeriodSheetOpen(false)}
+        onSelect={(id) => setPeriodId(id as PeriodId)}
+        options={[...PERIOD_OPTIONS]}
+        selectedId={periodId}
+        title="Period"
+        visible={isPeriodSheetOpen}
+      />
     </SafeAreaView>
   );
 }
@@ -138,6 +164,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   greetingRow: { flexDirection: 'row', alignItems: 'center' },
+  period: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    flexDirection: 'row',
+    minHeight: 44,
+  },
   greeting: {
     flex: 1,
     gap: 2,

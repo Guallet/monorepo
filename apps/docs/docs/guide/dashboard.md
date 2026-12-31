@@ -21,3 +21,10 @@ top to change its period.
 
 If you have accounts in more than one currency, the main figures use your
 default currency and mention the others. Nothing is converted.
+
+## In the mobile app
+
+The mobile app has the same cards, one below the other. It starts with the last
+30 days, and the button at the top changes the period. "Balance trend" shows the
+money that came in minus the money that went out since the period started. Each
+card opens the screen it belongs to, and tells you if it couldn't be loaded.

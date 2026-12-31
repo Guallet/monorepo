@@ -5,20 +5,16 @@ export type CurrencyAmount = {
   amount: number;
 };
 
-export type CurrencyCashflow = {
-  currency: string;
-  income: number;
-  expense: number;
-};
-
-function compareCurrencies(
-  first: string,
-  second: string,
+/** The preferred currency first, then alphabetically. */
+export function sortByCurrency<T extends { currency: string }>(
+  items: readonly T[],
   preferredCurrency: string,
-): number {
-  if (first === preferredCurrency) return -1;
-  if (second === preferredCurrency) return 1;
-  return first.localeCompare(second);
+): T[] {
+  return [...items].sort((a, b) => {
+    if (a.currency === preferredCurrency) return -1;
+    if (b.currency === preferredCurrency) return 1;
+    return a.currency.localeCompare(b.currency);
+  });
 }
 
 export function groupBalancesByCurrency(
@@ -30,34 +26,11 @@ export function groupBalancesByCurrency(
   );
   if (balances.size === 0) balances.set(preferredCurrency, []);
 
-  return Array.from(balances, ([currency, amounts]) => ({
-    currency,
-    amount: sumAmounts(amounts, currency),
-  })).sort((first, second) =>
-    compareCurrencies(first.currency, second.currency, preferredCurrency),
-  );
-}
-
-export function groupCashflowByCurrency(
-  transactions: ReadonlyArray<CurrencyAmount>,
-  preferredCurrency: string,
-): CurrencyCashflow[] {
-  const groups = groupAmountsByCurrency(transactions);
-  if (groups.size === 0) groups.set(preferredCurrency, []);
-
-  return Array.from(groups, ([currency, amounts]) => ({
-    currency,
-    income: sumAmounts(
-      amounts.filter((amount) => amount > 0),
+  return sortByCurrency(
+    Array.from(balances, ([currency, amounts]) => ({
       currency,
-    ),
-    expense: Math.abs(
-      sumAmounts(
-        amounts.filter((amount) => amount < 0),
-        currency,
-      ),
-    ),
-  })).sort((first, second) =>
-    compareCurrencies(first.currency, second.currency, preferredCurrency),
+      amount: sumAmounts(amounts, currency),
+    })),
+    preferredCurrency,
   );
 }
