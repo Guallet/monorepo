@@ -7,10 +7,7 @@ import {
 } from '@/features/login/components/AuthLayout';
 import { GoogleButton } from '@/features/login/components/GoogleButton';
 import { TermsCheckbox } from '@/features/login/components/TermsCheckbox';
-import {
-  registrationError,
-  registrationSchema,
-} from '@/features/login/registration';
+import { registrationError } from '@/features/login/registration';
 import { useGoogleSignIn } from '@/features/login/useGoogleSignIn';
 import {
   Button,
@@ -24,6 +21,26 @@ import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { z } from 'zod';
+
+/** The same rules as the web sign-up form. */
+const registrationSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Enter at least 2 characters.'),
+    email: z.string().trim().email('Enter a valid email address.'),
+    password: z
+      .string()
+      .min(8, 'Use at least 8 characters.')
+      .max(128, 'Use at most 128 characters.'),
+    confirmation: z.string(),
+    hasAcceptedTerms: z
+      .boolean()
+      .refine((accepted) => accepted, 'Accept the terms to continue.'),
+  })
+  .refine((value) => value.confirmation === value.password, {
+    path: ['confirmation'],
+    message: 'Passwords do not match.',
+  });
 
 type RequestError = ReturnType<typeof registrationError>;
 
@@ -85,8 +102,6 @@ export function RegisterScreen() {
     );
   }
 
-  let submitLabel = 'Create account';
-  if (isSubmitting) submitLabel = 'Creating account…';
   let visibilityLabel = 'Show passwords';
   if (arePasswordsVisible) visibilityLabel = 'Hide passwords';
 
@@ -204,9 +219,17 @@ export function RegisterScreen() {
       {requestError && (
         <AuthNotice tone="error">{requestError.message}</AuthNotice>
       )}
-      <Button disabled={isBusy} onClick={submit}>
-        {submitLabel}
-      </Button>
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isCreating) => {
+          let submitLabel = 'Create account';
+          if (isCreating) submitLabel = 'Creating account…';
+          return (
+            <Button disabled={isCreating || isGoogleLoading} onClick={submit}>
+              {submitLabel}
+            </Button>
+          );
+        }}
+      </form.Subscribe>
       {requestError?.hasAccount && (
         <Button onClick={openSignIn} variant="outline">
           Sign in with this email
