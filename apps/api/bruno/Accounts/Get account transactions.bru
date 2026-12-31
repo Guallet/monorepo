@@ -1,0 +1,22 @@
+meta {
+  name: Get account transactions
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/accounts/{{accountId}}/transactions?startDate=2026-10-01&endDate=2026-10-31
+  body: none
+  auth: none
+}
+
+params:query {
+  startDate: 2026-10-01
+  endDate: 2026-10-31
+}
+
+docs {
+  Transactions of an account, newest first. startDate and endDate are
+  optional ISO dates, both included; they default to the start of the current
+  month and now. startDate must not be after endDate.
+}

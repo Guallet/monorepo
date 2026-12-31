@@ -8,7 +8,7 @@ import { AccountsService } from './accounts.service';
 import { OpenbankingService } from '../openbanking/openbanking.service';
 import { TransactionsService } from '../transactions/transactions.service';
 
-describe('account chart HTTP query validation', () => {
+describe('account HTTP query validation', () => {
   const accountId = '00000000-0000-4000-8000-000000000001';
   const accounts = { getUserAccount: vi.fn() };
   const transactions = {
@@ -79,5 +79,76 @@ describe('account chart HTTP query validation', () => {
       .expect(400);
     expect(accounts.getUserAccount).not.toHaveBeenCalled();
     expect(transactions.getAccountTransactions).not.toHaveBeenCalled();
+  });
+
+  describe('transactions', () => {
+    const get = (query: Record<string, string> | string = {}) =>
+      request(app.getHttpServer())
+        .get(`/accounts/${accountId}/transactions`)
+        .query(query);
+    const requestedRange = () => {
+      const [{ startDate, endDate }] =
+        transactions.getAccountTransactions.mock.calls[0];
+      return [startDate.toISOString(), endDate.toISOString()];
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({
+        now: new Date('2026-10-15T10:00:00Z'),
+        toFake: ['Date'],
+      });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('includes both days, only for an account of the user', async () => {
+      await get({ startDate: '2026-08-01', endDate: '2026-08-31' }).expect(200);
+      expect(accounts.getUserAccount).toHaveBeenCalledWith('owner', accountId);
+      expect(requestedRange()).toEqual([
+        '2026-08-01T00:00:00.000Z',
+        '2026-08-31T23:59:59.999Z',
+      ]);
+    });
+    it('keeps the times that are given', async () => {
+      await get({
+        startDate: '2026-08-01T08:00:00Z',
+        endDate: '2026-08-31T09:30:00+01:00',
+      }).expect(200);
+      expect(requestedRange()).toEqual([
+        '2026-08-01T08:00:00.000Z',
+        '2026-08-31T08:30:00.000Z',
+      ]);
+    });
+    it('returns the current month by default', async () => {
+      await get().expect(200);
+      expect(requestedRange()).toEqual([
+        new Date(2026, 9, 1).toISOString(),
+        '2026-10-15T10:00:00.000Z',
+      ]);
+    });
+    it('uses the default of the bound left out', async () => {
+      await get({ startDate: '2026-08-01' }).expect(200);
+      expect(requestedRange()[1]).toBe('2026-10-15T10:00:00.000Z');
+      transactions.getAccountTransactions.mockClear();
+      await get({ endDate: '2026-10-20', startDate: '' }).expect(200);
+      expect(requestedRange()).toEqual([
+        new Date(2026, 9, 1).toISOString(),
+        '2026-10-20T23:59:59.999Z',
+      ]);
+    });
+    it.each([
+      'startDate=not-a-date',
+      'startDate=2026-02-31',
+      'endDate=1',
+      'startDate=2026-11-07&endDate=2026-10-01',
+      // Before the start of the current month, which is the default.
+      'endDate=2026-09-30',
+      'startDate=2026-10-01&startDate=2026-10-02',
+    ])('returns HTTP 400 before querying services: %s', async (query) => {
+      await get(query).expect(400);
+      expect(accounts.getUserAccount).not.toHaveBeenCalled();
+      expect(transactions.getAccountTransactions).not.toHaveBeenCalled();
+    });
   });
 });

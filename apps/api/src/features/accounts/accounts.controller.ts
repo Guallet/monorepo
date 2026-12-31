@@ -47,6 +47,10 @@ import {
   accountChartQuerySchema,
   AccountChartQuery,
 } from './dto/account-chart.query';
+import {
+  accountTransactionsQuerySchema,
+  AccountTransactionsQuery,
+} from './dto/account-transactions.query';
 
 /** The option writes a transaction, which `accounts:write` does not cover. */
 const assertMayCreateTransaction = (
@@ -145,30 +149,45 @@ export class AccountsController {
     return AccountConnectionDto.fromDomain(connection);
   }
 
-  @ApiOperation({ summary: 'getAccountTransactions' })
+  @ApiOperation({
+    summary: 'Get the transactions of an account in a date range, newest first',
+  })
   @ApiOkResponse({ type: () => TransactionDto, isArray: true })
+  @ApiBadRequestResponse({ description: 'Invalid date query or date range' })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiQuery({
+    name: 'startDate',
+    type: String,
+    required: false,
+    description:
+      'First day (UTC) or time to include, in ISO 8601. The start of the current month by default',
+    example: '2026-10-01',
+  })
+  @ApiQuery({
+    name: 'endDate',
+    type: String,
+    required: false,
+    description:
+      'Last day (UTC) or time to include, in ISO 8601. Now by default',
+    example: '2026-10-31',
+  })
   @ApiScopes('accounts:read', 'transactions:read')
   @Get(':id/transactions')
-  // Get the transactions for the account in the current month
   async getAccountTransactions(
     @RequestUser() user: UserPrincipal,
     @Param('id', ParseUUIDPipe) accountId: string,
+    @Query(new ZodValidationPipe(accountTransactionsQuerySchema))
+    { startDate, endDate }: AccountTransactionsQuery,
   ): Promise<TransactionDto[]> {
     const account = await this.accountsService.getUserAccount(
       user.id,
       accountId,
     );
 
-    // Get the transactions for the account in the current month
-    const startDate = new Date();
-    startDate.setDate(1); // set the day to the first day of the month
-    startDate.setHours(0, 0, 0, 0); // set the time to 00:00:00.000
-
     const transactions = await this.transactionsService.getAccountTransactions({
       accountId: account.id,
-      startDate: startDate,
-      endDate: new Date(),
+      startDate,
+      endDate,
     });
 
     return transactions.map((x) => TransactionDto.fromDomain(x));
