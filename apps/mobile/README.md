@@ -40,6 +40,8 @@ environment in the Guallet project on the Expo dashboard:
 
 - Set `EXPO_PUBLIC_API_URL` to an HTTPS API URL reachable from the test device.
   `localhost` points to the device itself, so do not use it for a hosted preview.
+- Set `EXPO_PUBLIC_WEBAPP_URL` to the webapp's address, so that sign-up can link
+  to the terms and the privacy policy.
 - Set `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_VEXO_KEY` if those integrations
   are needed.
 - Configure `SENTRY_AUTH_TOKEN` as a secret for Sentry source-map uploads.
