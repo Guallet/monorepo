@@ -5,6 +5,7 @@ import {
 import { createServer } from 'node:http';
 import type { IncomingHttpHeaders, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { inspect } from 'node:util';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import type { CryptoKey } from 'jose';
 import type { McpAppConfig } from './config.ts';
@@ -12,6 +13,8 @@ import { createMcpApp } from './server.ts';
 
 const RESOURCE = 'http://localhost:5100/mcp';
 const INTERNAL_KEY = 'i'.repeat(40);
+/** Stands for the user's data in an answer of the API. */
+const MARKER = 'rent';
 
 describe('MCP app', () => {
   let api: Server;
@@ -19,6 +22,7 @@ describe('MCP app', () => {
   let config: McpAppConfig;
   let privateKey: CryptoKey;
   let handler: (request: Request) => Promise<Response>;
+  const onUnexpectedError = vi.fn();
 
   beforeAll(async () => {
     const keys = await generateKeyPair('EdDSA', { crv: 'Ed25519' });
@@ -49,9 +53,11 @@ describe('MCP app', () => {
         response.end(
           JSON.stringify({ message: 'Validation failed', error: 'bad dates' }),
         );
+      } else if (url.startsWith('/internal/mcp/categories')) {
+        response.end(`${MARKER} is not JSON`);
       } else {
         response.statusCode = 500;
-        response.end(JSON.stringify({ message: 'Internal server error' }));
+        response.end(JSON.stringify({ message: `Failed: ${MARKER}` }));
       }
     });
     await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve));
@@ -66,13 +72,14 @@ describe('MCP app', () => {
       internalApiKey: INTERNAL_KEY,
       apiRequestTimeoutMs: 2_000,
     };
-    handler = createMcpApp(config, { version: 'test' });
+    handler = createMcpApp(config, { version: 'test', onUnexpectedError });
   });
 
   afterAll(() => new Promise<void>((resolve) => api.close(() => resolve())));
 
   beforeEach(() => {
     apiRequests = [];
+    onUnexpectedError.mockClear();
   });
 
   const signToken = (
@@ -244,20 +251,76 @@ describe('MCP app', () => {
       'hides unexpected API errors from the model',
       'list_saving_goals',
       'Guallet could not complete the request. Try again later.',
+      true,
+    ],
+    [
+      'passes on what was wrong with the input',
+      'search_transactions',
+      'Validation failed: bad dates',
+      false,
     ],
     [
       'tells the model to reconnect when the API refuses the token',
       'list_budgets',
       'Access to Guallet was revoked or has expired. Ask the user to reconnect this app to Guallet.',
+      false,
     ],
-  ])('%s', async (_name, tool, text) => {
+  ])('%s', async (_name, tool, text, isReported) => {
     const client = await connect(await signToken());
 
     const result = await client.callTool({ name: tool, arguments: {} });
 
     expect(result.isError).toBe(true);
     expect(result.content).toEqual([{ type: 'text', text }]);
+    expect(onUnexpectedError).toHaveBeenCalledTimes(isReported ? 1 : 0);
     await client.close();
+  });
+
+  it.each([
+    [
+      'a failure',
+      'list_saving_goals',
+      'API request saving-goals failed with status 500',
+    ],
+    [
+      'an unreadable answer',
+      'list_categories',
+      'Invalid JSON from the API for categories',
+    ],
+  ])('reports %s of the API without its text', async (_name, tool, message) => {
+    const client = await connect(await signToken());
+
+    await client.callTool({ name: tool, arguments: {} });
+
+    expect(onUnexpectedError).toHaveBeenCalledTimes(1);
+    const reported: unknown = onUnexpectedError.mock.calls[0]?.[0];
+    expect(reported).toMatchObject({ message });
+    // Every property, the stack and a cause included.
+    expect(inspect(reported, { showHidden: true })).not.toContain(MARKER);
+    await client.close();
+  });
+
+  it('lets browser clients read the answer to a failed request', async () => {
+    const request = {
+      url: RESOURCE,
+      method: 'POST',
+      get headers(): Headers {
+        throw new Error('broken request');
+      },
+    } as Request;
+
+    const response = await handler(request);
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
+    expect(onUnexpectedError).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a request it could not handle', async () => {
+    const response = await handler({ url: 'not a URL' } as Request);
+
+    expect(response.status).toBe(500);
+    expect(onUnexpectedError).toHaveBeenCalledTimes(1);
   });
 
   it('answers health checks and unknown paths', async () => {
