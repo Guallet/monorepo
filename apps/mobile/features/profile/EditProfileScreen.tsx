@@ -10,7 +10,8 @@ import {
 } from '@guallet/luna-mobile';
 import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { usePreventRemove } from 'expo-router/react-navigation';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { z } from 'zod';
 import { AppScreen } from '@/components/layout/AppScreen';
@@ -56,6 +57,7 @@ function ProfileForm({ user }: Readonly<{ user: User }>) {
   const { colors } = useTheme();
   const { updateUserMutation } = useUserMutations();
   const [hasRequestFailed, setHasRequestFailed] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
   const form = useForm({
     defaultValues: { name: user.name ?? '' },
     validationLogic: revalidateLogic(),
@@ -70,10 +72,15 @@ function ProfileForm({ user }: Readonly<{ user: User }>) {
         return;
       }
       toast.success('Profile updated');
-      router.back();
+      setIsSaved(true);
     },
   });
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  // Leaving while it saves would make it go back from another screen later.
+  usePreventRemove(isSubmitting && !isSaved, () => {});
+  useEffect(() => {
+    if (isSaved) router.back();
+  }, [isSaved, router]);
   const submit = () => {
     if (!form.state.isSubmitting) void form.handleSubmit();
   };

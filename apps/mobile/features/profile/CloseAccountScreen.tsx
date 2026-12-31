@@ -1,3 +1,4 @@
+import { ApiError } from '@guallet/api-client';
 import { useAuth } from '@guallet/auth';
 import { useUserMutations } from '@guallet/api-react';
 import {
@@ -20,6 +21,10 @@ const confirmationPhrase = 'close my account';
 const isConfirmed = (text: string) =>
   text.trim().toLowerCase() === confirmationPhrase;
 
+/** An earlier try worked, but its answer never arrived. */
+const isAlreadyClosed = (error: unknown) =>
+  error instanceof ApiError && [401, 404].includes(error.status);
+
 export function CloseAccountScreen() {
   const router = useRouter();
   const toast = useToast();
@@ -34,9 +39,11 @@ export function CloseAccountScreen() {
       setHasRequestFailed(false);
       try {
         await deleteUserAccountMutation.mutateAsync();
-      } catch {
-        setHasRequestFailed(true);
-        return;
+      } catch (error) {
+        if (!isAlreadyClosed(error)) {
+          setHasRequestFailed(true);
+          return;
+        }
       }
       toast.success('Your account is closed');
       // The server deleted the session too. This removes it from the device,

@@ -10,6 +10,8 @@ export function useUserMutations() {
   const queryClient = useQueryClient();
 
   const updateUserMutation = useUserScopedMutation({
+    // Fail at once when offline, so the form can say so.
+    networkMode: 'always',
     mutationFn: async (request: UpdateUserRequest) => {
       return await gualletClient.user.updateUser(request);
     },

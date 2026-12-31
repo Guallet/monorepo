@@ -1,5 +1,6 @@
 import type { ElementType, ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ApiError } from '@guallet/api-client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -10,12 +11,19 @@ const mocks = vi.hoisted(() => ({
   deleteAccount: vi.fn(),
   logout: vi.fn(),
   back: vi.fn(),
+  preventRemove: vi.fn(),
   success: vi.fn(),
   alert: vi.fn(),
 }));
 
 vi.mock('react-native', () => ({ ActivityIndicator: 'activity-indicator' }));
-vi.mock('expo-router', () => ({ useRouter: () => ({ back: mocks.back }) }));
+vi.mock('expo-router', () => {
+  const router = { back: mocks.back };
+  return { useRouter: () => router };
+});
+vi.mock('expo-router/react-navigation', () => ({
+  usePreventRemove: mocks.preventRemove,
+}));
 vi.mock('@guallet/auth', () => ({
   useAuth: () => ({ logout: mocks.logout }),
 }));
@@ -107,6 +115,22 @@ it('saves a new name and goes back', async () => {
   expect(mocks.back).toHaveBeenCalled();
 });
 
+it('cannot be left while it saves', async () => {
+  let finish!: () => void;
+  mocks.updateUser.mockReturnValue(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await show(<EditProfileScreen />);
+  await type('Ana María');
+  await press('Save changes');
+  expect(mocks.preventRemove.mock.lastCall?.[0]).toBe(true);
+  await act(async () => finish());
+  expect(mocks.preventRemove.mock.lastCall?.[0]).toBe(false);
+  expect(mocks.back).toHaveBeenCalledOnce();
+});
+
 it('refuses a short name', async () => {
   await show(<EditProfileScreen />);
   await type('A ');
@@ -158,6 +182,18 @@ it('stays signed in when the account could not be closed', async () => {
   expect(mocks.logout).not.toHaveBeenCalled();
   expect(button('Close my account')?.disabled).toBe(false);
 });
+
+it.each([401, 404])(
+  'signs out when a %i says it was closed before',
+  async (status) => {
+    mocks.deleteAccount.mockRejectedValue(new ApiError('', status));
+    await show(<CloseAccountScreen />);
+    await type('close my account');
+    await press('Close my account');
+    expect(errors()).toBe(0);
+    expect(mocks.logout).toHaveBeenCalledOnce();
+  },
+);
 
 const select = (id: string) =>
   act(async () =>
