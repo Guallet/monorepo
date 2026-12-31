@@ -50,6 +50,18 @@ export class UpdateRegularPaymentDto {
   @IsUUID()
   categoryId?: string | null;
 
+  @ApiProperty({
+    description:
+      'The account it is paid from, or paid into for an income. Null removes the link',
+    required: false,
+    type: String,
+    format: 'uuid',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string | null;
+
   @ApiProperty({ required: false, enum: RecurrenceCadence })
   @IsOptional()
   @IsEnum(RecurrenceCadence)

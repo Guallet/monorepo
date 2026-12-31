@@ -26,6 +26,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { isIncome, monthlyTotals } from '../models/monthlyTotals';
+import { nextPaymentDateFrom } from '../models/recurrence';
 
 function getPaymentTypeBadgeColor(type: RecurringPaymentType): string {
   switch (type) {
@@ -86,43 +87,6 @@ function formatCurrency(
   );
 }
 
-function calculateNextPaymentDate(
-  startDate: string | undefined,
-  cadence: RecurrenceCadence,
-): Date | null {
-  if (!startDate) return null;
-
-  const start = dayjs(startDate);
-  const today = dayjs().startOf('day');
-
-  if (start.isAfter(today)) {
-    return start.toDate();
-  }
-
-  let next = start;
-  while (next.isBefore(today) || next.isSame(today, 'day')) {
-    switch (cadence) {
-      case RecurrenceCadence.WEEKLY:
-        next = next.add(1, 'week');
-        break;
-      case RecurrenceCadence.BIWEEKLY:
-        next = next.add(2, 'weeks');
-        break;
-      case RecurrenceCadence.MONTHLY:
-        next = next.add(1, 'month');
-        break;
-      case RecurrenceCadence.QUARTERLY:
-        next = next.add(3, 'months');
-        break;
-      case RecurrenceCadence.YEARLY:
-        next = next.add(1, 'year');
-        break;
-    }
-  }
-
-  return next.toDate();
-}
-
 function formatNextPaymentDate(
   nextDate: Date | null,
   t: TFunction,
@@ -169,7 +133,7 @@ function SubscriptionRow({
   const nextPaymentDate = useMemo(
     () =>
       subscription.startDate
-        ? calculateNextPaymentDate(subscription.startDate, subscription.cadence)
+        ? nextPaymentDateFrom(subscription.startDate, subscription.cadence)
         : null,
     [subscription.startDate, subscription.cadence],
   );

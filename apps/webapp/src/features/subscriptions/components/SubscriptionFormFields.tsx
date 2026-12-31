@@ -3,6 +3,7 @@ import { AmountInput } from '@/components/Forms/AmountInput';
 import { FormCard } from '@/components/Forms/FormCard';
 import { FormSection } from '@/components/Forms/FormSection';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
+import { AccountInput } from '@/features/accounts/components/AccountInput';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { RecurrenceCadence, RecurringPaymentType } from '@guallet/api-client';
 import { Currency } from '@guallet/money';
@@ -164,6 +165,17 @@ export function SubscriptionFormFields({
             {...form.getInputProps('startDate')}
           />
         </SimpleGrid>
+        <AccountInput
+          label={
+            <>
+              {t('screens.subscriptions.form.account.label', 'Account')}{' '}
+              <Text span size="sm" c="dimmed" fw={400}>
+                {t('screens.subscriptions.form.optional', '(optional)')}
+              </Text>
+            </>
+          }
+          {...form.getInputProps('accountId')}
+        />
         <TextInput
           label={
             <>

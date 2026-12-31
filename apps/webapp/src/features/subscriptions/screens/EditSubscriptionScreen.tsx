@@ -42,6 +42,7 @@ export function EditSubscriptionScreen({
       type: RecurringPaymentType.SUBSCRIPTION,
       startDate: null,
       imageUrl: '',
+      accountId: null,
     },
     validate: zod4Resolver(createSubscriptionFormSchema(t)),
   });
@@ -62,6 +63,7 @@ export function EditSubscriptionScreen({
           ? fromApiDate(subscription.startDate)
           : null,
         imageUrl: subscription.imageUrl ?? '',
+        accountId: subscription.accountId ?? null,
       });
     }
   }, [form, subscription]);
@@ -81,6 +83,7 @@ export function EditSubscriptionScreen({
         startDate: startDate ?? null,
       }),
       imageUrl: data.imageUrl || undefined,
+      accountId: data.accountId,
     };
 
     try {

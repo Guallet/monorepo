@@ -9,6 +9,7 @@ import { UpdateRegularPaymentDto } from './dto/update-regular-payment.dto';
 import { RegularPayment } from './entities/regular-payment.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Account } from '../accounts/entities/account.entity';
 import { Category } from '../categories/entities/category.entity';
 import { removeEntity } from 'src/database/remove-entity';
 
@@ -21,7 +22,18 @@ export class RegularPaymentsService {
     private readonly repository: Repository<RegularPayment>,
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
+    @InjectRepository(Account)
+    private readonly accountRepository: Repository<Account>,
   ) {}
+
+  private async assertOwnAccount(userId: string, accountId: string) {
+    const isOwn = await this.accountRepository.exists({
+      where: { user_id: userId, id: accountId },
+    });
+    if (!isOwn) {
+      throw new BadRequestException('Invalid Account ID: Account not found');
+    }
+  }
 
   async create({
     userId,
@@ -46,6 +58,10 @@ export class RegularPaymentsService {
       }
     }
 
+    if (createRegularPaymentDto.accountId) {
+      await this.assertOwnAccount(userId, createRegularPaymentDto.accountId);
+    }
+
     const savedEntity = await this.repository.save({
       user_id: userId,
       amount: createRegularPaymentDto.amount,
@@ -61,6 +77,7 @@ export class RegularPaymentsService {
       category: createRegularPaymentDto.categoryId
         ? { id: createRegularPaymentDto.categoryId }
         : undefined,
+      accountId: createRegularPaymentDto.accountId,
     });
 
     return savedEntity;
@@ -142,6 +159,10 @@ export class RegularPaymentsService {
       }
     }
 
+    if (dto.accountId && dto.accountId !== entity.accountId) {
+      await this.assertOwnAccount(userId, dto.accountId);
+    }
+
     const updatedEntity = await this.repository.save({
       ...entity,
       name: dto.name ?? entity.name,
@@ -158,6 +179,7 @@ export class RegularPaymentsService {
       imageUrl: dto.imageUrl ?? entity.imageUrl,
       categoryId:
         dto.categoryId === undefined ? entity.categoryId : dto.categoryId,
+      accountId: dto.accountId === undefined ? entity.accountId : dto.accountId,
     });
 
     return updatedEntity;

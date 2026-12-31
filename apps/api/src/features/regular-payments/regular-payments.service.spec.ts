@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RegularPaymentsService } from './regular-payments.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { Account } from '../accounts/entities/account.entity';
 import { Category } from '../categories/entities/category.entity';
 import {
   RecurrenceCadence,
@@ -25,6 +26,8 @@ describe('RegularPaymentsService', () => {
     findOne: vi.fn(),
   };
 
+  const mockAccountRepository = { exists: vi.fn() };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -36,6 +39,10 @@ describe('RegularPaymentsService', () => {
         {
           provide: getRepositoryToken(Category),
           useValue: mockCategoryRepository,
+        },
+        {
+          provide: getRepositoryToken(Account),
+          useValue: mockAccountRepository,
         },
       ],
     }).compile();

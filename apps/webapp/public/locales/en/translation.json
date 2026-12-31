@@ -2231,14 +2231,58 @@
           "label": "First payment",
           "placeholder": "Select a date"
         },
+        "account": {
+          "label": "Account"
+        },
+        "optional": "(optional)",
         "imageUrl": {
           "label": "Logo URL"
         },
-        "optional": "(optional)",
         "validation": {
           "name": "Name is required",
           "amount": "Amount must be positive",
           "startDate": "Start date is required"
+        }
+      },
+      "list": {
+        "cadence": {
+          "weekly": "Weekly",
+          "biweekly": "Bi-weekly",
+          "monthly": "Monthly",
+          "quarterly": "Quarterly",
+          "yearly": "Yearly",
+          "unknown": "Unknown"
+        },
+        "types": {
+          "subscription": "Subscription",
+          "regularPayment": "Regular Payment",
+          "regularIncome": "Regular Income",
+          "unknown": "Unknown"
+        },
+        "nextPayment": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "inDays_one": "In {{count}} day",
+          "inDays_other": "In {{count}} days",
+          "label": "Next payment:"
+        },
+        "title": "Subscriptions & Regular Payments",
+        "addButton": {
+          "label": "Add New"
+        },
+        "estimatedMonthlyPayments": "Estimated monthly payments:",
+        "estimatedMonthlyIncome": "Estimated monthly income:",
+        "emptyState": {
+          "title": "No subscriptions yet",
+          "description": "Start tracking your recurring payments and subscriptions",
+          "button": {
+            "label": "Add your first subscription"
+          }
+        },
+        "sections": {
+          "subscriptions": "Subscriptions",
+          "regularPayments": "Regular Payments",
+          "regularIncome": "Regular Income"
         }
       },
       "create": {
@@ -2270,47 +2314,6 @@
         },
         "title": "Edit subscription",
         "submitButton": "Save changes"
-      },
-      "list": {
-        "types": {
-          "subscription": "Subscription",
-          "regularPayment": "Regular Payment",
-          "regularIncome": "Regular Income",
-          "unknown": "Unknown"
-        },
-        "cadence": {
-          "weekly": "Weekly",
-          "biweekly": "Bi-weekly",
-          "monthly": "Monthly",
-          "quarterly": "Quarterly",
-          "yearly": "Yearly",
-          "unknown": "Unknown"
-        },
-        "nextPayment": {
-          "today": "Today",
-          "tomorrow": "Tomorrow",
-          "inDays_one": "In {{count}} day",
-          "inDays_other": "In {{count}} days",
-          "label": "Next payment:"
-        },
-        "title": "Subscriptions & Regular Payments",
-        "addButton": {
-          "label": "Add New"
-        },
-        "estimatedMonthlyPayments": "Estimated monthly payments:",
-        "estimatedMonthlyIncome": "Estimated monthly income:",
-        "emptyState": {
-          "title": "No subscriptions yet",
-          "description": "Start tracking your recurring payments and subscriptions",
-          "button": {
-            "label": "Add your first subscription"
-          }
-        },
-        "sections": {
-          "subscriptions": "Subscriptions",
-          "regularPayments": "Regular Payments",
-          "regularIncome": "Regular Income"
-        }
       }
     },
     "transactions": {
@@ -2555,6 +2558,10 @@
           "termLengthYears_one": "{{count}} years",
           "termLengthYears_other": "{{count}} years",
           "loanAmount": "Loan amount"
+        },
+        "subscriptions": {
+          "title": "Subscriptions and regular payments",
+          "schedule": "{{cadence}} · next on {{date}}"
         },
         "balanceTrend": {
           "title": "Balance over time",

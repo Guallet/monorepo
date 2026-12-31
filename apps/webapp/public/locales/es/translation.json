@@ -2267,14 +2267,59 @@
           "label": "Primer pago",
           "placeholder": "Selecciona una fecha"
         },
+        "account": {
+          "label": "Cuenta"
+        },
+        "optional": "(opcional)",
         "imageUrl": {
           "label": "URL del logotipo"
         },
-        "optional": "(opcional)",
         "validation": {
           "name": "El nombre es obligatorio",
           "amount": "El importe debe ser positivo",
           "startDate": "La fecha de inicio es obligatoria"
+        }
+      },
+      "list": {
+        "cadence": {
+          "weekly": "Semanal",
+          "biweekly": "Quincenal",
+          "monthly": "Mensual",
+          "quarterly": "Trimestral",
+          "yearly": "Anual",
+          "unknown": "Desconocido"
+        },
+        "types": {
+          "subscription": "Suscripción",
+          "regularPayment": "Pago recurrente",
+          "regularIncome": "Ingresos recurrentes",
+          "unknown": "Desconocido"
+        },
+        "nextPayment": {
+          "today": "Hoy",
+          "tomorrow": "Mañana",
+          "inDays_one": "En {{count}} día",
+          "inDays_many": "En {{count}} días",
+          "inDays_other": "En {{count}} días",
+          "label": "Próximo pago:"
+        },
+        "title": "Suscripciones y pagos recurrentes",
+        "addButton": {
+          "label": "Agregar nuevo"
+        },
+        "estimatedMonthlyPayments": "Pagos mensuales estimados:",
+        "estimatedMonthlyIncome": "Ingresos mensuales estimados:",
+        "emptyState": {
+          "title": "Aún no hay suscripciones",
+          "description": "Comienza a registrar tus pagos y suscripciones recurrentes",
+          "button": {
+            "label": "Agrega tu primera suscripción"
+          }
+        },
+        "sections": {
+          "subscriptions": "Suscripciones",
+          "regularPayments": "Pagos recurrentes",
+          "regularIncome": "Ingresos recurrentes"
         }
       },
       "create": {
@@ -2306,48 +2351,6 @@
         },
         "title": "Editar suscripción",
         "submitButton": "Guardar cambios"
-      },
-      "list": {
-        "types": {
-          "subscription": "Suscripción",
-          "regularPayment": "Pago recurrente",
-          "regularIncome": "Ingresos recurrentes",
-          "unknown": "Desconocido"
-        },
-        "cadence": {
-          "weekly": "Semanal",
-          "biweekly": "Quincenal",
-          "monthly": "Mensual",
-          "quarterly": "Trimestral",
-          "yearly": "Anual",
-          "unknown": "Desconocido"
-        },
-        "nextPayment": {
-          "today": "Hoy",
-          "tomorrow": "Mañana",
-          "inDays_one": "En {{count}} día",
-          "inDays_many": "En {{count}} días",
-          "inDays_other": "En {{count}} días",
-          "label": "Próximo pago:"
-        },
-        "title": "Suscripciones y pagos recurrentes",
-        "addButton": {
-          "label": "Agregar nuevo"
-        },
-        "estimatedMonthlyPayments": "Pagos mensuales estimados:",
-        "estimatedMonthlyIncome": "Ingresos mensuales estimados:",
-        "emptyState": {
-          "title": "Aún no hay suscripciones",
-          "description": "Comienza a registrar tus pagos y suscripciones recurrentes",
-          "button": {
-            "label": "Agrega tu primera suscripción"
-          }
-        },
-        "sections": {
-          "subscriptions": "Suscripciones",
-          "regularPayments": "Pagos recurrentes",
-          "regularIncome": "Ingresos recurrentes"
-        }
       }
     },
     "transactions": {
@@ -2593,6 +2596,10 @@
           "termLengthYears_many": "{{count}} años",
           "termLengthYears_other": "{{count}} años",
           "loanAmount": "Importe del préstamo"
+        },
+        "subscriptions": {
+          "title": "Suscripciones y pagos recurrentes",
+          "schedule": "{{cadence}} · próximo el {{date}}"
         },
         "balanceTrend": {
           "title": "Evolución del saldo",

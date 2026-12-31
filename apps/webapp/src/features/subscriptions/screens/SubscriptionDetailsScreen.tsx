@@ -20,6 +20,7 @@ import { useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/i18n/useLocale';
+import { getCadenceLabel } from '../models/recurrence';
 import { fromApiDate } from '../models/subscriptionForm';
 
 interface SubscriptionDetailsScreenProps {
@@ -55,23 +56,6 @@ function getPaymentTypeLabel(t: TFunction, type: RecurringPaymentType): string {
       );
     default:
       return t('screens.subscriptions.list.types.unknown', 'Unknown');
-  }
-}
-
-function getCadenceLabel(t: TFunction, cadence: RecurrenceCadence): string {
-  switch (cadence) {
-    case RecurrenceCadence.WEEKLY:
-      return t('screens.subscriptions.list.cadence.weekly', 'Weekly');
-    case RecurrenceCadence.BIWEEKLY:
-      return t('screens.subscriptions.list.cadence.biweekly', 'Bi-weekly');
-    case RecurrenceCadence.MONTHLY:
-      return t('screens.subscriptions.list.cadence.monthly', 'Monthly');
-    case RecurrenceCadence.QUARTERLY:
-      return t('screens.subscriptions.list.cadence.quarterly', 'Quarterly');
-    case RecurrenceCadence.YEARLY:
-      return t('screens.subscriptions.list.cadence.yearly', 'Yearly');
-    default:
-      return t('screens.subscriptions.list.cadence.unknown', 'Unknown');
   }
 }
 

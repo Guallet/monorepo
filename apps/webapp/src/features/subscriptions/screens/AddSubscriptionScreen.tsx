@@ -47,6 +47,7 @@ export function AddSubscriptionScreen() {
       type: RecurringPaymentType.SUBSCRIPTION,
       startDate: new Date(),
       imageUrl: '',
+      accountId: null,
     },
   });
 
@@ -74,6 +75,7 @@ export function AddSubscriptionScreen() {
       type: data.type,
       startDate: toApiDate(data.startDate ?? new Date()),
       imageUrl: data.imageUrl || undefined,
+      accountId: data.accountId ?? undefined,
     };
 
     try {

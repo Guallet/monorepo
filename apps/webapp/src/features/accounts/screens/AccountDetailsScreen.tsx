@@ -11,6 +11,7 @@ import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { LinkedPropertyCard } from '@/features/properties/components/LinkedPropertyCard';
 import { AccountDetailsHeader } from '../components/AccountDetailsHeader';
 import { AccountPropertiesCard } from '../components/AccountDetails/AccountPropertiesCard';
+import { AccountSubscriptionsCard } from '../components/AccountDetails/AccountSubscriptionsCard';
 import { BalanceTrendChart } from '../components/AccountDetails/BalanceTrendChart';
 import { DangerZone } from '../components/AccountDetails/DangerZone';
 import { MonthlyInOutChart } from '../components/AccountDetails/MonthlyInOutChart';
@@ -92,6 +93,8 @@ export function AccountDetailsScreen({
             startDate={dateRange.startDate}
             endDate={dateRange.endDate}
           />
+
+          <AccountSubscriptionsCard accountId={accountId} />
 
           {account && <AccountPropertiesCard account={account} />}
 
