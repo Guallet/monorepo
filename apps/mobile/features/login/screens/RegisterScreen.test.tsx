@@ -36,7 +36,7 @@ vi.mock('@/features/login/components/AuthLayout', () => ({
   AuthIntro: 'auth-intro',
   AuthLink: 'auth-link',
   AuthNotice: 'auth-notice',
-  AuthScreen: ({ children }: { children: ReactNode }) => children,
+  AuthScreen: 'auth-screen',
 }));
 vi.mock('@/features/login/components/GoogleButton', () => ({
   GoogleButton: 'google-button',
@@ -212,6 +212,24 @@ it('signs up with Google and shows why it failed', async () => {
       message: 'Google did not finish the sign-in. Please try again.',
     }),
   );
+
+  // The session could not be read, so it may exist.
+  for (const failure of [
+    () => mocks.getSession.mockRejectedValue(new Error('Network')),
+    () => mocks.getSession.mockResolvedValue({ data: null, error: {} }),
+  ]) {
+    mocks.alert.mockClear();
+    failure();
+    await act(google);
+    expect(mocks.alert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('We could not check your sign-in.'),
+      }),
+    );
+    expect(renderer.root.findByType(host('auth-screen')).props.isLoading).toBe(
+      false,
+    );
+  }
 
   mocks.loginWithProvider.mockResolvedValue({
     success: false,
