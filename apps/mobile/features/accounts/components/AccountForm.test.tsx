@@ -185,6 +185,21 @@ it('keeps the other details when one of them is edited', async () => {
   });
 });
 
+it('keeps a saved value that the form would refuse', async () => {
+  await show({
+    ...card,
+    properties: { ...card.properties, creditLimit: -500 },
+  } as AccountDto);
+  await type('Account name', 'Visa Gold');
+  await press('Save changes');
+  expect(mocks.update).toHaveBeenCalledOnce();
+
+  await type('Credit limit', '-600');
+  await press('Save changes');
+  expect(errors()).toEqual(['Enter a number of zero or more.']);
+  expect(mocks.update).toHaveBeenCalledOnce();
+});
+
 it('removes the details of the old type', async () => {
   await show(card);
   await selectType('Investment');

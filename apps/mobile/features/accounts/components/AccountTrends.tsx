@@ -27,13 +27,11 @@ export function AccountTrends({
   const { colors, spacing } = useTheme();
   // Fixed while the screen is open, as the start date is part of the query.
   const [months] = useState(() => getLastMonths(monthCount, new Date()));
+  // In UTC, as the API stores the day of a transaction at midnight UTC.
   const [startDate] = useState(
-    () => new Date(months[0].year, months[0].month, 1),
+    () => new Date(Date.UTC(months[0].year, months[0].month, 1)),
   );
-  const { data, isLoading, isError, refetch } = useAccountCharts(
-    accountId,
-    startDate,
-  );
+  const { data, isLoading, refetch } = useAccountCharts(accountId, startDate);
   const balances = getMonthEndBalances(months, data?.balanceHistory ?? []);
   const inOut = getMonthlyInOut(months, data?.chart ?? []);
   const largestBalance = Math.max(
@@ -52,7 +50,8 @@ export function AccountTrends({
         color={colors.accent.primary}
       />
     );
-  } else if (!data && isError) {
+  } else if (!data) {
+    // It failed, or it waits for a connection.
     status = (
       <>
         <Label color={colors.text.secondary} size="sm">

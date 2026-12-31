@@ -21,7 +21,7 @@ import {
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { ACCOUNT_TYPE_OPTIONS, getAccountTypeLabel } from '../models/account';
-import { accountFormSchema } from '../models/accountForm';
+import { getAccountFormSchema } from '../models/accountForm';
 import {
   getPropertyFields,
   getPropertyValues,
@@ -59,7 +59,7 @@ export function AccountForm({
       properties: getPropertyValues(account),
     },
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: accountFormSchema },
+    validators: { onDynamic: getAccountFormSchema(account) },
     listeners: { onChange: () => setError(null) },
     onSubmit: async ({ value }) => {
       setError(null);

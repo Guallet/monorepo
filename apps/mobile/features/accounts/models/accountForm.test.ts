@@ -1,8 +1,9 @@
 import { AccountTypeDto } from '@guallet/api-client';
 import { describe, expect, it } from 'vitest';
-import { accountFormSchema } from './accountForm';
+import { getAccountFormSchema } from './accountForm';
 import { getPropertyValues } from './accountProperties';
 
+const accountFormSchema = getAccountFormSchema();
 const account = {
   name: 'Travel wallet',
   type: AccountTypeDto.CURRENT_ACCOUNT,

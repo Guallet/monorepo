@@ -4,7 +4,11 @@ import {
   type GualletClient,
 } from '@guallet/api-client';
 import { GualletClientProvider } from '@guallet/api-react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import type { ElementType, ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -137,7 +141,7 @@ it('shows the trends of the last six months and the details', async () => {
 
   expect(api.accounts.getAccountChartData).toHaveBeenCalledWith(
     'account',
-    new Date(2026, 8, 1),
+    new Date(Date.UTC(2026, 8, 1)),
     undefined,
   );
   expect(spoken()).toEqual(
@@ -163,6 +167,19 @@ it('offers another try when the history fails', async () => {
   await until(() =>
     expect(text()).toContain('No transactions in the last 6 months.'),
   );
+});
+
+it('does not claim an empty history while offline', async () => {
+  await until(() => expect(text()).toContain('Money in and out'));
+  onlineManager.setOnline(false);
+  try {
+    act(() => {
+      void queryClient.resetQueries({ queryKey: ['accounts-charts'] });
+    });
+    await until(() => expect(text()).toContain('Couldn’t load the history.'));
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });
 
 it('says so when the account does not exist', async () => {
