@@ -66,7 +66,6 @@ export default function BudgetFormScreen({
   const { createBudgetMutation, updateBudgetMutation } = useBudgetMutations();
   const [saveError, setSaveError] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
-  const initializedBudgetId = useRef<string | null>(null);
   const hasSelectedCurrency = useRef(false);
 
   const accountCurrencies = useMemo(
@@ -105,13 +104,14 @@ export default function BudgetFormScreen({
     [allowedCurrencies],
   );
   const form = useForm({
+    // Replaces the values once the budget loads, until the first edit.
     defaultValues: {
-      name: '',
-      amount: '',
-      currency: '',
-      colour: '',
-      icon: '',
-      categoryIds: [] as string[],
+      name: budget?.name ?? '',
+      amount: budget ? String(budget.amount) : '',
+      currency: budget?.currency ?? '',
+      colour: budget?.colour ?? '',
+      icon: budget?.icon ?? '',
+      categoryIds: budget?.categories ?? [],
     },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: budgetSchema },
@@ -155,24 +155,12 @@ export default function BudgetFormScreen({
   ];
 
   useEffect(() => {
-    if (!budget || initializedBudgetId.current === budget.id) return;
-    initializedBudgetId.current = budget.id;
-    form.reset({
-      name: budget.name,
-      amount: String(budget.amount),
-      currency: budget.currency,
-      colour: budget.colour ?? '',
-      icon: budget.icon ?? '',
-      categoryIds: budget.categories,
-    });
-  }, [budget, form]);
-
-  useEffect(() => {
     if (budget || hasSelectedCurrency.current || accountCurrencies.length === 0)
       return;
     let selected = accountCurrencies[0];
     if (accountCurrencies.includes(defaultCurrency)) selected = defaultCurrency;
-    form.setFieldValue('currency', selected);
+    // Not an edit of the user: a budget that loads later still replaces it.
+    form.setFieldValue('currency', selected, { dontUpdateMeta: true });
   }, [accountCurrencies, budget, defaultCurrency, form]);
 
   const selectedCategories = useMemo(

@@ -64,14 +64,13 @@ export default function CategoryFormScreen({
     deleteCategoryMutation,
   } = useCategoryMutations();
   const category = categories.find((item) => item.id === categoryId);
-  const defaults: CategoryForm = {
+  let initialForm: CategoryForm = {
     name: '',
     parentId: initialParentId ?? null,
     icon: 'IconTag',
     colour: colors.accent.primary,
   };
-  const [initialForm, setInitialForm] = useState(defaults);
-  const [initializedId, setInitializedId] = useState<string | null>(null);
+  if (category) initialForm = categoryForm(category);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -92,7 +91,8 @@ export default function CategoryFormScreen({
     colour: categoryId ? z.string() : z.string().min(1, 'Select a colour.'),
   });
   const form = useForm({
-    defaultValues: defaults,
+    // Replaces the values once the category loads, until the first edit.
+    defaultValues: initialForm,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     listeners: { onChange: () => setSaveError(null) },
@@ -124,11 +124,7 @@ export default function CategoryFormScreen({
   });
   const values = useStore(form.store, (state) => state.values);
   const dirty = categoryFormChanged(values, initialForm);
-  const ready =
-    !isLoading &&
-    !isError &&
-    (!categoryId || Boolean(category)) &&
-    (!categoryId || initializedId === categoryId);
+  const ready = !isLoading && !isError && (!categoryId || Boolean(category));
   let title = 'Create category';
   let saveLabel = 'Create category';
   if (categoryId) {
@@ -142,14 +138,6 @@ export default function CategoryFormScreen({
   if (!previewName) previewName = 'Category preview';
   let keyboardBehavior: 'padding' | 'height' = 'height';
   if (Platform.OS === 'ios') keyboardBehavior = 'padding';
-
-  useEffect(() => {
-    if (!category || initializedId === category.id) return;
-    setInitializedId(category.id);
-    const values = categoryForm(category);
-    setInitialForm(values);
-    form.reset(values);
-  }, [category, initializedId, form]);
 
   usePreventRemove(!completed && (dirty || pending), ({ data }) => {
     if (submission.current) return;

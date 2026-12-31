@@ -7,7 +7,10 @@ import {
 import { useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useCategories } from '@guallet/api-react';
+import {
+  useCategories,
+  useSeedDefaultCategoriesMutation,
+} from '@guallet/api-react';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { buildCategoryPickerTree } from '@/components/category-picker/categoryPicker.utils';
 import {
@@ -22,12 +25,20 @@ export default function CategoryListScreen() {
   const router = useRouter();
   const { categories, isLoading, isError, isRefetching, refetch } =
     useCategories();
+  const seedMutation = useSeedDefaultCategoriesMutation();
   const [query, setQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const tree = useMemo(
     () => buildCategoryPickerTree(categories, query),
     [categories, query],
   );
+
+  let seedLabel = 'Create default categories';
+  if (seedMutation.isPending) seedLabel = 'Creating…';
+  let seedError: string | undefined;
+  if (seedMutation.isError) {
+    seedError = 'Couldn’t create the categories. Try again.';
+  }
 
   function edit(id: string) {
     router.push({
@@ -102,7 +113,11 @@ export default function CategoryListScreen() {
         {!isLoading && !isError && categories.length === 0 && (
           <CategoryState
             title="No categories yet"
-            body="Create your first category to organise transactions."
+            body="Start with the default categories, or create your own."
+            action={seedLabel}
+            onAction={() => seedMutation.mutate()}
+            error={seedError}
+            isPending={seedMutation.isPending}
           />
         )}
         {!isLoading &&
