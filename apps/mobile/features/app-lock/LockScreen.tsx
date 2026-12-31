@@ -1,27 +1,24 @@
 import { AuthIntro, AuthScreen } from '@/features/login/components/AuthLayout';
 import { Button, Stack, useAlert, useTheme } from '@guallet/luna-mobile';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAppLock } from './AppLockProvider';
 
 /** Behind the native splash until a check fails; then the ways to go on. */
 export function LockScreen() {
-  const { failure, unlock, resetApp } = useAppLock();
+  const { failure, unlock, isResetting, resetApp } = useAppLock();
   const { colors, spacing } = useTheme();
   const showAlert = useAlert();
-  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     if (failure) void SplashScreen.hideAsync();
   }, [failure]);
 
   const reset = async () => {
-    setIsResetting(true);
     try {
       await resetApp();
     } catch {
-      setIsResetting(false);
       showAlert({
         title: 'Couldn’t clear the app data',
         message: 'Please try again in a moment.',

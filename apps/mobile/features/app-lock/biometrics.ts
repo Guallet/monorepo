@@ -1,9 +1,18 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 
-export type BiometricAvailability = 'available' | 'not-enrolled' | 'none';
+export type BiometricAvailability =
+  | 'available'
+  | 'not-enrolled'
+  | 'not-allowed'
+  | 'none';
 
 export async function getBiometricAvailability(): Promise<BiometricAvailability> {
-  if (!(await LocalAuthentication.hasHardwareAsync())) return 'none';
+  if (!(await LocalAuthentication.hasHardwareAsync())) {
+    // iOS also answers this when the user refused Face ID for the app, but
+    // still says what the device has.
+    const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
+    return types.length > 0 ? 'not-allowed' : 'none';
+  }
   if (!(await LocalAuthentication.isEnrolledAsync())) return 'not-enrolled';
   return 'available';
 }
@@ -25,7 +34,7 @@ async function authenticate(
       case 'not_enrolled':
       case 'not_available':
       case 'passcode_not_set':
-        return 'This device has no face, fingerprint or passcode set up. Add one in the device settings.';
+        return 'Your face, fingerprint or passcode isn’t available. Check in the device settings that it is set up, and that Guallet may use it.';
       default:
         return 'We could not verify that it is you.';
     }

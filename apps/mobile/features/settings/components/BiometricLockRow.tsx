@@ -20,6 +20,7 @@ const descriptions: Record<BiometricAvailability, string> = {
   available: 'Use your face or fingerprint each time the app starts.',
   'not-enrolled':
     'Set up a face or fingerprint in your device settings to use this.',
+  'not-allowed': 'Allow Guallet to use Face ID in your device settings first.',
   none: 'This device has no face or fingerprint reader.',
 };
 

@@ -25,6 +25,7 @@ interface AppLockContextValue {
   /** Returns why it couldn't be turned on, or null. Throws if not saved. */
   enable: () => Promise<string | null>;
   disable: () => Promise<void>;
+  isResetting: boolean;
   /** Sign out, remove everything from the device and start the app again. */
   resetApp: () => Promise<void>;
 }
@@ -40,6 +41,7 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
   const [isEnabled, setIsEnabled] = useState<boolean | null>(null);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [reset, setReset] = useState<'idle' | 'running' | 'failed'>('idle');
   const isChecking = useRef(false);
 
   useEffect(() => {
@@ -65,8 +67,12 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
     setFailure(null);
     const reason = await unlockWithBiometrics();
     isChecking.current = false;
-    if (reason) setFailure(reason);
-    else setIsUnlocked(true);
+    if (reason) {
+      setFailure(reason);
+      return;
+    }
+    setIsUnlocked(true);
+    setReset('idle');
   }, []);
 
   useEffect(() => {
@@ -88,31 +94,40 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
   }, []);
 
   const resetApp = useCallback(async () => {
-    // Offline, the server can't be told. The device is cleared all the same.
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([
-      logout(),
-      new Promise((resolve) => {
-        timeout = setTimeout(() => resolve(null), logoutTimeoutMs);
-      }),
-    ]);
-    clearTimeout(timeout);
-    await clearAppData();
-    // The session and the loaded data are also in memory.
-    await reloadAppAsync('App data cleared');
+    setReset('running');
+    try {
+      // Offline, the server can't be told. The device is cleared all the same.
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        logout(),
+        new Promise((resolve) => {
+          timeout = setTimeout(() => resolve(null), logoutTimeoutMs);
+        }),
+      ]);
+      clearTimeout(timeout);
+      await clearAppData();
+      // The session and the loaded data are also in memory.
+      await reloadAppAsync('App data cleared');
+    } catch (error) {
+      setReset('failed');
+      throw error;
+    }
   }, [logout]);
 
   const value = useMemo(
     () => ({
       isEnabled: isEnabled === true,
-      isLocked: isEnabled === null || needsUnlock,
+      // Signing out is the first step of a reset, and a sign-in started before
+      // the last one would be lost.
+      isLocked: isEnabled === null || needsUnlock || reset !== 'idle',
       failure,
       unlock,
       enable,
       disable,
+      isResetting: reset === 'running',
       resetApp,
     }),
-    [isEnabled, needsUnlock, failure, unlock, enable, disable, resetApp],
+    [isEnabled, needsUnlock, failure, unlock, enable, disable, reset, resetApp],
   );
 
   return (

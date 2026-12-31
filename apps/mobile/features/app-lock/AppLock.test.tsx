@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   auth: { isAuthenticated: false, isLoading: true, logout: vi.fn() },
   secure: new Map<string, string>(),
   isSecureStoreBroken: false,
+  isCookieStuck: false,
+  types: [] as number[],
   authenticate: vi.fn(),
   hasHardware: true,
   isEnrolled: true,
@@ -43,7 +45,14 @@ vi.mock('expo-secure-store', () => ({
   },
 }));
 vi.mock('@better-auth/expo/client', () => ({
-  storageAdapter: (storage: unknown) => storage,
+  // Like the real one, it doesn't tell when a write fails.
+  storageAdapter: (storage: {
+    setItemAsync: (key: string, value: string) => Promise<void>;
+  }) => ({
+    setItemAsync: async (key: string, value: string) => {
+      if (!mocks.isCookieStuck) await storage.setItemAsync(key, value);
+    },
+  }),
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { clear: mocks.clearAsyncStorage },
@@ -52,6 +61,7 @@ vi.mock('expo-local-authentication', () => ({
   authenticateAsync: mocks.authenticate,
   hasHardwareAsync: async () => mocks.hasHardware,
   isEnrolledAsync: async () => mocks.isEnrolled,
+  supportedAuthenticationTypesAsync: async () => mocks.types,
 }));
 vi.mock('expo-router', () => {
   const router = { replace: () => {} };
@@ -153,6 +163,8 @@ beforeEach(() => {
   mocks.secure.clear();
   mocks.secure.set(lockKey, 'on');
   mocks.isSecureStoreBroken = false;
+  mocks.isCookieStuck = false;
+  mocks.types = [];
   mocks.hasHardware = true;
   mocks.isEnrolled = true;
   mocks.auth = {
@@ -275,6 +287,39 @@ it('stays locked and says so when the device cannot be cleared', async () => {
   expect(mocks.alert.mock.lastCall?.[0].title).toContain('Couldn’t clear');
 });
 
+it('stays locked when the session cannot be removed', async () => {
+  mocks.secure.set('guallet_cookie', 'session');
+  mocks.isCookieStuck = true;
+  mocks.authenticate.mockResolvedValue({ success: false, error: 'unknown' });
+  await render({ isAuthenticated: true });
+  await press('Log out and clear app data');
+  await confirmReset();
+  expect(mocks.secure.get(lockKey)).toBe('on');
+  expect(mocks.reload).not.toHaveBeenCalled();
+});
+
+it('offers no sign-in until the reset ends, or fails and is retried', async () => {
+  let failClear!: (error: Error) => void;
+  mocks.clearAsyncStorage.mockReturnValueOnce(
+    new Promise((_, reject) => {
+      failClear = reject;
+    }),
+  );
+  mocks.authenticate.mockResolvedValue({ success: false, error: 'unknown' });
+  await render({ isAuthenticated: true });
+  await press('Log out and clear app data');
+  await confirmReset();
+  // The sign-out takes effect before the rest is cleared.
+  await render({ isAuthenticated: false });
+  expect(screens()).toEqual([]);
+
+  await act(async () => failClear(new Error('disk')));
+  expect(screens()).toEqual([]);
+  await press('Log out and clear app data');
+  await confirmReset();
+  expect(mocks.reload).toHaveBeenCalledOnce();
+});
+
 it('turns on only after a face or fingerprint is confirmed', async () => {
   mocks.secure.clear();
   await render({ isAuthenticated: true });
@@ -313,6 +358,14 @@ it('explains why it is unavailable and notices a new fingerprint', async () => {
   expect(lockSwitch()).toMatchObject({
     disabled: true,
     accessibilityHint: expect.stringContaining('no face or fingerprint reader'),
+  });
+
+  // iOS, after refusing the Face ID permission.
+  mocks.types = [2];
+  await act(async () => mocks.onAppState('active'));
+  expect(lockSwitch()).toMatchObject({
+    disabled: true,
+    accessibilityHint: expect.stringContaining('Allow Guallet to use Face ID'),
   });
 
   mocks.hasHardware = true;
