@@ -27,7 +27,9 @@ import {
 } from '../state/csvState';
 import { IconExclamationCircle, IconAlertCircle } from '@tabler/icons-react';
 import { isDate } from '@/utils/dateUtils';
+import type { CsvRowData } from '@guallet/api-client';
 import { AMOUNT_FORMATS, type AmountFormat } from '@guallet/money';
+import { hasAmbiguousDefaultAccount } from '../models/csvAccount';
 import { findAmountIssue } from '../models/csvAmount';
 import { CsvStepper } from '../components/CsvStepper';
 
@@ -70,12 +72,18 @@ export function CsvPropertiesScreen() {
       )
     : null;
 
+  const hasAccountIssue = hasAmbiguousDefaultAccount(
+    csvData.data as CsvRowData[],
+    mappings.account,
+  );
+
   const canContinue =
     mappings.date !== '' &&
     mappings.amount !== '' &&
     mappings.description !== '' &&
     isValidDateField &&
-    amountIssue === null;
+    amountIssue === null &&
+    !hasAccountIssue;
 
   return (
     <Container size="xl" py="xl">
@@ -103,7 +111,7 @@ export function CsvPropertiesScreen() {
           }}
         />
 
-        {(!isValidDateField || amountIssue) && (
+        {(!isValidDateField || amountIssue || hasAccountIssue) && (
           <Alert
             icon={<IconAlertCircle size={16} />}
             title={t(
@@ -142,6 +150,14 @@ export function CsvPropertiesScreen() {
                   {t(
                     'screens.importer.csv.fields.errors.ambiguousAmount',
                     'Some amounts can be read in more than one way. Choose the amount format of your file.',
+                  )}
+                </List.Item>
+              )}
+              {hasAccountIssue && (
+                <List.Item>
+                  {t(
+                    'screens.importer.csv.fields.errors.ambiguousAccount',
+                    'The ACCOUNT column has both blank cells and an account named “default”. Rename one of them in the file.',
                   )}
                 </List.Item>
               )}
@@ -254,6 +270,7 @@ export function CsvPropertiesScreen() {
                       }}
                       searchable
                       clearable
+                      error={hasAccountIssue}
                     />
                   </Table.Td>
                   <Table.Td>

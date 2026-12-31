@@ -3,6 +3,7 @@ import {
   buildAccountMappings,
   getAccountKey,
   getAccountKeys,
+  hasAmbiguousDefaultAccount,
 } from './csvAccount';
 
 const everyday = { id: 'account-1', name: 'Everyday' };
@@ -18,6 +19,19 @@ describe('CSV account mappings', () => {
     ).toEqual({
       default: { id: 'account-1', name: 'Everyday', shouldCreate: false },
     });
+  });
+
+  it.each([
+    [['', 'default'], true],
+    [['default', '  '], true],
+    [[null, 'default'], true],
+    [['', '  '], false],
+    [['default', 'Savings'], false],
+  ])('tells if %j mixes blank cells and "default": %s', (cells, expected) => {
+    const rows = cells.map((Account) => ({ Account }));
+
+    expect(hasAmbiguousDefaultAccount(rows, 'Account')).toBe(expected);
+    expect(hasAmbiguousDefaultAccount(rows, '')).toBe(false);
   });
 
   it('keeps the names in the file, also "account", and maps blank cells', () => {

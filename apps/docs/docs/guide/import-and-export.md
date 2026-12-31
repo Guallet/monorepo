@@ -16,6 +16,7 @@ amount and the description. It can be up to 5 MB.
 2. **Map fields.** Choose which column holds the date, amount and description.
    Account, category and notes are optional.
 3. **Accounts.** Match the accounts in the file to yours, or create new ones.
+   If some rows have no account, no other row can have one named `default`.
 4. **Categories.** Match the categories, or leave them uncategorised.
 5. **Review** and start the import.
 

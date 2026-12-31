@@ -1477,7 +1477,8 @@
             "title": "Problemas de validación",
             "date": "El campo FECHA seleccionado no tiene un formato de fecha válido",
             "amount": "El campo IMPORTE seleccionado no es un número",
-            "ambiguousAmount": "Algunos importes se pueden leer de más de una forma. Elige el formato de importe de tu archivo."
+            "ambiguousAmount": "Algunos importes se pueden leer de más de una forma. Elige el formato de importe de tu archivo.",
+            "ambiguousAccount": "La columna CUENTA tiene celdas vacías y también una cuenta llamada «default». Cambia el nombre de una de ellas en el archivo."
           },
           "mappings": "Asignación de campos",
           "amountFormat": {

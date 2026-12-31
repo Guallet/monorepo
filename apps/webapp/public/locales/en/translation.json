@@ -1454,7 +1454,8 @@
             "title": "Validation issues",
             "date": "The selected DATE field doesn't follow a valid date pattern",
             "amount": "The selected AMOUNT field is not a number",
-            "ambiguousAmount": "Some amounts can be read in more than one way. Choose the amount format of your file."
+            "ambiguousAmount": "Some amounts can be read in more than one way. Choose the amount format of your file.",
+            "ambiguousAccount": "The ACCOUNT column has both blank cells and an account named “default”. Rename one of them in the file."
           },
           "mappings": "Field mappings",
           "amountFormat": {

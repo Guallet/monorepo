@@ -1,6 +1,10 @@
 import { isUUID, ValidateBy, ValidateIf } from 'class-validator';
 import { IMPORT_LIMITS } from '../constants/import-limits';
-import { DEFAULT_ACCOUNT_KEY, getAccountKey } from '../utils/csv-account';
+import {
+  DEFAULT_ACCOUNT_KEY,
+  getAccountKey,
+  hasAmbiguousDefaultAccount,
+} from '../utils/csv-account';
 import { JsonNumber, parseJsonKeepingAmounts } from '../utils/json-amounts';
 import type { CsvRowData } from './csv-import-request.dto';
 import type { DataImportRequestDto } from './data-import-request.dto';
@@ -174,8 +178,11 @@ const findMappingsProblem = (
   );
 };
 
-/** Every row needs an account, or the import would leave it out. */
-function findUnmappedRowProblem(
+/**
+ * Every row needs one account: without it the import would leave the row out,
+ * or put it in the account of other rows.
+ */
+function findRowAccountProblem(
   mappings: Record<string, unknown>,
   { csvData, fieldMappings }: DataImportRequestDto,
 ): string | undefined {
@@ -183,6 +190,10 @@ function findUnmappedRowProblem(
   if (!Array.isArray(csvData) || !isRecord(fieldMappings)) return undefined;
   const { account } = fieldMappings;
   const column = typeof account === 'string' ? account : '';
+  const rows = csvData.filter((row: unknown) => isRecord(row));
+  if (hasAmbiguousDefaultAccount(rows, column)) {
+    return `can't tell rows without an account from the account "${DEFAULT_ACCOUNT_KEY}". Rename that account in the file`;
+  }
   const keys = new Set(Object.keys(mappings));
   const index = csvData.findIndex(
     (row: unknown) =>
@@ -200,7 +211,7 @@ export const findAccountMappingsProblem: FindProblem = (mappings, request) => {
   return (
     findMappingsProblem(mappings, ({ id, shouldCreate }) =>
       id || shouldCreate ? undefined : 'needs an id, or shouldCreate',
-    ) ?? findUnmappedRowProblem(mappings, request)
+    ) ?? findRowAccountProblem(mappings, request)
   );
 };
 

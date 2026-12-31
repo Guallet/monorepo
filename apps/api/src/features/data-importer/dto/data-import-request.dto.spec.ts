@@ -142,6 +142,11 @@ describe('POST /data/import validation', () => {
       'CSV with an account column',
       withAccounts(['Everyday', '', ' ', 1], ['Everyday', 'default', '1']),
     ],
+    ['CSV without any account', withAccounts(['', '  '], ['default'])],
+    [
+      'CSV with an account named "default"',
+      withAccounts(['default', 'Savings'], ['default', 'Savings']),
+    ],
     [
       'JSON with the longest number',
       jsonText(
@@ -294,6 +299,10 @@ describe('POST /data/import validation', () => {
       'accountMappings needs "default", because row 2 has no account',
       withAccounts(['Checking', ' '], ['Checking']),
     ],
+    ...['', '  ', null].map((blank): [string, object] => [
+      'accountMappings can\'t tell rows without an account from the account "default". Rename that account in the file',
+      withAccounts([blank, 'default'], ['default']),
+    ]),
     [
       'accountMappings has no mapping for the account of row 2',
       withAccounts(['Checking', 'checking'], ['Checking', 'default']),
