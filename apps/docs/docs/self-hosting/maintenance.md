@@ -102,5 +102,5 @@ cd apps/api
 pnpm script:set-role -- --email someone@example.com --role admin
 ```
 
-Use `--role ""` to remove it. If the database needs TLS, set `DATABASE_SSL=true`
-for this script: it doesn't read `DATABASE_SSL_ENABLED`.
+Use `--role ""` to remove it. The script connects with the API's
+[TLS settings](configuration.md#database-tls).
