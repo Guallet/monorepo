@@ -19,14 +19,14 @@ describe('Saving goals on PostgreSQL', () => {
   const userId = randomUUID();
   const otherUserId = randomUUID();
 
-  const create = (targetAmount: number, accounts: string[] = [randomUUID()]) =>
+  const create = async (targetAmount: number, accounts?: string[]) =>
     service.create({
       userId,
       request: {
         name: 'Holiday',
         targetAmount,
         targetDate: '2030-01-31',
-        accounts,
+        accounts: accounts ?? [await createAccount(userId, 0)],
       },
     });
   const read = async (id: string) =>
@@ -95,16 +95,65 @@ describe('Saving goals on PostgreSQL', () => {
     });
   });
 
-  it("adds the linked balances, but never another user's", async () => {
+  it('adds the linked balances', async () => {
     const { id } = await create(1000, [
       await createAccount(userId, 100.1),
       await createAccount(userId, 200.2),
-      await createAccount(otherUserId, 500),
     ]);
 
     expect(await read(id)).toMatchObject({
       currentAmount: 300.3,
       remainingAmount: 699.7,
+    });
+  });
+
+  it("never counts another user's account linked before the check", async () => {
+    const { id } = await create(1000, [await createAccount(userId, 100)]);
+    const goals = dataSource.getRepository(SavingGoal);
+    const goal = await goals.findOneByOrFail({ id });
+    goal.accounts.push(await createAccount(otherUserId, 500));
+    await goals.save(goal);
+
+    expect(await read(id)).toMatchObject({ currentAmount: 100 });
+  });
+
+  it("refuses accounts that aren't the user's, and saves nothing", async () => {
+    const own = await createAccount(userId, 100);
+    const others = await createAccount(otherUserId, 500);
+    const goal = await create(1000, [own]);
+    const goals = dataSource.getRepository(SavingGoal);
+    const before = await goals.findBy({ userId });
+
+    for (const accounts of [[others], [own, others], [own, randomUUID()]]) {
+      await expect(create(1000, accounts)).rejects.toThrow('Account not found');
+      await expect(
+        service.update({
+          savingGoalId: goal.id,
+          userId,
+          request: { name: 'Trip', accounts },
+        }),
+      ).rejects.toThrow('Account not found');
+    }
+
+    expect(await goals.findBy({ userId })).toEqual(before);
+  });
+
+  it('replaces the linked accounts', async () => {
+    const [first, second] = [
+      await createAccount(userId, 100),
+      await createAccount(userId, 50),
+    ];
+    const { id } = await create(1000, [first, second]);
+
+    await service.update({
+      savingGoalId: id,
+      userId,
+      request: { accounts: [second.toUpperCase()] },
+    });
+
+    expect(await read(id)).toMatchObject({
+      accounts: [second],
+      currentAmount: 50,
     });
   });
 
