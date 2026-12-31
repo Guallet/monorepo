@@ -110,6 +110,9 @@ describe('account HTTP query validation', () => {
         '2026-08-31T23:59:59.999Z',
       ]);
     });
+    it('accepts a whole leap year', async () => {
+      await get({ startDate: '2024-01-01', endDate: '2024-12-31' }).expect(200);
+    });
     it('keeps the times that are given', async () => {
       await get({
         startDate: '2026-08-01T08:00:00Z',
@@ -137,13 +140,29 @@ describe('account HTTP query validation', () => {
         '2026-10-20T23:59:59.999Z',
       ]);
     });
+    it('accepts the day of users ahead of or behind UTC', async () => {
+      // Already the 16th in Auckland.
+      await get({ startDate: '2026-10-16' }).expect(200);
+      expect(requestedRange()).toEqual([
+        '2026-10-16T00:00:00.000Z',
+        '2026-10-16T23:59:59.999Z',
+      ]);
+      transactions.getAccountTransactions.mockClear();
+      // Still September in New York when October starts in UTC.
+      await get({ endDate: '2026-09-30' }).expect(200);
+      expect(requestedRange()).toEqual([
+        new Date(2026, 8, 1).toISOString(),
+        '2026-09-30T23:59:59.999Z',
+      ]);
+    });
     it.each([
       'startDate=not-a-date',
       'startDate=2026-02-31',
       'endDate=1',
       'startDate=2026-11-07&endDate=2026-10-01',
-      // Before the start of the current month, which is the default.
-      'endDate=2026-09-30',
+      'startDate=2026-08&endDate=2026-08',
+      'endDate=2026',
+      'startDate=2023-01-01&endDate=2024-01-02',
       'startDate=2026-10-01&startDate=2026-10-02',
     ])('returns HTTP 400 before querying services: %s', async (query) => {
       await get(query).expect(400);

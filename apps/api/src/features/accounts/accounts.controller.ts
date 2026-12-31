@@ -151,6 +151,7 @@ export class AccountsController {
 
   @ApiOperation({
     summary: 'Get the transactions of an account in a date range, newest first',
+    description: 'The range can have up to 366 days.',
   })
   @ApiOkResponse({ type: () => TransactionDto, isArray: true })
   @ApiBadRequestResponse({ description: 'Invalid date query or date range' })
@@ -160,7 +161,7 @@ export class AccountsController {
     type: String,
     required: false,
     description:
-      'First day (UTC) or time to include, in ISO 8601. The start of the current month by default',
+      'First day (UTC) or time to include, in ISO 8601. By default, the start of the current month, or of the month of endDate if it is earlier',
     example: '2026-10-01',
   })
   @ApiQuery({
