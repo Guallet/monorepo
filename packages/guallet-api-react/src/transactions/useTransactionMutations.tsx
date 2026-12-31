@@ -5,10 +5,9 @@ import {
   CreateTransactionRequest,
   UpdateTransactionRequest,
 } from '@guallet/api-client';
+import { refreshTransactionData } from './refreshTransactionData';
 
 const TRANSACTIONS_QUERY_KEY = 'transactions';
-// Budget spending depends on transaction categories.
-const BUDGETS_QUERY_KEY = 'budgets';
 
 export function useTransactionMutations() {
   const gualletClient = useGualletClient();
@@ -20,9 +19,10 @@ export function useTransactionMutations() {
         request,
       });
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       // Add the new transaction to the cache
       queryClient.setQueryData([TRANSACTIONS_QUERY_KEY, data.id], data);
+      await refreshTransactionData(queryClient);
     },
     onError: (error, variables) => {
       console.error(error, variables);
@@ -38,9 +38,7 @@ export function useTransactionMutations() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData([TRANSACTIONS_QUERY_KEY, data.id], data);
-      await queryClient.invalidateQueries({
-        queryKey: [TRANSACTIONS_QUERY_KEY],
-      });
+      await refreshTransactionData(queryClient);
     },
     onError: (error, variables) => {
       console.error(error, variables);
@@ -61,10 +59,7 @@ export function useTransactionMutations() {
       });
     },
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] }),
-        queryClient.invalidateQueries({ queryKey: [BUDGETS_QUERY_KEY] }),
-      ]);
+      await refreshTransactionData(queryClient);
     },
     onError: (error, variables) => {
       console.error(error, variables);
@@ -86,10 +81,7 @@ export function useTransactionMutations() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData([TRANSACTIONS_QUERY_KEY, data.id], data);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [TRANSACTIONS_QUERY_KEY] }),
-        queryClient.invalidateQueries({ queryKey: [BUDGETS_QUERY_KEY] }),
-      ]);
+      await refreshTransactionData(queryClient);
     },
     onError: (error, variables) => {
       console.error(error, variables);
@@ -100,10 +92,8 @@ export function useTransactionMutations() {
     mutationFn: async ({ id }: { id: string }) => {
       return await gualletClient.transactions.delete(id);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: [TRANSACTIONS_QUERY_KEY],
-      });
+    onSuccess: async (_, { id }) => {
+      await refreshTransactionData(queryClient, { deletedId: id });
     },
     onError: (error, variables) => {
       console.error(error, variables);

@@ -123,7 +123,7 @@ export const useCsvCategories = (): string[] => {
     // Force the conversion to string
     .map((value: CsvFieldValue) => String(value))
     // Remove empty names
-    .filter((value: string) => value.length > 0);
+    .filter((value: string) => value.trim().length > 0);
   // Remove duplicates
   return [...new Set(categories)];
 };

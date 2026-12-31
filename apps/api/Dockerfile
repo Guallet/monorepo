@@ -44,4 +44,5 @@ USER nodejs
 
 EXPOSE 5000
 
-CMD ["node", "dist/main.js"]
+# Source maps make stack traces point at the TypeScript files.
+CMD ["node", "--enable-source-maps", "dist/main.js"]

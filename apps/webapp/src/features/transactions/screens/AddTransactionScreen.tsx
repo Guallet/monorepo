@@ -13,7 +13,11 @@ import {
   TransactionFormData,
   TransactionFormFields,
 } from '../components/TransactionFormFields';
-import { createTransactionFormSchema } from '../models/transactionForm';
+import {
+  createTransactionFormSchema,
+  fromTransactionDay,
+  getToday,
+} from '../models/transactionForm';
 import { TransactionPreview } from '../components/TransactionPreview';
 
 export function AddTransactionScreen() {
@@ -31,7 +35,7 @@ export function AddTransactionScreen() {
       notes: '',
       amount: 0,
       currency: null,
-      date: new Date(),
+      date: getToday(),
       categoryId: null,
     },
   });
@@ -43,7 +47,7 @@ export function AddTransactionScreen() {
       notes: data.notes,
       amount: data.type === 'income' ? data.amount : -data.amount,
       currency: data.currency,
-      date: data.date,
+      date: fromTransactionDay(data.date),
       categoryId: data.categoryId,
     } as CreateTransactionRequest;
 

@@ -10,7 +10,10 @@ export default defineConfig({
     },
   },
   test: {
+    // Tests that render interactive screens start with
+    // `// @vitest-environment jsdom`.
     environment: 'node',
+    setupFiles: './src/test/setup.ts',
     include: ['src/**/*.test.{ts,tsx}'],
   },
 });

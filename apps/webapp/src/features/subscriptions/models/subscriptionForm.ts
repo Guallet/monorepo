@@ -39,3 +39,12 @@ export type SubscriptionFormValues = z.infer<
 export function toApiDate(date: Date | string): string {
   return dayjs(date).format('YYYY-MM-DD');
 }
+
+/**
+ * The start date of a saved subscription, as midnight local time. The API sends
+ * `YYYY-MM-DD`, or midnight UTC with the time just after a save. Read as is,
+ * both can be the day before, west of UTC.
+ */
+export function fromApiDate(date: string): Date {
+  return dayjs(date.slice(0, 10)).toDate();
+}

@@ -40,6 +40,7 @@ import {
   PERSONAL_TOKEN_PREFIX,
   PERSONAL_TOKEN_VISIBLE_START,
 } from './personal-access-tokens';
+import { onAuthApiError } from './auth-api-error';
 import { userInfoConsentPlugin } from './user-info-consent.plugin';
 import { parseAcceptLanguage } from 'src/utils/language';
 
@@ -88,6 +89,7 @@ export const createAuth = ({
     trustedOrigins: [...new Set([...authConfig.allowedOrigins, 'guallet://'])],
     basePath: '/auth',
     baseURL: authConfig.baseUrl,
+    onAPIError: { onError: onAuthApiError },
     disabledPaths: [
       // The JWT plugin is only used to sign OAuth access tokens. Its session
       // JWT endpoint shares the signing key, so it stays disabled.

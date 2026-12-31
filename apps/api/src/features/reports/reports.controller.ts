@@ -62,7 +62,9 @@ export class ReportsController {
     });
   }
 
-  @ApiOperation({ summary: 'getCashflowReport' })
+  @ApiOperation({
+    summary: 'Get the monthly totals of a year by currency and category',
+  })
   @ApiOkResponse({ type: () => CashflowDataDto })
   @ApiQuery({ name: 'year', type: Number, required: false })
   @ApiQuery({ name: 'accounts', type: String, required: false })

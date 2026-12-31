@@ -283,9 +283,11 @@
     "reports": {
       "cashflow": {
         "title": "Cashflow",
-        "year": "Year",
+        "empty": "No transactions match these filters.",
+        "noCurrency": "Without currency",
         "total": "Total",
-        "category": "Category"
+        "category": "Category",
+        "year": "Year"
       },
       "moneyFlow": {
         "title": "Money flow",
@@ -1476,6 +1478,7 @@
         "preview_other": "Showing {{shown}} of {{count}} transactions",
         "summary": {
           "error": {
+            "invalid": "Nothing was imported, because the file or its mappings are not valid. {{reason}}",
             "message": "We could not confirm that the import started. Check your transactions before trying again.",
             "title": "Import error"
           },
@@ -2391,7 +2394,8 @@
         "validation": {
           "account": "Select an account",
           "description": "Description should have at least 2 letters",
-          "amount": "Amount must be zero or greater"
+          "amount": "Amount must be zero or greater",
+          "date": "Select a date"
         }
       },
       "create": {

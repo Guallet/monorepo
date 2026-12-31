@@ -20,6 +20,7 @@ import { useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/i18n/useLocale';
+import { fromApiDate } from '../models/subscriptionForm';
 
 interface SubscriptionDetailsScreenProps {
   subscriptionId: string;
@@ -229,7 +230,7 @@ export function SubscriptionDetailsScreen({
               </Text>
               <Text fw={500}>
                 {subscription.startDate
-                  ? new Date(subscription.startDate).toLocaleDateString(
+                  ? fromApiDate(subscription.startDate).toLocaleDateString(
                       locale,
                       {
                         day: 'numeric',

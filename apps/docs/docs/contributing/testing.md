@@ -10,12 +10,16 @@ All tests use [Vitest](https://vitest.dev).
 | API unit       | `pnpm --filter api test`                  | Next to the code, in `*.spec.ts`     |
 | API coverage   | `pnpm --filter api test:cov`              |                                      |
 | API end-to-end | `pnpm --filter api test:e2e`              | In `apps/api/test`. Needs a database |
-| Webapp         | `pnpm --filter webapp test`               |                                      |
+| Webapp         | `pnpm --filter webapp test`               | Logic and screens                    |
 | Mobile         | `pnpm --filter mobile test`               | Logic and hooks                      |
 | MCP server     | `pnpm --filter mcp test`                  |                                      |
 | Money          | `pnpm --filter @guallet/money test:cov`   | Fails under 80% coverage             |
 | Calculators    | `pnpm --filter @guallet/calculators test` |                                      |
 | API client     | `pnpm --filter @guallet/api-client test`  |                                      |
+
+Webapp tests that click or type in a screen start with
+`// @vitest-environment jsdom` and use `renderScreen` from `@/test/renderScreen`,
+which runs the real query hooks over a fake API client.
 
 Add `:watch` to the API, MCP and money tests to run them again on every change.
 

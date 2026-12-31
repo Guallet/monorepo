@@ -1,4 +1,4 @@
-import { addExact, subtractExact } from './exact-decimal';
+import { addExact, subtractExact, sumExact } from './exact-decimal';
 
 describe('exact decimals', () => {
   it.each([
@@ -16,5 +16,16 @@ describe('exact decimals', () => {
     [100000000.2, '100000000.10', 0.1],
   ])('subtracts from %s, %s', (a, b, expected) => {
     expect(subtractExact(a, b)).toBe(expected);
+  });
+
+  it.each([
+    [[], 2, '0.00'],
+    [[], 0, '0'],
+    [['-0.50', '0.25'], 2, '-0.25'],
+    [['1.00', '-1.00'], 2, '0.00'],
+    [['1.005', 1], 2, '2.005'],
+    [['1200', '-5'], 0, '1195'],
+  ])('sums %j with %i decimals or more', (amounts, decimals, expected) => {
+    expect(sumExact(amounts, decimals)).toBe(expected);
   });
 });

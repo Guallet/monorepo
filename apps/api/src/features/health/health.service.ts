@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import {
@@ -7,6 +7,7 @@ import {
   HttpHealthIndicator,
   TypeOrmHealthIndicator,
 } from '@nestjs/terminus';
+import { ExpectedUnavailableException } from 'src/utils/expected-unavailable.exception';
 import { HEALTH_CHECK_QUEUE } from './health.constants';
 
 @Injectable()
@@ -21,11 +22,19 @@ export class HealthService {
   ) {}
 
   async check() {
-    return this.healthCheckService.check([
-      () => this.checkDatabase(),
-      () => this.checkRedis(),
-      () => this.checkHttp(),
-    ]);
+    try {
+      return await this.healthCheckService.check([
+        () => this.checkDatabase(),
+        () => this.checkRedis(),
+        () => this.checkHttp(),
+      ]);
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) {
+        // Checked every few seconds, so an outage would flood Sentry.
+        throw new ExpectedUnavailableException(error.getResponse());
+      }
+      throw error;
+    }
   }
 
   private checkDatabase() {

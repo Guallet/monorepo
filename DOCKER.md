@@ -170,9 +170,8 @@ are not required as server environment variables.
 - `EMAIL_FROM`: Email sender address
 - `VITE_SENTRY_ENABLED`: Enable Sentry error tracking (true/false)
 - `VITE_SENTRY_DSN`: Sentry DSN
-- `NESTJS_OBSERVE_APP_KEY`: NestJS Observe application key
-- `NESTJS_OBSERVE_APP_SECRET`: NestJS Observe application secret
-- `NESTJS_OBSERVE_SERVICE_ID`: Service identifier shown in Observe
+- `SENTRY_DSN` (in `api.env`): Sentry DSN of the API's error reports
+- `SENTRY_TRACES_SAMPLE_RATE` (in `api.env`): Share of requests to trace, from 0 to 1
 
 ## Docker Commands
 

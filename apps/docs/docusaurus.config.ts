@@ -66,6 +66,11 @@ const config: Config = {
       onBrokenMarkdownImages: 'throw',
     },
   },
+  customFields: {
+    // Public: it is part of the site's files.
+    sentryDsn: process.env.SENTRY_DSN,
+  },
+  clientModules: ['./src/clientModules/sentry.ts'],
   presets: [
     [
       'classic',

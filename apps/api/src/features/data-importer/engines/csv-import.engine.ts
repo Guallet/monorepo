@@ -1,3 +1,4 @@
+import { getAccountKey } from '../utils/csv-account';
 import { type AmountFormat, Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
@@ -161,7 +162,7 @@ export class CsvImportEngine implements ImportEngine {
     amountFormat: AmountFormat | undefined,
     rejected: RejectedRows,
   ): PreparedTransaction | null {
-    const accountKey = (row[fieldMappings.account] as string) || 'default';
+    const accountKey = getAccountKey(row, fieldMappings.account);
     const categoryKey = row[fieldMappings.category] as string | undefined;
 
     const accountId = accountIdMap.get(accountKey);

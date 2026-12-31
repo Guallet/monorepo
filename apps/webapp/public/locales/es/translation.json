@@ -287,9 +287,11 @@
     "reports": {
       "cashflow": {
         "title": "Flujo de caja",
-        "year": "Año",
+        "empty": "Ninguna transacción coincide con estos filtros.",
+        "noCurrency": "Sin moneda",
         "total": "Total",
-        "category": "Categoría"
+        "category": "Categoría",
+        "year": "Año"
       },
       "moneyFlow": {
         "title": "Flujo de dinero",
@@ -1501,6 +1503,7 @@
         "preview_other": "Mostrando {{shown}} de {{count}} transacciones",
         "summary": {
           "error": {
+            "invalid": "No se ha importado nada, porque el archivo o sus correspondencias no son válidos. {{reason}}",
             "message": "No hemos podido confirmar que la importación haya empezado. Revisa tus transacciones antes de volver a intentarlo.",
             "title": "Error de importación"
           },
@@ -2428,7 +2431,8 @@
         "validation": {
           "account": "Selecciona una cuenta",
           "description": "La descripción debe tener al menos 2 letras",
-          "amount": "El importe debe ser cero o mayor"
+          "amount": "El importe debe ser cero o mayor",
+          "date": "Selecciona una fecha"
         }
       },
       "create": {
