@@ -447,6 +447,8 @@ it('changes the category and the notes from the list', async () => {
   api.transactions.update.mockRejectedValueOnce(new Error('down'));
   await press('Save notes');
   await until(() => expect(mocks.toast.error).toHaveBeenCalledOnce());
+  await press('Category');
+  await press('Notes');
   expect(input('Notes').props.value).toBe(' With Ana ');
 
   await press('Save notes');

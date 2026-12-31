@@ -91,9 +91,11 @@ function QuickEdit({
           value={transaction.categoryId}
         />
       )}
-      {field === 'notes' && (
-        <NotesForm transaction={transaction} onSaved={onClose} />
-      )}
+      <NotesForm
+        isShown={field === 'notes'}
+        onSaved={onClose}
+        transaction={transaction}
+      />
     </View>
   );
 }
@@ -117,32 +119,38 @@ function TabButton({
   );
 }
 
+/** It stays mounted while it's hidden, to keep what the user wrote. */
 function NotesForm({
+  isShown,
   transaction,
   onSaved,
-}: Readonly<{ transaction: Transaction; onSaved: () => void }>) {
+}: Readonly<{
+  isShown: boolean;
+  transaction: Transaction;
+  onSaved: () => void;
+}>) {
   const { spacing } = useTheme();
   const save = useQuickSave();
-  const isShown = useRef(true);
+  const isShownNow = useRef(isShown);
   useEffect(() => {
-    isShown.current = true;
+    isShownNow.current = isShown;
     return () => {
-      isShown.current = false;
+      isShownNow.current = false;
     };
-  }, []);
+  }, [isShown]);
   const form = useForm({
     defaultValues: { notes: transaction.notes ?? '' },
     validators: { onSubmit: z.object({ notes: z.string() }) },
     onSubmit: async ({ value }) => {
       const notes = value.notes.trim() || null;
       const isSaved = await save(transaction.id, { notes }, 'Notes saved');
-      // The user can have closed it, and opened another transaction.
-      if (isSaved && isShown.current) onSaved();
+      // The user can have closed it, or gone to the categories.
+      if (isSaved && isShownNow.current) onSaved();
     },
   });
 
   return (
-    <View style={{ padding: spacing.lg }}>
+    <View style={[{ padding: spacing.lg }, !isShown && styles.hidden]}>
       <Stack gap={spacing.sm}>
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => {
@@ -186,5 +194,6 @@ function NotesForm({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  hidden: { display: 'none' },
   tabs: { flexDirection: 'row' },
 });
