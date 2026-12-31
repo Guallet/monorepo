@@ -52,6 +52,11 @@ The progress of a saving goal comes from the balances of its accounts, so it
 also needs `accounts:read`. Without it, `currentAmount`, `progressPercentage`,
 `isCompleted`, `isOverdue` and `remainingAmount` are `null`.
 
+### Regular payments
+
+Linking a regular payment to an account, with `accountId`, also needs
+`accounts:read`.
+
 ### Properties
 
 The debt and equity of a property come from the balances of its mortgages, so

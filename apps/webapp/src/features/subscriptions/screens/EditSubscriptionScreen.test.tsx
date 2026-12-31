@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { clickSubmit, renderScreen } from '@/test/renderScreen';
+import { useAccountMutations, useSubscription } from '@guallet/api-react';
 import { screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { EditSubscriptionScreen } from './EditSubscriptionScreen';
@@ -80,6 +81,50 @@ it('shows the linked account and saves another, or none', async () => {
   await user.click(await screen.findByRole('option', { name: /Card/ }));
   await clickSubmit(user, 'Save changes');
   await savedAs(null);
+});
+
+it('forgets a deleted account, also in cached subscriptions', async () => {
+  function DeleteThenEdit() {
+    const { deleteAccountMutation } = useAccountMutations();
+    const cached = useSubscription('subscription').subscription;
+    if (!cached) return null;
+    if (deleteAccountMutation.isSuccess) {
+      return <EditSubscriptionScreen subscriptionId="subscription" />;
+    }
+    return (
+      <button onClick={() => deleteAccountMutation.mutate({ id: 'current' })}>
+        Delete account
+      </button>
+    );
+  }
+  // The refetch after the deletion never answers.
+  const get = vi
+    .fn(() => new Promise(() => undefined))
+    .mockResolvedValueOnce({ ...subscription });
+  const update = vi.fn().mockResolvedValue(subscription);
+  const { user } = await renderScreen(<DeleteThenEdit />, {
+    subscriptions: { get, update },
+    accounts: {
+      getAll: vi.fn().mockResolvedValue([]),
+      delete: vi.fn().mockResolvedValue({}),
+    },
+    user: {
+      getUserSettings: vi.fn().mockResolvedValue({
+        currencies: { default_currency: 'GBP', preferred_currencies: [] },
+      }),
+    },
+  });
+
+  await user.click(await screen.findByText('Delete account'));
+  await screen.findByDisplayValue('Netflix');
+  await clickSubmit(user, 'Save changes');
+
+  await waitFor(() => expect(update).toHaveBeenCalledOnce());
+  expect(update.mock.calls[0]).toEqual([
+    expect.objectContaining({
+      dto: expect.objectContaining({ accountId: null }),
+    }),
+  ]);
 });
 
 it.each(['America/New_York', 'UTC', 'Europe/Madrid'])(
