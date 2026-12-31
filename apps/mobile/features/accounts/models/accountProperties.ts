@@ -72,13 +72,15 @@ const fieldsByType: Partial<Record<AccountTypeDto, PropertyField[]>> = {
 export const getPropertyFields = (type: AccountTypeDto): PropertyField[] =>
   fieldsByType[type] ?? [];
 
+type SavedProperties = Partial<Record<string, string | number | null>>;
+
 export function getPropertyValues(account?: AccountDto | null): PropertyValues {
   // A current account keeps its numbers one level deeper than the others.
   const { details, ...properties } = {
     details: {},
     ...account?.properties,
-  } as Record<string, unknown> & { details?: object | null };
-  const saved: Record<string, unknown> = { ...properties, ...details };
+  } as SavedProperties & { details?: SavedProperties | null };
+  const saved: SavedProperties = { ...properties, ...details };
   return Object.fromEntries(
     propertyKeys.map((key) => [key, String(saved[key] ?? '')]),
   ) as PropertyValues;
