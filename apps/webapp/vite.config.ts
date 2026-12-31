@@ -34,6 +34,7 @@ export default defineConfig({
     sentryVitePlugin({
       org: 'guallet',
       project: 'webapp',
+      telemetry: false,
     }),
   ],
 
