@@ -4,7 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { SavingGoal } from './entities/saving-goal.entity';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { In } from 'typeorm';
+import { Any } from 'typeorm';
 
 describe('SavingGoalsService', () => {
   let service: SavingGoalsService;
@@ -94,7 +94,7 @@ describe('SavingGoalsService', () => {
       );
       expect(mockSavingGoalRepository.save).toHaveBeenCalledWith(mockGoal);
       expect(mockAccountRepository.countBy).toHaveBeenCalledExactlyOnceWith({
-        id: In(['account-1']),
+        id: Any(['account-1']),
         user_id: 'user-123',
       });
     });
@@ -281,7 +281,7 @@ describe('SavingGoalsService', () => {
         }),
       ).resolves.toMatchObject({ accounts: ['account-3'] });
       expect(mockAccountRepository.countBy).toHaveBeenCalledExactlyOnceWith({
-        id: In(['account-3']),
+        id: Any(['account-3']),
         user_id: 'user-123',
       });
     });

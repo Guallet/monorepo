@@ -8,7 +8,7 @@ import { CreateSavingGoalDto } from './dto/create-saving-goal.dto';
 import { UpdateSavingGoalDto } from './dto/update-saving-goal.dto';
 import { SavingGoal } from './entities/saving-goal.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { Any, Repository } from 'typeorm';
 import { ACCOUNT_ORDER } from 'src/features/accounts/accounts.service';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { removeEntity } from 'src/database/remove-entity';
@@ -44,7 +44,8 @@ export class SavingGoalsService {
     // UUIDs can be sent in upper case, but goals compare them as text.
     const ids = [...new Set(accountIds.map((id) => id.toLowerCase()))];
     const owned = await this.accountRepository.countBy({
-      id: In(ids),
+      // One parameter: In() has one per id, and PostgreSQL takes 65,535.
+      id: Any(ids),
       user_id: userId,
     });
     if (owned !== ids.length) {

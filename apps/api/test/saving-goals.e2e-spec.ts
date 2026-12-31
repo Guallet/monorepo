@@ -138,6 +138,16 @@ describe('Saving goals on PostgreSQL', () => {
     expect(await goals.findBy({ userId })).toEqual(before);
   });
 
+  it('refuses more accounts than a query has parameters', async () => {
+    const accounts = Array.from({ length: 65_535 }, () => randomUUID());
+    const { id } = await create(1000);
+
+    await expect(create(1000, accounts)).rejects.toThrow('Account not found');
+    await expect(
+      service.update({ savingGoalId: id, userId, request: { accounts } }),
+    ).rejects.toThrow('Account not found');
+  });
+
   it('replaces the linked accounts', async () => {
     const [first, second] = [
       await createAccount(userId, 100),
