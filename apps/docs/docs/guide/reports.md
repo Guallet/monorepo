@@ -11,6 +11,9 @@ Both reports leave currencies separate and depend on your categories, so
 A table of one year: a row for each category, a column for each month. Expand a
 parent to see its categories. Filter by account, category and dates.
 
+If you have several currencies there is a table for each one, starting with your
+default currency. Guallet doesn't convert or add them together.
+
 ![The cash flow report](/img/screenshots/cashflow.webp)
 
 Use it to compare months and to choose [budget](budgets.md) limits.
