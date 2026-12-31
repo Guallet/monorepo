@@ -12,20 +12,25 @@ import {
 export function CountrySheet({
   open,
   value,
+  countries,
   onClose,
   onSelect,
 }: Readonly<{
   open: boolean;
   value: string;
+  /** The only ones to choose from. Without it, all of them or none. */
+  countries?: string[];
   onClose: () => void;
   onSelect: (value: string) => void;
 }>) {
   const { colors, spacing } = useTheme();
   const [search, setSearch] = useState('');
-  const options = countryOptions.filter((option) =>
-    `${option.id} ${option.label}`
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
+  const options = countryOptions.filter(
+    (option) =>
+      (!countries || countries.includes(option.id)) &&
+      `${option.id} ${option.label}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
   );
   function select(code: string) {
     onSelect(code);
@@ -51,9 +56,11 @@ export function CountrySheet({
           onChangeText={setSearch}
           autoCorrect={false}
         />
-        <InstitutionButton variant="outline" onClick={() => select('')}>
-          No country
-        </InstitutionButton>
+        {!countries && (
+          <InstitutionButton variant="outline" onClick={() => select('')}>
+            No country
+          </InstitutionButton>
+        )}
         <FlatList
           data={options}
           keyExtractor={(item) => item.id}

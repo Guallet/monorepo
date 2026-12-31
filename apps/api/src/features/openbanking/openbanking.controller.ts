@@ -10,12 +10,14 @@ import {
   Post,
   Put,
   Query,
+  Redirect,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
   ApiBody,
   ApiCreatedResponse,
+  ApiFoundResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -24,9 +26,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { OpenbankingService } from './openbanking.service';
+import {
+  getMobileCallbackUrl,
+  type MobileCallbackQuery,
+} from './models/mobile-callback.model';
 import {
   AuthorizeBankRequestDto,
   BankAccountsDto,
@@ -264,6 +271,22 @@ export class OpenbankingController {
       input: { institutionId: dto.institutionId, redirectUrl: dto.redirectUrl },
     });
     return BankAuthorizationDto.fromDomain(authorization);
+  }
+
+  @Get('mobile-callback')
+  @AllowAnonymous()
+  @Redirect()
+  @ApiOperation({
+    summary: 'Open the mobile app after the page of the bank',
+    description:
+      'Browsers come here from the bank, without a session. Only the app completes the authorization.',
+  })
+  @ApiQuery({ name: 'connectionId', type: String, required: false })
+  @ApiQuery({ name: 'authorizationId', type: String, required: false })
+  @ApiQuery({ name: 'error', type: String, required: false })
+  @ApiFoundResponse({ description: 'Redirects to the mobile app' })
+  mobileCallback(@Query() query: MobileCallbackQuery): { url: string } {
+    return { url: getMobileCallbackUrl(query) };
   }
 
   @Post('connections/:id/authorizations/:authorizationId/complete')

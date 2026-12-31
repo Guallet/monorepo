@@ -41,6 +41,10 @@ import {
   requireApiKey,
   requireNordigenCredentials,
 } from './providers/bank-provider.interface';
+import {
+  MOBILE_CALLBACK_PATH,
+  MOBILE_CALLBACK_URL,
+} from './models/mobile-callback.model';
 import type {
   BankAccounts,
   BankAuthorizationInput,
@@ -547,15 +551,7 @@ export class OpenbankingService {
   async authorize(
     owner: ConnectionOwner & { input: BankAuthorizationInput },
   ): Promise<BankAuthorizationResult> {
-    const redirect = new URL(owner.input.redirectUrl);
-    const origins =
-      this.config.get('auth.allowedOrigins', { infer: true }) ?? [];
-    if (
-      redirect.username ||
-      redirect.password ||
-      !origins.some((origin) => origin.trim() === redirect.origin)
-    )
-      throw new BadRequestException('Callback origin is not allowed');
+    const redirect = this.callbackUrl(owner.input.redirectUrl);
     return await this.locked(owner, async (connection, manager) => {
       const adapter = this.registry.get(connection.provider_id);
       if (!adapter.authorize)
@@ -633,6 +629,24 @@ export class OpenbankingService {
         this.logger.warn('Could not schedule a bank connection sync');
       }
     }
+  }
+
+  /** Where the bank returns to: a page of the webapp, or one that opens the app. */
+  private callbackUrl(redirectUrl: string): URL {
+    if (redirectUrl === MOBILE_CALLBACK_URL) {
+      const baseUrl = this.config.getOrThrow('auth.baseUrl', { infer: true });
+      return new URL(`${baseUrl.replace(/\/+$/, '')}/${MOBILE_CALLBACK_PATH}`);
+    }
+    const redirect = new URL(redirectUrl);
+    const origins =
+      this.config.get('auth.allowedOrigins', { infer: true }) ?? [];
+    if (
+      redirect.username ||
+      redirect.password ||
+      !origins.some((origin) => origin.trim() === redirect.origin)
+    )
+      throw new BadRequestException('Callback origin is not allowed');
+    return redirect;
   }
 
   private async find({ id, userId }: ConnectionOwner) {

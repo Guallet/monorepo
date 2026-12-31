@@ -299,6 +299,12 @@ export default function SettingsScreen() {
             onPress={() => router.push('/institutions')}
             showChevron
           />
+          <SettingsRow
+            icon={<BuildingBankIcon size={24} color={colors.accent.primary} />}
+            label="Bank connections"
+            onPress={() => router.push('/bank-connections')}
+            showChevron
+          />
         </SettingsSection>
 
         <SettingsSection title="Recurring">
