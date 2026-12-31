@@ -26,11 +26,13 @@ vi.mock('react-native', () => ({
       return { remove: () => {} };
     },
   },
+  ScrollView: 'scroll-view',
   StyleSheet: { create: (styles: unknown) => styles },
   Switch: 'switch',
   Text: 'text',
   View: 'view',
 }));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'view' }));
 vi.mock('expo', () => ({ reloadAppAsync: mocks.reload }));
 vi.mock('expo-secure-store', () => ({
   getItemAsync: async (key: string) => {
@@ -101,6 +103,7 @@ vi.mock('@guallet/luna-mobile', async () => {
     useTheme: () => DefaultTheme,
     useAlert: () => mocks.alert,
     Button: 'luna-button',
+    ModalLoaderOverlay: 'loader',
     Stack: 'stack',
   };
 });
@@ -108,8 +111,8 @@ vi.mock('@/hooks/navigation-screen-options', () => ({
   useNavigationScreenOptions: () => ({}),
 }));
 vi.mock('@/features/login/components/AuthLayout', () => ({
+  // No AuthScreen: it needs a navigator, and there is none while locked.
   AuthIntro: 'auth-intro',
-  AuthScreen: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('@/auth/use-auth-destination', () => ({
   useAuthDestination: () => ({

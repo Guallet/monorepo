@@ -33,7 +33,7 @@ export function BiometricLockRow() {
     useState<BiometricAvailability | null>(null);
 
   const checkAvailability = useCallback(() => {
-    getBiometricAvailability()
+    void getBiometricAvailability()
       .catch(() => 'none' as const)
       .then(setAvailability);
   }, []);

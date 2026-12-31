@@ -46,7 +46,7 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
 
   useEffect(() => {
     let isActive = true;
-    loadAppLock()
+    void loadAppLock()
       // Unreadable is not the same as off.
       .catch(() => true)
       .then((saved) => {
