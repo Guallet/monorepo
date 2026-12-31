@@ -156,11 +156,12 @@ describe('database TLS', () => {
       );
     });
 
-    it('refuses a certificate no public authority signed', async () => {
-      await expect(connectTo('localhost', 'localhost')).rejects.toThrow(
-        /certificate/,
-      );
-    });
+    it.each(['localhost', 'elsewhere'])(
+      'only encrypts without a CA certificate (%s)',
+      async (server) => {
+        await expect(connectTo(server, 'localhost')).rejects.toThrow(CONNECTED);
+      },
+    );
 
     it('refuses a certificate of another authority', async () => {
       await expect(
@@ -174,12 +175,13 @@ describe('database TLS', () => {
       ).rejects.toThrow(/does not match certificate's altnames/);
     });
 
-    it('needs TLS in production', async () => {
-      vi.stubEnv('DATABASE_SSL_ENABLED', 'false');
+    it('connects without TLS in production without the settings', async () => {
+      vi.stubEnv('DATABASE_SSL_ENABLED', undefined);
+      vi.stubEnv('DATABASE_SSL_CA', undefined);
+      vi.stubEnv('DATABASE_HOST', 'localhost');
+      vi.stubEnv('DATABASE_PORT', '1');
 
-      await expect(connect()).rejects.toThrow(
-        /Production needs DATABASE_SSL_ENABLED=true/,
-      );
+      await expect(connect()).rejects.toThrow(/ECONNREFUSED/);
     });
   });
 
@@ -201,7 +203,7 @@ describe('database TLS', () => {
             ENVIRONMENT: '',
             DATABASE_SSL: '',
             DATABASE_SSL_ENABLED: '',
-            DATABASE_SSL_CA: file('provider.crt'),
+            DATABASE_SSL_CA: '',
             DATABASE_HOST: 'localhost',
             DATABASE_PORT: '1',
             ...variables,
@@ -249,6 +251,12 @@ describe('database TLS', () => {
     ).toEqual({ rejectUnauthorized: true, ca });
   });
 
+  it('refuses a CA certificate that it would ignore', () => {
+    expect(() =>
+      getDatabaseTls({ DATABASE_SSL_CA: file('provider.crt') }),
+    ).toThrow('DATABASE_SSL_CA needs DATABASE_SSL_ENABLED=true');
+  });
+
   it.each([
     ['missing.crt', 'is not a file the API can read'],
     ['provider.key', 'is not a PEM certificate'],
@@ -265,7 +273,7 @@ describe('database TLS', () => {
   it.each([
     [{}],
     [{ ENVIRONMENT: 'development', DATABASE_SSL_ENABLED: '' }],
-    [{ ENVIRONMENT: 'production', DATABASE_ALLOW_UNENCRYPTED: 'true' }],
+    [{ ENVIRONMENT: 'production' }],
   ])('connects without TLS with %o', (variables) => {
     expect(getDatabaseTls(variables)).toBe(false);
   });

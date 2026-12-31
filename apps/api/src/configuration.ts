@@ -28,6 +28,7 @@ export const environmentSchema = z
       .min(1)
       .max(120)
       .default(60),
+    ENVIRONMENT: z.enum(['development', 'production']).default('development'),
     ...databaseTlsVariables,
     DATABASE_HOST: z.string().min(1).default('localhost'),
     DATABASE_PORT: z.coerce.number().default(5432),
@@ -70,7 +71,7 @@ export const environmentSchema = z
     } catch (error) {
       context.addIssue({
         code: 'custom',
-        path: ['DATABASE_SSL_ENABLED'],
+        path: ['DATABASE_SSL_CA'],
         message: error instanceof Error ? error.message : String(error),
       });
     }

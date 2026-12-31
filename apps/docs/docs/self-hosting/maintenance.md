@@ -72,9 +72,7 @@ from before the upgrade, but don't start the API at the end. Check out the old
 version instead, and build and start it as in step 2.
 
 Compare your files with the `.env.sample` files after an upgrade, in case there
-are new settings. If `ENVIRONMENT=production` and the database isn't the one from
-Compose, set up [Database TLS](configuration.md#database-tls) before you upgrade:
-the API doesn't start if it can't verify the database.
+are new settings.
 
 ## Health
 
