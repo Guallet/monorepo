@@ -8,9 +8,11 @@ import {
   IsArray,
   IsUUID,
   IsInt,
+  IsISO4217CurrencyCode,
   Min,
   ArrayNotEmpty,
 } from 'class-validator';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 export class CreateSavingGoalDto {
   @ApiProperty({ description: 'The name of the saving goal' })
@@ -31,6 +33,17 @@ export class CreateSavingGoalDto {
   @IsNumber()
   @Min(0)
   targetAmount: number;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'The ISO 4217 code of the goal, which the linked accounts must use. Their currency by default',
+    example: 'GBP',
+  })
+  @IsOptional()
+  @UpperCaseCurrency()
+  @IsISO4217CurrencyCode()
+  currency?: string;
 
   @ApiProperty({
     required: false,
@@ -55,7 +68,8 @@ export class CreateSavingGoalDto {
   @ApiProperty({
     type: 'array',
     items: { type: 'string', format: 'uuid' },
-    description: 'The account ids used as source for the saving goal',
+    description:
+      'The account ids used as source for the saving goal. All must use one currency',
   })
   @IsArray()
   @ArrayNotEmpty()

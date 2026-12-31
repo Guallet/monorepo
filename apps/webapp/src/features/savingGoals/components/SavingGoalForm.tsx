@@ -145,7 +145,8 @@ export function SavingGoalForm({
   const selectedCurrency = accounts.find((account) =>
     form.values.accounts.includes(account.id),
   )?.currency;
-  const currencyCode = selectedCurrency ?? defaultCurrency;
+  const currencyCode =
+    selectedCurrency ?? savingGoal?.currency ?? defaultCurrency;
   // Either code can be unsupported (settings accept any three letters), so
   // fall back step by step; validation explains it before submission.
   const currency =
@@ -187,6 +188,7 @@ export function SavingGoalForm({
               form.getInitialValues().description,
             ),
             targetAmount: values.target_amount,
+            currency: selectedCurrency,
             ...targetDateUpdate(
               values.target_date,
               form.getInitialValues().target_date,
@@ -207,6 +209,7 @@ export function SavingGoalForm({
             name: values.name,
             description: values.description || undefined,
             targetAmount: values.target_amount,
+            currency: selectedCurrency,
             targetDate: values.target_date
               ? dayjs(values.target_date).toDate()
               : undefined,

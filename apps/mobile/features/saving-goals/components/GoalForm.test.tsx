@@ -47,6 +47,7 @@ const goal = {
   name: 'Trip',
   description: 'Beach',
   targetAmount: 100,
+  currency: 'EUR',
   targetDate: '2031-05-20T23:59:59.999Z',
   accounts: ['account-1'],
 } as SavingGoalDto;
@@ -83,7 +84,11 @@ const save = () =>
   });
 const sent = () => mocks.update.mock.lastCall?.[0].request;
 
-const unchanged = { targetAmount: 100, accounts: ['account-1'] };
+const unchanged = {
+  targetAmount: 100,
+  currency: 'EUR',
+  accounts: ['account-1'],
+};
 
 describe.each(['UTC', 'Europe/Madrid', 'America/New_York'])(
   'GoalForm in %s',

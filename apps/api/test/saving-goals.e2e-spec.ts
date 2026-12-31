@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import { AddSavingGoalCurrency1798700000000 } from '../src/database/migrations/1798700000000-AddSavingGoalCurrency';
 import { Account } from '../src/features/accounts/entities/account.entity';
 import { Property } from '../src/features/properties/entities/property.entity';
 import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
@@ -8,6 +9,7 @@ import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
 import { Transaction } from '../src/features/transactions/entities/transaction.entity';
 import { User } from '../src/features/users/entities/user.entity';
+import { updateSyncedAccount } from '../src/features/openbanking/providers/update-synced-account';
 import { SavingGoalDto } from '../src/features/saving-goals/dto/saving-goal.dto';
 import { SavingGoal } from '../src/features/saving-goals/entities/saving-goal.entity';
 import { SavingGoalsService } from '../src/features/saving-goals/saving-goals.service';
@@ -34,12 +36,16 @@ describe('Saving goals on PostgreSQL', () => {
       await service.findByIdForUser({ id, userId }),
       await service.findUserAccounts(userId),
     );
-  const createAccount = async (owner: string, balance: number) => {
+  const createAccount = async (
+    owner: string,
+    balance: number,
+    currency = 'GBP',
+  ) => {
     const { id } = await dataSource.getRepository(Account).save({
       user_id: owner,
       name: 'Savings',
       balance,
-      currency: 'GBP',
+      currency,
     });
     return id;
   };
@@ -146,6 +152,114 @@ describe('Saving goals on PostgreSQL', () => {
     await expect(
       service.update({ savingGoalId: id, userId, request: { accounts } }),
     ).rejects.toThrow('Account not found');
+  });
+
+  it('stores the currency, and refuses accounts in another one', async () => {
+    const [pounds, euros] = [
+      await createAccount(userId, 100),
+      await createAccount(userId, 50, 'EUR'),
+    ];
+    const { id } = await create(1000, [euros]);
+    expect(await read(id)).toMatchObject({
+      currency: 'EUR',
+      currentAmount: 50,
+    });
+
+    const error = "The linked accounts must use the goal's currency";
+    await expect(create(1000, [pounds, euros])).rejects.toThrow(error);
+    await expect(
+      service.update({
+        savingGoalId: id,
+        userId,
+        request: { accounts: [pounds] },
+      }),
+    ).rejects.toThrow(error);
+
+    await service.update({
+      savingGoalId: id,
+      userId,
+      request: { accounts: [pounds], currency: 'GBP' },
+    });
+    expect(await read(id)).toMatchObject({
+      currency: 'GBP',
+      currentAmount: 100,
+    });
+  });
+
+  it('follows its only account when a bank sync changes the currency', async () => {
+    const [synced, other] = [
+      await createAccount(userId, 100),
+      await createAccount(userId, 50),
+    ];
+    const only = await create(1000, [synced]);
+    const both = await create(1000, [synced, other]);
+    const accounts = dataSource.getRepository(Account);
+
+    await updateSyncedAccount(
+      accounts,
+      await accounts.findOneByOrFail({ id: synced }),
+      { currency: 'eur' },
+    );
+
+    expect(await read(only.id)).toMatchObject({
+      currency: 'EUR',
+      currentAmount: 100,
+    });
+    expect(await read(both.id)).toMatchObject({
+      currency: 'GBP',
+      currentAmount: 50,
+    });
+  });
+
+  it('gives existing goals the currency that the apps showed', async () => {
+    const migration = new AddSavingGoalCurrency1798700000000();
+    const [euros, pounds, others] = [
+      await createAccount(userId, 1, 'EUR'),
+      await createAccount(userId, 1),
+      await createAccount(otherUserId, 1, 'USD'),
+    ];
+    const runner = dataSource.createQueryRunner();
+    await runner.startTransaction();
+    try {
+      await migration.down(runner);
+      await runner.query(
+        `UPDATE "users" SET "default_currency" = 'jpy' WHERE "id" = $1`,
+        [userId],
+      );
+      const goals: [string, string[], string][] = [
+        [userId, [euros], 'EUR'],
+        // The first account, whatever the order in the goal.
+        [userId, [pounds, euros], 'EUR'],
+        // The default currency: the accounts are gone, or aren't the user's.
+        [userId, [randomUUID()], 'JPY'],
+        [userId, [], 'JPY'],
+        [userId, [others], 'JPY'],
+        // This user has no default currency.
+        [otherUserId, [], 'GBP'],
+      ];
+      const ids: string[] = [];
+      for (const [owner, accounts] of goals) {
+        const [{ id }]: { id: string }[] = await runner.query(
+          `INSERT INTO "saving_goals" ("name", "target_amount", "accounts", "userId")
+           VALUES ('Goal', 10, $1, $2) RETURNING "id"`,
+          [accounts.join(','), owner],
+        );
+        ids.push(id);
+      }
+
+      await migration.up(runner);
+
+      const rows = await runner.query(
+        `SELECT "currency" FROM "saving_goals" WHERE "id" = ANY($1) ORDER BY array_position($1, "id")`,
+        [ids],
+      );
+      expect(rows.map((row: { currency: string }) => row.currency)).toEqual(
+        goals.map(([, , currency]) => currency),
+      );
+    } finally {
+      await runner.rollbackTransaction();
+      await runner.release();
+    }
   });
 
   it('replaces the linked accounts', async () => {

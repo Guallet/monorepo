@@ -19,10 +19,7 @@ import { InstitutionsService } from '../institutions/institutions.service';
 import { balanceAdjustment } from './balance-adjustment';
 import { removeEntity } from 'src/database/remove-entity';
 
-/**
- * The order accounts are listed in. The apps show a saving goal in the currency
- * of its first linked account, so the goal's balance must use this order too.
- */
+/** The order accounts are listed in. */
 export const ACCOUNT_ORDER = { created_at: 'ASC', id: 'ASC' } as const;
 
 @Injectable()
@@ -170,6 +167,10 @@ export class AccountsService {
         );
       }
 
+      if (currency.toUpperCase() !== dbEntity.currency.toUpperCase()) {
+        await this.changeSavingGoalsCurrency(manager, dbEntity, currency);
+      }
+
       if (typeof dto.balance === 'number' && dto.create_balance_transaction) {
         const amount = balanceAdjustment(dbEntity, {
           balance: dto.balance,
@@ -282,23 +283,51 @@ export class AccountsService {
     });
   }
 
+  /**
+   * A goal uses the currency of its accounts, so it follows its only account.
+   *
+   * @throws ConflictException if a goal has other accounts too
+   */
+  private async changeSavingGoalsCurrency(
+    manager: EntityManager,
+    account: Account,
+    currency: string,
+  ): Promise<void> {
+    const goals = (await this.lockLinkedSavingGoals(manager, account)).filter(
+      (goal) => goal.currency === account.currency.toUpperCase(),
+    );
+    if (goals.some(({ accounts }) => accounts.length > 1)) {
+      throw new ConflictException(
+        'Unlink the account from the saving goals it shares with other accounts before you change its currency',
+      );
+    }
+    for (const goal of goals) goal.currency = currency.toUpperCase();
+    if (goals.length > 0) await manager.getRepository(SavingGoal).save(goals);
+  }
+
   /** Goals keep a plain list of account ids, so no foreign key does this. */
   private async removeFromSavingGoals(
     manager: EntityManager,
     account: Account,
   ): Promise<void> {
-    const repository = manager.getRepository(SavingGoal);
-    const goals = await repository.find({
+    const linked = await this.lockLinkedSavingGoals(manager, account);
+    for (const goal of linked) {
+      goal.accounts = goal.accounts.filter((id) => id !== account.id);
+    }
+    if (linked.length > 0) {
+      await manager.getRepository(SavingGoal).save(linked);
+    }
+  }
+
+  private async lockLinkedSavingGoals(
+    manager: EntityManager,
+    account: Account,
+  ): Promise<SavingGoal[]> {
+    const goals = await manager.getRepository(SavingGoal).find({
       where: { userId: account.user_id },
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
-    const linked = goals.filter(({ accounts }) =>
-      accounts.includes(account.id),
-    );
-    for (const goal of linked) {
-      goal.accounts = goal.accounts.filter((id) => id !== account.id);
-    }
-    if (linked.length > 0) await repository.save(linked);
+    return goals.filter(({ accounts }) => accounts.includes(account.id));
   }
 }

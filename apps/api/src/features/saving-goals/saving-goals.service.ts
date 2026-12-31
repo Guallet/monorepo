@@ -13,6 +13,15 @@ import { ACCOUNT_ORDER } from 'src/features/accounts/accounts.service';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { removeEntity } from 'src/database/remove-entity';
 
+/** Balances in other currencies can't be added without an exchange rate. */
+function assertSameCurrency(currencies: string[], currency: string): void {
+  if (currencies.some((code) => code !== currency)) {
+    throw new BadRequestException(
+      "The linked accounts must use the goal's currency",
+    );
+  }
+}
+
 @Injectable()
 export class SavingGoalsService {
   private readonly logger = new Logger(SavingGoalsService.name);
@@ -33,26 +42,29 @@ export class SavingGoalsService {
   }
 
   /**
-   * Returns the ids without duplicates, as they are stored.
+   * Returns the accounts without duplicates, with their ids as they are stored.
    *
    * @throws BadRequestException if any of them isn't an account of the user
    */
-  private async getOwnedAccountIds(
+  private async getOwnedAccounts(
     userId: string,
     accountIds: string[],
-  ): Promise<string[]> {
+  ): Promise<{ ids: string[]; currencies: string[] }> {
     // UUIDs can be sent in upper case, but goals compare them as text.
     const ids = [...new Set(accountIds.map((id) => id.toLowerCase()))];
-    const owned = await this.accountRepository.countBy({
+    const owned = await this.accountRepository.find({
+      select: { id: true, currency: true },
       // One parameter: In() has one per id, and PostgreSQL takes 65,535.
-      id: Any(ids),
-      user_id: userId,
+      where: { id: Any(ids), user_id: userId },
     });
-    if (owned !== ids.length) {
+    if (owned.length !== ids.length) {
       // Doesn't say which one: it could be the account of another user.
       throw new BadRequestException('Account not found');
     }
-    return ids;
+    const currencies = new Set(
+      owned.map(({ currency }) => currency.toUpperCase()),
+    );
+    return { ids, currencies: [...currencies] };
   }
 
   async create({
@@ -62,12 +74,19 @@ export class SavingGoalsService {
     userId: string;
     request: CreateSavingGoalDto;
   }): Promise<SavingGoal> {
-    const accounts = await this.getOwnedAccountIds(userId, request.accounts);
+    const { ids: accounts, currencies } = await this.getOwnedAccounts(
+      userId,
+      request.accounts,
+    );
+    // Without a currency, it's the one the accounts share.
+    const currency = request.currency ?? currencies[0];
+    assertSameCurrency(currencies, currency);
     const savingGoal = this.repository.create({
       userId: userId,
       name: request.name,
       description: request.description,
       target_amount: request.targetAmount,
+      currency,
       target_date: request.targetDate
         ? new Date(request.targetDate)
         : undefined,
@@ -126,11 +145,21 @@ export class SavingGoalsService {
     }
 
     const { targetAmount, targetDate, accounts, ...fields } = request;
-    const accountIds = accounts
-      ? await this.getOwnedAccountIds(userId, accounts)
-      : goal.accounts;
+    const currency = request.currency ?? goal.currency;
+    let accountIds = goal.accounts;
+    if (accounts || currency !== goal.currency) {
+      const owned = await this.getOwnedAccounts(userId, accounts ?? accountIds);
+      // Older goals can mix currencies: those can still change the rest.
+      const isUnchanged =
+        currency === goal.currency &&
+        owned.ids.length === goal.accounts.length &&
+        owned.ids.every((id) => goal.accounts.includes(id));
+      if (!isUnchanged) assertSameCurrency(owned.currencies, currency);
+      accountIds = owned.ids;
+    }
     this.repository.merge(goal, fields);
     goal.accounts = accountIds;
+    goal.currency = currency;
     goal.target_amount = targetAmount ?? goal.target_amount;
     if (targetDate !== undefined) {
       goal.target_date = targetDate ? new Date(targetDate) : null;

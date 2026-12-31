@@ -18,7 +18,17 @@ describe('SavingGoalsService', () => {
     remove: vi.fn(),
   };
 
-  const mockAccountRepository = { find: vi.fn(), countBy: vi.fn() };
+  const mockAccountRepository = { find: vi.fn() };
+
+  /** The accounts of the user, found by the ids of a request. */
+  const owns = (accounts: Record<string, string>) =>
+    mockAccountRepository.find.mockResolvedValue(
+      Object.entries(accounts).map(([id, currency]) => ({ id, currency })),
+    );
+  const ownedQuery = (ids: string[]) => ({
+    select: { id: true, currency: true },
+    where: { id: Any(ids), user_id: 'user-123' },
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -82,7 +92,7 @@ describe('SavingGoalsService', () => {
         target_amount: createData.request.targetAmount,
       };
 
-      mockAccountRepository.countBy.mockResolvedValue(1);
+      owns({ 'account-1': 'GBP' });
       mockSavingGoalRepository.create.mockReturnValue(mockGoal);
       mockSavingGoalRepository.save.mockResolvedValue(mockGoal);
 
@@ -90,22 +100,21 @@ describe('SavingGoalsService', () => {
 
       expect(result).toEqual(mockGoal);
       expect(mockSavingGoalRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({ accounts: ['account-1'] }),
+        expect.objectContaining({ accounts: ['account-1'], currency: 'GBP' }),
       );
       expect(mockSavingGoalRepository.save).toHaveBeenCalledWith(mockGoal);
-      expect(mockAccountRepository.countBy).toHaveBeenCalledExactlyOnceWith({
-        id: Any(['account-1']),
-        user_id: 'user-123',
-      });
+      expect(mockAccountRepository.find).toHaveBeenCalledExactlyOnceWith(
+        ownedQuery(['account-1']),
+      );
     });
 
     it.each([
-      ['only', ['not-mine'], 0],
-      ['also', ['mine', 'not-mine'], 1],
+      ['only', ['not-mine'], {}],
+      ['also', ['mine', 'not-mine'], { mine: 'GBP' }],
     ])(
       "should save nothing with %s an account that isn't the user's",
       async (_name, accounts, owned) => {
-        mockAccountRepository.countBy.mockResolvedValue(owned);
+        owns(owned);
 
         await expect(
           service.create({
@@ -119,7 +128,7 @@ describe('SavingGoalsService', () => {
     );
 
     it('should link an account sent twice, in either case, once', async () => {
-      mockAccountRepository.countBy.mockResolvedValue(1);
+      owns({ 'ab-1': 'GBP' });
 
       await service.create({
         userId: 'user-123',
@@ -129,6 +138,43 @@ describe('SavingGoalsService', () => {
       expect(mockSavingGoalRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({ accounts: ['ab-1'] }),
       );
+    });
+
+    it('should save the currency of the accounts, or the one sent', async () => {
+      const create = (currency?: string) =>
+        service.create({
+          userId: 'user-123',
+          request: { name: 'Trip', targetAmount: 1, accounts: ['a'], currency },
+        });
+      owns({ a: 'eur' });
+      await create();
+      await create('EUR');
+
+      expect(
+        mockSavingGoalRepository.create.mock.calls.map(
+          ([goal]) => goal.currency,
+        ),
+      ).toEqual(['EUR', 'EUR']);
+    });
+
+    it.each([
+      ['in different currencies', undefined, { a: 'GBP', b: 'EUR' }],
+      ["not in the goal's currency", 'USD', { a: 'GBP', b: 'GBP' }],
+    ])('should save nothing with accounts %s', async (_name, currency, own) => {
+      owns(own);
+
+      await expect(
+        service.create({
+          userId: 'user-123',
+          request: {
+            name: 'Trip',
+            targetAmount: 1,
+            accounts: ['a', 'b'],
+            currency,
+          },
+        }),
+      ).rejects.toThrow("The linked accounts must use the goal's currency");
+      expect(mockSavingGoalRepository.save).not.toHaveBeenCalled();
     });
   });
 
@@ -262,15 +308,16 @@ describe('SavingGoalsService', () => {
         target_amount: 6000,
       });
       expect(mockSavingGoalRepository.save).toHaveBeenCalledWith(result);
-      expect(mockAccountRepository.countBy).not.toHaveBeenCalled();
+      expect(mockAccountRepository.find).not.toHaveBeenCalled();
     });
 
     it("should link other accounts of the user's", async () => {
       mockSavingGoalRepository.findOne.mockResolvedValue({
         id: 'goal-1',
         accounts: ['account-1', 'account-2'],
+        currency: 'GBP',
       });
-      mockAccountRepository.countBy.mockResolvedValue(1);
+      owns({ 'account-3': 'GBP' });
       mockSavingGoalRepository.save.mockImplementation((goal) => goal);
 
       await expect(
@@ -280,16 +327,68 @@ describe('SavingGoalsService', () => {
           request: { accounts: ['account-3'] },
         }),
       ).resolves.toMatchObject({ accounts: ['account-3'] });
-      expect(mockAccountRepository.countBy).toHaveBeenCalledExactlyOnceWith({
-        id: Any(['account-3']),
-        user_id: 'user-123',
+      expect(mockAccountRepository.find).toHaveBeenCalledExactlyOnceWith(
+        ownedQuery(['account-3']),
+      );
+    });
+
+    describe('currency', () => {
+      const update = (
+        goal: Partial<SavingGoal>,
+        request: Parameters<typeof service.update>[0]['request'],
+      ) => {
+        mockSavingGoalRepository.findOne.mockResolvedValue(goal);
+        mockSavingGoalRepository.save.mockImplementation((saved) => saved);
+        return service.update({
+          userId: 'user-123',
+          savingGoalId: 'goal-1',
+          request,
+        });
+      };
+      const error = "The linked accounts must use the goal's currency";
+
+      it('changes with the accounts', async () => {
+        owns({ b: 'EUR' });
+        await expect(
+          update(
+            { accounts: ['a'], currency: 'GBP' },
+            { accounts: ['b'], currency: 'EUR' },
+          ),
+        ).resolves.toEqual({ accounts: ['b'], currency: 'EUR' });
+      });
+
+      it.each([
+        ['accounts in another one', { accounts: ['b'] }],
+        ['one that its accounts do not use', { currency: 'USD' }],
+      ])('refuses %s, and saves nothing', async (_name, request) => {
+        owns({ b: 'EUR' });
+        await expect(
+          update({ accounts: ['a'], currency: 'GBP' }, request),
+        ).rejects.toThrow(error);
+        expect(mockSavingGoalRepository.save).not.toHaveBeenCalled();
+      });
+
+      it('lets a goal without accounts change it', async () => {
+        owns({});
+        await expect(
+          update({ accounts: [], currency: 'GBP' }, { currency: 'EUR' }),
+        ).resolves.toEqual({ accounts: [], currency: 'EUR' });
+      });
+
+      it('lets an older goal keep its mixed accounts', async () => {
+        owns({ a: 'GBP', b: 'EUR' });
+        const goal = { accounts: ['a', 'b'], currency: 'GBP' };
+        await expect(
+          update(goal, { accounts: ['B', 'a'], currency: 'GBP' }),
+        ).resolves.toMatchObject({ currency: 'GBP' });
+        await expect(update(goal, { currency: 'EUR' })).rejects.toThrow(error);
       });
     });
 
     it("should change nothing with an account that isn't the user's", async () => {
       const goal = { id: 'goal-1', name: 'Vacation', accounts: ['mine'] };
       mockSavingGoalRepository.findOne.mockResolvedValue(goal);
-      mockAccountRepository.countBy.mockResolvedValue(1);
+      owns({ mine: 'GBP' });
 
       await expect(
         service.update({

@@ -122,6 +122,7 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
       const request = {
         name: value.name.trim(),
         targetAmount: result.amount,
+        currency: selected?.currency,
         accounts: validIds,
       };
       try {
@@ -163,7 +164,7 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
   const selectedAccounts = accounts.filter((account) =>
     availableAccountIds.includes(account.id),
   );
-  const currency = selectedAccounts[0]?.currency ?? null;
+  const currency = selectedAccounts[0]?.currency ?? goal?.currency ?? null;
   const accountSummary = selectedAccounts
     .map((account) => account.name)
     .join(', ');

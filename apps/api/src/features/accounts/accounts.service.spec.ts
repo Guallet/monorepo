@@ -671,6 +671,7 @@ describe('AccountsService', () => {
       };
       mockAccountRepository.findOne.mockResolvedValue(existingAccount);
       mockAccountRepository.save.mockResolvedValue(existingAccount);
+      mockGoalRepository.find.mockResolvedValue([]);
 
       await service.update({
         accountId: 'account-1',
@@ -688,6 +689,49 @@ describe('AccountsService', () => {
       expect(mockAccountRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({ balance: 60, currency: 'EUR' }),
       );
+    });
+
+    describe('saving goals when the currency changes', () => {
+      const changeCurrency = (goals: Partial<SavingGoal>[]) => {
+        mockAccountRepository.findOne.mockResolvedValue({
+          id: 'account-1',
+          user_id: 'user-123',
+          currency: 'GBP',
+          type: AccountType.SAVINGS,
+        });
+        mockGoalRepository.find.mockResolvedValue(goals);
+        return service.update({
+          accountId: 'account-1',
+          userId: 'user-123',
+          dto: { currency: 'EUR' } as UpdateAccountRequest,
+        });
+      };
+
+      it('should change the goals that only have the account', async () => {
+        await changeCurrency([
+          { id: 'only', accounts: ['account-1'], currency: 'GBP' },
+          { id: 'not-linked', accounts: ['account-2'], currency: 'GBP' },
+          // It mixes currencies, and this account doesn't count towards it.
+          { id: 'older', accounts: ['account-1', 'other'], currency: 'EUR' },
+        ]);
+
+        expect(mockGoalRepository.save).toHaveBeenCalledExactlyOnceWith([
+          { id: 'only', accounts: ['account-1'], currency: 'EUR' },
+        ]);
+        expect(mockAccountRepository.save).toHaveBeenCalledOnce();
+      });
+
+      it('should save nothing if a goal has other accounts too', async () => {
+        await expect(
+          changeCurrency([
+            { id: 'only', accounts: ['account-1'], currency: 'GBP' },
+            { id: 'two', accounts: ['account-1', 'other'], currency: 'GBP' },
+          ]),
+        ).rejects.toThrow(ConflictException);
+
+        expect(mockGoalRepository.save).not.toHaveBeenCalled();
+        expect(mockAccountRepository.save).not.toHaveBeenCalled();
+      });
     });
 
     it('should not create adjustment transaction when balance difference is zero', async () => {

@@ -127,6 +127,7 @@ describe('Account balance updates on PostgreSQL', () => {
         userId,
         name: 'Goal',
         target_amount: 10,
+        currency: 'GBP',
         accounts: ids,
       })),
     );

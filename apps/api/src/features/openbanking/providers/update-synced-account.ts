@@ -30,6 +30,14 @@ export async function updateSyncedAccount(
     values,
   );
   if (!affected) throw new NotFoundException('Linked account not found');
+  if (values.currency && values.currency !== account.currency.toUpperCase()) {
+    // A saving goal uses the currency of its accounts, so it follows its only
+    // one. Goals keep their account ids as text, separated by commas.
+    await accounts.manager.query(
+      `UPDATE "saving_goals" SET "currency" = $1 WHERE "userId" = $2 AND "accounts" = $3`,
+      [values.currency, account.user_id, account.id],
+    );
+  }
   Object.assign(account, values);
 }
 
