@@ -182,7 +182,10 @@ So keep these rules instead:
   property in the constructor or give it a value.
 - When you build an entity or a DTO by hand, set every property that isn't
   optional.
-- When a column is nullable, say so in its type (`| null`).
+- When a column is nullable, say so in its type and give the column type too:
+  `@Column({ type: 'text', nullable: true }) notes: string | null`. TypeORM
+  can't read the column type from `string | null`, and the API doesn't start
+  without it.
 
 To check that only entities and DTOs depend on the option, run this from
 `apps/api`:
