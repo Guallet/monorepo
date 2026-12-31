@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountDto } from '@guallet/api-client';
-import { useTheme } from '@guallet/luna-mobile';
+import { AmountDisplay, useTheme } from '@guallet/luna-mobile';
 import { InstitutionAvatar } from './InstitutionAvatar';
-import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
+import { getAccountTypeLabel } from '../models/account';
 
 export function AccountRow({
   account,
@@ -53,18 +53,11 @@ export function AccountRow({
         </Text>
       </View>
       <View style={styles.amountColumn}>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.amount,
-            {
-              color: isNegative ? colors.status.error : colors.text.primary,
-              fontSize: typography.sizes.md,
-            },
-          ]}
-        >
-          {formatAccountCurrency(account.balance.amount, account.currency)}
-        </Text>
+        <AmountDisplay
+          amount={account.balance.amount}
+          currencyCode={account.currency}
+          style={[styles.amount, isNegative && { color: colors.status.error }]}
+        />
         <Text style={[styles.chevron, { color: colors.text.secondary }]}>
           ›
         </Text>
@@ -95,8 +88,7 @@ const styles = StyleSheet.create({
     maxWidth: '45%',
   },
   amount: {
-    fontVariant: ['tabular-nums'],
-    fontWeight: '700',
+    flexShrink: 1,
   },
   chevron: {
     fontSize: 25,
