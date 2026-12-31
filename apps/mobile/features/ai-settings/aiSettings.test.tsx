@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   back: vi.fn(),
   dismissTo: vi.fn(),
+  dispatch: vi.fn(),
+  preventRemove: vi.fn(),
   push: vi.fn(),
   replace: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
@@ -51,6 +53,10 @@ vi.mock('expo-router', () => {
   const router = { back, dismissTo, push, replace };
   return { useRouter: () => router };
 });
+vi.mock('expo-router/react-navigation', () => ({
+  useNavigation: () => ({ dispatch: mocks.dispatch }),
+  usePreventRemove: mocks.preventRemove,
+}));
 vi.mock('@guallet/luna-mobile', async () => {
   const { DefaultTheme } =
     await import('../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme');
@@ -233,6 +239,44 @@ it('adds a provider with a hidden token', async () => {
     apiToken: 'secret-token',
   });
   await until(() => expect(mocks.back).toHaveBeenCalledOnce());
+  // The token is gone from the memory of the app.
+  await until(() =>
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(0),
+  );
+});
+
+it('holds the screen while it saves, and asks before losing changes', async () => {
+  let save!: (value: object) => void;
+  api.ai.updateAgent.mockReturnValue(
+    new Promise((resolve) => {
+      save = resolve;
+    }),
+  );
+  const leave = () =>
+    act(async () => {
+      const [isHeld, onLeave] = mocks.preventRemove.mock.lastCall as [
+        boolean,
+        (event: { data: { action: string } }) => void,
+      ];
+      if (isHeld) onLeave({ data: { action: 'GO_BACK' } });
+    });
+  show(<AiAgentScreen agentId="coach" />);
+  await until(() => expect(input('Name').props.value).toBe('Coach'));
+  await leave();
+  expect(mocks.alert).not.toHaveBeenCalled();
+
+  await type('Name', 'Analyst');
+  await leave();
+  expect(mocks.alert).toHaveBeenCalledOnce();
+
+  await press('Save agent');
+  expect(mocks.preventRemove.mock.lastCall![0]).toBe(true);
+  await leave();
+  expect(mocks.alert).toHaveBeenCalledOnce();
+
+  await act(async () => save(coach));
+  await until(() => expect(mocks.back).toHaveBeenCalledOnce());
+  expect(mocks.preventRemove.mock.lastCall![0]).toBe(false);
 });
 
 it('says why a token was not accepted, and keeps the form', async () => {
@@ -330,13 +374,8 @@ it('changes an agent, and forgets the model with another provider', async () => 
   await press('Save agent');
   expect(api.ai.updateAgent).toHaveBeenCalledWith({
     id: 'coach',
-    request: {
-      connectionId: 'openai-key',
-      name: 'Coach',
-      modelId: 'gpt-mini',
-      modelName: 'GPT mini',
-      customPrompt: '',
-    },
+    // What was left as it was isn't sent.
+    request: { name: undefined, customPrompt: '' },
   });
 
   await act(async () => sheet('selection-sheet').props.onSelect('router-key'));

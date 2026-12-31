@@ -1,6 +1,7 @@
 import { SelectionSheet } from '@/components/ui/SelectionSheet';
 import { InstitutionText } from '@/features/institutions/components/InstitutionUi';
 import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
+import { useFormExit } from '@/utils/useFormExit';
 import {
   AI_PROVIDERS,
   type AiProvider,
@@ -14,12 +15,12 @@ import {
   useTheme,
   useToast,
 } from '@guallet/luna-mobile';
-import { revalidateLogic, useForm } from '@tanstack/react-form';
+import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { z } from 'zod';
-import { getProviderError, providerLabels } from '../aiSettings';
+import { getChange, getProviderError, providerLabels } from '../aiSettings';
 import { FormButtons } from './FormButtons';
 import { PickerField } from './PickerField';
 
@@ -78,19 +79,34 @@ export function ProviderForm({
           }
           await update.mutateAsync({
             id: connection.id,
-            request: { displayName, apiToken: apiToken || undefined },
+            // What didn't change here can have changed on another device.
+            request: {
+              displayName: getChange(displayName, defaultValues.displayName),
+              apiToken: apiToken || undefined,
+            },
           });
         });
         toast.success('Provider saved');
-        router.back();
+        finish();
       } catch (cause) {
         setError(getProviderError(cause));
       } finally {
-        // Mutations keep what they sent.
+        // Until then the mutation keeps the token.
         create.reset();
         update.reset();
       }
     },
+  });
+
+  const isDirty = useSelector(
+    form.store,
+    ({ values }) => JSON.stringify(values) !== JSON.stringify(defaultValues),
+  );
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  const finish = useFormExit({
+    isDirty,
+    isPending: isSubmitting || remove.isPending,
+    onClose: () => router.back(),
   });
 
   async function deleteConnection(id: string) {
@@ -98,7 +114,7 @@ export function ProviderForm({
     try {
       await onlineOnly(() => remove.mutateAsync(id));
       toast.success('Provider deleted');
-      router.back();
+      finish();
     } catch (cause) {
       setError(
         changeErrorMessage(cause, 'Couldn’t delete the provider. Try again.'),
@@ -121,94 +137,90 @@ export function ProviderForm({
       contentContainerStyle={{ padding: spacing.md }}
       keyboardShouldPersistTaps="handled"
     >
-      <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(isSubmitting) => (
-          <Stack gap={spacing.md}>
-            <form.Field name="provider">
-              {(field) => (
-                <>
-                  <PickerField
-                    // The API can't move a connection to another provider.
-                    disabled={Boolean(connection) || isSubmitting}
-                    label="Provider"
-                    onPress={() => {
-                      Keyboard.dismiss();
-                      setIsSheetOpen(true);
-                    }}
-                    placeholder="Choose a provider"
-                    value={providerLabels[field.state.value]}
-                  />
-                  <SelectionSheet
-                    onClose={() => setIsSheetOpen(false)}
-                    onSelect={(id) => field.handleChange(id as AiProvider)}
-                    options={AI_PROVIDERS.map((id) => ({
-                      id,
-                      label: providerLabels[id],
-                    }))}
-                    selectedId={field.state.value}
-                    title="Choose a provider"
-                    visible={isSheetOpen}
-                  />
-                </>
-              )}
-            </form.Field>
-            <form.Field name="displayName">
-              {(field) => (
-                <TextInput
-                  accessibilityHint={field.state.meta.errors[0]?.message}
-                  disabled={isSubmitting}
-                  error={field.state.meta.errors[0]?.message}
-                  label="Name"
-                  onBlur={field.handleBlur}
-                  onChangeText={field.handleChange}
-                  placeholder="For example, My OpenAI key"
-                  value={field.state.value}
-                />
-              )}
-            </form.Field>
-            <form.Field name="apiToken">
-              {(field) => (
-                <TextInput
-                  accessibilityHint={
-                    field.state.meta.errors[0]?.message ?? tokenHelp
-                  }
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  autoCorrect={false}
-                  description={tokenHelp}
-                  disabled={isSubmitting}
-                  error={field.state.meta.errors[0]?.message}
-                  label={tokenLabel}
-                  onBlur={field.handleBlur}
-                  onChangeText={field.handleChange}
-                  secureTextEntry
-                  spellCheck={false}
-                  value={field.state.value}
-                />
-              )}
-            </form.Field>
-            {error && <InstitutionText error>{error}</InstitutionText>}
-            <FormButtons
-              deletion={
-                connection && {
-                  label: 'Delete provider',
-                  title: 'Delete provider?',
-                  message:
-                    'This also deletes its agents and their chats. It cannot be undone.',
-                  isPending: remove.isPending,
-                  onConfirm: () => void deleteConnection(connection.id),
-                }
-              }
-              isSubmitting={isSubmitting}
-              onSubmit={() => {
-                if (!form.state.isSubmitting) void form.handleSubmit();
-              }}
-              submitLabel="Save provider"
-              submittingLabel="Checking and saving…"
+      <Stack gap={spacing.md}>
+        <form.Field name="provider">
+          {(field) => (
+            <>
+              <PickerField
+                // The API can't move a connection to another provider.
+                disabled={Boolean(connection) || isSubmitting}
+                label="Provider"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setIsSheetOpen(true);
+                }}
+                placeholder="Choose a provider"
+                value={providerLabels[field.state.value]}
+              />
+              <SelectionSheet
+                onClose={() => setIsSheetOpen(false)}
+                onSelect={(id) => field.handleChange(id as AiProvider)}
+                options={AI_PROVIDERS.map((id) => ({
+                  id,
+                  label: providerLabels[id],
+                }))}
+                selectedId={field.state.value}
+                title="Choose a provider"
+                visible={isSheetOpen}
+              />
+            </>
+          )}
+        </form.Field>
+        <form.Field name="displayName">
+          {(field) => (
+            <TextInput
+              accessibilityHint={field.state.meta.errors[0]?.message}
+              disabled={isSubmitting}
+              error={field.state.meta.errors[0]?.message}
+              label="Name"
+              onBlur={field.handleBlur}
+              onChangeText={field.handleChange}
+              placeholder="For example, My OpenAI key"
+              value={field.state.value}
             />
-          </Stack>
-        )}
-      </form.Subscribe>
+          )}
+        </form.Field>
+        <form.Field name="apiToken">
+          {(field) => (
+            <TextInput
+              accessibilityHint={
+                field.state.meta.errors[0]?.message ?? tokenHelp
+              }
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect={false}
+              description={tokenHelp}
+              disabled={isSubmitting}
+              error={field.state.meta.errors[0]?.message}
+              label={tokenLabel}
+              onBlur={field.handleBlur}
+              onChangeText={field.handleChange}
+              secureTextEntry
+              spellCheck={false}
+              value={field.state.value}
+            />
+          )}
+        </form.Field>
+        {error && <InstitutionText error>{error}</InstitutionText>}
+        <FormButtons
+          deletion={
+            connection && {
+              label: 'Delete provider',
+              title: 'Delete provider?',
+              message:
+                'This also deletes its agents and their chats. It cannot be undone.',
+              isPending: remove.isPending,
+              onConfirm: () => void deleteConnection(connection.id),
+            }
+          }
+          isSubmitting={isSubmitting}
+          onSubmit={() => {
+            if (!form.state.isSubmitting) void form.handleSubmit();
+          }}
+          submitLabel="Save provider"
+          submittingLabel="Checking and saving…"
+        />
+      </Stack>
     </KeyboardAwareScrollView>
   );
 }

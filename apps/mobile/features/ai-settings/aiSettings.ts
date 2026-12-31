@@ -20,3 +20,7 @@ export function getProviderError(error: unknown): string {
   }
   return changeErrorMessage(error, 'Couldn’t save the provider. Try again.');
 }
+
+/** What to send for a field: nothing if the user left it as it was. */
+export const getChange = (value: string, before: string) =>
+  value === before ? undefined : value;
