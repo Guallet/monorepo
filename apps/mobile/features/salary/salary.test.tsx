@@ -33,11 +33,7 @@ vi.mock('@/features/institutions/institutions', () => ({
 
 import { SalaryCalculatorScreen } from './SalaryCalculatorScreen';
 import { getSalaryBreakdown } from './salaryBreakdown';
-import {
-  DEFAULT_SALARY_INPUT,
-  groupPounds,
-  parseSalaryInput,
-} from './salaryInput';
+import { groupPounds, parsePercentage, parsePounds } from './salaryInput';
 
 const host = (name: string) => name as unknown as ElementType;
 let renderer: ReactTestRenderer;
@@ -78,6 +74,10 @@ it('shows the pay and every deduction, in the chosen period', async () => {
   choose('Show the breakdown: Annual');
   expect(labels()).toContain('Income tax: −£4,486.00');
   choose('Show the breakdown: Weekly');
+  expect(labels()).toContain('Take-home pay: £552.30');
+
+  type('Gross income in pounds', '');
+  type('Gross income in pounds', '35000');
   expect(labels()).toContain('Take-home pay: £552.30');
 });
 
@@ -124,39 +124,47 @@ it('hides the results while an amount is wrong', () => {
 
   choose('Pension contribution: Salary sacrifice');
   expect(labels()).toEqual([]);
+  type('Contribution as a percentage', '500');
+  expect(
+    byLabel('text-input', 'Contribution as a percentage').props.error,
+  ).toContain('between 0 and 100');
   type('Contribution as a percentage', '5');
   expect(labels()).not.toEqual([]);
   choose('Contribution in: £ per year');
   expect(
     byLabel('text-input', 'Contribution in pounds per year').props.value,
   ).toBe('');
+  expect(labels()).toEqual([]);
+  type('Gross income in pounds', '35000');
+  type('Contribution in pounds per year', '3000');
+  expect(labels()).toContain('Pension contribution: −£250.00');
+
+  type('Contribution in pounds per year', 'x');
+  choose('Pension contribution: None');
+  expect(labels()).not.toEqual([]);
 });
 
 it.each([
   ['100', 100],
   ['0', 0],
-  ['12.25', 12.25],
-  ['100.01', undefined],
-  ['-1', undefined],
-  ['', undefined],
-  ['1.234', undefined],
-])('reads a pension of %s percent', (pensionValue, expected) => {
-  const { values } = parseSalaryInput({
-    ...DEFAULT_SALARY_INPUT,
-    pensionType: 'salaryScrifice',
-    pensionValue,
-  });
-  expect(values?.pensionValue).toBe(expected);
+  ['12,25', 12.25],
+  ['100.01', null],
+  ['-1', null],
+  ['', null],
+  ['1.234', null],
+])('reads a pension of %s percent', (text, expected) => {
+  expect(parsePercentage(text)).toBe(expected);
 });
 
 it.each([
   ['1,000,000,000', 1_000_000_000],
-  ['1,000,000,001', undefined],
-  ['1,00', undefined],
-  ['10.5', undefined],
-])('reads an income of %s', (grossIncome, expected) => {
-  const { values } = parseSalaryInput({ ...DEFAULT_SALARY_INPUT, grossIncome });
-  expect(values?.grossIncome).toBe(expected);
+  ['1,000,000,001', null],
+  ['1,00', null],
+  ['10.5', null],
+  ['-10', null],
+  ['', null],
+])('reads an income of %s', (text, expected) => {
+  expect(parsePounds(text)).toBe(expected);
 });
 
 it('groups the thousands while typing', () => {

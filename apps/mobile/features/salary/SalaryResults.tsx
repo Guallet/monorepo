@@ -5,19 +5,28 @@ import {
 } from '@/features/institutions/components/InstitutionUi';
 import type { IncomeFrequency, SalaryResult } from '@guallet/calculators';
 import { useTheme } from '@guallet/luna-mobile';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { OptionGroup } from './OptionGroup';
-import { frequencyOptions } from './SalaryForm';
 import {
   formatPounds,
   getSalaryBreakdown,
   type BreakdownRow,
 } from './salaryBreakdown';
+import { frequencyOptions } from './salaryInput';
 
-export function SalaryResults({ result }: Readonly<{ result: SalaryResult }>) {
+interface SalaryResultsProps {
+  result: SalaryResult;
+  /** What the amounts of the breakdown are for. */
+  period: IncomeFrequency;
+  onPeriodChange: (period: IncomeFrequency) => void;
+}
+
+export function SalaryResults({
+  result,
+  period,
+  onPeriodChange,
+}: Readonly<SalaryResultsProps>) {
   const { colors, spacing, typography } = useTheme();
-  const [frequency, setFrequency] = useState<IncomeFrequency>('monthly');
   const pay = formatPounds(result.takeHomeMonthly);
   const otherPays = `${formatPounds(result.takeHomeAnnual)} a year · ${formatPounds(result.takeHomeWeekly)} a week`;
 
@@ -54,11 +63,11 @@ export function SalaryResults({ result }: Readonly<{ result: SalaryResult }>) {
         <InstitutionText heading>Pay breakdown</InstitutionText>
         <OptionGroup
           label="Show the breakdown"
-          onChange={setFrequency}
+          onChange={onPeriodChange}
           options={frequencyOptions}
-          value={frequency}
+          value={period}
         />
-        {getSalaryBreakdown(result, frequency).map((row) => (
+        {getSalaryBreakdown(result, period).map((row) => (
           <BreakdownRowView key={row.id} row={row} />
         ))}
       </InstitutionCard>
