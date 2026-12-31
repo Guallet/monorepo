@@ -1,0 +1,108 @@
+import {
+  InstitutionCard,
+  InstitutionText,
+  institutionStyles,
+} from '@/features/institutions/components/InstitutionUi';
+import type { IncomeFrequency, SalaryResult } from '@guallet/calculators';
+import { useTheme } from '@guallet/luna-mobile';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+import { OptionGroup } from './OptionGroup';
+import { frequencyOptions } from './SalaryForm';
+import {
+  formatPounds,
+  getSalaryBreakdown,
+  type BreakdownRow,
+} from './salaryBreakdown';
+
+export function SalaryResults({ result }: Readonly<{ result: SalaryResult }>) {
+  const { colors, spacing, typography } = useTheme();
+  const [frequency, setFrequency] = useState<IncomeFrequency>('monthly');
+  const pay = formatPounds(result.takeHomeMonthly);
+  const otherPays = `${formatPounds(result.takeHomeAnnual)} a year · ${formatPounds(result.takeHomeWeekly)} a week`;
+
+  return (
+    <>
+      <InstitutionCard>
+        <View
+          accessible
+          accessibilityLabel={`Take-home pay: ${pay} a month, ${otherPays}`}
+          style={{ gap: spacing.xs }}
+        >
+          <InstitutionText secondary>Take-home pay a month</InstitutionText>
+          <Text
+            style={{
+              color: colors.status.success,
+              fontSize: typography.sizes.xxl,
+              fontVariant: ['tabular-nums'],
+              fontWeight: '700',
+            }}
+          >
+            {pay}
+          </Text>
+          <InstitutionText secondary>{otherPays}</InstitutionText>
+        </View>
+      </InstitutionCard>
+
+      {result.pensionTaxRelief > 0 && (
+        <InstitutionText secondary>
+          {`Relief at source: each year you pay ${formatPounds(result.pensionDeduction)} and HMRC adds ${formatPounds(result.pensionTaxRelief)} of basic-rate tax relief to your pension pot.`}
+        </InstitutionText>
+      )}
+
+      <InstitutionCard>
+        <InstitutionText heading>Pay breakdown</InstitutionText>
+        <OptionGroup
+          label="Show the breakdown"
+          onChange={setFrequency}
+          options={frequencyOptions}
+          value={frequency}
+        />
+        {getSalaryBreakdown(result, frequency).map((row) => (
+          <BreakdownRowView key={row.id} row={row} />
+        ))}
+      </InstitutionCard>
+    </>
+  );
+}
+
+function BreakdownRowView({ row }: Readonly<{ row: BreakdownRow }>) {
+  const { colors, spacing, typography } = useTheme();
+  let labelColor = colors.text.primary;
+  let amountColor = colors.status.error;
+  let fontSize = typography.sizes.md;
+  let fontWeight: '400' | '700' = '400';
+  let marginLeft = 0;
+  if (row.kind === 'total') {
+    amountColor = colors.status.success;
+    fontWeight = '700';
+  }
+  if (row.kind === 'band') {
+    labelColor = colors.text.secondary;
+    fontSize = typography.sizes.sm;
+    marginLeft = spacing.md;
+  }
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${row.label}: ${row.amount}`}
+      style={[institutionStyles.row, { gap: spacing.sm, marginLeft }]}
+    >
+      <View style={institutionStyles.copy}>
+        <Text style={{ color: labelColor, fontSize, fontWeight }}>
+          {row.label}
+        </Text>
+      </View>
+      <Text
+        style={{
+          color: amountColor,
+          fontSize,
+          fontVariant: ['tabular-nums'],
+          fontWeight,
+        }}
+      >
+        {row.amount}
+      </Text>
+    </View>
+  );
+}

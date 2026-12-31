@@ -9,7 +9,7 @@ import {
   TAX_BAND_LABELS,
   type SalaryResult,
   type TaxBandResult,
-} from '../models/salary';
+} from '@guallet/calculators';
 
 interface SalaryBreakdownTableProps {
   result: SalaryResult;

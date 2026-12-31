@@ -20,7 +20,7 @@ The mobile app uses the same account and data as the web.
 | CSV import, export                   | Yes | Yes                        |
 | Notifications                        | Yes | Yes, inside the app        |
 | Loan, mortgage, stamp duty           | Yes | Yes                        |
-| Salary calculator                    | Yes | No                         |
+| Salary calculator                    | Yes | Yes                        |
 | Bank connections                     | Yes | No, set them up on the web |
 | API tokens, developer apps           | Yes | No                         |
 

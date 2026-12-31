@@ -1,5 +1,4 @@
 import { Currency, Money } from '@guallet/money';
-import { sumMoney } from '@/utils/sumMoney';
 
 export type IncomeFrequency = 'annual' | 'monthly' | 'weekly';
 export type PensionType = 'none' | 'salaryScrifice' | 'reliefAtSource';
@@ -33,7 +32,7 @@ export type TaxBandName =
   | 'niStandard'
   | 'niUpper';
 
-/** English names. Those of each language are under `screens.tools.salary.breakdown.bands.*`. */
+/** English names. Those of the web app in each language are under `screens.tools.salary.breakdown.bands.*`. */
 export const TAX_BAND_LABELS: Record<TaxBandName, string> = {
   basic: 'Basic rate ({{rate}})',
   higher: 'Higher rate ({{rate}})',
@@ -140,15 +139,16 @@ function gbp(amount: number): Money {
   return Money.from({ amount, currency: GBP });
 }
 
+function sum(amounts: number[]): Money {
+  return amounts.reduce((total, amount) => total.add(gbp(amount)), gbp(0));
+}
+
 /** The part of an amount above a threshold, or zero */
 function amountAbove(amount: number, threshold: number): number {
   return Math.max(0, gbp(amount).subtract(gbp(threshold)).amount);
 }
 
-export function normalizeToAnnual(
-  income: number,
-  frequency: IncomeFrequency,
-): number {
+function normalizeToAnnual(income: number, frequency: IncomeFrequency): number {
   if (frequency === 'monthly') return income * 12;
   if (frequency === 'weekly') return income * 52;
   return income;
@@ -170,7 +170,7 @@ function computePensionContribution(
   if (values.pensionMode === 'percentage') {
     return gbp(grossAnnual).percent(values.pensionValue).round().amount;
   }
-  // fixed is already annual (user enters monthly value? No — per plan it's annual)
+  // A fixed contribution is a yearly amount.
   return Math.min(values.pensionValue, grossAnnual);
 }
 
@@ -231,16 +231,10 @@ export function calculateSalary(values: SalaryValues): SalaryResult {
 
   const taxBands = values.isScotland ? SCOTLAND_TAX_BANDS : ENGLAND_TAX_BANDS;
   const incomeTaxBands = applyTaxBands(taxableIncome, taxBands);
-  const totalIncomeTax = sumMoney(
-    incomeTaxBands.map((b) => b.taxDue),
-    'GBP',
-  ).amount;
+  const totalIncomeTax = sum(incomeTaxBands.map((b) => b.taxDue)).amount;
 
   const niBands = applyNIBands(grossForNI);
-  const totalNI = sumMoney(
-    niBands.map((b) => b.taxDue),
-    'GBP',
-  ).amount;
+  const totalNI = sum(niBands.map((b) => b.taxDue)).amount;
 
   let studentLoanDeduction = 0;
   if (values.studentLoanPlan !== 'none') {
@@ -250,10 +244,12 @@ export function calculateSalary(values: SalaryValues): SalaryResult {
       .round().amount;
   }
 
-  const totalDeductions = sumMoney(
-    [totalIncomeTax, totalNI, studentLoanDeduction, pensionDeduction],
-    'GBP',
-  ).round();
+  const totalDeductions = sum([
+    totalIncomeTax,
+    totalNI,
+    studentLoanDeduction,
+    pensionDeduction,
+  ]).round();
 
   const takeHomeAnnual = gbp(grossAnnual).subtract(totalDeductions).round();
 

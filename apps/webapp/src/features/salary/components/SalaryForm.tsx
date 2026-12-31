@@ -15,7 +15,7 @@ import type {
   PensionType,
   SalaryValues,
   StudentLoanPlan,
-} from '../models/salary';
+} from '@guallet/calculators';
 
 interface SalaryFormProps {
   values: SalaryValues;

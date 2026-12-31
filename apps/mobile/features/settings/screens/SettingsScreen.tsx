@@ -22,6 +22,7 @@ import {
   HomeIcon,
   MailIcon,
   RepeatIcon,
+  SavingsIcon,
 } from '@guallet/luna-mobile/icons';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ExternalLink } from '@/components/external-link';
@@ -357,6 +358,12 @@ export default function SettingsScreen() {
             icon={<HomeIcon size={22} color={colors.accent.primary} />}
             label="Stamp duty calculator"
             onPress={() => router.push('/tools/stamp-duty')}
+            showChevron
+          />
+          <SettingsRow
+            icon={<SavingsIcon size={22} color={colors.accent.primary} />}
+            label="Salary calculator"
+            onPress={() => router.push('/tools/salary')}
             showChevron
           />
         </SettingsSection>

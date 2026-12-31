@@ -17,7 +17,7 @@ import { useLocale } from '@/i18n/useLocale';
 import { formatPercentage } from '@/utils/formatPercentage';
 import { SalaryBreakdownTable } from '../components/SalaryBreakdownTable';
 import { SalaryForm } from '../components/SalaryForm';
-import { calculateSalary, type SalaryValues } from '../models/salary';
+import { calculateSalary, type SalaryValues } from '@guallet/calculators';
 
 function fmtCurrency(value: number, options?: MoneyFormatOptions): string {
   return Money.fromCurrencyCode({ amount: value, currencyCode: 'GBP' }).format({
