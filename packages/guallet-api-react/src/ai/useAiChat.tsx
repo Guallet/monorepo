@@ -60,6 +60,16 @@ export function useAiChatMutations() {
     onSuccess: invalidateSessions,
   });
 
+  const renameChatSessionMutation = useUserScopedMutation({
+    mutationFn: async ({ id, title }: { id: string; title: string }) => {
+      return await gualletClient.ai.updateChatSession({
+        id,
+        request: { title },
+      });
+    },
+    onSuccess: invalidateSessions,
+  });
+
   const deleteChatSessionMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteChatSession(id);
@@ -74,6 +84,7 @@ export function useAiChatMutations() {
 
   return {
     createChatSessionMutation,
+    renameChatSessionMutation,
     deleteChatSessionMutation,
   };
 }

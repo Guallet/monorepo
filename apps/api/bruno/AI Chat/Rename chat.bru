@@ -1,0 +1,17 @@
+meta {
+  name: Rename chat
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/ai/chat/sessions/{{chatSessionId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "title": "Food spending"
+  }
+}

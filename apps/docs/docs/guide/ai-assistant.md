@@ -14,6 +14,9 @@ last year?". It uses an AI provider that you choose and pay for.
    optionally write a prompt with your preferences.
 3. Open **AI assistant** and start a chat.
 
+In the mobile app, the chats are in **Settings**, under **AI assistant**. Add the
+provider and the agent on the web first.
+
 Your token is stored encrypted. Guallet only shows its last characters.
 
 ## What the model sees
@@ -36,5 +39,10 @@ its own privacy policy.
 - It can't tell you about a single transaction, unless you type it in the chat.
   An [AI client connected to Guallet](ai-clients.md) can.
 - It can be wrong. Check important figures in [Reports](reports.md).
+
+## Your chats
+
+A chat takes its name from your first message. In the mobile app you can rename it.
+If a reply fails or you stop it, the mobile app can ask for it again.
 
 Chats are deleted 30 days after the last message.

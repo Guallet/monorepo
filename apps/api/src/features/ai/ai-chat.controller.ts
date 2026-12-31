@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Res,
   UseGuards,
@@ -27,6 +28,7 @@ import { AiChatMessageDto } from './dto/ai-chat-message.dto';
 import { AiChatSessionDto } from './dto/ai-chat-session.dto';
 import { CreateAiChatSessionDto } from './dto/create-ai-chat-session.dto';
 import { SendAiChatMessageDto } from './dto/send-ai-chat-message.dto';
+import { UpdateAiChatSessionDto } from './dto/update-ai-chat-session.dto';
 
 @Controller('ai/chat')
 @ApiTags('AI')
@@ -55,6 +57,23 @@ export class AiChatController {
     return await this.aiChatService.createSession({
       userId: user.id,
       agentId: dto.agentId,
+    });
+  }
+
+  @ApiOperation({ summary: 'renameSession' })
+  @ApiOkResponse({ type: () => AiChatSessionDto })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ type: () => UpdateAiChatSessionDto })
+  @Patch('sessions/:id')
+  async renameSession(
+    @RequestUser() user: UserPrincipal,
+    @Param('id') id: string,
+    @Body() dto: UpdateAiChatSessionDto,
+  ): Promise<AiChatSessionDto> {
+    return await this.aiChatService.renameSession({
+      userId: user.id,
+      sessionId: id,
+      title: dto.title,
     });
   }
 

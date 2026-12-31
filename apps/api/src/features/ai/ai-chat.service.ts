@@ -21,6 +21,7 @@ const PROVIDER_BASE_URLS: Record<AiProvider, string> = {
 const HISTORY_MESSAGE_LIMIT = 20;
 const MAX_OUTPUT_TOKENS = 1500;
 const SESSION_TITLE_MAX_LENGTH = 60;
+const DEFAULT_SESSION_TITLE = 'New chat';
 
 // Guardrail layer 1: server-owned policy that always precedes any
 // user-controlled text. The agent's custom prompt and the financial data
@@ -76,12 +77,31 @@ export class AiChatService {
       user_id: userId,
       agent_id: agent.id,
       agent,
-      title: 'New chat',
+      title: DEFAULT_SESSION_TITLE,
     });
 
     return AiChatSessionDto.fromDomain(
       await this.sessionRepository.save(session),
     );
+  }
+
+  async renameSession({
+    userId,
+    sessionId,
+    title,
+  }: {
+    userId: string;
+    sessionId: string;
+    title: string;
+  }): Promise<AiChatSessionDto> {
+    const session = await this.findSessionForUser({ userId, sessionId });
+    // Chats are sorted, and deleted, by the date of their last message.
+    await this.sessionRepository.update(
+      { id: sessionId, user_id: userId },
+      { title, updated_at: session.updated_at },
+    );
+    session.title = title;
+    return AiChatSessionDto.fromDomain(session);
   }
 
   async deleteSession({
@@ -140,21 +160,26 @@ export class AiChatService {
       throw new NotFoundException('AI chat session not found');
     }
 
-    const isFirstMessage =
-      (await this.messageRepository.count({
-        where: { user_id: userId, session_id: sessionId },
-      })) === 0;
+    const lastMessage = await this.messageRepository.findOne({
+      where: { user_id: userId, session_id: sessionId },
+      order: { created_at: 'DESC' },
+    });
 
-    await this.messageRepository.save(
-      this.messageRepository.create({
-        user_id: userId,
-        session_id: sessionId,
-        role: 'user',
-        content,
-      }),
-    );
+    // Sending a message again that got no reply is a retry, not a new message.
+    const isRetry =
+      lastMessage?.role === 'user' && lastMessage.content === content;
+    if (!isRetry) {
+      await this.messageRepository.save(
+        this.messageRepository.create({
+          user_id: userId,
+          session_id: sessionId,
+          role: 'user',
+          content,
+        }),
+      );
+    }
 
-    if (isFirstMessage) {
+    if (!lastMessage && session.title === DEFAULT_SESSION_TITLE) {
       session.title = this.createSessionTitle(content);
     }
     await this.sessionRepository.save(session);
@@ -250,7 +275,7 @@ export class AiChatService {
   private createSessionTitle(content: string): string {
     const collapsed = content.replace(/\s+/g, ' ').trim();
     if (collapsed.length <= SESSION_TITLE_MAX_LENGTH) {
-      return collapsed || 'New chat';
+      return collapsed || DEFAULT_SESSION_TITLE;
     }
     return `${collapsed.slice(0, SESSION_TITLE_MAX_LENGTH - 1)}…`;
   }

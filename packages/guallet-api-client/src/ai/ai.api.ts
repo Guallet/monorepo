@@ -10,6 +10,7 @@ import {
   CreateAiProviderConnectionRequest,
   SendAiChatMessageRequest,
   UpdateAiAgentRequest,
+  UpdateAiChatSessionRequest,
   UpdateAiProviderConnectionRequest,
 } from './ai.models';
 
@@ -112,6 +113,22 @@ export class AiApi {
         payload: request,
       },
     );
+  }
+
+  async updateChatSession({
+    id,
+    request,
+  }: {
+    id: string;
+    request: UpdateAiChatSessionRequest;
+  }): Promise<AiChatSessionDto> {
+    return await this.client.patch<
+      AiChatSessionDto,
+      UpdateAiChatSessionRequest
+    >({
+      path: `${CHAT_SESSIONS_PATH}/${id}`,
+      payload: request,
+    });
   }
 
   async deleteChatSession(id: string): Promise<AiChatSessionDto> {
