@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_DEV ? 'Guallet (Dev)' : 'Guallet',
   owner: 'guallet',
   slug: 'guallet',
-  version: '0.2.0',
+  version: '0.3.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'guallet',
@@ -55,6 +55,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'react-native-email-link',
+    [
+      'expo-local-authentication',
+      {
+        faceIDPermission:
+          'Guallet uses Face ID to unlock the app and protect your financial data.',
+      },
+    ],
     [
       '@sentry/react-native/expo',
       {

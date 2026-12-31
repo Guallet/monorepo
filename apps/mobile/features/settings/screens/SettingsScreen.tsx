@@ -27,6 +27,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ExternalLink } from '@/components/external-link';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsSection } from '../components/SettingsSection';
+import { BiometricLockRow } from '../components/BiometricLockRow';
 import { PreferencesSection } from '../components/PreferencesSection';
 import { useMobileUserPreferences } from '../useMobileUserPreferences';
 
@@ -291,6 +292,10 @@ export default function SettingsScreen() {
         )}
 
         <PreferencesSection />
+
+        <SettingsSection title="Security">
+          <BiometricLockRow />
+        </SettingsSection>
 
         <SettingsSection title="Institutions">
           <SettingsRow

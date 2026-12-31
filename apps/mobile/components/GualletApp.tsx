@@ -1,4 +1,5 @@
 import { AuthProvider } from '@/auth/MobileAuthProvider';
+import { AppLockProvider } from '@/features/app-lock/AppLockProvider';
 import { AuthNavigator } from '@/auth/auth-navigator';
 import { useAppState } from '@/hooks/useAppState';
 import { useOnlineManager } from '@/hooks/useOnlineManager';
@@ -70,7 +71,9 @@ function AppNavigation() {
                 <AuthProvider>
                   <GualletClientProvider client={gualletClient}>
                     <AlertProvider>
-                      <AuthNavigator />
+                      <AppLockProvider>
+                        <AuthNavigator />
+                      </AppLockProvider>
                       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
                     </AlertProvider>
                   </GualletClientProvider>
