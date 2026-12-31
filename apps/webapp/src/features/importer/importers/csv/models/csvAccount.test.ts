@@ -26,6 +26,7 @@ describe('CSV account mappings', () => {
       { Account: 'Savings' },
       { Account: '' },
       { Account: null },
+      { Account: '  ' },
       { Account: 'Savings' },
     ];
     const keys = getAccountKeys(rows, 'Account');
@@ -34,6 +35,7 @@ describe('CSV account mappings', () => {
     expect(rows.map((row) => getAccountKey(row, 'Account'))).toEqual([
       'account',
       'Savings',
+      'default',
       'default',
       'default',
       'Savings',

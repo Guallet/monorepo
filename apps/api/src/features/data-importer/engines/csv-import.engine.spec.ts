@@ -350,6 +350,24 @@ describe('CsvImportEngine', () => {
     ]);
   });
 
+  it('saves rows with a blank account in the default account', async () => {
+    const { accounts, run, save } = setup();
+    const [row] = rows(1);
+
+    await expect(
+      run({
+        csvData: ['', '  ', null].map((Account) => ({ ...row, Account })),
+        accountMappings: {
+          default: { id: 'account-2', name: 'Savings', shouldCreate: false },
+        },
+      }),
+    ).resolves.toEqual({ processed: 3, failed: 0 });
+    expect(accounts.create).not.toHaveBeenCalled();
+    expect(save.mock.calls[0][0]).toEqual(
+      Array(3).fill(expect.objectContaining({ accountId: 'account-2' })),
+    );
+  });
+
   it('does not log uploaded values', async () => {
     const { run } = setup();
     const logged = captureLogs();

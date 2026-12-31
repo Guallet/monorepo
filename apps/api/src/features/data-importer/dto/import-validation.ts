@@ -65,28 +65,42 @@ function findRowCountProblem(count: number): string | undefined {
   return undefined;
 }
 
-export const findCsvDataProblem: FindProblem = (rows) => {
-  if (!Array.isArray(rows)) return 'must be a list of rows';
-  const problem = findRowCountProblem(rows.length);
-  if (problem) return problem;
-
-  for (const [index, row] of (rows as unknown[]).entries()) {
-    const name = `row ${index + 1}`;
-    if (!isRecord(row)) return `${name} must be an object`;
-    const cells = Object.entries(row);
-    if (cells.length > IMPORT_LIMITS.columns) {
-      return `${name} has more than ${IMPORT_LIMITS.columns} columns`;
+function findCsvRowProblem(row: unknown): string | undefined {
+  if (!isRecord(row)) return 'must be an object';
+  const cells = Object.entries(row);
+  if (cells.length > IMPORT_LIMITS.columns) {
+    return `has more than ${IMPORT_LIMITS.columns} columns`;
+  }
+  for (const [column, value] of cells) {
+    if (typeof value === 'object' && value !== null) {
+      return 'has a list or an object in a cell';
     }
-    for (const [column, value] of cells) {
-      if (typeof value === 'object' && value !== null) {
-        return `${name} has a list or an object in a cell`;
-      }
-      if (isTooLong(column) || isTooLong(value)) {
-        return `${name} has a cell or a column name ${TOO_LONG}`;
-      }
+    if (isTooLong(column) || isTooLong(value)) {
+      return `has a cell or a column name ${TOO_LONG}`;
     }
   }
   return undefined;
+}
+
+/** The first problem of a list, after the position of the item that has it. */
+function findItemProblem<T>(
+  name: string,
+  items: T[],
+  findProblem: (item: T) => string | undefined,
+): string | undefined {
+  for (const [index, item] of items.entries()) {
+    const problem = findProblem(item);
+    if (problem) return `${name} ${index + 1} ${problem}`;
+  }
+  return undefined;
+}
+
+export const findCsvDataProblem: FindProblem = (rows) => {
+  if (!Array.isArray(rows)) return 'must be a list of rows';
+  return (
+    findRowCountProblem(rows.length) ??
+    findItemProblem('row', rows as unknown[], findCsvRowProblem)
+  );
 };
 
 const REQUIRED_COLUMNS = ['date', 'amount'];
@@ -118,9 +132,26 @@ export const findFieldMappingsProblem: FindProblem = (
   return undefined;
 };
 
+function findMappingProblem([key, mapping]: [string, unknown]):
+  | string
+  | undefined {
+  if (!isRecord(mapping)) return 'must be an object';
+  const { id, name, shouldCreate } = mapping;
+  if (isTooLong(key) || isTooLong(name)) return `is ${TOO_LONG}`;
+  if (id !== undefined && id !== null && !isUUID(id)) {
+    return 'must have a UUID as its id';
+  }
+  if (typeof name !== 'string') return 'must have a name';
+  if (typeof shouldCreate !== 'boolean') {
+    return 'must have shouldCreate as true or false';
+  }
+  if (!id && shouldCreate && !name.trim()) return 'needs a name to create it';
+  return undefined;
+}
+
 const findMappingsProblem = (
   mappings: unknown,
-  findMappingProblem: (
+  findOtherProblem: (
     mapping: Record<string, unknown>,
   ) => string | undefined = () => undefined,
 ): string | undefined => {
@@ -130,25 +161,13 @@ const findMappingsProblem = (
     return `has more than ${IMPORT_LIMITS.mappings} mappings`;
   }
 
-  for (const [index, [key, mapping]] of entries.entries()) {
-    const name = `mapping ${index + 1}`;
-    if (!isRecord(mapping)) return `${name} must be an object`;
-    const { id, name: label, shouldCreate } = mapping;
-    if (isTooLong(key) || isTooLong(label)) return `${name} is ${TOO_LONG}`;
-    if (id !== undefined && id !== null && !isUUID(id)) {
-      return `${name} must have a UUID as its id`;
-    }
-    if (typeof label !== 'string') return `${name} must have a name`;
-    if (typeof shouldCreate !== 'boolean') {
-      return `${name} must have shouldCreate as true or false`;
-    }
-    if (!id && shouldCreate && !label.trim()) {
-      return `${name} needs a name to create it`;
-    }
-    const problem = findMappingProblem(mapping);
-    if (problem) return `${name} ${problem}`;
-  }
-  return undefined;
+  return findItemProblem(
+    'mapping',
+    entries,
+    (entry) =>
+      findMappingProblem(entry) ??
+      findOtherProblem(entry[1] as Record<string, unknown>),
+  );
 };
 
 export const findAccountMappingsProblem: FindProblem = (mappings) =>
@@ -187,6 +206,22 @@ const JSON_TEXT_FIELDS = [
   'category',
 ];
 
+function findJsonTransactionProblem(transaction: unknown): string | undefined {
+  if (!isRecord(transaction)) return 'must be an object';
+  const { date, amount } = transaction;
+  if (typeof date !== 'string') return 'must have a date as text';
+  if (typeof amount !== 'string' && !(amount instanceof JsonNumber)) {
+    return 'must have an amount as a number or text';
+  }
+  const field = JSON_TEXT_FIELDS.find(
+    (name) => typeof (transaction[name] ?? '') !== 'string',
+  );
+  if (field) return `must have its ${field} as text`;
+  return Object.values(transaction).some(isTooLong)
+    ? `has a value ${TOO_LONG}`
+    : undefined;
+}
+
 export const findJsonContentProblem: FindProblem = (content) => {
   if (typeof content !== 'string') return 'must be text';
   let transactions: unknown;
@@ -196,26 +231,12 @@ export const findJsonContentProblem: FindProblem = (content) => {
     return 'is not valid JSON';
   }
   if (!Array.isArray(transactions)) return 'must be a list of transactions';
-  const problem = findRowCountProblem(transactions.length);
-  if (problem) return problem;
-
-  for (const [index, transaction] of (transactions as unknown[]).entries()) {
-    const name = `transaction ${index + 1}`;
-    if (!isRecord(transaction)) return `${name} must be an object`;
-    const { date, amount } = transaction;
-    if (typeof date !== 'string') return `${name} must have a date as text`;
-    if (typeof amount !== 'string' && !(amount instanceof JsonNumber)) {
-      return `${name} must have an amount as a number or text`;
-    }
-    for (const field of JSON_TEXT_FIELDS) {
-      const value = transaction[field] ?? '';
-      if (typeof value !== 'string') {
-        return `${name} must have its ${field} as text`;
-      }
-    }
-    if (Object.values(transaction).some(isTooLong)) {
-      return `${name} has a value ${TOO_LONG}`;
-    }
-  }
-  return undefined;
+  return (
+    findRowCountProblem(transactions.length) ??
+    findItemProblem(
+      'transaction',
+      transactions as unknown[],
+      findJsonTransactionProblem,
+    )
+  );
 };

@@ -161,7 +161,9 @@ export class CsvImportEngine implements ImportEngine {
     amountFormat: AmountFormat | undefined,
     rejected: RejectedRows,
   ): PreparedTransaction | null {
-    const accountKey = (row[fieldMappings.account] as string) || 'default';
+    // Only spaces is no account, like an empty cell.
+    const accountValue = String(row[fieldMappings.account] ?? '');
+    const accountKey = accountValue.trim() ? accountValue : 'default';
     const categoryKey = row[fieldMappings.category] as string | undefined;
 
     const accountId = accountIdMap.get(accountKey);
