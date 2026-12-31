@@ -16,6 +16,9 @@ Choose **Add transaction** for cash or for an account you track by hand.
 Connected accounts sync on their own. A transaction has an account, a
 description, an amount, a date, and optionally a category and notes.
 
+Choosing an account in another currency changes the currency of the transaction,
+but not its amount: Guallet doesn't convert it. Check the amount before you save.
+
 Adding a transaction doesn't change the balance of its account. See
 [balances of manual accounts](accounts.md#add-an-account-by-hand).
 

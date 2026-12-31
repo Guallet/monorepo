@@ -17,7 +17,6 @@ import { FormCard } from '@/components/Forms/FormCard';
 import { FormSection } from '@/components/Forms/FormSection';
 import { DateInput } from '@mantine/dates';
 import { UseFormReturnType } from '@mantine/form';
-import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 
@@ -28,7 +27,8 @@ export type TransactionFormData = {
   notes?: string | null;
   amount: number;
   currency: string | null;
-  date: Date;
+  /** `YYYY-MM-DD`, the value Mantine date inputs give. */
+  date: string;
   categoryId?: string | null;
 };
 
@@ -45,28 +45,27 @@ export function TransactionFormFields({
     form.values.categoryId ?? null,
   );
   const defaultCurrency = useDefaultCurrency();
-  const previousAccountIdRef = useRef<string | null>(null);
 
   const selectedCurrency = form.values.currency
     ? Currency.fromISOCode(form.values.currency)
     : Currency.fromISOCode(defaultCurrency);
 
-  useEffect(() => {
-    const accountId = form.values.accountId || null;
+  // Only when the user picks an account, never when a saved transaction loads:
+  // its currency can differ from the account's, such as a payment abroad.
+  function onAccountChanged(accountId: string | null) {
+    const currencyOf = (id: string | null) =>
+      accounts.find((account) => account.id === id)?.currency;
+    const newCurrency = currencyOf(accountId);
 
-    const accountChanged = accountId !== previousAccountIdRef.current;
-
-    previousAccountIdRef.current = accountId;
-
-    const accountCurrency =
-      accounts.find((account) => account.id === accountId)?.currency ?? null;
-
-    const currencyMissing = !form.values.currency;
-
-    if (accountCurrency && (accountChanged || currencyMissing)) {
-      form.setFieldValue('currency', accountCurrency);
+    if (
+      newCurrency &&
+      (!form.values.currency ||
+        newCurrency !== currencyOf(form.values.accountId))
+    ) {
+      form.setFieldValue('currency', newCurrency);
     }
-  }, [accounts, form, form.values.accountId, form.values.currency]);
+    form.setFieldValue('accountId', accountId ?? '');
+  }
 
   return (
     <FormCard>
@@ -138,6 +137,7 @@ export function TransactionFormFields({
             )}
             inputWrapperOrder={['label', 'input', 'description', 'error']}
             {...form.getInputProps('accountId')}
+            onChange={onAccountChanged}
           />
           <DateInput
             required
