@@ -1501,6 +1501,7 @@
         "preview_other": "Mostrando {{shown}} de {{count}} transacciones",
         "summary": {
           "error": {
+            "invalid": "No se ha importado nada, porque el archivo o sus correspondencias no son válidos. {{reason}}",
             "message": "No hemos podido confirmar que la importación haya empezado. Revisa tus transacciones antes de volver a intentarlo.",
             "title": "Error de importación"
           },

@@ -19,11 +19,12 @@ import {
 import { useTheme } from '@guallet/luna-mobile';
 import { useAuth } from '@guallet/auth';
 import { AMOUNT_FORMATS, type AmountFormat } from '@guallet/money';
-import type {
-  AccountMapping,
-  CategoryMapping,
-  DataImportStatus,
-  FieldMappings,
+import {
+  ApiError,
+  type AccountMapping,
+  type CategoryMapping,
+  type DataImportStatus,
+  type FieldMappings,
 } from '@guallet/api-client';
 import { useImportDraft } from './ImportDraftProvider';
 import { watchImportJob } from './ImportJobMonitor';
@@ -707,6 +708,12 @@ export function PreviewImportScreen() {
       });
     } catch (cause) {
       await queryClient.invalidateQueries();
+      const reason =
+        cause instanceof ApiError ? await cause.readDetail() : undefined;
+      if (reason) {
+        setError(reason);
+        return;
+      }
       setError(
         cause instanceof Error ? cause.message : 'Could not start the import.',
       );
