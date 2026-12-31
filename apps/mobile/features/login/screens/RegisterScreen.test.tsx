@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   createAccount: vi.fn(),
   loginWithProvider: vi.fn(),
+  getSession: vi.fn(),
   replace: vi.fn(),
   alert: vi.fn(),
   config: { WEBAPP_URL: '' },
@@ -19,6 +20,9 @@ vi.mock('expo-router', () => ({
   useRouter: () => ({ replace: mocks.replace }),
 }));
 vi.mock('@/BuildConfig', () => ({ BuildConfig: mocks.config }));
+vi.mock('@/auth/auth', () => ({
+  authClient: { getSession: mocks.getSession },
+}));
 vi.mock('@/auth/useAuth', () => ({
   useAuth: () => ({
     createAccount: mocks.createAccount,
@@ -191,12 +195,23 @@ it('signs up with Google and shows why it failed', async () => {
   const google = () =>
     renderer.root.findByType(host('google-button')).props.onPress();
   mocks.loginWithProvider.mockResolvedValue({ success: true, error: null });
+  mocks.getSession.mockResolvedValue({ data: { user: { id: 'user' } } });
   await act(google);
   expect(mocks.loginWithProvider).toHaveBeenCalledWith(
     'google',
     'guallet://login/callback',
+    'guallet://login/callback',
   );
   expect(mocks.alert).not.toHaveBeenCalled();
+
+  // The browser closed without a session.
+  mocks.getSession.mockResolvedValue({ data: null });
+  await act(google);
+  expect(mocks.alert).toHaveBeenCalledWith(
+    expect.objectContaining({
+      message: 'Google did not finish the sign-in. Please try again.',
+    }),
+  );
 
   mocks.loginWithProvider.mockResolvedValue({
     success: false,
@@ -222,4 +237,22 @@ it('links to the terms only when the address of the webapp is set', async () => 
     'https://guallet.example/terms',
     'https://guallet.example/privacy',
   ]);
+});
+
+it('moves to the next field from the keyboard', async () => {
+  const focused: string[] = [];
+  act(() => renderer.unmount());
+  await act(async () => {
+    renderer = create(<RegisterScreen />, {
+      createNodeMock: ({ props }) => ({
+        focus: () => focused.push((props as { label: string }).label),
+      }),
+    });
+  });
+  for (const label of ['Full name', 'Email address', 'Password']) {
+    expect(input(label).props.submitBehavior).toBe('submit');
+    act(() => input(label).props.onSubmitEditing());
+  }
+  expect(focused).toEqual(['Email address', 'Password', 'Confirm password']);
+  expect(mocks.createAccount).not.toHaveBeenCalled();
 });

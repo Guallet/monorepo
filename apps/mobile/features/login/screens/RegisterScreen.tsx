@@ -19,8 +19,8 @@ import {
 } from '@guallet/luna-mobile';
 import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { type ComponentRef, useRef, useState } from 'react';
+import { type TextInput as NativeTextInput, View } from 'react-native';
 import { z } from 'zod';
 
 /** The same rules as the web sign-up form. */
@@ -52,6 +52,9 @@ export function RegisterScreen() {
   const [arePasswordsVisible, setArePasswordsVisible] = useState(false);
   const [requestError, setRequestError] = useState<RequestError | null>(null);
   const [isCreated, setIsCreated] = useState(false);
+  const emailRef = useRef<ComponentRef<typeof NativeTextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof NativeTextInput>>(null);
+  const confirmationRef = useRef<ComponentRef<typeof NativeTextInput>>(null);
   const form = useForm({
     defaultValues: {
       name: '',
@@ -133,7 +136,9 @@ export function RegisterScreen() {
               label="Full name"
               onBlur={field.handleBlur}
               onChangeText={field.handleChange}
+              onSubmitEditing={() => emailRef.current?.focus()}
               returnKeyType="next"
+              submitBehavior="submit"
               textContentType="name"
               value={field.state.value}
             />
@@ -142,6 +147,7 @@ export function RegisterScreen() {
         <form.Field name="email">
           {(field) => (
             <TextInput
+              ref={emailRef}
               accessibilityHint={field.state.meta.errors[0]?.message}
               autoCapitalize="none"
               autoComplete="email"
@@ -153,7 +159,9 @@ export function RegisterScreen() {
               onBlur={field.handleBlur}
               onChangeText={field.handleChange}
               placeholder="you@example.com"
+              onSubmitEditing={() => passwordRef.current?.focus()}
               returnKeyType="next"
+              submitBehavior="submit"
               textContentType="emailAddress"
               value={field.state.value}
             />
@@ -162,6 +170,7 @@ export function RegisterScreen() {
         <form.Field name="password">
           {(field) => (
             <TextInput
+              ref={passwordRef}
               accessibilityHint={field.state.meta.errors[0]?.message}
               autoCapitalize="none"
               autoComplete="new-password"
@@ -172,7 +181,9 @@ export function RegisterScreen() {
               onBlur={field.handleBlur}
               onChangeText={field.handleChange}
               placeholder="At least 8 characters"
+              onSubmitEditing={() => confirmationRef.current?.focus()}
               returnKeyType="next"
+              submitBehavior="submit"
               secureTextEntry={!arePasswordsVisible}
               textContentType="newPassword"
               value={field.state.value}
@@ -182,6 +193,7 @@ export function RegisterScreen() {
         <form.Field name="confirmation">
           {(field) => (
             <TextInput
+              ref={confirmationRef}
               accessibilityHint={field.state.meta.errors[0]?.message}
               autoCapitalize="none"
               autoComplete="new-password"
