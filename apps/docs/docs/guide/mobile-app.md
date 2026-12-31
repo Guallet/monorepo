@@ -18,6 +18,8 @@ The mobile app uses the same account and data as the web.
 | Reports                              | Yes | No                         |
 | AI assistant                         | Yes | No                         |
 | CSV import, export                   | Yes | Yes                        |
+| Edit your name                       | No  | Yes                        |
+| Close your account                   | Yes | Yes                        |
 | Notifications                        | Yes | Yes, inside the app        |
 | Loan, mortgage, stamp duty           | Yes | Yes                        |
 | Salary calculator                    | Yes | No                         |

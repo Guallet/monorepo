@@ -9,6 +9,7 @@ import { availableCurrencies } from '@/components/currencyPickerData';
 import { SettingsRow } from './SettingsRow';
 import { SettingsSection } from './SettingsSection';
 import { useMobileUserPreferences } from '../useMobileUserPreferences';
+import { EmailLanguageRow } from './EmailLanguageRow';
 import { ThemePreferenceRow } from './ThemePreferenceRow';
 
 const dateFormatOptions: DateFormat[] = [
@@ -143,6 +144,7 @@ export function PreferencesSection() {
           onPress={() => setIsDateFormatPickerVisible(true)}
           value={dateFormat}
         />
+        <EmailLanguageRow />
       </SettingsSection>
 
       <SelectionSheet
