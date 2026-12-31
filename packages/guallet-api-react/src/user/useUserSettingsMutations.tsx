@@ -20,6 +20,8 @@ export function useUserSettingsMutations() {
       // Settings still being loaded would put the old ones back.
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, settings);
+      // Two changes at once can be answered out of order.
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
 

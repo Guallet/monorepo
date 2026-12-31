@@ -21,9 +21,12 @@ const confirmationPhrase = 'close my account';
 const isConfirmed = (text: string) =>
   text.trim().toLowerCase() === confirmationPhrase;
 
-/** An earlier try worked, but its answer never arrived. */
-const isAlreadyClosed = (error: unknown) =>
-  error instanceof ApiError && [401, 404].includes(error.status);
+/**
+ * The session expired, or an earlier try closed the account and its answer
+ * never arrived. The server can't say which.
+ */
+const isSignedOut = (error: unknown) =>
+  error instanceof ApiError && error.status === 401;
 
 export function CloseAccountScreen() {
   const router = useRouter();
@@ -40,10 +43,13 @@ export function CloseAccountScreen() {
       try {
         await deleteUserAccountMutation.mutateAsync();
       } catch (error) {
-        if (!isAlreadyClosed(error)) {
+        if (!isSignedOut(error)) {
           setHasRequestFailed(true);
           return;
         }
+        toast.error('You are signed out. Sign in to check your account.');
+        await logout();
+        return;
       }
       toast.success('Your account is closed');
       // The server deleted the session too. This removes it from the device,

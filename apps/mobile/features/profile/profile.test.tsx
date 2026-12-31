@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   deleteAccount: vi.fn(),
   logout: vi.fn(),
   back: vi.fn(),
+  toastError: vi.fn(),
   preventRemove: vi.fn(),
   success: vi.fn(),
   alert: vi.fn(),
@@ -44,7 +45,7 @@ vi.mock('@guallet/luna-mobile', async () => {
   return {
     useTheme: () => DefaultTheme,
     useAlert: () => mocks.alert,
-    useToast: () => ({ success: mocks.success }),
+    useToast: () => ({ success: mocks.success, error: mocks.toastError }),
     Button: 'luna-button',
     KeyboardAwareScrollView: 'scroll-view',
     Label: 'label',
@@ -183,17 +184,16 @@ it('stays signed in when the account could not be closed', async () => {
   expect(button('Close my account')?.disabled).toBe(false);
 });
 
-it.each([401, 404])(
-  'signs out when a %i says it was closed before',
-  async (status) => {
-    mocks.deleteAccount.mockRejectedValue(new ApiError('', status));
-    await show(<CloseAccountScreen />);
-    await type('close my account');
-    await press('Close my account');
-    expect(errors()).toBe(0);
-    expect(mocks.logout).toHaveBeenCalledOnce();
-  },
-);
+it('signs out without claiming the account is closed on a 401', async () => {
+  mocks.deleteAccount.mockRejectedValue(new ApiError('', 401));
+  await show(<CloseAccountScreen />);
+  await type('close my account');
+  await press('Close my account');
+  expect(errors()).toBe(0);
+  expect(mocks.success).not.toHaveBeenCalled();
+  expect(mocks.toastError).toHaveBeenCalledOnce();
+  expect(mocks.logout).toHaveBeenCalledOnce();
+});
 
 const select = (id: string) =>
   act(async () =>
