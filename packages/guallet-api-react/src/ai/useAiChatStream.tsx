@@ -85,6 +85,8 @@ export function useAiChatStream() {
             setStreamingReply((previous) => previous + chunk);
           }
         }
+        // Some readers finish normally on cancellation, even after partial text.
+        if (abortController.signal.aborted) throw new Error('Reply aborted');
         // The model can end without writing anything.
         if (!hasText) throw new Error('The assistant did not reply');
       } catch (streamError) {

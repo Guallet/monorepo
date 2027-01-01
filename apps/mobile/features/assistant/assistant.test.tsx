@@ -132,7 +132,7 @@ const api = {
 };
 
 /** A reply that the test writes piece by piece. */
-function openReply() {
+function openReply(closeOnAbort = false) {
   let controller!: ReadableStreamDefaultController<Uint8Array>;
   const body = new ReadableStream<Uint8Array>({
     start: (value) => {
@@ -142,7 +142,9 @@ function openReply() {
   api.ai.streamChatMessage.mockImplementationOnce(
     ({ signal }: { signal: AbortSignal }) => {
       signal.addEventListener('abort', () =>
-        controller.error(new Error('aborted')),
+        closeOnAbort
+          ? controller.close()
+          : controller.error(new Error('aborted')),
       );
       return Promise.resolve({ body });
     },
@@ -269,6 +271,19 @@ it('makes the chat with its first message and shows the reply as it arrives', as
   ]);
   expect(text()).not.toContain('Try again');
   expect(mocks.announce).toHaveBeenCalledWith('The assistant replied');
+});
+
+it('does not announce a partial reply when abort closes the reader normally', async () => {
+  const reply = openReply(true);
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write('Hello');
+  await press('Send');
+  await reply.write('Part');
+  api.ai.getChatMessages.mockResolvedValue([message('user', 'Hello')]);
+  await press('Stop');
+  await untilText('You stopped the reply.');
+  expect(mocks.announce).not.toHaveBeenCalled();
 });
 
 it('stops a reply, and can ask for it again without writing it twice', async () => {
