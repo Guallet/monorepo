@@ -113,6 +113,19 @@ it('uses each input', () => {
   expect(JSON.stringify(renderer.toJSON())).toContain('HMRC adds £396.00');
 });
 
+it('rejects decimal-comma pastes in both whole-pound inputs', () => {
+  type('Gross income in pounds', '12,50');
+  expect(labels()).toEqual([]);
+  type('Gross income in pounds', '35,000');
+  choose('Pension contribution: Salary sacrifice');
+  choose('Contribution in: £ per year');
+  type('Contribution in pounds per year', '12,50');
+  expect(labels()).toEqual([]);
+  expect(
+    byLabel('text-input', 'Contribution in pounds per year').props.value,
+  ).toBe('12,50');
+});
+
 it('hides the results while an amount is wrong', () => {
   type('Gross income in pounds', '-5');
   expect(labels()).toEqual([]);
