@@ -11,6 +11,7 @@ type ListProps = {
   sections?: { data: { id: string }[] }[];
   renderItem: (row: { item: { id: string } }) => ReactNode;
   ListEmptyComponent: ReactNode;
+  ListFooterComponent?: ReactNode;
 };
 
 const mocks = vi.hoisted(() => ({
@@ -25,6 +26,7 @@ vi.mock('react-native', async () => {
   const List = ({ data, sections, renderItem, ...props }: ListProps) => {
     const items = data ?? sections!.flatMap((section) => section.data);
     return createElement('list', props as object, [
+      createElement(Fragment, { key: 'footer' }, props.ListFooterComponent),
       ...items.map((item) =>
         createElement(Fragment, { key: item.id }, renderItem({ item })),
       ),
@@ -366,6 +368,27 @@ it('closes only the notes that were saved', async () => {
   await until(() => expect(mocks.toast.success).toHaveBeenCalledOnce());
   expect(byType('bottom-sheet').props.isOpen).toBe(true);
   expect(input('Notes').props.value).toBe('With Ana');
+});
+
+it('retries a failed inbox page without losing the first page', async () => {
+  api.transactions.getInbox
+    .mockResolvedValueOnce({
+      meta: { total: 2, page: 1, pageSize: 1, hasMore: true },
+      transactions: [coffee],
+    })
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(
+      page([{ ...coffee, id: 'lunch', description: 'Lunch' }]),
+    );
+  show(<TransactionInboxScreen />);
+  await until(() => expect(text()).toContain('Coffee'));
+  await act(async () => byType('list').props.onEndReached());
+  await until(() =>
+    expect(text()).toContain('Couldn’t load more transactions'),
+  );
+  expect(text()).toContain('Coffee');
+  await press('Try again');
+  await until(() => expect(text()).toContain('Lunch'));
 });
 
 it('loads the next page of the inbox after a reload', async () => {

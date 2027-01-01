@@ -55,9 +55,12 @@ export function TransactionInboxScreen() {
     if (busy.current.has(id)) return;
     busy.current.add(id);
     setBusyIds([...busy.current]);
-    await change();
-    busy.current.delete(id);
-    setBusyIds([...busy.current]);
+    try {
+      await change();
+    } finally {
+      busy.current.delete(id);
+      setBusyIds([...busy.current]);
+    }
   }
 
   const setCategory = (id: string, categoryId: string) =>
@@ -123,6 +126,13 @@ export function TransactionInboxScreen() {
         }
         ListFooterComponent={
           <>
+            {inbox.isFetchNextPageError && (
+              <TransactionState
+                title="Couldn’t load more transactions"
+                action="Try again"
+                onAction={() => void fetchNextPage()}
+              />
+            )}
             {inbox.isFetchingNextPage && (
               <ActivityIndicator color={colors.accent.primary} />
             )}
