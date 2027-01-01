@@ -96,6 +96,8 @@ it('fills the form with a budget that loads later, and saves it', async () => {
   expect(inputs()[0].props.value).toBe('Eating');
 
   await act(async () => inputs()[0].props.onChangeText('Food'));
+  act(() => renderer.update(<BudgetFormScreen budget={{ ...budget }} />));
+  expect(inputs()[0].props.value).toBe('Food');
   await act(async () =>
     renderer.root
       .findAllByType(host('luna-button'))
