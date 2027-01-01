@@ -317,6 +317,22 @@ it.each([
   expect(api.completeAuthorization).not.toHaveBeenCalled();
 });
 
+it('can leave a completed callback when the connection has been removed', async () => {
+  api.getConnections.mockResolvedValue([]);
+  api.completeAuthorization.mockResolvedValue({ jobId: 'job' });
+  show(
+    <BankCallbackScreen
+      connectionId="connection"
+      authorizationId="authorization"
+    />,
+  );
+  await until(() =>
+    expect(text()).toContain('Bank connection no longer available'),
+  );
+  await press('See bank connections');
+  expect(mocks.router.dismissTo).toHaveBeenCalledWith('/bank-connections');
+});
+
 it('waits for the provider before offering account selection', async () => {
   let resolveConnections!: (items: (typeof connection)[]) => void;
   api.getConnections.mockReturnValueOnce(

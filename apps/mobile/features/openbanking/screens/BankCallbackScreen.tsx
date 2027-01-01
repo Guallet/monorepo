@@ -129,6 +129,19 @@ export function BankCallbackScreen({
       if (!providerId) {
         if (connections.isLoading)
           return <InstitutionState title="Loading bank connection…" loading />;
+        if (
+          connections.data &&
+          !connections.isError &&
+          !connections.isFetching
+        ) {
+          return (
+            <InstitutionState
+              title="Bank connection no longer available"
+              action="See bank connections"
+              onAction={goBack}
+            />
+          );
+        }
         return (
           <InstitutionState
             title="Couldn’t find the bank connection"
