@@ -174,6 +174,21 @@ it('closes the account only after typing the phrase, then signs out', async () =
   expect(mocks.logout).toHaveBeenCalledOnce();
 });
 
+it('prevents back navigation until the deletion request finishes', async () => {
+  let finish!: () => void;
+  mocks.deleteAccount.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await show(<CloseAccountScreen />);
+  await type('close my account');
+  await press('Close my account');
+  expect(mocks.preventRemove.mock.lastCall?.[0]).toBe(true);
+  await act(async () => finish());
+  expect(mocks.preventRemove.mock.lastCall?.[0]).toBe(false);
+});
+
 it('stays signed in when the account could not be closed', async () => {
   mocks.deleteAccount.mockRejectedValue(new Error('offline'));
   await show(<CloseAccountScreen />);

@@ -12,6 +12,7 @@ import {
 } from '@guallet/luna-mobile';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useRouter } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import { AppScreen } from '@/components/layout/AppScreen';
 
@@ -34,15 +35,20 @@ export function CloseAccountScreen() {
   const { colors, spacing } = useTheme();
   const { logout } = useAuth();
   const { deleteUserAccountMutation } = useUserMutations();
+  const [isDeleting, setIsDeleting] = useState(false);
+  usePreventRemove(isDeleting, () => {});
   const [hasRequestFailed, setHasRequestFailed] = useState(false);
   const form = useForm({
     defaultValues: { confirmation: '' },
     onSubmit: async ({ value }) => {
       if (!isConfirmed(value.confirmation)) return;
       setHasRequestFailed(false);
+      setIsDeleting(true);
       try {
         await deleteUserAccountMutation.mutateAsync();
+        setIsDeleting(false);
       } catch (error) {
+        setIsDeleting(false);
         if (!isSignedOut(error)) {
           setHasRequestFailed(true);
           return;
