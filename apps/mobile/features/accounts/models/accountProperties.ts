@@ -103,7 +103,11 @@ export function getPropertyError(
     const isDay = Number.isInteger(day) && day >= 1 && day <= 31;
     return isDay ? undefined : 'Enter a day between 1 and 31.';
   }
-  if (kind !== 'amount') return undefined;
+  if (kind !== 'amount') {
+    return Number.isFinite(parseNumber(value))
+      ? undefined
+      : 'Enter a shorter number.';
+  }
   try {
     parseTypedAmount(value);
   } catch {

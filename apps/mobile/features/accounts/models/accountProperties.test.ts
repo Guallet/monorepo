@@ -65,6 +65,8 @@ describe('account properties', () => {
     const { CREDIT_CARD, LOAN } = AccountTypeDto;
     expect(errorOf(CREDIT_CARD, 'interestRate', '')).toBeUndefined();
     expect(errorOf(CREDIT_CARD, 'interestRate', '21.95')).toBeUndefined();
+    expect(errorOf(CREDIT_CARD, 'interestRate', '9'.repeat(310))).toBeDefined();
+    expect(errorOf(LOAN, 'termLength', '9'.repeat(310))).toBeDefined();
     expect(errorOf(CREDIT_CARD, 'interestRate', '-1')).toBeDefined();
     expect(errorOf(CREDIT_CARD, 'cycleDay', '31')).toBeUndefined();
     expect(errorOf(CREDIT_CARD, 'cycleDay', '32')).toBeDefined();
