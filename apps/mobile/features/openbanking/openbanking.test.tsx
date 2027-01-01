@@ -317,6 +317,30 @@ it.each([
   expect(api.completeAuthorization).not.toHaveBeenCalled();
 });
 
+it('waits for the provider before offering account selection', async () => {
+  let resolveConnections!: (items: (typeof connection)[]) => void;
+  api.getConnections.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveConnections = resolve;
+    }),
+  );
+  api.completeAuthorization.mockResolvedValue({ jobId: 'job' });
+  show(
+    <BankCallbackScreen
+      connectionId="connection"
+      authorizationId="authorization"
+    />,
+  );
+  await until(() => expect(text()).toContain('Loading bank connection…'));
+  expect(text()).not.toContain('Choose accounts');
+  resolveConnections([connection]);
+  await until(() => expect(text()).toContain('Bank connected'));
+  await press('Choose accounts');
+  expect(mocks.router.push).toHaveBeenCalledWith(
+    '/bank-connections/nordigen/accounts',
+  );
+});
+
 it('confirms the access and finds the accounts', async () => {
   api.completeAuthorization.mockRejectedValueOnce(new Error('pending'));
   api.completeAuthorization.mockResolvedValue({ jobId: 'job' });

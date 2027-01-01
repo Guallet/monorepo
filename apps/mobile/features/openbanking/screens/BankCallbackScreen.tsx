@@ -126,6 +126,17 @@ export function BankCallbackScreen({
       );
     }
     if (job.data?.status === 'completed') {
+      if (!providerId) {
+        if (connections.isLoading)
+          return <InstitutionState title="Loading bank connection…" loading />;
+        return (
+          <InstitutionState
+            title="Couldn’t find the bank connection"
+            action="Check again"
+            onAction={() => void connections.refetch()}
+          />
+        );
+      }
       return (
         <InstitutionState
           title="Bank connected"
