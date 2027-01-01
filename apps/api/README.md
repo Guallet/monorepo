@@ -173,8 +173,8 @@ The script reads DB credentials from `apps/api/.env` (`DATABASE_HOST`, `DATABASE
 `strictPropertyInitialization` is off for the whole API. With it on, TypeScript
 reports about 700 properties, all of them in entities and DTOs. TypeORM and
 Nest fill those after the constructor has run, which TypeScript can't see. The
-only way to satisfy it is a `!` on each property, which turns the check off for
-that property.
+usual way to tell TypeScript that a framework assigns a property later is a
+definite assignment assertion (`!`) on that property.
 
 So keep these rules instead:
 
