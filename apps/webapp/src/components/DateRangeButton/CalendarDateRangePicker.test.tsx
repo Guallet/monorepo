@@ -26,12 +26,17 @@ function Picker({ onChange }: Readonly<{ onChange: (range: Range) => void }>) {
 }
 
 describe('CalendarDateRangePicker', () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
 
   it.each(['America/New_York', 'UTC', 'Europe/Madrid'])(
     'gives the days clicked in the calendar in %s',
     async (timeZone) => {
       vi.stubEnv('TZ', timeZone);
+      // The calendar opens on the current month. Keep user-event timers real.
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 15, 12) });
       const onChange = vi.fn();
       const { user } = await renderScreen(<Picker onChange={onChange} />, {});
 

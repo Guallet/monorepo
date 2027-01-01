@@ -1,7 +1,7 @@
 import { authClient } from '@/auth/auth';
 import { useAuth } from '@/auth/useAuth';
 import { useAlert } from '@guallet/luna-mobile';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 const CALLBACK_URL = 'guallet://login/callback';
 const NOT_FINISHED = 'Google did not finish the sign-in. Please try again.';
@@ -14,11 +14,20 @@ export function useGoogleSignIn() {
   const showAlert = useAlert();
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
+  const inFlight = useRef(false);
   const signInWithGoogle = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setIsGoogleLoading(true);
-    const message = await getSignInProblem(loginWithProvider);
-    setIsGoogleLoading(false);
-    if (message) showAlert({ title: 'Could not sign in', message });
+    try {
+      const message = await getSignInProblem(loginWithProvider);
+      if (message) showAlert({ title: 'Could not sign in', message });
+    } catch {
+      showAlert({ title: 'Could not sign in', message: NOT_FINISHED });
+    } finally {
+      inFlight.current = false;
+      setIsGoogleLoading(false);
+    }
   };
 
   return { signInWithGoogle, isGoogleLoading };

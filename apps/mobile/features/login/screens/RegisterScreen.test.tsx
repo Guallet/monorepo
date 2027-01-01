@@ -191,6 +191,20 @@ it.each([
   },
 );
 
+it('opens Google only once for two simultaneous presses and allows retry', async () => {
+  const press = renderer.root.findByType(host('google-button')).props.onPress;
+  mocks.loginWithProvider.mockRejectedValue(new Error('offline'));
+  await act(async () => {
+    await Promise.all([press(), press()]);
+  });
+  expect(mocks.loginWithProvider).toHaveBeenCalledOnce();
+  expect(mocks.alert).toHaveBeenCalledOnce();
+  await act(async () => {
+    await press();
+  });
+  expect(mocks.loginWithProvider).toHaveBeenCalledTimes(2);
+});
+
 it('signs up with Google and shows why it failed', async () => {
   const google = () =>
     renderer.root.findByType(host('google-button')).props.onPress();
