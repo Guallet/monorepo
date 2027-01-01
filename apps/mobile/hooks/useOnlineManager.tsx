@@ -6,9 +6,7 @@ export function useOnlineManager() {
   React.useEffect(() => {
     return NetInfo.addEventListener((state) => {
       onlineManager.setOnline(
-        state.isConnected != null &&
-          state.isConnected &&
-          Boolean(state.isInternetReachable),
+        state.isConnected !== false && state.isInternetReachable !== false,
       );
     });
   }, []);
