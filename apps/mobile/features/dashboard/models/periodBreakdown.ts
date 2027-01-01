@@ -28,7 +28,9 @@ export function spendingByCategory(
   for (const item of transactions) {
     if (item.currency !== currency || !isCategorisedSpending(item)) continue;
     const id = item.categoryId!;
-    byCategory.set(id, [...(byCategory.get(id) ?? []), -item.amount]);
+    const bucket = byCategory.get(id);
+    if (bucket) bucket.push(-item.amount);
+    else byCategory.set(id, [-item.amount]);
   }
   return Array.from(byCategory, ([categoryId, amounts]) => ({
     categoryId,
@@ -56,7 +58,9 @@ export function monthlyInAndOut(
       date.getUTCMonth(),
       1,
     ).getTime();
-    months.set(month, [...(months.get(month) ?? []), amount]);
+    const bucket = months.get(month);
+    if (bucket) bucket.push(amount);
+    else months.set(month, [amount]);
   }
   return Array.from(months, ([month, amounts]) => ({
     month: new Date(month),
@@ -94,7 +98,9 @@ export function balanceTrend(
   for (const item of transactions) {
     if (item.currency !== currency) continue;
     const day = transactionDay(item.date);
-    days.set(day, [...(days.get(day) ?? []), item.amount]);
+    const bucket = days.get(day);
+    if (bucket) bucket.push(item.amount);
+    else days.set(day, [item.amount]);
   }
 
   const points: TrendPoint[] = [{ position: 0, balance: 0 }];

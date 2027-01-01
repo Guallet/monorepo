@@ -316,6 +316,21 @@ it('keeps the other widgets when one fails, and retries it', async () => {
   expect(text()).not.toContain('This couldn’t be loaded.');
 });
 
+it('keeps cached data visible while an offline refresh is paused', async () => {
+  render();
+  await until(() =>
+    expect(labels()).toContain('Main, Current account, £10.00'),
+  );
+  onlineManager.setOnline(false);
+  await queryClient.refetchQueries();
+  await until(() =>
+    expect(text()).toContain('You’re offline. Showing saved data.'),
+  );
+  expect(labels()).toContain('Main, Current account, £10.00');
+  onlineManager.setOnline(true);
+  await until(() => expect(text()).not.toContain('You’re offline.'));
+});
+
 it('does not take offline for empty', async () => {
   onlineManager.setOnline(false);
   render();

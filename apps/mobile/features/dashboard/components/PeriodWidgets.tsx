@@ -231,8 +231,14 @@ function MonthRow({
       style={{ gap: spacing.xs }}
     >
       <WidgetText secondary>{label}</WidgetText>
-      <WidgetBar color={colors.status.success} value={income / largest} />
-      <WidgetBar color={colors.status.error} value={spending / largest} />
+      <WidgetBar
+        color={colors.status.success}
+        value={largest > 0 ? income / largest : 0}
+      />
+      <WidgetBar
+        color={colors.status.error}
+        value={largest > 0 ? spending / largest : 0}
+      />
       <View style={styles.spread}>
         <Text style={[amountStyle, { color: colors.status.success }]}>
           {incomeText}

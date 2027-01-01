@@ -24,7 +24,14 @@ default currency and mention the others. Nothing is converted.
 
 ## In the mobile app
 
-The mobile app has the same cards, one below the other. It starts with the last
-30 days, and the button at the top changes the period. "Balance trend" shows the
-money that came in minus the money that went out since the period started. Each
-card opens the screen it belongs to, and tells you if it couldn't be loaded.
+The dashboard starts with the last 30 days. Use the date button at the top to
+change the period. The income and spending card shows totals for that period
+without a comparison to the previous period or a separate **Saved** figure.
+
+**Balance trend** shows money in minus money out for one currency at a time.
+Use the currency selector to switch currencies. The charts count up to the
+latest 1,000 transactions in the period. A note tells you when older transactions
+are left out.
+
+Use **See all** on most cards to open the related screen. The wealth card has
+no link. **Needs a category** opens Transactions.

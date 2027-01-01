@@ -119,6 +119,10 @@ export function DashboardWidget({
         />
       </View>
       {content}
+      {missing.length === 0 &&
+        queries.some(({ fetchStatus }) => fetchStatus === 'paused') && (
+          <WidgetText secondary>You’re offline. Showing saved data.</WidgetText>
+        )}
       {missing.length === 0 && note && (
         <WidgetText secondary>{note}</WidgetText>
       )}
