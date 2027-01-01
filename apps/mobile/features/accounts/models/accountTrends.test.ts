@@ -37,6 +37,20 @@ it('keeps the balance in the months without transactions', () => {
   ]);
 });
 
+it('reconstructs December before a January expense and February deposit', () => {
+  const balances = getMonthEndBalances(months.slice(1), {
+    balanceHistory: [
+      { date: '2027-01-05', balance: 70 },
+      { date: '2027-02-11', balance: 120 },
+    ],
+    chart: [
+      { year: 2027, month: 0, total_in: 0, total_out: -30 },
+      { year: 2027, month: 1, total_in: 50, total_out: 0 },
+    ],
+  });
+  expect(balances.map(({ balance }) => balance)).toEqual([100, 70, 120]);
+});
+
 it('has no balances without transactions', () => {
   const none = { balanceHistory: [], chart: [] };
   expect(getMonthEndBalances(months, none)).toEqual([]);
