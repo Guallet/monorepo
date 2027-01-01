@@ -16,6 +16,7 @@ const next = (start: string, cadence: RecurrenceCadence) =>
   dayjs(nextPaymentDateFrom(start, cadence)).format('YYYY-MM-DD');
 
 it.each([
+  ['2000-01-06', RecurrenceCadence.WEEKLY, '2026-03-05'],
   ['2026-04-20', RecurrenceCadence.WEEKLY, '2026-04-20'],
   ['2026-02-27', RecurrenceCadence.WEEKLY, '2026-03-06'],
   ['2026-02-27', RecurrenceCadence.BIWEEKLY, '2026-03-13'],

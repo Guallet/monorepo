@@ -19,13 +19,14 @@ export function nextPaymentDateFrom(
   const start = dayjs(fromApiDate(startDate));
   const today = dayjs().startOf('day');
   const [step, unit] = STEPS[cadence];
-  let next = start;
-  // Counted from the start, so a payment on the 31st returns to the 31st after
-  // a shorter month.
-  for (let count = 1; next.isBefore(today); count += 1) {
-    next = start.add(count * step, unit);
-  }
-  return next.toDate();
+  if (!start.isBefore(today)) return start.toDate();
+  // Start at the last complete interval, always anchored to the original
+  // day so short months and leap years don't shift later payments.
+  const count = Math.floor(today.diff(start, unit) / step);
+  const next = start.add(count * step, unit);
+  return (
+    next.isBefore(today) ? start.add((count + 1) * step, unit) : next
+  ).toDate();
 }
 
 export function getCadenceLabel(
