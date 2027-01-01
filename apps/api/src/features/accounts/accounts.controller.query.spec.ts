@@ -110,6 +110,13 @@ describe('account HTTP query validation', () => {
         '2026-08-31T23:59:59.999Z',
       ]);
     });
+    it('uses the UTC month when an end-only timestamp crosses a year boundary', async () => {
+      await get({ endDate: '2026-01-01T00:30:00+01:00' }).expect(200);
+      expect(requestedRange()).toEqual([
+        '2025-12-01T00:00:00.000Z',
+        '2025-12-31T23:30:00.000Z',
+      ]);
+    });
     it('accepts a whole leap year', async () => {
       await get({ startDate: '2024-01-01', endDate: '2024-12-31' }).expect(200);
     });
