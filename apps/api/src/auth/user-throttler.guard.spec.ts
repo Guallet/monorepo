@@ -2,6 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { getQueueToken } from '@nestjs/bullmq';
+import { DataImporterController } from 'src/features/data-importer/data-importer.controller';
+import { IMPORT_DATA_QUEUE } from 'src/features/data-importer/processors/import-data.processor';
+import { ImportJobsCleanupListener } from 'src/features/data-importer/import-jobs-cleanup.listener';
+import { UsersService } from 'src/features/users/users.service';
 import type { Server } from 'node:http';
 import request from 'supertest';
 import { DataExporterController } from 'src/features/data-exporter/data-exporter.controller';
@@ -15,8 +19,22 @@ describe('UserThrottlerGuard', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }])],
-      controllers: [DataExporterController],
+      controllers: [DataExporterController, DataImporterController],
       providers: [
+        {
+          provide: getQueueToken(IMPORT_DATA_QUEUE),
+          useValue: { add: vi.fn().mockResolvedValue({ id: 'job' }) },
+        },
+        {
+          provide: UsersService,
+          useValue: {
+            findUserData: vi.fn().mockResolvedValue({ id: 'owner' }),
+          },
+        },
+        {
+          provide: ImportJobsCleanupListener,
+          useValue: { removeJob: vi.fn() },
+        },
         {
           provide: getQueueToken(EXPORT_DATA_QUEUE),
           useValue: { add: vi.fn().mockResolvedValue({ id: '1' }) },
@@ -52,6 +70,17 @@ describe('UserThrottlerGuard', () => {
     const refused = await exportData('first').expect(429);
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
     await exportData('second').expect(202);
+  });
+
+  it('limits imports independently for users behind one proxy', async () => {
+    const send = (user: string) =>
+      request(app.getHttpServer())
+        .post('/data/import')
+        .set('x-user', user)
+        .send({ format: 'csv' });
+    for (let i = 0; i < 10; i++) await send('first').expect(202);
+    await send('first').expect(429);
+    await send('second').expect(202);
   });
 
   it('counts requests without a user per address', async () => {
