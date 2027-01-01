@@ -264,6 +264,18 @@ it('logs out, clears the device and starts again', async () => {
   expect(mocks.reload).toHaveBeenCalledOnce();
 });
 
+it('still clears local data when remote logout rejects', async () => {
+  mocks.authenticate.mockResolvedValue({ success: false, error: 'unknown' });
+  await render({
+    isAuthenticated: true,
+    logout: vi.fn().mockRejectedValue(new Error('offline')),
+  });
+  await press('Log out and clear app data');
+  await confirmReset();
+  expect(mocks.clearAsyncStorage).toHaveBeenCalledOnce();
+  expect(mocks.reload).toHaveBeenCalledOnce();
+});
+
 it('clears the device without waiting for a server that does not answer', async () => {
   vi.useFakeTimers();
   mocks.authenticate.mockResolvedValue({ success: false, error: 'unknown' });

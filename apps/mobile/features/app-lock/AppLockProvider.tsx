@@ -99,7 +99,9 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
       // Offline, the server can't be told. The device is cleared all the same.
       let timeout: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([
-        logout(),
+        // Remote sign-out is best effort. A rejected request must not skip
+        // removing the device session, even before the timeout expires.
+        logout().catch(() => undefined),
         new Promise((resolve) => {
           timeout = setTimeout(() => resolve(null), logoutTimeoutMs);
         }),
