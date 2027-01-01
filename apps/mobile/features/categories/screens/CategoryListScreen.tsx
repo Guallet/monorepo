@@ -23,7 +23,7 @@ import { CategoryManagementRow } from '../components/CategoryManagementRow';
 export default function CategoryListScreen() {
   const { colors, spacing, borderRadius } = useTheme();
   const router = useRouter();
-  const { categories, isLoading, isError, isRefetching, refetch } =
+  const { categories, isLoading, isError, isRefetching, refetch, fetchStatus } =
     useCategories();
   const seedMutation = useSeedDefaultCategoriesMutation();
   const [query, setQuery] = useState('');
@@ -110,16 +110,25 @@ export default function CategoryListScreen() {
             onAction={() => void refetch()}
           />
         )}
-        {!isLoading && !isError && categories.length === 0 && (
+        {!isError && fetchStatus === 'paused' && (
           <CategoryState
-            title="No categories yet"
-            body="Start with the default categories, or create your own."
-            action={seedLabel}
-            onAction={() => seedMutation.mutate()}
-            error={seedError}
-            isPending={seedMutation.isPending}
+            title="You’re offline"
+            body="Categories will refresh when you reconnect."
           />
         )}
+        {!isLoading &&
+          !isError &&
+          fetchStatus !== 'paused' &&
+          categories.length === 0 && (
+            <CategoryState
+              title="No categories yet"
+              body="Start with the default categories, or create your own."
+              action={seedLabel}
+              onAction={() => seedMutation.mutate()}
+              error={seedError}
+              isPending={seedMutation.isPending}
+            />
+          )}
         {!isLoading &&
           !isError &&
           categories.length > 0 &&

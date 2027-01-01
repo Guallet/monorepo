@@ -1,5 +1,5 @@
 import { ApiError, type GualletClient } from '@guallet/api-client';
-import { GualletClientProvider } from '@guallet/api-react';
+import { GualletClientProvider, onlineManager } from '@guallet/api-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ElementType, ReactElement } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -147,7 +147,17 @@ beforeEach(() => {
 afterEach(() => {
   act(() => renderer.unmount());
   queryClient.clear();
+  onlineManager.setOnline(true);
   vi.restoreAllMocks();
+});
+
+it('does not offer to seed categories before the offline list loads', async () => {
+  onlineManager.setOnline(false);
+  show(<CategoryListScreen />);
+  await until(() => expect(text()).toContain('You’re offline'));
+  expect(button('Create default categories')).toBeUndefined();
+  onlineManager.setOnline(true);
+  await until(() => expect(text()).toContain('Food'));
 });
 
 it('creates the default categories when there are none', async () => {
