@@ -77,9 +77,11 @@ export function useAiChatStream() {
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
-            waitForText(AI_CHAT_NEXT_TEXT_TIMEOUT_MS);
             const chunk = decoder.decode(value, { stream: true });
-            hasText ||= chunk.trim() !== '';
+            if (chunk.trim()) {
+              hasText = true;
+              waitForText(AI_CHAT_NEXT_TEXT_TIMEOUT_MS);
+            }
             setStreamingReply((previous) => previous + chunk);
           }
         }

@@ -323,9 +323,11 @@ it('gives up a reply that stops arriving', async () => {
   api.ai.getChatMessages.mockResolvedValue([message('user', 'Hello')]);
   vi.useFakeTimers();
   await press('Send');
+  await reply.write(' ');
   await wait(AI_CHAT_FIRST_TEXT_TIMEOUT_MS - 1);
   await reply.write('On ');
   await wait(AI_CHAT_NEXT_TEXT_TIMEOUT_MS - 1);
+  await reply.write(' ');
   expect(text()).not.toContain('took too long');
   await wait(1);
   expect(text()).toContain('The assistant took too long to reply.');
