@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { type NotificationDto, NotificationType } from '@guallet/api-client';
 import { BaseRow, SearchBoxInput } from '@guallet/ui-react';
+import { Table } from '@mantine/core';
+import { CashFlowRow } from '@/features/reports/CashFlow/CashFlowCategoryRow';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MonthSelectorHeader } from '@/components/MonthSelectorHeader/MonthSelectorHeader';
@@ -18,6 +20,34 @@ const userSettings = {
 };
 
 describe('rows and cards that open something', () => {
+  it('toggles a cash flow row once per Space or Enter press', async () => {
+    const { user } = await renderScreen(
+      <Table>
+        <Table.Tbody>
+          <CashFlowRow
+            row={{
+              currency: 'GBP',
+              categoryId: 'food',
+              categoryName: 'Food',
+              isParent: true,
+              totalTransactions: 0,
+              values: [],
+              subcategories: [],
+            }}
+          />
+        </Table.Tbody>
+      </Table>,
+      {},
+    );
+    const button = screen.getByRole('button', { name: 'Food' });
+    button.focus();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    await user.keyboard(' ');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    await user.keyboard('{Enter}');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('opens a settings row with Enter and Space', async () => {
     const onClick = vi.fn();
     const { user } = await renderScreen(
