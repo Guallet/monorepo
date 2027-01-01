@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import type { ConnectedAccount } from 'src/features/openbanking/entities/connected-account.entity';
-import type { Repository } from 'typeorm';
+import type { EntityManager, Repository } from 'typeorm';
 
 /** The account columns a bank provider owns. The user owns the others. */
 type SyncedColumns = Pick<
@@ -25,18 +25,25 @@ export async function updateSyncedAccount(
   const values = columns.currency
     ? { ...columns, currency: columns.currency.toUpperCase() }
     : columns;
-  const { affected } = await accounts.update(
-    { id: account.id, user_id: account.user_id },
-    values,
-  );
-  if (!affected) throw new NotFoundException('Linked account not found');
-  if (values.currency && values.currency !== account.currency.toUpperCase()) {
-    // A saving goal uses the currency of its accounts, so it follows its only
-    // one. Goals keep their account ids as text, separated by commas.
-    await accounts.manager.query(
-      `UPDATE "saving_goals" SET "currency" = $1 WHERE "userId" = $2 AND "accounts" = $3`,
-      [values.currency, account.user_id, account.id],
-    );
+  const write = async (manager: EntityManager) => {
+    const { affected } = await manager
+      .getRepository(Account)
+      .update({ id: account.id, user_id: account.user_id }, values);
+    if (!affected) throw new NotFoundException('Linked account not found');
+    if (values.currency) {
+      // The provider request may have outlived a manual currency edit. Compare
+      // with the stored goal while the account update still holds its row lock.
+      await manager.query(
+        `UPDATE "saving_goals" SET "currency" = $1
+         WHERE "userId" = $2 AND "accounts" = $3 AND "currency" IS DISTINCT FROM $1`,
+        [values.currency, account.user_id, account.id],
+      );
+    }
+  };
+  if (accounts.manager.queryRunner?.isTransactionActive) {
+    await write(accounts.manager);
+  } else {
+    await accounts.manager.transaction(write);
   }
   Object.assign(account, values);
 }

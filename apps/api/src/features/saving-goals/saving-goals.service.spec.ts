@@ -9,7 +9,9 @@ import { Any } from 'typeorm';
 describe('SavingGoalsService', () => {
   let service: SavingGoalsService;
 
+  const transaction = vi.fn();
   const mockSavingGoalRepository = {
+    manager: { transaction },
     create: vi.fn(),
     save: vi.fn(),
     find: vi.fn(),
@@ -26,11 +28,19 @@ describe('SavingGoalsService', () => {
       Object.entries(accounts).map(([id, currency]) => ({ id, currency })),
     );
   const ownedQuery = (ids: string[]) => ({
+    order: { id: 'ASC' },
+    lock: { mode: 'pessimistic_read' },
     select: { id: true, currency: true },
     where: { id: Any(ids), user_id: 'user-123' },
   });
 
   beforeEach(async () => {
+    transaction.mockImplementation((run) =>
+      run({
+        getRepository: (entity: unknown) =>
+          entity === Account ? mockAccountRepository : mockSavingGoalRepository,
+      }),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SavingGoalsService,
@@ -306,6 +316,11 @@ describe('SavingGoalsService', () => {
         userId: 'user-123',
         name: 'Updated Vacation',
         target_amount: 6000,
+      });
+      expect(transaction).toHaveBeenCalledOnce();
+      expect(mockSavingGoalRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'goal-1', userId: 'user-123' },
+        lock: { mode: 'pessimistic_write' },
       });
       expect(mockSavingGoalRepository.save).toHaveBeenCalledWith(result);
       expect(mockAccountRepository.find).not.toHaveBeenCalled();

@@ -49,10 +49,16 @@ export class SavingGoalsService {
   private async getOwnedAccounts(
     userId: string,
     accountIds: string[],
+    accounts: Repository<Account>,
+    lock = true,
   ): Promise<{ ids: string[]; currencies: string[] }> {
     // UUIDs can be sent in upper case, but goals compare them as text.
     const ids = [...new Set(accountIds.map((id) => id.toLowerCase()))];
-    const owned = await this.accountRepository.find({
+    const owned = await accounts.find({
+      ...(lock && {
+        order: { id: 'ASC' as const },
+        lock: { mode: 'pessimistic_read' as const },
+      }),
       select: { id: true, currency: true },
       // One parameter: In() has one per id, and PostgreSQL takes 65,535.
       where: { id: Any(ids), user_id: userId },
@@ -74,26 +80,30 @@ export class SavingGoalsService {
     userId: string;
     request: CreateSavingGoalDto;
   }): Promise<SavingGoal> {
-    const { ids: accounts, currencies } = await this.getOwnedAccounts(
-      userId,
-      request.accounts,
-    );
-    // Without a currency, it's the one the accounts share.
-    const currency = request.currency ?? currencies[0];
-    assertSameCurrency(currencies, currency);
-    const savingGoal = this.repository.create({
-      userId: userId,
-      name: request.name,
-      description: request.description,
-      target_amount: request.targetAmount,
-      currency,
-      target_date: request.targetDate
-        ? new Date(request.targetDate)
-        : undefined,
-      accounts,
-      priority: request.priority,
+    return this.repository.manager.transaction(async (manager) => {
+      const goals = manager.getRepository(SavingGoal);
+      const { ids: accounts, currencies } = await this.getOwnedAccounts(
+        userId,
+        request.accounts,
+        manager.getRepository(Account),
+      );
+      // Without a currency, it's the one the accounts share.
+      const currency = request.currency ?? currencies[0];
+      assertSameCurrency(currencies, currency);
+      const savingGoal = goals.create({
+        userId: userId,
+        name: request.name,
+        description: request.description,
+        target_amount: request.targetAmount,
+        currency,
+        target_date: request.targetDate
+          ? new Date(request.targetDate)
+          : undefined,
+        accounts,
+        priority: request.priority,
+      });
+      return await goals.save(savingGoal);
     });
-    return await this.repository.save(savingGoal);
   }
 
   async findAllUserSavingGoals({
@@ -139,32 +149,56 @@ export class SavingGoalsService {
     savingGoalId: string;
     request: UpdateSavingGoalDto;
   }): Promise<SavingGoal> {
-    const goal = await this.findByIdForUser({ id: savingGoalId, userId });
-    if (!goal) {
-      throw new NotFoundException('Saving goal not found');
-    }
+    return this.repository.manager.transaction(async (manager) => {
+      const goals = manager.getRepository(SavingGoal);
+      const accountRepository = manager.getRepository(Account);
+      // Account edits lock accounts before goals. Keep that order for new links.
+      const linked = request.accounts
+        ? await this.getOwnedAccounts(
+            userId,
+            request.accounts,
+            accountRepository,
+          )
+        : undefined;
+      const goal = await goals.findOne({
+        where: { id: savingGoalId, userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!goal) {
+        throw new NotFoundException('Saving goal not found');
+      }
 
-    const { targetAmount, targetDate, accounts, ...fields } = request;
-    const currency = request.currency ?? goal.currency;
-    let accountIds = goal.accounts;
-    if (accounts || currency !== goal.currency) {
-      const owned = await this.getOwnedAccounts(userId, accounts ?? accountIds);
-      // Older goals can mix currencies: those can still change the rest.
-      const isUnchanged =
-        currency === goal.currency &&
-        owned.ids.length === goal.accounts.length &&
-        owned.ids.every((id) => goal.accounts.includes(id));
-      if (!isUnchanged) assertSameCurrency(owned.currencies, currency);
-      accountIds = owned.ids;
-    }
-    this.repository.merge(goal, fields);
-    goal.accounts = accountIds;
-    goal.currency = currency;
-    goal.target_amount = targetAmount ?? goal.target_amount;
-    if (targetDate !== undefined) {
-      goal.target_date = targetDate ? new Date(targetDate) : null;
-    }
-    return await this.repository.save(goal);
+      const { targetAmount, targetDate, accounts, ...fields } = request;
+      const currency = request.currency ?? goal.currency;
+      let accountIds = goal.accounts;
+      if (accounts || currency !== goal.currency) {
+        // Existing links are protected by the goal lock. Do not take an
+        // account lock after it, as an account edit could be waiting for us.
+        const owned =
+          linked ??
+          (await this.getOwnedAccounts(
+            userId,
+            accountIds,
+            accountRepository,
+            false,
+          ));
+        // Older goals can mix currencies: those can still change the rest.
+        const isUnchanged =
+          currency === goal.currency &&
+          owned.ids.length === goal.accounts.length &&
+          owned.ids.every((id) => goal.accounts.includes(id));
+        if (!isUnchanged) assertSameCurrency(owned.currencies, currency);
+        accountIds = owned.ids;
+      }
+      goals.merge(goal, fields);
+      goal.accounts = accountIds;
+      goal.currency = currency;
+      goal.target_amount = targetAmount ?? goal.target_amount;
+      if (targetDate !== undefined) {
+        goal.target_date = targetDate ? new Date(targetDate) : null;
+      }
+      return await goals.save(goal);
+    });
   }
 
   async remove({
