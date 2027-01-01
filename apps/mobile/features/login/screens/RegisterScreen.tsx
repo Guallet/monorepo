@@ -81,7 +81,7 @@ export function RegisterScreen() {
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const isBusy = isSubmitting || isGoogleLoading;
   const submit = () => {
-    if (!form.state.isSubmitting) void form.handleSubmit();
+    if (!isGoogleLoading && !form.state.isSubmitting) void form.handleSubmit();
   };
   const openSignIn = () =>
     router.replace({
