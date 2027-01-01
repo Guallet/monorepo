@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { groupBalancesByCurrency } from './currencyTotals';
+import { groupBalancesByCurrency, sortByCurrency } from './currencyTotals';
 
 const gbp = (amount: number) => ({ currency: 'GBP', amount });
 const eur = (amount: number) => ({ currency: 'EUR', amount });
+
+it('keeps equal currencies in their original order', () => {
+  expect(sortByCurrency([gbp(1), eur(2), gbp(3)], 'GBP')).toEqual([
+    gbp(1),
+    gbp(3),
+    eur(2),
+  ]);
+});
 
 describe('groupBalancesByCurrency', () => {
   it('totals each currency exactly, preferred currency first', () => {

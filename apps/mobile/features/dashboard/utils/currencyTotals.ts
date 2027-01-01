@@ -11,6 +11,7 @@ export function sortByCurrency<T extends { currency: string }>(
   preferredCurrency: string,
 ): T[] {
   return [...items].sort((a, b) => {
+    if (a.currency === b.currency) return 0;
     if (a.currency === preferredCurrency) return -1;
     if (b.currency === preferredCurrency) return 1;
     return a.currency.localeCompare(b.currency);
