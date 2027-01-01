@@ -29,7 +29,7 @@ export function InstitutionLogo({
       src={institution?.image_src}
       contentFit="contain"
       accessibilityLabel={
-        accessibilityLabel ?? institution?.name ?? 'Institution'
+        accessibilityLabel ?? (institution?.name?.trim() || 'Institution')
       }
     />
   );

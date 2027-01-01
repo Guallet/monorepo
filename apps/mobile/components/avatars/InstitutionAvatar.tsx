@@ -38,7 +38,7 @@ export function InstitutionAvatar({
       src={institution?.image_src}
       contentFit="contain"
       accessibilityLabel={
-        accessibilityLabel ?? institution?.name ?? 'Institution'
+        accessibilityLabel ?? (institution?.name?.trim() || 'Institution')
       }
     >
       <BuildingBankIcon size={dimension * 0.6} color={colors.text.secondary} />

@@ -140,6 +140,13 @@ describe.each([
     expect(bankIcons()).toHaveLength(0);
   });
 
+  it('keeps an accessible fallback for a blank institution name', async () => {
+    api.institutions.get.mockResolvedValue({ ...bank, name: '   ' });
+    render(<Component institutionId="i1" />);
+    await until(() => expect(images()).toHaveLength(1));
+    expect(label()).toBe('Institution');
+  });
+
   it('has a fallback without a logo', async () => {
     api.institutions.get.mockResolvedValue({ ...bank, image_src: null });
     render(<Component institutionId="i1" size="lg" />);
