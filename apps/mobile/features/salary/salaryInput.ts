@@ -11,8 +11,15 @@ export const frequencyOptions: { value: IncomeFrequency; label: string }[] = [
 ];
 
 /** Writes the thousands separators of whole pounds: "35000" is "35,000". */
-export function groupPounds(text: string): string {
+export function groupPounds(text: string, previous = ''): string {
   if (!/^[\d,]*$/.test(text)) return text;
+  // Only regroup existing separators during a single-digit edit.
+  // A pasted decimal comma must never turn into a larger salary.
+  const editing =
+    /^\d{1,3}(,\d{3})+$/.test(previous) &&
+    ((text.startsWith(previous) && /^\d$/.test(text.slice(previous.length))) ||
+      text === previous.slice(0, -1));
+  if (text.includes(',') && !editing) return text;
   return text.replaceAll(',', '').replaceAll(/\B(?=(\d{3})+$)/g, ',');
 }
 

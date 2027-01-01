@@ -121,7 +121,9 @@ export function SalaryForm() {
               keyboardType="number-pad"
               label="Gross income (£)"
               onBlur={field.handleBlur}
-              onChangeText={(text) => field.handleChange(groupPounds(text))}
+              onChangeText={(text) =>
+                field.handleChange(groupPounds(text, field.state.value))
+              }
               value={field.state.value}
             />
           )}
@@ -204,7 +206,9 @@ export function SalaryForm() {
                         keyboardType="number-pad"
                         onBlur={field.handleBlur}
                         onChangeText={(text) =>
-                          field.handleChange(groupPounds(text))
+                          field.handleChange(
+                            groupPounds(text, field.state.value),
+                          )
                         }
                         placeholder="For example, 3,000"
                         value={field.state.value}

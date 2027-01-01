@@ -167,12 +167,14 @@ it.each([
   expect(parsePounds(text)).toBe(expected);
 });
 
+it('keeps pasted decimal commas invalid for whole pounds', () => {
+  expect(parsePounds(groupPounds('12,50', '35,000'))).toBeNull();
+  expect(groupPounds('12,3456', '12,345')).toBe('123,456');
+  expect(groupPounds('12,34', '12,345')).toBe('1,234');
+});
+
 it('groups the thousands while typing', () => {
-  expect(['', '5', '1234', '12,3456', '1.5'].map(groupPounds)).toEqual([
-    '',
-    '5',
-    '1,234',
-    '123,456',
-    '1.5',
-  ]);
+  expect(
+    ['', '5', '1234', '12,3456', '1.5'].map((text) => groupPounds(text)),
+  ).toEqual(['', '5', '1,234', '12,3456', '1.5']);
 });
