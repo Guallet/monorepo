@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountDto } from '@guallet/api-client';
 import { AmountDisplay, useTheme } from '@guallet/luna-mobile';
 import { InstitutionAvatar } from './InstitutionAvatar';
-import { getAccountTypeLabel } from '../models/account';
+import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
 
 export function AccountRow({
   account,
@@ -14,7 +14,7 @@ export function AccountRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${account.name}`}
+      accessibilityLabel={`Open ${account.name}, ${formatAccountCurrency(account.balance.amount, account.currency)}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
