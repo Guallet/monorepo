@@ -343,8 +343,8 @@ it('creates an agent with a model of its provider', async () => {
   await untilText('GPT large');
   expect(api.ai.getModels).toHaveBeenCalledWith('router-key');
   await type('Search models', 'large');
-  expect(byLabel('pressable', 'GPT mini')).toBeUndefined();
-  await tap('GPT large');
+  expect(byLabel('pressable', 'GPT mini, gpt-mini')).toBeUndefined();
+  await tap('GPT large, gpt-large');
   await press('Save agent');
   expect(api.ai.createAgent).toHaveBeenCalledWith({
     connectionId: 'router-key',

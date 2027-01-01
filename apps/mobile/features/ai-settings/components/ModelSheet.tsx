@@ -104,7 +104,11 @@ function ModelList({
       }
       renderItem={({ item }) => (
         <Pressable
-          accessibilityLabel={item.name}
+          accessibilityLabel={
+            item.name === item.id
+              ? item.id
+              : [item.name, item.id].filter(Boolean).join(', ')
+          }
           accessibilityRole="radio"
           accessibilityState={{ checked: item.id === selectedId }}
           onPress={() => onSelect(item)}
