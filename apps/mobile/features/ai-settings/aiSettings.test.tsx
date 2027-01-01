@@ -1,5 +1,9 @@
 import { ApiError, type GualletClient } from '@guallet/api-client';
-import { GualletClientProvider, onlineManager } from '@guallet/api-react';
+import {
+  AI_CHAT_SESSIONS_QUERY_KEY,
+  GualletClientProvider,
+  onlineManager,
+} from '@guallet/api-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ElementType, ReactElement, ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -382,6 +386,19 @@ it('changes an agent, and forgets the model with another provider', async () => 
   await press('Save agent');
   expect(text()).toContain('Choose a model.');
   expect(api.ai.updateAgent).toHaveBeenCalledOnce();
+});
+
+it('invalidates cached chat summaries when the agent name changes', async () => {
+  const key = [AI_CHAT_SESSIONS_QUERY_KEY];
+  queryClient.setQueryData(key, [{ agentName: 'Coach' }]);
+  api.ai.updateAgent.mockResolvedValue({ ...coach, name: 'Planner' });
+  show(<AiAgentScreen agentId="coach" />);
+  await until(() => expect(input('Name').props.value).toBe('Coach'));
+  await type('Name', 'Planner');
+  await press('Save agent');
+  await until(() =>
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true),
+  );
 });
 
 it('deletes an agent after asking', async () => {

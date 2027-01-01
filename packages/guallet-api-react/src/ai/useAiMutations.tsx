@@ -98,7 +98,11 @@ export function useAiMutations() {
     }) => {
       return await gualletClient.ai.updateAgent({ id, request });
     },
-    onSuccess: invalidateAgents,
+    onSuccess: (_data, { request }) => {
+      invalidateAgents();
+      // Chat summaries include the agent's display name.
+      if (request.name !== undefined) invalidateChats();
+    },
   });
 
   const deleteAgentMutation = useUserScopedMutation({
