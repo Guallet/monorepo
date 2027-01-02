@@ -28,7 +28,12 @@ export function groupPounds(text: string, previous = ''): string {
   const editing =
     /^\d{1,3}(,\d{3})+$/.test(previous) && isSingleEdit(text, previous);
   if (text.includes(',') && !editing) return text;
-  return text.replaceAll(',', '').replaceAll(/\B(?=(\d{3})+$)/g, ',');
+  const digits = text.replaceAll(',', '');
+  const groups: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) {
+    groups.unshift(digits.slice(Math.max(0, end - 3), end));
+  }
+  return groups.join(',');
 }
 
 /** Reads whole pounds, up to one billion. */
