@@ -10,7 +10,7 @@ import {
 import { Image } from 'expo-image';
 import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '@guallet/auth';
+import { useAppLock } from '@/features/app-lock/AppLockProvider';
 import { useRouter } from 'expo-router';
 import { useUser } from '@guallet/api-react';
 import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
@@ -18,6 +18,8 @@ import {
   BuildingBankIcon,
   CalculatorIcon,
   CategoryIcon,
+  DeleteIcon,
+  EditIcon,
   FileImportIcon,
   HomeIcon,
   MailIcon,
@@ -27,6 +29,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ExternalLink } from '@/components/external-link';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsSection } from '../components/SettingsSection';
+import { BiometricLockRow } from '../components/BiometricLockRow';
 import { PreferencesSection } from '../components/PreferencesSection';
 import { useMobileUserPreferences } from '../useMobileUserPreferences';
 
@@ -47,7 +50,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const showAlert = useAlert();
   const { borderRadius, colors, spacing, typography } = useTheme();
-  const { logout } = useAuth();
+  const { signOut } = useAppLock();
   const { user, isLoading, isError, isRefetching, refetch } = useUser();
   const { isRefetching: isSettingsRefetching, refetch: refetchSettings } =
     useMobileUserPreferences();
@@ -60,7 +63,7 @@ export default function SettingsScreen() {
     setIsSigningOut(true);
 
     try {
-      const result = await logout();
+      const result = await signOut();
 
       if (!result.success) {
         showAlert({
@@ -76,7 +79,7 @@ export default function SettingsScreen() {
     } finally {
       setIsSigningOut(false);
     }
-  }, [logout, showAlert]);
+  }, [signOut, showAlert]);
 
   const confirmSignOut = useCallback(() => {
     showAlert({
@@ -290,7 +293,20 @@ export default function SettingsScreen() {
           </View>
         )}
 
+        <SettingsSection title="Profile">
+          <SettingsRow
+            icon={<EditIcon size={22} color={colors.accent.primary} />}
+            label="Edit profile"
+            onPress={() => router.push('/profile')}
+            showChevron
+          />
+        </SettingsSection>
+
         <PreferencesSection />
+
+        <SettingsSection title="Security">
+          <BiometricLockRow />
+        </SettingsSection>
 
         <SettingsSection title="Institutions">
           <SettingsRow
@@ -375,6 +391,16 @@ export default function SettingsScreen() {
             isLoading={isSigningOut}
             label="Sign out"
             onPress={confirmSignOut}
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Danger zone">
+          <SettingsRow
+            destructive
+            icon={<DeleteIcon size={22} color={colors.status.error} />}
+            label="Close account"
+            onPress={() => router.push('/profile/close-account')}
+            showChevron
           />
         </SettingsSection>
         <View style={[styles.appInfo, { gap: spacing.xs }]}>

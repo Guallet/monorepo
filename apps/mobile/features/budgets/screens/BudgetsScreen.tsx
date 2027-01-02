@@ -26,10 +26,8 @@ export default function BudgetsScreen() {
     setSelectedDate(getMonthStart(date));
   }
   const { month, year } = getBudgetMonth(selectedDate);
-  const { budgets, isError, isLoading, isRefetching, refetch } = useBudgets({
-    month,
-    year,
-  });
+  const { budgets, data, isError, isLoading, isRefetching, refetch } =
+    useBudgets({ month, year });
 
   const sortedBudgets = useMemo(
     () =>
@@ -52,7 +50,7 @@ export default function BudgetsScreen() {
   let budgetContent: ReactNode;
   if (isLoading) {
     budgetContent = <BudgetLoadingState />;
-  } else if (isError) {
+  } else if (isError && !data) {
     budgetContent = (
       <BudgetStateCard
         actionLabel="Try again"

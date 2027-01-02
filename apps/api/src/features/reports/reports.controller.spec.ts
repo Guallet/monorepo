@@ -131,7 +131,7 @@ describe('ReportsController', () => {
 
       mockReportsService.getCashFlowReport.mockResolvedValue(mockReport);
 
-      const result = await controller.getCashflowReport(mockUser, 2026);
+      const result = await controller.getCashflowReport(mockUser);
 
       expect(result).toEqual(mockReport);
       expect(mockReportsService.getCashFlowReport).toHaveBeenCalledWith({

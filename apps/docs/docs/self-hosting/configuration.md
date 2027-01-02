@@ -44,19 +44,47 @@ credentials can't be read any more, and every user has to enter theirs again.
 
 ### Database and Redis
 
-| Variable               | Default     | Description                                                      |
-| ---------------------- | ----------- | ---------------------------------------------------------------- |
-| `DATABASE_HOST`        | `localhost` | PostgreSQL host                                                  |
-| `DATABASE_PORT`        | `5432`      | PostgreSQL port                                                  |
-| `DATABASE_USERNAME`    | Required    | PostgreSQL user                                                  |
-| `DATABASE_PASSWORD`    | Required    | PostgreSQL password                                              |
-| `DATABASE_NAME`        | Required    | Database name                                                    |
-| `DATABASE_SSL_ENABLED` | `false`     | Encrypts the connection. The server's certificate isn't verified |
-| `REDIS_HOST`           | Required    | Redis host                                                       |
-| `REDIS_PORT`           | `6379`      | Redis port                                                       |
-| `REDIS_PASSWORD`       |             | Redis password                                                   |
+| Variable               | Default     | Description                                                              |
+| ---------------------- | ----------- | ------------------------------------------------------------------------ |
+| `DATABASE_HOST`        | `localhost` | PostgreSQL host                                                          |
+| `DATABASE_PORT`        | `5432`      | PostgreSQL port                                                          |
+| `DATABASE_USERNAME`    | Required    | PostgreSQL user                                                          |
+| `DATABASE_PASSWORD`    | Required    | PostgreSQL password                                                      |
+| `DATABASE_NAME`        | Required    | Database name                                                            |
+| `DATABASE_SSL_ENABLED` | `false`     | [Encrypts the connection](#database-tls)                                 |
+| `DATABASE_SSL_CA`      |             | CA certificate to check the database against, as a file path or PEM text |
+| `REDIS_HOST`           | Required    | Redis host                                                               |
+| `REDIS_PORT`           | `6379`      | Redis port                                                               |
+| `REDIS_PASSWORD`       |             | Redis password                                                           |
 
 Compose sets the hosts and ports for you.
+
+#### Database TLS
+
+Both settings are optional.
+
+| Settings                    | Connection                                                     |
+| --------------------------- | -------------------------------------------------------------- |
+| None                        | Not encrypted. Only for a private network or your own computer |
+| `DATABASE_SSL_ENABLED=true` | Encrypted, but another server could pose as the database       |
+| Also `DATABASE_SSL_CA`      | Encrypted, and only to a server with a valid certificate       |
+
+Set both for a database that you reach over the internet. The certificate must
+come from the authority in `DATABASE_SSL_CA` and be for the name in
+`DATABASE_HOST`. Use the CA certificate your provider publishes, or the server's
+own certificate if it is self-signed. Migrations and scripts follow the same
+settings.
+
+`DATABASE_SSL_CA` is the path of a PEM file the API can read, or the text of the
+certificate in one line, with `\n` for line breaks. It can hold several
+certificates.
+
+With Docker Compose, `docker-compose.yml` sets `DATABASE_HOST`, `DATABASE_PORT`
+and `DATABASE_SSL_ENABLED` for the bundled database, and ignores their values in
+`api.env`. For an external database, change these three in the `environment` of
+the `api` service, or in a Compose override file. Otherwise the API does not
+start with `DATABASE_SSL_CA`. A CA file must also be mounted into the container,
+and `DATABASE_SSL_CA` is then its path there. The one-line text needs no mount.
 
 ### Email
 

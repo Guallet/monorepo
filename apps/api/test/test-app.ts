@@ -25,11 +25,9 @@ export async function createTestApp(
     .useFactory({
       inject: [ConfigService],
       factory: (config: ConfigService<AppConfig>): TypeOrmModuleOptions => {
-        const { ssl, ...connection } = config.get('database', { infer: true })!;
         return {
           type: 'postgres',
-          ...connection,
-          ssl: ssl ? { rejectUnauthorized: false } : false,
+          ...config.get('database', { infer: true })!,
           autoLoadEntities: true,
         };
       },

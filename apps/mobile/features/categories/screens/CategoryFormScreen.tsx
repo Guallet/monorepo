@@ -1,3 +1,4 @@
+import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCategories, useCategoryMutations } from '@guallet/api-react';
 import {
@@ -19,7 +19,6 @@ import {
   ColorPicker,
   IconPicker,
   TextInput,
-  useAlert,
   useTheme,
 } from '@guallet/luna-mobile';
 import { CategoryIcon, DeleteIcon } from '@guallet/luna-mobile/icons';
@@ -54,9 +53,7 @@ export default function CategoryFormScreen({
 }: Readonly<{ categoryId?: string; initialParentId?: string }>) {
   const { colors, spacing } = useTheme();
   const router = useRouter();
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const showAlert = useAlert();
   const { categories, isLoading, isError, refetch } = useCategories();
   const {
     createCategoryMutation,
@@ -151,20 +148,9 @@ export default function CategoryFormScreen({
     form.reset(values);
   }, [category, initializedId, form]);
 
-  usePreventRemove(!completed && (dirty || pending), ({ data }) => {
-    if (submission.current) return;
-    showAlert({
-      title: 'Discard changes?',
-      message: 'Your unsaved changes will be lost.',
-      actions: [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Discard changes',
-          style: 'destructive',
-          onPress: () => navigation.dispatch(data.action),
-        },
-      ],
-    });
+  useDiscardPrompt({
+    isDirty: !completed && dirty,
+    isPending: !completed && pending,
   });
 
   useEffect(() => {
