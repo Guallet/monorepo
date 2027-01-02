@@ -1,3 +1,4 @@
+import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { Ionicons } from '@expo/vector-icons';
 import {
   useAccounts,
@@ -13,11 +14,9 @@ import {
   Label,
   Stack,
   TextInput,
-  useAlert,
   useTheme,
 } from '@guallet/luna-mobile';
 import { useRouter } from 'expo-router';
-import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -84,8 +83,6 @@ export function TransactionDetailsScreen({
 }: Readonly<TransactionDetailsScreenProps>) {
   const { colors, spacing, typography, borderRadius } = useTheme();
   const router = useRouter();
-  const showAlert = useAlert();
-  const navigation = useNavigation();
   const { transaction, isLoading, isError, refetch } =
     useTransaction(transactionId);
   const { accounts } = useAccounts();
@@ -165,20 +162,7 @@ export function TransactionDetailsScreen({
     initialForm !== null &&
     JSON.stringify(values) !== JSON.stringify(initialForm);
 
-  usePreventRemove(isDirty, ({ data }) => {
-    showAlert({
-      title: 'Discard changes?',
-      message: 'Your unsaved changes will be lost.',
-      actions: [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Discard',
-          style: 'destructive',
-          onPress: () => navigation.dispatch(data.action),
-        },
-      ],
-    });
-  });
+  useDiscardPrompt({ isDirty });
 
   if (isError) {
     return (
