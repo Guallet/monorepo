@@ -72,6 +72,7 @@ export function AccountPickerModal({
     <Stack w={'30em'}>
       <Group>
         <SearchBoxInput
+          clearLabel={t('common.clearSearch', 'Clear search')}
           style={{ flexGrow: 1 }}
           placeholder={t(
             'components.accountPicker.search.placeholder',

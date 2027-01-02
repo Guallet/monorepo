@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript", "react", "node"],
+  "plugins": ["eslint", "typescript", "react", "node", "jsx-a11y"],
   "jsPlugins": [
     {
       "name": "tanstack-query",
@@ -28,7 +28,11 @@
       }
     ],
     "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "warn"
+    "react/exhaustive-deps": "warn",
+    "jsx-a11y/aria-role": ["error", { "ignoreNonDOM": true }],
+    "jsx-a11y/no-autofocus": "off",
+    "jsx-a11y/no-noninteractive-tabindex": ["error", { "roles": ["region"] }],
+    "jsx-a11y/prefer-tag-over-role": "off"
   },
   "overrides": [
     {

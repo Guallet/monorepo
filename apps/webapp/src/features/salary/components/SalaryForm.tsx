@@ -129,6 +129,10 @@ export function SalaryForm({ values, onChange }: Readonly<SalaryFormProps>) {
             {t('screens.tools.salary.form.incomeLabel', 'Gross income')}
           </Text>
           <NumberInput
+            aria-label={t(
+              'screens.tools.salary.form.incomeLabel',
+              'Gross income',
+            )}
             value={values.grossIncome}
             onChange={(v) => onChange('grossIncome', Number(v) || 0)}
             min={0}
@@ -139,6 +143,10 @@ export function SalaryForm({ values, onChange }: Readonly<SalaryFormProps>) {
             size="md"
           />
           <SegmentedControl
+            aria-label={t(
+              'screens.tools.salary.form.incomeFrequencyLabel',
+              'Income period',
+            )}
             value={values.incomeFrequency}
             onChange={(v) => onChange('incomeFrequency', v as IncomeFrequency)}
             data={frequencyOptions}
@@ -172,6 +180,10 @@ export function SalaryForm({ values, onChange }: Readonly<SalaryFormProps>) {
           {hasPension && (
             <Stack gap={spacing.xs}>
               <SegmentedControl
+                aria-label={t(
+                  'screens.tools.salary.form.pension.modeLabel',
+                  'Contribution as',
+                )}
                 value={values.pensionMode}
                 onChange={(v) => onChange('pensionMode', v as PensionMode)}
                 data={pensionModeOptions}

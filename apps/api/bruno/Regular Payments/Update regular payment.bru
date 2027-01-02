@@ -1,0 +1,23 @@
+meta {
+  name: Update regular payment
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/regular-payments/{{regularPaymentId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "amount": 11.99,
+    "accountId": "{{accountId}}"
+  }
+}
+
+docs {
+  Changes only the fields you send. Here it changes the linked account; use
+  Unlink regular payment account to remove the link.
+}

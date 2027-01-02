@@ -1,0 +1,16 @@
+meta {
+  name: List regular payments
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/regular-payments
+  body: none
+  auth: none
+}
+
+docs {
+  Returns your subscriptions, bills and other regular payments. accountId is
+  the account each one is paid from, or paid into for an income.
+}

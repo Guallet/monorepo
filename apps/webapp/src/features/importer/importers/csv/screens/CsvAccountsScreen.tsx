@@ -144,6 +144,19 @@ export function CsvAccountsScreen() {
                       <Table.Td>
                         <Select
                           searchable
+                          aria-label={t(
+                            'screens.importer.csv.accounts.selectLabel',
+                            'Guallet account for {{name}}',
+                            {
+                              name:
+                                x === DEFAULT_ACCOUNT_KEY
+                                  ? t(
+                                      'screens.importer.csv.accounts.default',
+                                      'Default account',
+                                    )
+                                  : x,
+                            },
+                          )}
                           placeholder={t(
                             'screens.importer.csv.accounts.placeholder',
                             'Select or create an account',

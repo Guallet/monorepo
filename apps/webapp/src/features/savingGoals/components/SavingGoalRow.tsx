@@ -7,6 +7,7 @@ import {
   Progress,
   Badge,
   ActionIcon,
+  UnstyledButton,
 } from '@mantine/core';
 import { IconPigMoney, IconEdit, IconTrash } from '@tabler/icons-react';
 import { Money } from '@guallet/money';
@@ -66,9 +67,12 @@ export function SavingGoalRow({
       <Group justify="space-between" mb="xs">
         <Group>
           <IconPigMoney size={20} />
-          <Text fw={500} size="lg">
-            {savingGoal.name}
-          </Text>
+          {/* Its click reaches the card, which opens the goal. */}
+          <UnstyledButton>
+            <Text fw={500} size="lg">
+              {savingGoal.name}
+            </Text>
+          </UnstyledButton>
         </Group>
         <Group gap="xs">
           {isCompleted && (
@@ -145,6 +149,7 @@ export function SavingGoalRow({
         </Group>
 
         <Progress
+          aria-label={savingGoal.name}
           value={progressPercentage}
           size="lg"
           color={getProgressColor(isCompleted, isOverdue)}

@@ -37,6 +37,8 @@
       }
     },
     "dateRangePicker": {
+      "startDate": "Fecha de inicio",
+      "endDate": "Fecha de fin",
       "selectRange": "Seleccionar intervalo",
       "cancel": "Cancelar",
       "apply": "Aplicar",
@@ -106,6 +108,10 @@
         "IconGift": "Regalo",
         "IconQuestionMark": "Interrogación"
       }
+    },
+    "monthSelector": {
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente"
     },
     "multiSelect": {
       "selectedCount_one": "{{count}} seleccionado",
@@ -216,6 +222,7 @@
     }
   },
   "common": {
+    "clearSearch": "Borrar búsqueda",
     "actions": {
       "cancel": "Cancelar",
       "save": "Guardar"
@@ -379,7 +386,8 @@
             "weak": "Débil",
             "fair": "Aceptable",
             "good": "Buena",
-            "strong": "Fuerte"
+            "strong": "Fuerte",
+            "label": "Seguridad de la contraseña"
           },
           "label": "Contraseña",
           "placeholder": "Contraseña"
@@ -678,6 +686,7 @@
         "budgetCount_many": "{{count}} presupuestos",
         "budgetCount_other": "{{count}} presupuestos",
         "title": "Resumen de presupuestos",
+        "spentLabel": "Presupuesto gastado",
         "used": "usado",
         "budgeted": "Presupuestado",
         "spent": "Gastado",
@@ -732,6 +741,16 @@
         "title": "Categoría",
         "editButton": "Editar categoría"
       },
+      "list": {
+        "menuButton": "Opciones de {{name}}",
+        "title": "Categorías",
+        "addParentCategory": "Añadir categoría principal",
+        "emptyState": {
+          "title": "Aún no hay categorías",
+          "description": "Crea las categorías predeterminadas para empezar a organizar tus transacciones.",
+          "primaryAction": "Crear categorías predeterminadas"
+        }
+      },
       "add": {
         "fields": {
           "name": {
@@ -768,15 +787,6 @@
         "parent": "En {{name}}"
       },
       "eyebrow": "Categorías",
-      "list": {
-        "title": "Categorías",
-        "addParentCategory": "Añadir categoría principal",
-        "emptyState": {
-          "title": "Aún no hay categorías",
-          "description": "Crea las categorías predeterminadas para empezar a organizar tus transacciones.",
-          "primaryAction": "Crear categorías predeterminadas"
-        }
-      },
       "edit": {
         "title": "Editar categoría",
         "submitButton": "Guardar cambios"
@@ -1154,7 +1164,8 @@
         "confirmation": {
           "phrase": "cerrar mi cuenta",
           "prefix": "Escribe",
-          "suffix": "para continuar"
+          "suffix": "para continuar",
+          "inputLabel": "Texto de confirmación"
         },
         "title": "Cerrar cuenta",
         "subtitle": "Esta acción es permanente y no se puede deshacer",
@@ -1450,6 +1461,7 @@
           "default": "Cuenta predeterminada",
           "allTransactions": "Todas las transacciones",
           "withoutAccount": "Transacciones sin cuenta",
+          "selectLabel": "Cuenta de Guallet para {{name}}",
           "placeholder": "Selecciona o crea una cuenta",
           "createNew": "Crear cuenta nueva",
           "continueButton": "Continuar a categorías",
@@ -1464,6 +1476,7 @@
           "count_other": "{{count}} categorías",
           "csvCategory": "Categoría del CSV",
           "mapTo": "Asignar a la categoría",
+          "selectLabel": "Categoría de Guallet para {{name}}",
           "placeholder": "Dejar sin categoría",
           "tip": "Consejo: deja categorías sin asignar si quieres categorizar las transacciones más tarde",
           "continueButton": "Continuar a la revisión"
@@ -1777,6 +1790,7 @@
             "modePercent": "%",
             "modeFixed": "£ / año",
             "typeLabel": "Aportación a la pensión",
+            "modeLabel": "Tipo de aportación",
             "reliefAtSourceHint": "Introduce la aportación total, incluida la desgravación fiscal que añade HMRC.",
             "placeholderPercent": "p. ej., 5",
             "placeholderFixed": "p. ej., 3000"
@@ -1791,6 +1805,7 @@
             "label": "Devolución del préstamo estudiantil"
           },
           "incomeLabel": "Ingresos brutos",
+          "incomeFrequencyLabel": "Periodo de ingresos",
           "scotland": "Pago el impuesto sobre la renta de Escocia"
         },
         "title": "Calculadora de salario",
@@ -2240,6 +2255,7 @@
         "backButton": "Volver a la lista"
       },
       "form": {
+        "typeLabel": "Tipo de pago",
         "type": {
           "subscription": "Suscripción",
           "regularPayment": "Pago periódico",
@@ -2267,14 +2283,59 @@
           "label": "Primer pago",
           "placeholder": "Selecciona una fecha"
         },
+        "account": {
+          "label": "Cuenta"
+        },
+        "optional": "(opcional)",
         "imageUrl": {
           "label": "URL del logotipo"
         },
-        "optional": "(opcional)",
         "validation": {
           "name": "El nombre es obligatorio",
           "amount": "El importe debe ser positivo",
           "startDate": "La fecha de inicio es obligatoria"
+        }
+      },
+      "list": {
+        "cadence": {
+          "weekly": "Semanal",
+          "biweekly": "Quincenal",
+          "monthly": "Mensual",
+          "quarterly": "Trimestral",
+          "yearly": "Anual",
+          "unknown": "Desconocido"
+        },
+        "types": {
+          "subscription": "Suscripción",
+          "regularPayment": "Pago recurrente",
+          "regularIncome": "Ingresos recurrentes",
+          "unknown": "Desconocido"
+        },
+        "nextPayment": {
+          "today": "Hoy",
+          "tomorrow": "Mañana",
+          "inDays_one": "En {{count}} día",
+          "inDays_many": "En {{count}} días",
+          "inDays_other": "En {{count}} días",
+          "label": "Próximo pago:"
+        },
+        "title": "Suscripciones y pagos recurrentes",
+        "addButton": {
+          "label": "Agregar nuevo"
+        },
+        "estimatedMonthlyPayments": "Pagos mensuales estimados:",
+        "estimatedMonthlyIncome": "Ingresos mensuales estimados:",
+        "emptyState": {
+          "title": "Aún no hay suscripciones",
+          "description": "Comienza a registrar tus pagos y suscripciones recurrentes",
+          "button": {
+            "label": "Agrega tu primera suscripción"
+          }
+        },
+        "sections": {
+          "subscriptions": "Suscripciones",
+          "regularPayments": "Pagos recurrentes",
+          "regularIncome": "Ingresos recurrentes"
         }
       },
       "create": {
@@ -2306,48 +2367,6 @@
         },
         "title": "Editar suscripción",
         "submitButton": "Guardar cambios"
-      },
-      "list": {
-        "types": {
-          "subscription": "Suscripción",
-          "regularPayment": "Pago recurrente",
-          "regularIncome": "Ingresos recurrentes",
-          "unknown": "Desconocido"
-        },
-        "cadence": {
-          "weekly": "Semanal",
-          "biweekly": "Quincenal",
-          "monthly": "Mensual",
-          "quarterly": "Trimestral",
-          "yearly": "Anual",
-          "unknown": "Desconocido"
-        },
-        "nextPayment": {
-          "today": "Hoy",
-          "tomorrow": "Mañana",
-          "inDays_one": "En {{count}} día",
-          "inDays_many": "En {{count}} días",
-          "inDays_other": "En {{count}} días",
-          "label": "Próximo pago:"
-        },
-        "title": "Suscripciones y pagos recurrentes",
-        "addButton": {
-          "label": "Agregar nuevo"
-        },
-        "estimatedMonthlyPayments": "Pagos mensuales estimados:",
-        "estimatedMonthlyIncome": "Ingresos mensuales estimados:",
-        "emptyState": {
-          "title": "Aún no hay suscripciones",
-          "description": "Comienza a registrar tus pagos y suscripciones recurrentes",
-          "button": {
-            "label": "Agrega tu primera suscripción"
-          }
-        },
-        "sections": {
-          "subscriptions": "Suscripciones",
-          "regularPayments": "Pagos recurrentes",
-          "regularIncome": "Ingresos recurrentes"
-        }
       }
     },
     "transactions": {
@@ -2396,6 +2415,7 @@
         "allLoaded": "Todas las transacciones cargadas"
       },
       "form": {
+        "typeLabel": "Tipo de transacción",
         "type": {
           "moneyOut": "Salida",
           "moneyIn": "Entrada"
@@ -2593,6 +2613,10 @@
           "termLengthYears_many": "{{count}} años",
           "termLengthYears_other": "{{count}} años",
           "loanAmount": "Importe del préstamo"
+        },
+        "subscriptions": {
+          "title": "Suscripciones y pagos recurrentes",
+          "schedule": "{{cadence}} · próximo el {{date}}"
         },
         "balanceTrend": {
           "title": "Evolución del saldo",
@@ -3368,6 +3392,7 @@
       "title_other": "{{count}} transacciones por revisar",
       "retryProgress": "Volver a comprobar el progreso",
       "close": "Cerrar resumen",
+      "progressLabel": "Progreso de la revisión",
       "failed_one": "No se ha podido revisar {{count}}.",
       "failed_many": "No se han podido revisar {{count}}.",
       "failed_other": "No se han podido revisar {{count}}.",

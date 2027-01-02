@@ -2,7 +2,6 @@ import { Anchor, Box, Card, CardProps, Group, Text } from '@mantine/core';
 import React from 'react';
 
 interface WidgetCardProps extends CardProps {
-  onClick?: () => void;
   title: string;
   children: React.ReactNode;
   /** Kept for callers; Clarity widget headers show the label only. */
@@ -18,7 +17,6 @@ interface WidgetCardProps extends CardProps {
  * and the card signature from the theme (border, large radius, soft shadow).
  */
 export function WidgetCard({
-  onClick,
   title,
   children,
   action,
@@ -30,10 +28,8 @@ export function WidgetCard({
 }: Readonly<WidgetCardProps>) {
   return (
     <Card
-      onClick={onClick}
       {...props}
       style={{
-        cursor: onClick ? 'pointer' : 'default',
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
@@ -52,10 +48,7 @@ export function WidgetCard({
             size="sm"
             fw={500}
             underline="never"
-            onClick={(event) => {
-              event.stopPropagation();
-              viewAll.onClick();
-            }}
+            onClick={viewAll.onClick}
             style={{ whiteSpace: 'nowrap' }}
           >
             {viewAll.label}

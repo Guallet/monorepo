@@ -37,6 +37,8 @@
       }
     },
     "dateRangePicker": {
+      "startDate": "Start date",
+      "endDate": "End date",
       "selectRange": "Select range",
       "cancel": "Cancel",
       "apply": "Apply",
@@ -106,6 +108,10 @@
         "IconGift": "Gift",
         "IconQuestionMark": "Question mark"
       }
+    },
+    "monthSelector": {
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month"
     },
     "multiSelect": {
       "selectedCount_one": "{{count}} selected",
@@ -212,6 +218,7 @@
     }
   },
   "common": {
+    "clearSearch": "Clear search",
     "actions": {
       "cancel": "Cancel",
       "save": "Save"
@@ -375,7 +382,8 @@
             "weak": "Weak",
             "fair": "Fair",
             "good": "Good",
-            "strong": "Strong"
+            "strong": "Strong",
+            "label": "Password strength"
           },
           "label": "Password",
           "placeholder": "Password"
@@ -671,6 +679,7 @@
         "budgetCount_one": "{{count}} budget",
         "budgetCount_other": "{{count}} budgets",
         "title": "Budget overview",
+        "spentLabel": "Budget spent",
         "used": "used",
         "budgeted": "Budgeted",
         "spent": "Spent",
@@ -725,6 +734,16 @@
         "title": "Category",
         "editButton": "Edit category"
       },
+      "list": {
+        "menuButton": "Options for {{name}}",
+        "title": "Categories",
+        "addParentCategory": "Add new parent category",
+        "emptyState": {
+          "title": "No categories yet",
+          "description": "Create your default categories to start organising your transactions.",
+          "primaryAction": "Create default categories"
+        }
+      },
       "add": {
         "fields": {
           "name": {
@@ -761,15 +780,6 @@
         "parent": "In {{name}}"
       },
       "eyebrow": "Categories",
-      "list": {
-        "title": "Categories",
-        "addParentCategory": "Add new parent category",
-        "emptyState": {
-          "title": "No categories yet",
-          "description": "Create your default categories to start organising your transactions.",
-          "primaryAction": "Create default categories"
-        }
-      },
       "edit": {
         "title": "Edit category",
         "submitButton": "Save changes"
@@ -1142,7 +1152,8 @@
         "confirmation": {
           "phrase": "close my account",
           "prefix": "Type",
-          "suffix": "to continue"
+          "suffix": "to continue",
+          "inputLabel": "Confirmation text"
         },
         "title": "Close account",
         "subtitle": "This action is permanent and cannot be undone",
@@ -1428,6 +1439,7 @@
           "default": "Default account",
           "allTransactions": "All transactions",
           "withoutAccount": "Transactions without an account",
+          "selectLabel": "Guallet account for {{name}}",
           "placeholder": "Select or create an account",
           "createNew": "Create new account",
           "continueButton": "Continue to categories",
@@ -1441,6 +1453,7 @@
           "count_other": "{{count}} categories",
           "csvCategory": "CSV category",
           "mapTo": "Map to category",
+          "selectLabel": "Guallet category for {{name}}",
           "placeholder": "Leave uncategorised",
           "tip": "Tip: leave categories unmapped if you want to categorise the transactions later",
           "continueButton": "Continue to review"
@@ -1747,6 +1760,7 @@
             "modePercent": "%",
             "modeFixed": "£ / year",
             "typeLabel": "Pension contribution",
+            "modeLabel": "Contribution as",
             "reliefAtSourceHint": "Enter the full contribution, including the tax relief HMRC adds.",
             "placeholderPercent": "e.g. 5",
             "placeholderFixed": "e.g. 3000"
@@ -1761,6 +1775,7 @@
             "label": "Student loan repayment"
           },
           "incomeLabel": "Gross income",
+          "incomeFrequencyLabel": "Income period",
           "scotland": "I pay Scottish income tax"
         },
         "title": "Salary calculator",
@@ -2204,6 +2219,7 @@
         "backButton": "Back to list"
       },
       "form": {
+        "typeLabel": "Payment type",
         "type": {
           "subscription": "Subscription",
           "regularPayment": "Regular payment",
@@ -2231,14 +2247,58 @@
           "label": "First payment",
           "placeholder": "Select a date"
         },
+        "account": {
+          "label": "Account"
+        },
+        "optional": "(optional)",
         "imageUrl": {
           "label": "Logo URL"
         },
-        "optional": "(optional)",
         "validation": {
           "name": "Name is required",
           "amount": "Amount must be positive",
           "startDate": "Start date is required"
+        }
+      },
+      "list": {
+        "cadence": {
+          "weekly": "Weekly",
+          "biweekly": "Bi-weekly",
+          "monthly": "Monthly",
+          "quarterly": "Quarterly",
+          "yearly": "Yearly",
+          "unknown": "Unknown"
+        },
+        "types": {
+          "subscription": "Subscription",
+          "regularPayment": "Regular Payment",
+          "regularIncome": "Regular Income",
+          "unknown": "Unknown"
+        },
+        "nextPayment": {
+          "today": "Today",
+          "tomorrow": "Tomorrow",
+          "inDays_one": "In {{count}} day",
+          "inDays_other": "In {{count}} days",
+          "label": "Next payment:"
+        },
+        "title": "Subscriptions & Regular Payments",
+        "addButton": {
+          "label": "Add New"
+        },
+        "estimatedMonthlyPayments": "Estimated monthly payments:",
+        "estimatedMonthlyIncome": "Estimated monthly income:",
+        "emptyState": {
+          "title": "No subscriptions yet",
+          "description": "Start tracking your recurring payments and subscriptions",
+          "button": {
+            "label": "Add your first subscription"
+          }
+        },
+        "sections": {
+          "subscriptions": "Subscriptions",
+          "regularPayments": "Regular Payments",
+          "regularIncome": "Regular Income"
         }
       },
       "create": {
@@ -2270,47 +2330,6 @@
         },
         "title": "Edit subscription",
         "submitButton": "Save changes"
-      },
-      "list": {
-        "types": {
-          "subscription": "Subscription",
-          "regularPayment": "Regular Payment",
-          "regularIncome": "Regular Income",
-          "unknown": "Unknown"
-        },
-        "cadence": {
-          "weekly": "Weekly",
-          "biweekly": "Bi-weekly",
-          "monthly": "Monthly",
-          "quarterly": "Quarterly",
-          "yearly": "Yearly",
-          "unknown": "Unknown"
-        },
-        "nextPayment": {
-          "today": "Today",
-          "tomorrow": "Tomorrow",
-          "inDays_one": "In {{count}} day",
-          "inDays_other": "In {{count}} days",
-          "label": "Next payment:"
-        },
-        "title": "Subscriptions & Regular Payments",
-        "addButton": {
-          "label": "Add New"
-        },
-        "estimatedMonthlyPayments": "Estimated monthly payments:",
-        "estimatedMonthlyIncome": "Estimated monthly income:",
-        "emptyState": {
-          "title": "No subscriptions yet",
-          "description": "Start tracking your recurring payments and subscriptions",
-          "button": {
-            "label": "Add your first subscription"
-          }
-        },
-        "sections": {
-          "subscriptions": "Subscriptions",
-          "regularPayments": "Regular Payments",
-          "regularIncome": "Regular Income"
-        }
       }
     },
     "transactions": {
@@ -2359,6 +2378,7 @@
         "allLoaded": "All transactions loaded"
       },
       "form": {
+        "typeLabel": "Transaction type",
         "type": {
           "moneyOut": "Money out",
           "moneyIn": "Money in"
@@ -2555,6 +2575,10 @@
           "termLengthYears_one": "{{count}} years",
           "termLengthYears_other": "{{count}} years",
           "loanAmount": "Loan amount"
+        },
+        "subscriptions": {
+          "title": "Subscriptions and regular payments",
+          "schedule": "{{cadence}} · next on {{date}}"
         },
         "balanceTrend": {
           "title": "Balance over time",
@@ -3322,6 +3346,7 @@
       "title_other": "{{count}} transactions to review",
       "retryProgress": "Check progress again",
       "close": "Close summary",
+      "progressLabel": "Review progress",
       "failed_one": "{{count}} could not be checked.",
       "failed_other": "{{count}} could not be checked.",
       "progressError": "Could not load progress. Suggestions keep arriving in the inbox."

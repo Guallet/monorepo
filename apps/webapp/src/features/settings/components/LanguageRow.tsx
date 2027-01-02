@@ -75,6 +75,10 @@ export function LanguageRow() {
       >
         <Stack>
           <Select
+            aria-label={t(
+              'screens.settings.preferences.language.modal.title',
+              'Select language',
+            )}
             data={languageOptions}
             value={selectedLanguage}
             onChange={(value) => {

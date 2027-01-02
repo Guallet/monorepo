@@ -14,8 +14,8 @@ last year?". It uses an AI provider that you choose and pay for.
    optionally write a prompt with your preferences.
 3. Open **AI assistant** and start a chat.
 
-In the mobile app, the chats are in **Settings**, under **AI assistant**. Add the
-provider and the agent on the web first.
+In the mobile app, the chats and the providers and agents are in **Settings**,
+under **AI assistant**.
 
 Your token is stored encrypted. Guallet only shows its last characters.
 

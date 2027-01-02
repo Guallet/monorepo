@@ -40,6 +40,10 @@ export function ChatComposer({
         maxLength={MAX_MESSAGE_LENGTH}
         value={draft}
         disabled={disabled}
+        aria-label={t(
+          'screens.assistant.composer.placeholder',
+          'Ask about your finances...',
+        )}
         placeholder={t(
           'screens.assistant.composer.placeholder',
           'Ask about your finances...',
