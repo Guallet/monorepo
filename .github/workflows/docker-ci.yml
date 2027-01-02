@@ -65,11 +65,10 @@ jobs:
 
       - name: Check the services
         run: |
-          check() { curl --fail --silent --show-error --retry 5 --retry-connrefused --output /dev/null "$1" && echo "$1 answers"; }
-          check http://localhost:5000/health
-          check http://localhost:3000/health
-          check http://localhost:3000/
-          check http://localhost:5100/health
+          for url in http://localhost:5000/health http://localhost:3000/health http://localhost:3000/ http://localhost:5100/health; do
+            curl --fail --silent --show-error --retry 5 --retry-connrefused --output /dev/null "$url"
+            echo "$url answers"
+          done
 
       - name: Show the logs
         if: failure()
