@@ -75,6 +75,9 @@ vi.mock('@guallet/luna-mobile/icons', () => ({
   MoreIcon: 'icon',
 }));
 vi.mock('@/components/layout/AppScreen', () => ({ AppScreen: 'app-screen' }));
+vi.mock('@/components/layout/HeaderBackButton', () => ({
+  backHeaderOptions: 'back-header',
+}));
 vi.mock('@/components/category-picker/CategoryPicker', () => ({
   CategoryPicker: 'category-picker',
   CategoryPickerContent: 'category-content',
@@ -386,8 +389,95 @@ it('retries a failed inbox page without losing the first page', async () => {
     expect(text()).toContain('Couldn’t load more transactions'),
   );
   expect(text()).toContain('Coffee');
+  // The footer makes the list longer, and the list says again it is at the end.
+  await act(async () => byType('list').props.onEndReached());
+  await until(() => expect(button('Try again')).toBeDefined());
+  expect(api.transactions.getInbox).toHaveBeenCalledTimes(2);
   await press('Try again');
   await until(() => expect(text()).toContain('Lunch'));
+  expect(api.transactions.getInbox).toHaveBeenCalledTimes(3);
+});
+
+it('retries a failed page of the list only from the button', async () => {
+  api.transactions.loadTransactions
+    .mockResolvedValueOnce({
+      meta: { total: 2, page: 1, pageSize: 1, hasMore: true },
+      transactions: [coffee],
+    })
+    .mockRejectedValueOnce(new Error('down'))
+    .mockResolvedValueOnce(
+      page([{ ...coffee, id: 'lunch', description: 'Lunch' }]),
+    );
+  show(<TransactionsListScreen />);
+  await until(() => expect(text()).toContain('Coffee'));
+  await act(async () => byType('list').props.onEndReached());
+  await until(() =>
+    expect(text()).toContain('Couldn’t load more transactions'),
+  );
+  await act(async () => byType('list').props.onEndReached());
+  expect(api.transactions.loadTransactions).toHaveBeenCalledTimes(2);
+  await press('Try again');
+  await until(() => expect(text()).toContain('Lunch'));
+});
+
+it('leaves the form when the connection is lost after saving', async () => {
+  show(<TransactionDetailsScreen transactionId="coffee" />);
+  await until(() => expect(input('Description')).toBeDefined());
+  await type('Description', 'Tea');
+  api.transactions.get.mockReturnValue(new Promise(() => {}));
+  api.accounts.getAll.mockReturnValue(new Promise(() => {}));
+  await press('Save changes');
+  await until(() => expect(api.transactions.get).toHaveBeenCalledTimes(2));
+  expect(mocks.back).not.toHaveBeenCalled();
+  act(() => onlineManager.setOnline(false));
+  await until(() => expect(mocks.back).toHaveBeenCalledOnce());
+});
+
+it('shows a way back on every screen of its stack', async () => {
+  for (const screen of [
+    <NewTransactionScreen key="new" />,
+    <TransactionInboxScreen key="inbox" />,
+    <TransactionDetailsScreen key="details" transactionId="coffee" />,
+  ]) {
+    show(screen);
+    const hasBack = () =>
+      expect(byType('app-screen').props.headerOptions).toBe('back-header');
+    hasBack();
+    await until(() => expect(queryClient.isFetching()).toBe(0));
+    hasBack();
+    if (screen.key !== 'details') act(() => renderer.unmount());
+  }
+});
+
+it('saves the notes together with a category', async () => {
+  show(<TransactionsListScreen />);
+  await until(() => expect(text()).toContain('Coffee'));
+  await pressRow('Quick edit Coffee');
+  await press('Notes');
+  await type('Notes', 'With Ana');
+  await press('Category');
+  const choose = (id: string) =>
+    act(async () => {
+      byType('category-content').props.onChange(id);
+      byType('category-content').props.onClose();
+    });
+
+  api.transactions.update.mockRejectedValueOnce(new Error('down'));
+  await choose('fun');
+  // A toast would wait until the sheet closes.
+  await until(() => expect(text()).toContain('Couldn’t save the transaction.'));
+  expect(mocks.toast.error).not.toHaveBeenCalled();
+  expect(input('Notes').props.value).toBe('With Ana');
+  await press('Category');
+  expect(byType('category-content').props.value).toBe('fun');
+
+  await choose('food');
+  await until(() => expect(byType('bottom-sheet').props.isOpen).toBe(false));
+  expect(api.transactions.update).toHaveBeenLastCalledWith({
+    transactionId: 'coffee',
+    request: { categoryId: 'food', notes: 'With Ana' },
+  });
+  expect(mocks.toast.success).toHaveBeenCalledWith('Category and notes saved');
 });
 
 it('loads the next page of the inbox after a reload', async () => {
@@ -468,7 +558,8 @@ it('changes the category and the notes from the list', async () => {
   await type('Notes', ' With Ana ');
   api.transactions.update.mockRejectedValueOnce(new Error('down'));
   await press('Save notes');
-  await until(() => expect(mocks.toast.error).toHaveBeenCalledOnce());
+  await until(() => expect(text()).toContain('Couldn’t save the transaction.'));
+  expect(mocks.toast.error).not.toHaveBeenCalled();
   await press('Category');
   await press('Notes');
   expect(input('Notes').props.value).toBe(' With Ana ');

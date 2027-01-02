@@ -98,6 +98,15 @@ export function TransactionsListScreen() {
       );
     }
     let listFooter: ReactNode = undefined;
+    if (query.isFetchNextPageError) {
+      listFooter = (
+        <TransactionState
+          title="Couldn’t load more transactions"
+          action="Try again"
+          onAction={() => void query.fetchNextPage()}
+        />
+      );
+    }
     if (query.isFetchingNextPage) {
       listFooter = (
         <ActivityIndicator
@@ -144,8 +153,14 @@ export function TransactionsListScreen() {
         ]}
         stickySectionHeadersEnabled={false}
         onEndReached={() => {
-          if (query.hasNextPage && !query.isFetchingNextPage) {
-            query.fetchNextPage();
+          // After a failure only the button tries again: the footer makes the
+          // list longer, which calls this again.
+          if (
+            query.hasNextPage &&
+            !query.isFetchingNextPage &&
+            !query.isFetchNextPageError
+          ) {
+            void query.fetchNextPage();
           }
         }}
         onEndReachedThreshold={0.5}

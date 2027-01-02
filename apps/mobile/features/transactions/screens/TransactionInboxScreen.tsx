@@ -1,5 +1,6 @@
 import { CategoryPickerSheet } from '@/components/category-picker/CategoryPicker';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import {
   formatPreferenceDate,
@@ -90,14 +91,14 @@ export function TransactionInboxScreen() {
 
   if (inbox.isLoading) {
     return (
-      <AppScreen headerTitle="Inbox">
+      <AppScreen headerOptions={backHeaderOptions} headerTitle="Inbox">
         <TransactionState title="Loading your inbox…" isLoading />
       </AppScreen>
     );
   }
   if (!inbox.data) {
     return (
-      <AppScreen headerTitle="Inbox">
+      <AppScreen headerOptions={backHeaderOptions} headerTitle="Inbox">
         <TransactionState
           title="We couldn’t load your inbox"
           body="Check your connection and try again."
@@ -109,7 +110,7 @@ export function TransactionInboxScreen() {
   }
 
   return (
-    <AppScreen headerTitle="Inbox">
+    <AppScreen headerOptions={backHeaderOptions} headerTitle="Inbox">
       <FlatList
         contentContainerStyle={{
           flexGrow: 1,
@@ -138,7 +139,11 @@ export function TransactionInboxScreen() {
             )}
           </>
         }
-        onEndReached={() => setIsEndReached(true)}
+        onEndReached={() => {
+          // The footer below makes the list longer, and so calls this again.
+          if (inbox.isFetchingNextPage || inbox.isFetchNextPageError) return;
+          setIsEndReached(true);
+        }}
         onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl

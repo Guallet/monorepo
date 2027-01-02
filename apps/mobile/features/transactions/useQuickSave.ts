@@ -3,7 +3,10 @@ import type { UpdateTransactionRequest } from '@guallet/api-client';
 import { useTransactionMutations } from '@guallet/api-react';
 import { useToast } from '@guallet/luna-mobile';
 
-/** Saves a small change to a transaction and says how it went. */
+/**
+ * Saves a small change to a transaction and says how it went. Toasts wait while
+ * a sheet is open, so an open one should show the error itself with `onError`.
+ */
 export function useQuickSave() {
   const { updateTransactionMutation } = useTransactionMutations();
   const toast = useToast();
@@ -12,6 +15,7 @@ export function useQuickSave() {
     id: string,
     request: Pick<UpdateTransactionRequest, 'categoryId' | 'notes'>,
     message: string,
+    onError: (message: string) => void = toast.error,
   ): Promise<boolean> {
     try {
       await onlineOnly(() =>
@@ -20,7 +24,7 @@ export function useQuickSave() {
       toast.success(message);
       return true;
     } catch (error) {
-      toast.error(
+      onError(
         changeErrorMessage(
           error,
           'Couldn’t save the transaction. Please try again.',

@@ -1,4 +1,5 @@
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { useTransaction } from '@guallet/api-react';
 import { ApiError } from '@guallet/api-client';
 import { useRouter } from 'expo-router';
@@ -16,7 +17,10 @@ export function TransactionDetailsScreen({
 
   if (transaction) {
     return (
-      <AppScreen headerTitle="Edit transaction">
+      <AppScreen
+        headerOptions={backHeaderOptions}
+        headerTitle="Edit transaction"
+      >
         <TransactionForm
           key={transaction.id}
           transaction={transaction}
@@ -27,14 +31,20 @@ export function TransactionDetailsScreen({
   }
   if (isLoading) {
     return (
-      <AppScreen headerTitle="Edit transaction">
+      <AppScreen
+        headerOptions={backHeaderOptions}
+        headerTitle="Edit transaction"
+      >
         <TransactionState title="Loading transaction…" isLoading />
       </AppScreen>
     );
   }
   if (error instanceof ApiError && error.status === 404) {
     return (
-      <AppScreen headerTitle="Edit transaction">
+      <AppScreen
+        headerOptions={backHeaderOptions}
+        headerTitle="Edit transaction"
+      >
         <TransactionState
           title="Transaction not found"
           body="It may have been deleted."
@@ -45,7 +55,7 @@ export function TransactionDetailsScreen({
     );
   }
   return (
-    <AppScreen headerTitle="Edit transaction">
+    <AppScreen headerOptions={backHeaderOptions} headerTitle="Edit transaction">
       <TransactionState
         title="We couldn’t load this transaction"
         body="Check your connection and try again."
