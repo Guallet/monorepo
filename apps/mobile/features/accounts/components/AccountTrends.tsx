@@ -2,7 +2,7 @@ import { useAccountCharts } from '@guallet/api-react';
 import { Button, Label, useTheme } from '@guallet/luna-mobile';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useDashboardDateRange } from '@/features/dashboard/hooks/useDashboardDateRange';
+import { useToday } from '@/features/dashboard/hooks/useToday';
 import { formatAccountCurrency } from '../models/account';
 import {
   getLastMonths,
@@ -27,7 +27,7 @@ export function AccountTrends({
 }: Readonly<AccountTrendsProps>) {
   const { colors, spacing } = useTheme();
   // Follows the date, so a screen left open moves on to the next month.
-  const { endDate: today } = useDashboardDateRange();
+  const today = useToday();
   const months = getLastMonths(monthCount, today);
   const startDate = new Date(Date.UTC(months[0].year, months[0].month, 1));
   const { data, isLoading, refetch } = useAccountCharts(accountId, startDate);

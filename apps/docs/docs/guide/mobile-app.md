@@ -20,6 +20,7 @@ The mobile app uses the same account and data as the web.
 | CSV import, export                   | Yes | Yes                       |
 | Edit your name                       | No  | Yes                       |
 | Close your account                   | Yes | Yes                       |
+| Unlock with face or fingerprint      | No  | Yes                       |
 | Notifications                        | Yes | Yes, inside the app       |
 | Loan, mortgage, stamp duty           | Yes | Yes                       |
 | Salary calculator                    | Yes | No                        |
@@ -41,6 +42,16 @@ its category or notes without opening it.
 
 The mobile inbox shows the suggestions of your rules and of your suggestion
 service. Set both up on the web.
+
+## Lock the app
+
+Turn on **Settings → Security → Require biometrics on app open** to ask for your
+face or fingerprint each time the app starts. Your device's passcode works too
+when they don't. The app doesn't ask again when you return to it from another
+app. Signing out turns the lock off.
+
+If you can't unlock it, choose **Log out and clear app data**. It removes what
+the app keeps on the device; your Guallet data stays in your account.
 
 Developers can build the app themselves. See
 [Mobile architecture](../architecture/mobile.md).

@@ -18,15 +18,15 @@ it('counts back over the start of a year', () => {
   ]);
 });
 
-it('counts the months in UTC, as the API does', () => {
-  // Still January in Los Angeles, already February in UTC.
-  vi.stubEnv('TZ', 'America/Los_Angeles');
-  const today = new Date('2027-01-31T17:00:00-08:00');
-  expect(getLastMonths(1, today)).toEqual([{ year: 2027, month: 1 }]);
-  // Already February in Madrid, still January in UTC.
+it('counts the months of the calendar of the user', () => {
+  // The start of the day, which is in another month in UTC.
   vi.stubEnv('TZ', 'Europe/Madrid');
-  const early = new Date('2027-02-01T00:30:00+01:00');
-  expect(getLastMonths(1, early)).toEqual([{ year: 2027, month: 0 }]);
+  const madrid = new Date('2027-02-01T00:00:00+01:00');
+  expect(getLastMonths(1, madrid)).toEqual([{ year: 2027, month: 1 }]);
+  // Already February in UTC, still January in Los Angeles.
+  vi.stubEnv('TZ', 'America/Los_Angeles');
+  const losAngeles = new Date('2027-01-31T17:00:00-08:00');
+  expect(getLastMonths(1, losAngeles)).toEqual([{ year: 2027, month: 0 }]);
 });
 
 it('keeps the balance in the months without transactions', () => {

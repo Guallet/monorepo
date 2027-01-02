@@ -1,5 +1,5 @@
 import { ApiError } from '@guallet/api-client';
-import { useAuth } from '@guallet/auth';
+import { useAppLock } from '@/features/app-lock/AppLockProvider';
 import { useUserMutations } from '@guallet/api-react';
 import {
   Button,
@@ -33,7 +33,7 @@ export function CloseAccountScreen() {
   const router = useRouter();
   const toast = useToast();
   const { colors, spacing } = useTheme();
-  const { logout } = useAuth();
+  const { signOut } = useAppLock();
   const { deleteUserAccountMutation } = useUserMutations();
   const [isDeleting, setIsDeleting] = useState(false);
   usePreventRemove(isDeleting, () => {});
@@ -54,13 +54,13 @@ export function CloseAccountScreen() {
           return;
         }
         toast.error('You are signed out. Sign in to check your account.');
-        await logout();
+        await signOut();
         return;
       }
       toast.success('Your account is closed');
       // The server deleted the session too. This removes it from the device,
       // which opens the welcome screen.
-      await logout();
+      await signOut();
     },
   });
   const canSubmit = useSelector(
