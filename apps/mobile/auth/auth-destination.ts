@@ -3,6 +3,8 @@ const protectedPaths = new Set([
   '/',
   '/accounts',
   '/transactions',
+  '/bank-connections',
+  '/bank-connections/callback',
   '/budgets',
   '/saving-goals',
   '/saving-goals/new',

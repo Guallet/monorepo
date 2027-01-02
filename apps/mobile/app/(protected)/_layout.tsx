@@ -17,6 +17,10 @@ export default function ProtectedLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="saving-goals" options={{ headerShown: false }} />
         <Stack.Screen name="institutions" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="bank-connections"
+          options={{ headerShown: false }}
+        />
         <Stack.Screen name="categories" options={{ headerShown: false }} />
         <Stack.Screen name="assistant" options={{ headerShown: false }} />
         <Stack.Screen name="recurring" options={{ headerShown: false }} />

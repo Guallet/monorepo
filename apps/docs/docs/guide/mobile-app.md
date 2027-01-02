@@ -5,27 +5,27 @@ description: What the mobile app can do, compared with the web.
 
 The mobile app uses the same account and data as the web.
 
-| Feature                              | Web | Mobile                     |
-| ------------------------------------ | --- | -------------------------- |
-| Create an account                    | Yes | Yes                        |
-| Dashboard and net worth              | Yes | Yes                        |
-| Accounts and institutions            | Yes | Yes                        |
-| Transactions and inbox               | Yes | Yes                        |
-| Categories                           | Yes | Yes                        |
-| Rules and category suggestions       | Yes | No                         |
-| Budgets, saving goals, subscriptions | Yes | Yes                        |
-| Properties                           | Yes | Counted in net worth only  |
-| Reports                              | Yes | No                         |
-| AI assistant                         | Yes | Yes                        |
-| CSV import, export                   | Yes | Yes                        |
-| Edit your name                       | No  | Yes                        |
-| Close your account                   | Yes | Yes                        |
-| Unlock with face or fingerprint      | No  | Yes                        |
-| Notifications                        | Yes | Yes, inside the app        |
-| Loan, mortgage, stamp duty           | Yes | Yes                        |
-| Salary calculator                    | Yes | No                         |
-| Bank connections                     | Yes | No, set them up on the web |
-| API tokens, developer apps           | Yes | No                         |
+| Feature                              | Web | Mobile                    |
+| ------------------------------------ | --- | ------------------------- |
+| Create an account                    | Yes | Yes                       |
+| Dashboard and net worth              | Yes | Yes                       |
+| Accounts and institutions            | Yes | Yes                       |
+| Transactions and inbox               | Yes | Yes                       |
+| Categories                           | Yes | Yes                       |
+| Rules and category suggestions       | Yes | No                        |
+| Budgets, saving goals, subscriptions | Yes | Yes                       |
+| Properties                           | Yes | Counted in net worth only |
+| Reports                              | Yes | No                        |
+| AI assistant                         | Yes | Yes                       |
+| CSV import, export                   | Yes | Yes                       |
+| Edit your name                       | No  | Yes                       |
+| Close your account                   | Yes | Yes                       |
+| Unlock with face or fingerprint      | No  | Yes                       |
+| Notifications                        | Yes | Yes, inside the app       |
+| Loan, mortgage, stamp duty           | Yes | Yes                       |
+| Salary calculator                    | Yes | No                        |
+| Bank connections                     | Yes | Yes                       |
+| API tokens, developer apps           | Yes | No                        |
 
 ## Accounts
 
@@ -42,6 +42,11 @@ its category or notes without opening it.
 
 The mobile inbox shows the suggestions of your rules and of your suggestion
 service. Set both up on the web.
+
+## Categories
+
+Open **Settings → Categories** to add, edit and delete categories. If you have
+none, the app offers to create the default ones, as the web does.
 
 ## Lock the app
 

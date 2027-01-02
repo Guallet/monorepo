@@ -139,6 +139,14 @@ authorization when the user returns. The server checks ownership, the one-hour
 completion deadline, and the provider's authorization state. Repeated completion
 is safe. This deadline applies to completing the callback, not bank consent.
 
+The mobile app sends `guallet://bank-connections/callback` as its `redirectUrl`,
+the only URL with that scheme that is accepted. Banks return to web pages only,
+so the API gives them `GET /openbanking/mobile-callback` on
+`BETTER_AUTH_BASE_URL` instead. That public page opens the app, or offers a link when
+the browser refuses to, with the two IDs and, when the bank reports a problem, `result=cancelled` or
+`result=failed`. It changes nothing: the app completes the authorization with
+the user's session.
+
 ## Implementation
 
 - `OpenbankingController` exposes only shared routes.

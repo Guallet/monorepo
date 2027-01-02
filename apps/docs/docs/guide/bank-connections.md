@@ -32,6 +32,8 @@ connection per provider.
    providers, link your bank in their app first.
 4. Choose which accounts to import.
 
+The mobile app has the same steps in **Settings → Bank connections**.
+
 ```mermaid
 sequenceDiagram
   actor You
