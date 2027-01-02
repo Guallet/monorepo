@@ -1,11 +1,6 @@
-import {
-  createContext,
-  PropsWithChildren,
-  useContext,
-  useSyncExternalStore,
-} from 'react';
+import { createContext, PropsWithChildren, useContext } from 'react';
 import { type GualletTheme, type GualletThemeOverrides } from '@guallet/theme';
-import { Platform, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
 import { DefaultTheme } from './DefaultTheme';
 import { resolveTheme } from './resolveTheme';
 
@@ -13,10 +8,6 @@ export const ThemeContext = createContext<GualletTheme>(DefaultTheme);
 export const ThemeModeContext = createContext<ThemeMode>('light');
 
 export type ThemeMode = 'light' | 'dark';
-
-const subscribeToHydration = () => () => {};
-const getClientHydration = () => true;
-const getServerHydration = () => Platform.OS !== 'web';
 
 export interface LunaProviderProps {
   /** Nested overrides applied to both appearances before appearance overrides. */
@@ -37,15 +28,8 @@ export function LunaProvider({
   colorScheme,
 }: PropsWithChildren<LunaProviderProps>) {
   const systemColorScheme = useColorScheme();
-  const isHydrated = useSyncExternalStore(
-    subscribeToHydration,
-    getClientHydration,
-    getServerHydration,
-  );
 
-  const mode =
-    colorScheme ??
-    (isHydrated && systemColorScheme === 'dark' ? 'dark' : 'light');
+  const mode = colorScheme ?? (systemColorScheme === 'dark' ? 'dark' : 'light');
   const activeTheme = resolveTheme({
     mode,
     theme,
