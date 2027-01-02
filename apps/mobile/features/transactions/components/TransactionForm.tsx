@@ -1,3 +1,4 @@
+import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { CategoryPicker } from '@/components/category-picker/CategoryPicker';
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { SelectionSheet } from '@/components/ui/SelectionSheet';
@@ -20,7 +21,6 @@ import {
 } from '@guallet/luna-mobile';
 import { ChevronRightIcon } from '@guallet/luna-mobile/icons';
 import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
-import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
@@ -43,7 +43,6 @@ export function TransactionForm({
 }: Readonly<TransactionFormProps>) {
   const { colors, spacing } = useTheme();
   const showAlert = useAlert();
-  const navigation = useNavigation();
   const accountsQuery = useAccounts();
   const { accounts } = accountsQuery;
   const { categories } = useCategories();
@@ -106,20 +105,9 @@ export function TransactionForm({
   const isDeleting = deleteTransactionMutation.isPending;
   const isPending = isSubmitting || isDeleting;
 
-  usePreventRemove(!isDone && (isDirty || isPending), ({ data }) => {
-    if (isPending) return;
-    showAlert({
-      title: 'Discard changes?',
-      message: 'Your unsaved changes will be lost.',
-      actions: [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Discard',
-          style: 'destructive',
-          onPress: () => navigation.dispatch(data.action),
-        },
-      ],
-    });
+  useDiscardPrompt({
+    isDirty: !isDone && isDirty,
+    isPending: !isDone && isPending,
   });
 
   // Only after the render that allows leaving again.
