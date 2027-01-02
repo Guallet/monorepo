@@ -21,8 +21,19 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { RegularPaymentDto } from './dto/regular-payment.dto';
+import { assertHasScope } from 'src/auth/token-scopes';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { RequestUser } from 'src/auth/request-user.decorator';
+
+/** The answer tells whether an account exists. */
+const assertMayLinkAccount = (
+  user: UserPrincipal,
+  dto: CreateRegularPaymentDto | UpdateRegularPaymentDto,
+) => {
+  if (dto.accountId !== undefined) {
+    assertHasScope(user, 'accounts:read', 'accountId');
+  }
+};
 
 @ApiTags('Regular Payments')
 @Controller('regular-payments')
@@ -71,6 +82,7 @@ export class RegularPaymentsController {
     @RequestUser() user: UserPrincipal,
     @Body() createRegularPaymentDto: CreateRegularPaymentDto,
   ): Promise<RegularPaymentDto> {
+    assertMayLinkAccount(user, createRegularPaymentDto);
     this.logger.debug(`Creating new regular payment for user ${user.id}`);
     const entity = await this.regularPaymentsService.create({
       userId: user.id,
@@ -90,6 +102,7 @@ export class RegularPaymentsController {
     @Param('id') id: string,
     @Body() updateRegularPaymentDto: UpdateRegularPaymentDto,
   ): Promise<RegularPaymentDto> {
+    assertMayLinkAccount(user, updateRegularPaymentDto);
     const updated = await this.regularPaymentsService.update({
       userId: user.id,
       id: id,

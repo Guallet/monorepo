@@ -2,6 +2,7 @@ import { useUserScopedMutation } from '../userScopedMutation';
 import {
   AccountDto,
   CreateAccountRequest,
+  SubscriptionDto,
   UpdateAccountRequest,
 } from '@guallet/api-client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,6 +18,7 @@ const DEPENDENT_QUERY_KEYS = [
   'budgets',
   'reports',
   'openbanking',
+  'subscriptions',
 ];
 
 export function useAccountMutations() {
@@ -67,6 +69,16 @@ export function useAccountMutations() {
       // At once: the refetch below isn't awaited, and may fail.
       queryClient.setQueryData<AccountDto[]>([ACCOUNTS_QUERY_KEY], (accounts) =>
         accounts?.filter((account) => account?.id !== id),
+      );
+      // An edit form fills from the cache. It would send the deleted account.
+      const unlink = (subscription: SubscriptionDto): SubscriptionDto =>
+        subscription.accountId === id
+          ? { ...subscription, accountId: undefined }
+          : subscription;
+      queryClient.setQueriesData<SubscriptionDto | SubscriptionDto[]>(
+        { queryKey: ['subscriptions'] },
+        (cached) =>
+          Array.isArray(cached) ? cached.map(unlink) : cached && unlink(cached),
       );
       // Not awaited: the screen of the deleted account would wait for its own
       // query, which can only fail now, before it could close.

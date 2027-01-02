@@ -156,6 +156,8 @@ from the table above:
 - Properties show `mortgageDebt` and `equity` only with `accounts:read` as well,
   because either one gives the mortgage balance away. Setting `mortgageIds`
   needs `accounts:read` too: the answer tells whether an account exists.
+- Setting or clearing `accountId` on a regular payment needs `accounts:read` as
+  well, for the same reason.
 - `create_balance_transaction` on `POST /accounts` and `PATCH /accounts/:id`
   writes a transaction, so it also needs `transactions:write`. The API checks
   it before saving anything.

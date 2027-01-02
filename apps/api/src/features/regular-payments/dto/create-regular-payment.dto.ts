@@ -43,6 +43,15 @@ export class CreateRegularPaymentDto {
   @IsUUID()
   categoryId?: string;
 
+  @ApiProperty({
+    description: 'The account it is paid from, or paid into for an income',
+    format: 'uuid',
+    required: false,
+  })
+  @IsOptional()
+  @IsUUID()
+  accountId?: string;
+
   @ApiProperty({ enum: RecurrenceCadence })
   @IsEnum(RecurrenceCadence)
   @IsNotEmpty()

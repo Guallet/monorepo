@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RegularPaymentsService } from './regular-payments.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { QueryFailedError } from 'typeorm';
+import { Account } from '../accounts/entities/account.entity';
 import { Category } from '../categories/entities/category.entity';
 import {
   RecurrenceCadence,
@@ -25,6 +27,8 @@ describe('RegularPaymentsService', () => {
     findOne: vi.fn(),
   };
 
+  const mockAccountRepository = { exists: vi.fn() };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -36,6 +40,10 @@ describe('RegularPaymentsService', () => {
         {
           provide: getRepositoryToken(Category),
           useValue: mockCategoryRepository,
+        },
+        {
+          provide: getRepositoryToken(Account),
+          useValue: mockAccountRepository,
         },
       ],
     }).compile();
@@ -364,6 +372,44 @@ describe('RegularPaymentsService', () => {
         }),
       );
     });
+    it('leaves the account alone unless it is sent', async () => {
+      const entity = { id: 'payment-1', accountId: 'account-1', amount: 10 };
+      mockRegularPaymentRepository.findOne.mockResolvedValue(entity);
+      mockRegularPaymentRepository.save.mockImplementationOnce(
+        (value: object) => Promise.resolve(value),
+      );
+      const updated = await service.update({
+        userId: 'user-123',
+        id: 'payment-1',
+        dto: { name: 'HD' },
+      });
+      expect(
+        mockRegularPaymentRepository.save.mock.lastCall![0].accountId,
+      ).toBeUndefined();
+      expect(updated).toMatchObject({ name: 'HD', accountId: 'account-1' });
+    });
+
+    it('answers 400 when the account is deleted before the save', async () => {
+      mockRegularPaymentRepository.findOne.mockResolvedValue({
+        id: 'payment-1',
+      });
+      mockAccountRepository.exists.mockResolvedValue(true);
+      mockRegularPaymentRepository.save.mockRejectedValueOnce(
+        new QueryFailedError(
+          'UPDATE regular_payments',
+          [],
+          Object.assign(new Error('foreign key violation'), { code: '23503' }),
+        ),
+      );
+      await expect(
+        service.update({
+          userId: 'user-123',
+          id: 'payment-1',
+          dto: { accountId: 'account-1' },
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
     it('should update a regular payment', async () => {
       const userId = 'user-123';
       const paymentId = 'payment-1';

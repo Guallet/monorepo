@@ -1,0 +1,15 @@
+meta {
+  name: Get regular payment
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/regular-payments/{{regularPaymentId}}
+  body: none
+  auth: none
+}
+
+docs {
+  Returns one of your regular payments; an unknown id returns 404.
+}

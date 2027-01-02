@@ -887,4 +887,19 @@ describe('Money', () => {
       expect(result.amount).toBe(0.3);
     });
   });
+
+  it('formats an amount in a currency that the package leaves out', () => {
+    const options = { locale: 'en-GB', showPositiveSign: true };
+    const format = (amount: number, code: string) =>
+      Money.formatAmount(amount, code, options).replace(/\s/g, ' ');
+
+    expect(() => Currency.fromISOCode('XAU')).toThrow(InvalidCurrencyError);
+    expect(format(1250.5, 'XAU')).toBe('+XAU 1,250.50');
+    expect(format(-1250.5, 'XAU')).toBe('-XAU 1,250.50');
+    expect(format(12.5, 'GBP')).toBe(
+      Money.fromCurrencyCode({ amount: 12.5, currencyCode: 'GBP' }).format(
+        options,
+      ),
+    );
+  });
 });

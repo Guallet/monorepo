@@ -19,10 +19,6 @@ export function AmountLabel({
   ...props
 }: Readonly<AmountLabelProps>) {
   const { colors } = useTheme();
-  const money = Money.fromCurrencyCode({
-    amount,
-    currencyCode,
-  });
 
   const signColor =
     amount > 0
@@ -43,7 +39,8 @@ export function AmountLabel({
         ...props.style,
       }}
     >
-      {money.format({ showPositiveSign: colored })}
+      {/* The API also accepts codes that there is no Money of. */}
+      {Money.formatAmount(amount, currencyCode, { showPositiveSign: colored })}
     </Text>
   );
 }
