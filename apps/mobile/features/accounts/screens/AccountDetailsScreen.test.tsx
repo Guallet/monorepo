@@ -44,9 +44,7 @@ vi.mock('@/components/layout/AppScreen', () => ({ AppScreen: 'app-screen' }));
 vi.mock('@/features/settings/useMobileUserPreferences', () => ({
   useMobileUserPreferences: () => ({ dateFormat: 'dd/MM/yyyy' }),
 }));
-vi.mock('../components/InstitutionAvatar', () => ({
-  InstitutionAvatar: 'avatar',
-}));
+vi.mock('@/components/avatars', () => ({ AccountImage: 'avatar' }));
 vi.mock('../components/AccountTypeIcon', () => ({ AccountTypeIcon: 'icon' }));
 
 import AccountDetailsScreen from './AccountDetailsScreen';
