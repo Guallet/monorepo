@@ -8,7 +8,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: IS_DEV ? 'Guallet (Dev)' : 'Guallet',
   owner: 'guallet',
   slug: 'guallet',
-  version: '0.2.0',
+  version: '0.3.0',
   // Listed, as Expo adds web when it finds the react-dom of the other apps.
   platforms: ['ios', 'android'],
   orientation: 'portrait',
@@ -53,6 +53,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'react-native-email-link',
+    [
+      'expo-local-authentication',
+      {
+        faceIDPermission:
+          'Guallet uses Face ID to unlock the app and protect your financial data.',
+      },
+    ],
     [
       '@sentry/react-native/expo',
       {

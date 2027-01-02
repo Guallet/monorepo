@@ -1,3 +1,5 @@
+import { useAppLock } from '@/features/app-lock/AppLockProvider';
+import { LockScreen } from '@/features/app-lock/LockScreen';
 import { useNavigationScreenOptions } from '@/hooks/navigation-screen-options';
 import { useAuth } from '@guallet/auth';
 import { useTheme } from '@guallet/luna-mobile';
@@ -21,6 +23,7 @@ void SplashScreen.preventAutoHideAsync();
 /** One session boundary protects every screen in the (protected) group. */
 export function AuthNavigator() {
   const { isAuthenticated, isLoading } = useAuth();
+  const { isLocked } = useAppLock();
   const { isInitialLinkReady, pendingDestination, clearPending } =
     useAuthDestination();
   const { colors } = useTheme();
@@ -33,7 +36,7 @@ export function AuthNavigator() {
   const routeKey = `${segments.join('/')}:${pathname}`;
   const [coordinator] = useState(createAuthNavigationCoordinator);
   const [isNavigationReady, setNavigationReady] = useState(false);
-  const isReady = !isLoading && isInitialLinkReady;
+  const isReady = !isLoading && isInitialLinkReady && !isLocked;
   // The session of a signed-out user also loads again when the app returns to
   // the foreground. Hiding the screens then would empty a half-filled form.
   const [hasBeenReady, setHasBeenReady] = useState(isReady);
@@ -95,6 +98,8 @@ export function AuthNavigator() {
     coordinator,
     routeKey,
   ]);
+
+  if (isLocked) return <LockScreen />;
 
   if (!hasBeenReady) {
     return (
