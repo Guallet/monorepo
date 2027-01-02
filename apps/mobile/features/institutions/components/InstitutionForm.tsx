@@ -1,7 +1,7 @@
+import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { useEffect, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
 import type { InstitutionDto } from '@guallet/api-client';
 import { useInstitutionMutations } from '@guallet/api-react';
@@ -9,7 +9,6 @@ import {
   Button,
   KeyboardAwareScrollView,
   TextInput,
-  useAlert,
   useTheme,
   useToast,
 } from '@guallet/luna-mobile';
@@ -35,8 +34,6 @@ export function InstitutionForm({
   institution,
 }: Readonly<{ institution?: InstitutionDto }>) {
   const router = useRouter();
-  const navigation = useNavigation();
-  const showAlert = useAlert();
   const toast = useToast();
   const { spacing } = useTheme();
   const { createInstitutionMutation, updateInstitutionMutation } =
@@ -98,20 +95,9 @@ export function InstitutionForm({
     if (form.state.isSubmitting) return;
     await form.handleSubmit();
   }
-  usePreventRemove(!completedId && (dirty || pending), ({ data }) => {
-    if (pending) return;
-    showAlert({
-      title: 'Discard changes?',
-      message: 'Your unsaved changes will be lost.',
-      actions: [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Discard changes',
-          style: 'destructive',
-          onPress: () => navigation.dispatch(data.action),
-        },
-      ],
-    });
+  useDiscardPrompt({
+    isDirty: !completedId && dirty,
+    isPending: !completedId && pending,
   });
   useEffect(() => {
     if (completedId) router.dismissTo(`/institutions/${completedId}`);

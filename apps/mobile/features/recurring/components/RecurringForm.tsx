@@ -1,9 +1,7 @@
+import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigation, useRouter } from 'expo-router';
-import {
-  useHeaderHeight,
-  usePreventRemove,
-} from 'expo-router/react-navigation';
+import { useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -24,7 +22,6 @@ import {
   Button,
   DateInput,
   TextInput,
-  useAlert,
   useTheme,
   useToast,
 } from '@guallet/luna-mobile';
@@ -52,9 +49,7 @@ export function RecurringForm({
   initialType = RecurringPaymentType.SUBSCRIPTION,
 }: Readonly<{ item?: SubscriptionDto; initialType?: RecurringPaymentType }>) {
   const router = useRouter();
-  const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
-  const alert = useAlert();
   const toast = useToast();
   const { spacing, colors, borderRadius } = useTheme();
   const { defaultCurrency, dateFormat } = useMobileUserPreferences();
@@ -162,20 +157,9 @@ export function RecurringForm({
       setBaseline((current) => ({ ...current, currency: defaultCurrency }));
     }
   }, [defaultCurrency, form, item]);
-  usePreventRemove((dirty || pending) && !savedId, ({ data }) => {
-    if (pending) return;
-    alert({
-      title: 'Discard changes?',
-      message: 'Your changes haven’t been saved.',
-      actions: [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Discard changes',
-          style: 'destructive',
-          onPress: () => navigation.dispatch(data.action),
-        },
-      ],
-    });
+  useDiscardPrompt({
+    isDirty: !savedId && dirty,
+    isPending: !savedId && pending,
   });
   useEffect(() => {
     if (!savedId) return;
