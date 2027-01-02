@@ -34,7 +34,7 @@ export function SalaryResults({
   period,
   onPeriodChange,
 }: Readonly<SalaryResultsProps>) {
-  const { colors, spacing, typography } = useTheme();
+  const { spacing, typography } = useTheme();
   const pay = formatPounds(result.takeHomeMonthly);
   const payColor = useAmountColor(result.takeHomeMonthly < 0);
   const otherPays = `${formatPounds(result.takeHomeAnnual)} a year · ${formatPounds(result.takeHomeWeekly)} a week`;

@@ -336,11 +336,17 @@ it.each([
 it('shows the pay in a light green in dark mode', () => {
   appearance.mode = 'dark';
   type('Gross income in pounds', '50000');
-  const amount = renderer.root.find(
+  const amounts = renderer.root.findAll(
     ({ type: name, props }) =>
       name === host('text') &&
       props.style?.fontWeight === '700' &&
       String(props.children).startsWith('£'),
   );
-  expect(amount.props.style.color).toBe(DarkTheme.colors.support.primary);
+  const light = DarkTheme.colors.support.primary;
+  // The pay, the gross income and the last row.
+  expect(amounts.map(({ props }) => props.style.color)).toEqual([
+    light,
+    light,
+    light,
+  ]);
 });
