@@ -97,3 +97,42 @@ describe('GualletClientImpl HTTP errors', () => {
     },
   );
 });
+
+describe('GualletClientImpl responses', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const client = new GualletClientImpl({ baseUrl: 'https://api.example.test' });
+  const respond = (body: string | null, status: number) =>
+    vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(body, { status }));
+
+  it.each([
+    [204, null],
+    [201, ''],
+    [200, ''],
+  ])('accepts a %i without a body', async (status, body) => {
+    respond(body, status);
+    await expect(client.user.deleteUserAccount()).resolves.toBeUndefined();
+    await expect(client.notifications.markAllAsRead()).resolves.toBeUndefined();
+  });
+
+  it('reads JSON', async () => {
+    respond('[{"id":"account"}]', 200);
+    await expect(client.accounts.getAll()).resolves.toEqual([
+      { id: 'account' },
+    ]);
+  });
+
+  it('refuses a body that is not JSON', async () => {
+    respond('<html></html>', 200);
+    await expect(client.accounts.getAll()).rejects.toBeInstanceOf(SyntaxError);
+  });
+
+  it('fails with an error status, also without a body', async () => {
+    respond('', 500);
+    await expect(client.notifications.markAllAsRead()).rejects.toBeInstanceOf(
+      ApiError,
+    );
+  });
+});

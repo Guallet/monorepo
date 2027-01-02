@@ -279,11 +279,12 @@ export class GualletClientImpl implements GualletClient {
 
     const response = await fetch(`${this.baseUrl}/${path}`, requestOptions);
     this.handleHttpErrors(response);
-    if (response.status === 204) {
+    // Some endpoints have nothing to return, not only with status 204.
+    const body = await response.text();
+    if (!body) {
       return undefined as TDto;
     }
-    const json = await response.json();
-    return json as TDto;
+    return JSON.parse(body) as TDto;
   }
 
   private async getAuthHeaders(requestHeaders?: HeadersInit): Promise<{

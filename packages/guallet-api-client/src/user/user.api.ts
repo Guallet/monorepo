@@ -38,8 +38,8 @@ export class UserApi {
     });
   }
 
-  async deleteUserAccount(): Promise<User> {
-    return await this.client.fetch_delete<User>({ path: USERS_PATH });
+  async deleteUserAccount(): Promise<void> {
+    await this.client.fetch_delete<void>({ path: USERS_PATH });
   }
 
   async registerUser(dto: CreateUserRequest): Promise<User> {

@@ -128,9 +128,8 @@ describe('UsersController', () => {
 
       mockUsersService.removeUser.mockResolvedValue(mockUserData);
 
-      const result = await controller.deleteUser(mockUser);
+      await controller.deleteUser(mockUser);
 
-      expect(result).toEqual({ message: 'User deleted successfully' });
       expect(mockUsersService.removeUser).toHaveBeenCalledExactlyOnceWith(
         mockUser.id,
       );
