@@ -23,7 +23,6 @@ vi.mock('expo-router', () => {
   return { useRouter: () => router };
 });
 vi.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: vi.fn() }),
   usePreventRemove: vi.fn(),
 }));
 vi.mock('react-native-safe-area-context', () => ({
