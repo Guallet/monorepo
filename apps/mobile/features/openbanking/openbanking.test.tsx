@@ -1,4 +1,4 @@
-import type { GualletClient } from '@guallet/api-client';
+import { ApiError, type GualletClient } from '@guallet/api-client';
 import { GualletClientProvider, onlineManager } from '@guallet/api-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ElementType, ReactElement, ReactNode } from 'react';
@@ -258,6 +258,33 @@ it('sets up a provider, and keeps the credentials after a failure', async () => 
   );
   expect(api.createConnection).toHaveBeenLastCalledWith({
     providerId: 'nordigen',
+    credentials: { secretId: 'id', secretKey: 'key' },
+  });
+});
+
+it('replaces the credentials of a provider that turns out to be set up', async () => {
+  api.getConnections.mockResolvedValue([]);
+  show(<BankCredentialsScreen providerId="nordigen" />);
+  await until(() => expect(input('Secret ID')).toBeDefined());
+  await type('Secret ID', 'id');
+  await type('Secret key', 'key');
+
+  let refuse!: (error: Error) => void;
+  api.createConnection.mockReturnValueOnce(
+    new Promise((_, reject) => {
+      refuse = reject;
+    }),
+  );
+  await press('Check and save');
+  await until(() => expect(input('Secret key').props.disabled).toBe(true));
+  api.getConnections.mockResolvedValue([connection]);
+  await act(async () => refuse(new ApiError('', 409)));
+  await until(() => expect(text()).toContain('already set up'));
+  expect(input('Secret key').props.disabled).toBe(false);
+
+  await press('Check and save');
+  await until(() => expect(mocks.router.replace).toHaveBeenCalled());
+  expect(api.replaceCredentials).toHaveBeenCalledWith('connection', {
     credentials: { secretId: 'id', secretKey: 'key' },
   });
 });

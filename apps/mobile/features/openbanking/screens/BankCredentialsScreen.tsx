@@ -3,10 +3,11 @@ import {
   InstitutionText,
 } from '@/features/institutions/components/InstitutionUi';
 import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
-import type {
-  BankConnectionDto,
-  BankCredentialsRequestDto,
-  BankProviderDto,
+import {
+  ApiError,
+  type BankConnectionDto,
+  type BankCredentialsRequestDto,
+  type BankProviderDto,
 } from '@guallet/api-client';
 import { useBankConnectionMutations } from '@guallet/api-react';
 import {
@@ -16,7 +17,7 @@ import {
   useTheme,
   useToast,
 } from '@guallet/luna-mobile';
-import { revalidateLogic, useForm } from '@tanstack/react-form';
+import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
@@ -29,6 +30,13 @@ const labels: Record<keyof BankCredentialsRequestDto, string> = {
   secretId: 'Secret ID',
   secretKey: 'Secret key',
 };
+function saveErrorMessage(error: unknown) {
+  // Set up on the web, or by a request whose answer got lost.
+  if (error instanceof ApiError && error.status === 409) {
+    return 'This provider is already set up. Save again to replace its credentials.';
+  }
+  return 'Couldn’t save the credentials. Check them with your provider and try again.';
+}
 const createSchema = ({ credentialFields }: BankProviderDto) =>
   z
     .object({
@@ -102,12 +110,7 @@ function BankCredentialsForm({
           router.replace(`/bank-connections/${provider.id}/accounts`);
         }
       } catch (cause) {
-        setError(
-          changeErrorMessage(
-            cause,
-            'Couldn’t save the credentials. Check them with your provider and try again.',
-          ),
-        );
+        setError(changeErrorMessage(cause, saveErrorMessage(cause)));
       } finally {
         // Mutations keep what they sent.
         create.reset();
@@ -115,6 +118,9 @@ function BankCredentialsForm({
       }
     },
   });
+
+  // The fields only render again by themselves when their own value changes.
+  const isSaving = useStore(form.store, (state) => state.isSubmitting);
 
   let help =
     'Use credentials from your own provider account. They are encrypted before they are saved.';
@@ -124,6 +130,7 @@ function BankCredentialsForm({
       'Your current credentials stay active until the new ones are checked. Saved ones can’t be shown.';
     submitLabel = 'Check and replace';
   }
+  if (isSaving) submitLabel = 'Checking with your provider…';
 
   return (
     <KeyboardAwareScrollView
@@ -140,7 +147,7 @@ function BankCredentialsForm({
                 autoCapitalize="none"
                 autoComplete="off"
                 autoCorrect={false}
-                disabled={field.form.state.isSubmitting}
+                disabled={isSaving}
                 error={field.state.meta.errors[0]?.message}
                 label={labels[name]}
                 onBlur={field.handleBlur}
@@ -153,22 +160,14 @@ function BankCredentialsForm({
           </form.Field>
         ))}
         {error && <InstitutionText error>{error}</InstitutionText>}
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => {
-            let label = submitLabel;
-            if (isSubmitting) label = 'Checking with your provider…';
-            return (
-              <InstitutionButton
-                disabled={isSubmitting}
-                onClick={() => {
-                  if (!form.state.isSubmitting) void form.handleSubmit();
-                }}
-              >
-                {label}
-              </InstitutionButton>
-            );
+        <InstitutionButton
+          disabled={isSaving}
+          onClick={() => {
+            if (!form.state.isSubmitting) void form.handleSubmit();
           }}
-        </form.Subscribe>
+        >
+          {submitLabel}
+        </InstitutionButton>
       </Stack>
     </KeyboardAwareScrollView>
   );
