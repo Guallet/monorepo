@@ -2834,6 +2834,7 @@
           "error": {
             "title": "No se pudo actualizar la cuenta",
             "linkedToProperty": "Esta hipoteca está vinculada a una propiedad. Desvincúlala allí antes de cambiar el tipo o la divisa.",
+            "linkedToSavingGoal": "Esta cuenta comparte un objetivo de ahorro con otras cuentas. Desvincúlala del objetivo antes de cambiar su divisa.",
             "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
           }
         },

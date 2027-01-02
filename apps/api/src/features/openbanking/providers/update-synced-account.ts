@@ -1,7 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import type { ConnectedAccount } from 'src/features/openbanking/entities/connected-account.entity';
-import type { Repository } from 'typeorm';
+import { updateGoalCurrencies } from 'src/features/saving-goals/update-goal-currencies';
+import type { EntityManager, Repository } from 'typeorm';
 
 /** The account columns a bank provider owns. The user owns the others. */
 type SyncedColumns = Pick<
@@ -25,11 +26,33 @@ export async function updateSyncedAccount(
   const values = columns.currency
     ? { ...columns, currency: columns.currency.toUpperCase() }
     : columns;
-  const { affected } = await accounts.update(
-    { id: account.id, user_id: account.user_id },
-    values,
-  );
-  if (!affected) throw new NotFoundException('Linked account not found');
+  const write = async (manager: EntityManager) => {
+    const { affected } = await manager
+      .getRepository(Account)
+      .update({ id: account.id, user_id: account.user_id }, values);
+    if (!affected) throw new NotFoundException('Linked account not found');
+    if (values.currency) {
+      // While the account update still holds its row lock. The provider request
+      // may have outlived an edit, so `account` can't tell what changed.
+      // Most syncs change no currency, and lock no goal.
+      const goals: { id: string }[] = await manager.query(
+        `SELECT "id" FROM "saving_goals"
+         WHERE "userId" = $1 AND "currency" <> $2
+           AND $3 = ANY(string_to_array("accounts", ','))
+         ORDER BY "id" FOR UPDATE`,
+        [account.user_id, values.currency, account.id],
+      );
+      await updateGoalCurrencies(
+        manager,
+        goals.map(({ id }) => id),
+      );
+    }
+  };
+  if (accounts.manager.queryRunner?.isTransactionActive) {
+    await write(accounts.manager);
+  } else {
+    await accounts.manager.transaction(write);
+  }
   Object.assign(account, values);
 }
 

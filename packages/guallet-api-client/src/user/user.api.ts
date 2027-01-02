@@ -1,6 +1,7 @@
 import { GualletClientImpl } from './../GualletClient';
 import {
   CreateUserRequest,
+  UpdateUserRequest,
   UpdateUserSettingsRequest,
   User,
   UserSettings,
@@ -13,6 +14,13 @@ export class UserApi {
 
   async getUserDetails(): Promise<User> {
     return await this.client.get<User>({ path: USERS_PATH });
+  }
+
+  async updateUser(request: UpdateUserRequest): Promise<User> {
+    return await this.client.patch<User, UpdateUserRequest>({
+      path: USERS_PATH,
+      payload: request,
+    });
   }
 
   async getUserSettings(): Promise<UserSettings> {

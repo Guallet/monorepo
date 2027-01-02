@@ -14,6 +14,8 @@ export function useBudgets(params?: { month?: number; year?: number }) {
     },
     gcTime: 1000 * 60 * 60, // 1 Hour
     staleTime: 1000 * 60 * 60, // 1 Hour
+    // The amounts spent change with every bank sync.
+    refetchOnWindowFocus: 'always',
   });
 
   return {

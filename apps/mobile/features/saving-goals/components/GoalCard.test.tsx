@@ -65,6 +65,7 @@ describe('GoalCard progress rendering', () => {
       name: 'Emergency fund',
       accounts: [],
       targetAmount: 1000,
+      currency: 'GBP',
       currentAmount: 640,
       remainingAmount: 360,
       progressPercentage: 64,

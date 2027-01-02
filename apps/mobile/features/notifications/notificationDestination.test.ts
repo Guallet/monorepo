@@ -14,6 +14,11 @@ describe('notification destinations', () => {
       pathname: '/(protected)/(tabs)/budgets',
     });
   });
+  it('opens the inbox', () => {
+    expect(notificationDestination('/transactions/inbox')).toEqual({
+      pathname: '/(protected)/transactions/inbox',
+    });
+  });
   it.each(['accounts', 'transactions', 'budgets', 'saving-goals'])(
     'maps a %s resource without changing its ID',
     (domain) => {
@@ -26,7 +31,6 @@ describe('notification destinations', () => {
   it.each([
     null,
     '',
-    '/transactions/inbox',
     '/accounts/new',
     '/reports',
     '/unknown',

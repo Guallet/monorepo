@@ -2792,6 +2792,7 @@
           "error": {
             "title": "Could not update account",
             "linkedToProperty": "This mortgage is linked to a property. Unlink it there before you change its type or currency.",
+            "linkedToSavingGoal": "This account shares a saving goal with other accounts. Unlink it from the goal before you change its currency.",
             "message": "A network or server error occurred. Please try again."
           }
         },
