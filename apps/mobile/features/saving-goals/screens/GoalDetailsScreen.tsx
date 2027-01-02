@@ -22,7 +22,7 @@ export default function GoalDetailsScreen() {
   const router = useRouter();
   const { colors, spacing, typography, borderRadius } = useTheme();
   const showAlert = useAlert();
-  const { dateFormat, defaultCurrency } = useMobileUserPreferences();
+  const { dateFormat } = useMobileUserPreferences();
   const {
     savingGoal: goal,
     isLoading,
@@ -32,9 +32,6 @@ export default function GoalDetailsScreen() {
   } = useSavingGoal(id);
   const { accounts } = useAccounts();
   const { deleteSavingGoalMutation } = useSavingGoalMutations();
-  const currency =
-    accounts.find((account) => goal?.accounts.includes(account.id))?.currency ??
-    defaultCurrency;
 
   function confirmDelete() {
     if (!goal) return;
@@ -199,10 +196,10 @@ export default function GoalDetailsScreen() {
                 },
               ]}
             >
-              {formatGoalAmount(goal.currentAmount, currency)}
+              {formatGoalAmount(goal.currentAmount, goal.currency)}
             </Text>
             <Text style={{ color: colors.text.secondary }}>
-              saved towards {formatGoalAmount(goal.targetAmount, currency)}
+              saved towards {formatGoalAmount(goal.targetAmount, goal.currency)}
             </Text>
             <View
               accessible
@@ -231,7 +228,8 @@ export default function GoalDetailsScreen() {
                 {Math.round(progress)}% complete
               </Text>
               <Text style={{ color: colors.text.secondary }}>
-                {formatGoalAmount(goal.remainingAmount, currency)} remaining
+                {formatGoalAmount(goal.remainingAmount, goal.currency)}{' '}
+                remaining
               </Text>
             </View>
           </View>
@@ -250,11 +248,11 @@ export default function GoalDetailsScreen() {
           >
             <DetailRow
               label="Target amount"
-              value={formatGoalAmount(goal.targetAmount, currency)}
+              value={formatGoalAmount(goal.targetAmount, goal.currency)}
             />
             <DetailRow
               label="Current amount"
-              value={formatGoalAmount(goal.currentAmount, currency)}
+              value={formatGoalAmount(goal.currentAmount, goal.currency)}
             />
             <DetailRow
               label="Target date"

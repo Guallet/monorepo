@@ -1,5 +1,9 @@
 import { revalidateLogic, useForm, useSelector } from '@tanstack/react-form';
-import { AccountDto, AccountTypeDto, ApiError } from '@guallet/api-client';
+import {
+  AccountDto,
+  AccountTypeDto,
+  getAccountConflict,
+} from '@guallet/api-client';
 import { useAccountMutations, useInstitutions } from '@guallet/api-react';
 import {
   BottomSheet,
@@ -21,7 +25,13 @@ import {
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { ACCOUNT_TYPE_OPTIONS, getAccountTypeLabel } from '../models/account';
-import { accountFormSchema } from '../models/accountForm';
+import { getAccountFormSchema } from '../models/accountForm';
+import {
+  getPropertyFields,
+  getPropertyValues,
+  toAccountProperties,
+} from '../models/accountProperties';
+import { parseTypedAmount } from '../models/typedAmount';
 import { AccountTypeIcon } from './AccountTypeIcon';
 
 interface AccountFormProps {
@@ -51,15 +61,28 @@ export function AccountForm({
       currency: account?.currency ?? defaultCurrency,
       balance: account ? String(account.balance.amount) : '0',
       institutionId: account?.institutionId ?? null,
+      properties: getPropertyValues(account),
     },
     validationLogic: revalidateLogic(),
-    validators: { onDynamic: accountFormSchema },
+    validators: { onDynamic: getAccountFormSchema(account) },
     listeners: { onChange: () => setError(null) },
     onSubmit: async ({ value }) => {
       setError(null);
       try {
         const normalizedCurrency = value.currency.trim().toUpperCase();
-        const parsedBalance = Number(value.balance.trim().replace(',', '.'));
+        const parsedBalance = parseTypedAmount(value.balance);
+        const editedProperties = getPropertyFields(value.type).filter(
+          ({ key }) => form.getFieldMeta(`properties.${key}`)?.isDirty,
+        );
+        // The rest come from the latest account: another device may have
+        // changed them since the form opened.
+        const properties = { ...value.properties };
+        if (account && value.type === account.type) {
+          Object.assign(properties, getPropertyValues(account));
+          for (const { key } of editedProperties) {
+            properties[key] = value.properties[key];
+          }
+        }
         const savedAccount = account
           ? await updateAccountMutation.mutateAsync({
               id: account.id,
@@ -74,6 +97,11 @@ export function AccountForm({
                   create_balance_transaction: true,
                 }),
                 institution_id: value.institutionId,
+                // The old ones don't fit another type of account.
+                ...((value.type !== account.type ||
+                  editedProperties.length > 0) && {
+                  properties: toAccountProperties(value.type, properties),
+                }),
               },
             })
           : await createAccountMutation.mutateAsync({
@@ -83,17 +111,22 @@ export function AccountForm({
                 currency: normalizedCurrency,
                 initial_balance: parsedBalance,
                 create_balance_transaction: true,
+                properties: toAccountProperties(value.type, properties),
               },
             });
         onSaved(savedAccount);
       } catch (error) {
-        const isLinked =
-          account && error instanceof ApiError && error.status === 409;
-        setError(
-          isLinked
-            ? 'This mortgage is linked to a property. Unlink it in the web app before you change its type or currency.'
-            : `Couldn’t ${account ? 'update' : 'create'} this account. Please try again.`,
-        );
+        const conflict = account && (await getAccountConflict(error));
+        let message = `Couldn’t ${account ? 'update' : 'create'} this account. Please try again.`;
+        if (conflict === 'property') {
+          message =
+            'This mortgage is linked to a property. Unlink it in the web app before you change its type or currency.';
+        }
+        if (conflict === 'savingGoal') {
+          message =
+            'This account shares a saving goal with other accounts. Unlink it from the goal before you change its currency.';
+        }
+        setError(message);
       }
     },
   });
@@ -101,6 +134,8 @@ export function AccountForm({
     form.store,
     (state) => state.values.institutionId,
   );
+  const type = useSelector(form.store, (state) => state.values.type);
+  const propertyFields = getPropertyFields(type);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const isPending =
     isSubmitting ||
@@ -181,7 +216,7 @@ export function AccountForm({
                   autoCapitalize="words"
                   disabled={isPending}
                   label="Account name"
-                  // "Next" moves to the balance; only the last field submits.
+                  // "Next" moves to the balance.
                   onSubmitEditing={() => balanceInputRef.current?.focus()}
                   placeholder="e.g. Everyday current account"
                   returnKeyType="next"
@@ -273,7 +308,8 @@ export function AccountForm({
                   }
                   label="Current balance"
                   ref={balanceInputRef}
-                  onSubmitEditing={() => void submitForm()}
+                  // "Done" only closes the keyboard: the type and its
+                  // details come after this field.
                   placeholder="0.00"
                   returnKeyType="done"
                   value={field.state.value}
@@ -368,6 +404,59 @@ export function AccountForm({
             );
           }}
         </form.Field>
+
+        {propertyFields.length > 0 && (
+          <View style={{ gap: spacing.sm }}>
+            <Text
+              accessibilityRole="header"
+              style={[
+                styles.sectionTitle,
+                { color: colors.text.primary, fontSize: typography.sizes.lg },
+              ]}
+            >
+              Details (optional)
+            </Text>
+            <View
+              style={[
+                styles.formCard,
+                {
+                  backgroundColor: colors.surface.background.primary,
+                  borderColor: colors.surface.border.primary,
+                  borderRadius: borderRadius.lg,
+                  padding: spacing.md,
+                },
+              ]}
+            >
+              {propertyFields.map(({ key, label, kind }) => {
+                let keyboardType: 'default' | 'decimal-pad' | 'number-pad' =
+                  'decimal-pad';
+                if (kind === 'text') keyboardType = 'default';
+                if (kind === 'day') keyboardType = 'number-pad';
+                return (
+                  <form.Field key={key} name={`properties.${key}`}>
+                    {(field) => {
+                      const message = field.state.meta.errors[0]?.message;
+                      return (
+                        <TextInput
+                          accessibilityHint={message}
+                          accessibilityLabel={`${label}, optional`}
+                          autoCorrect={false}
+                          disabled={isPending}
+                          error={message}
+                          keyboardType={keyboardType}
+                          label={label}
+                          onBlur={field.handleBlur}
+                          onChangeText={field.handleChange}
+                          value={field.state.value}
+                        />
+                      );
+                    }}
+                  </form.Field>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         {error && (
           <Text

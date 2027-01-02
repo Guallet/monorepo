@@ -253,7 +253,6 @@ it('opens the screen of each widget', async () => {
     'Monthly in and out',
     'Spending by category',
     'Recent transactions',
-    'Needs a category',
   ]) {
     router.navigate.mockReset();
     press(`See all: ${title}`);
@@ -261,6 +260,8 @@ it('opens the screen of each widget', async () => {
       '/(protected)/(tabs)/transactions',
     );
   }
+  press('See all: Needs a category');
+  expect(router.push).toHaveBeenLastCalledWith('/transactions/inbox');
 });
 
 it('loads the chosen period, with one request for the charts', async () => {

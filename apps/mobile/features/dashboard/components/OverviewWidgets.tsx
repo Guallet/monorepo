@@ -217,7 +217,7 @@ export function TransactionInboxWidget() {
     <DashboardWidget
       emptyMessage="Everything is categorised."
       isEmpty={query.transactions.length === 0}
-      onViewAll={() => router.navigate('/(protected)/(tabs)/transactions')}
+      onViewAll={() => router.push('/transactions/inbox')}
       queries={[query]}
       title="Needs a category"
     >
