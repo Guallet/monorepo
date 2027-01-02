@@ -79,8 +79,12 @@ and Vercel AI Gateway. Provider credentials are encrypted at rest with
 The AI assistant chat streams through the Vercel AI SDK. It receives a
 server-built aggregate summary of the user's finances, not raw transactions,
 and a server-owned policy prompt; no tools are passed. Chat sessions are
-user-scoped and purged after 30 days. AI endpoints use controller-level rate
-limiting where configured; there is no global throttle guard.
+user-scoped and purged after 30 days.
+
+There is no global throttle guard. Expensive endpoints (AI, open banking,
+classification, data import and export) use `UserThrottlerGuard`, which counts
+per user. Don't use the library's `ThrottlerGuard`: it counts per IP address,
+which all users share behind a proxy. Better Auth limits its own routes.
 
 The classification feature suggests categories for uncategorised transactions.
 Categorisation rules are evaluated live when the inbox is read and always take

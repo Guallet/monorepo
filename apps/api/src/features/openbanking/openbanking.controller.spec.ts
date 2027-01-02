@@ -1,7 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import { Test } from '@nestjs/testing';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import request from 'supertest';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { OpenbankingController } from './openbanking.controller';
@@ -102,7 +103,7 @@ describe('Openbanking controller response boundary', () => {
       controllers: [OpenbankingController],
       providers: [{ provide: OpenbankingService, useValue: service }],
     })
-      .overrideGuard(ThrottlerGuard)
+      .overrideGuard(UserThrottlerGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = module.createNestApplication<INestApplication<Server>>({
@@ -300,4 +301,21 @@ describe('Openbanking controller response boundary', () => {
       expect(response.text).toBe('');
     },
   );
+});
+
+it('has no shared limit for browsers that come back from a bank', async () => {
+  const module = await Test.createTestingModule({
+    imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 1 }])],
+    controllers: [OpenbankingController],
+    providers: [{ provide: OpenbankingService, useValue: {} }],
+  }).compile();
+  const app = module.createNestApplication<INestApplication<Server>>();
+  await app.init();
+
+  const open = () =>
+    request(app.getHttpServer()).get('/openbanking/mobile-callback');
+  await open().expect(200);
+  await open().expect(200);
+
+  await app.close();
 });

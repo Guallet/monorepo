@@ -18,7 +18,8 @@ import {
   ApiBody,
   ApiParam,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { AiService } from './ai.service';
@@ -32,7 +33,7 @@ import { UpdateAiProviderConnectionDto } from './dto/update-ai-provider-connecti
 
 @Controller('ai')
 @ApiTags('AI')
-@UseGuards(ThrottlerGuard)
+@UseGuards(UserThrottlerGuard)
 export class AiController {
   constructor(private readonly aiService: AiService) {}
 

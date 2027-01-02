@@ -5,6 +5,7 @@ import {
   Logger,
   HttpCode,
   HttpStatus,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -12,7 +13,10 @@ import {
   ApiOperation,
   ApiBody,
   ApiHeader,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { DataExportRequestDto } from './dto/data-export-request.dto';
@@ -45,11 +49,16 @@ export class DataExporterController {
     description: 'Language of the email, unless the user has saved one',
   })
   @Post('export')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiResponse({
     status: HttpStatus.ACCEPTED,
     description: 'Export job has been queued for processing',
     type: DataExportResponseDto,
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'More than 5 exports in one minute',
   })
   async exportData(
     @RequestUser() user: UserPrincipal,

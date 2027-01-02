@@ -19,7 +19,8 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { ClassificationService } from './classification.service';
@@ -35,7 +36,7 @@ import {
 } from './dto/classification.dto';
 
 @ApiTags('Classification')
-@UseGuards(ThrottlerGuard)
+@UseGuards(UserThrottlerGuard)
 @Throttle({ default: { limit: 10, ttl: 60000 } })
 @Controller('decision-connections')
 export class DecisionConnectionsController {
@@ -94,7 +95,7 @@ export class DecisionConnectionsController {
   }
 }
 @ApiTags('Classification')
-@UseGuards(ThrottlerGuard)
+@UseGuards(UserThrottlerGuard)
 @Controller('classification')
 export class ClassificationController {
   constructor(private readonly service: ClassificationService) {}
