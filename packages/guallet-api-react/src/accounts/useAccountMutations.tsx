@@ -6,6 +6,7 @@ import {
 } from '@guallet/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { PROPERTIES_QUERY_KEY } from '../properties/propertyCache';
+import { refreshAfterAccountChange } from './refreshAfterAccountChange';
 import { useGualletClient } from './../GualletClientProvider';
 
 const ACCOUNTS_QUERY_KEY = 'accounts';
@@ -34,7 +35,7 @@ export function useAccountMutations() {
     mutationFn: async ({ request }: { request: CreateAccountRequest }) => {
       return await gualletClient.accounts.create(request);
     },
-    onSuccess: invalidateCacheData,
+    onSuccess: () => refreshAfterAccountChange(queryClient),
     onError: async (error) => {
       console.error(error);
     },
@@ -50,7 +51,7 @@ export function useAccountMutations() {
     }) => {
       return await gualletClient.accounts.update(id, request);
     },
-    onSuccess: invalidateCacheData,
+    onSuccess: () => refreshAfterAccountChange(queryClient),
     onError: async (error) => {
       console.error(error);
     },
