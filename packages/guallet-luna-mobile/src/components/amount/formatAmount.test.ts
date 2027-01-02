@@ -23,6 +23,7 @@ describe('formatAmount', () => {
 
   it('shows the code of an unknown currency', () => {
     expect(format(-3.5, 'ZZZ')).toBe('-ZZZ 3.50');
+    expect(format(0.0015, 'BTC')).toBe('BTC 0.0015');
     expect(format(-3.5, 'POINTS')).toBe('-3.5 POINTS');
   });
 });
