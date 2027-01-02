@@ -7,6 +7,7 @@ The mobile app uses the same account and data as the web.
 
 | Feature                              | Web | Mobile                     |
 | ------------------------------------ | --- | -------------------------- |
+| Create an account                    | Yes | Yes                        |
 | Dashboard and net worth              | Yes | Yes                        |
 | Accounts and institutions            | Yes | Yes                        |
 | Transactions                         | Yes | View and edit details      |
