@@ -3,11 +3,16 @@ import { ApiError, type AiChatMessageDto } from '@guallet/api-client';
 import {
   AI_CHAT_MESSAGES_QUERY_KEY,
   AiChatTimeoutError,
+  addTurn,
+  findQuestion,
+  finishTurn,
+  getUnsavedMessages,
   useAiChatMessages,
   useAiChatMutations,
   useAiChatStream,
   useQueryClient,
   type AiChatReplyResult,
+  type AiChatTurn,
 } from '@guallet/api-react';
 import { useToast } from '@guallet/luna-mobile';
 import { useEffect, useRef, useState } from 'react';
@@ -15,26 +20,6 @@ import { AccessibilityInfo } from 'react-native';
 import type { ChatItem } from './components/MessageBubble';
 
 const REFETCH_LIMIT_MS = 10_000;
-
-/** The last message sent, until the server returns it with its reply. */
-interface SentMessage {
-  content: string;
-  /** Its place among the messages of the server. */
-  index: number;
-}
-
-/** Where the server has the message, or -1. Others can come from another device. */
-function findSent(
-  messages: AiChatMessageDto[],
-  { content, index }: SentMessage,
-) {
-  return messages.findIndex(
-    (message, position) =>
-      position >= index &&
-      message.role === 'user' &&
-      message.content === content,
-  );
-}
 
 function getProblem(result: AiChatReplyResult | null): string {
   if (!result) return 'This message has no reply yet.';
@@ -57,7 +42,7 @@ export function useChat(initialChatId?: string) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [chatId, setChatId] = useState(initialChatId);
-  const [sent, setSent] = useState<SentMessage | null>(null);
+  const [turns, setTurns] = useState<AiChatTurn[]>([]);
   const [result, setResult] = useState<AiChatReplyResult | null>(null);
   const [isSending, setIsSending] = useState(false);
   // The same, for a second press before the next render.
@@ -78,16 +63,19 @@ export function useChat(initialChatId?: string) {
     };
   }, [abort]);
 
-  const items: ChatItem[] = [...messages];
-  let sentPosition = -1;
-  if (sent) sentPosition = findSent(messages, sent);
-  if (sent && sentPosition < 0) {
-    items.push({ id: 'sent', role: 'user', content: sent.content });
-  }
-  const isReplySaved = sentPosition >= 0 && messages.length > sentPosition + 1;
-  if (streamingReply && !isReplySaved) {
-    items.push({ id: 'reply', role: 'assistant', content: streamingReply });
-  }
+  const unsaved = getUnsavedMessages({
+    messages,
+    turns,
+    sessionId: chatId ?? null,
+    streamingReply,
+  });
+  const items: ChatItem[] = [
+    ...messages,
+    ...unsaved.map((message, position) => ({
+      id: `unsaved-${messages.length + position}`,
+      ...message,
+    })),
+  ];
   const lastItem = items.at(-1);
   const isWaiting = isSending && lastItem?.role === 'user';
   let problem: string | null = null;
@@ -112,18 +100,21 @@ export function useChat(initialChatId?: string) {
     }
   }
 
-  async function getReply(id: string, message: SentMessage) {
-    setSent(message);
+  async function getReply(
+    id: string,
+    question: string,
+    saved: AiChatMessageDto[],
+  ) {
+    const sent = addTurn(turns, saved, { sessionId: id, question });
+    setTurns(sent);
     setResult(null);
-    const reply = await sendMessage({
-      sessionId: id,
-      content: message.content,
-    });
+    const reply = await sendMessage({ sessionId: id, content: question });
+    setTurns(finishTurn(sent, reply));
     setResult(reply);
     if (reply.status === 'replied') {
       AccessibilityInfo.announceForAccessibility('The assistant replied');
     }
-    return reply;
+    return { reply, sent };
   }
 
   /** Resolves to false if the message has to be written again. */
@@ -138,24 +129,19 @@ export function useChat(initialChatId?: string) {
       }
       if (!isOpen.current) return true;
 
-      let index = messages.length;
-      const last = messages.at(-1);
-      // The server takes it as another try, and doesn't store it twice.
-      if (last?.role === 'user' && last.content === content) index -= 1;
-      const message = { content, index };
-      const reply = await getReply(id, message);
+      const { reply, sent } = await getReply(id, content, messages);
       const saved = queryClient.getQueryData<AiChatMessageDto[]>([
         AI_CHAT_MESSAGES_QUERY_KEY,
         id,
       ]);
       if (reply.status === 'replied') return true;
-      if (saved && findSent(saved, message) >= 0) return true;
+      if (saved && findQuestion(saved, sent.at(-1)!) >= 0) return true;
       const isRefused =
         reply.error instanceof ApiError && reply.error.status < 500;
       // The server can have it: it stays on screen, where it can be retried.
       if (!isRefused && !reply.isHistoryFresh) return true;
       // It didn't reach the server.
-      setSent(null);
+      setTurns(finishTurn(sent, reply).slice(0, -1));
       setResult(null);
       if (reply.error) toast.error(getProblem(reply));
       return false;
@@ -166,8 +152,9 @@ export function useChat(initialChatId?: string) {
   function retry(): Promise<boolean> {
     return run(async () => {
       if (!chatId || lastItem?.role !== 'user') return false;
+      const { content: question } = lastItem;
       let index = messages.length;
-      if (lastItem.id !== 'sent') index -= 1;
+      if (unsaved.length === 0) index -= 1;
 
       const refreshed = await Promise.race([
         query.refetch(),
@@ -178,16 +165,10 @@ export function useChat(initialChatId?: string) {
       if (!refreshed?.data || refreshed.isError) {
         throw new Error('The messages did not load');
       }
-      const position = findSent(refreshed.data, {
-        content: lastItem.content,
-        index,
-      });
+      const position = findQuestion(refreshed.data, { question, index });
       const hasReply = position >= 0 && refreshed.data.length > position + 1;
       if (hasReply || !isOpen.current) return true;
-      index = position;
-      if (position < 0) index = refreshed.data.length;
-      // The server doesn't store the message twice if it has no reply.
-      await getReply(chatId, { content: lastItem.content, index });
+      await getReply(chatId, question, refreshed.data);
       return true;
     }, 'Couldn’t check the chat. Try again.');
   }

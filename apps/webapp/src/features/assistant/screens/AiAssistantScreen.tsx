@@ -2,6 +2,10 @@ import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { useTheme } from '@guallet/ui-react';
 import {
+  addTurn,
+  finishTurn,
+  getUnsavedMessages,
+  type AiChatTurn,
   useAiAgents,
   useAiChatMessages,
   useAiChatMutations,
@@ -29,11 +33,6 @@ import { useTranslation } from 'react-i18next';
 import { ChatComposer } from '../components/ChatComposer';
 import { ChatMessageBubble } from '../components/ChatMessageBubble';
 import { ChatSessionRow } from '../components/ChatSessionRow';
-import {
-  addTurn,
-  getUnsavedMessages,
-  type PendingTurn,
-} from '../models/pendingTurns';
 
 export function AiAssistantScreen() {
   const { t } = useTranslation();
@@ -48,7 +47,7 @@ export function AiAssistantScreen() {
 
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
-  const [pendingTurns, setPendingTurns] = useState<PendingTurn[]>([]);
+  const [pendingTurns, setPendingTurns] = useState<AiChatTurn[]>([]);
   const { messages } = useAiChatMessages(activeSessionId ?? undefined);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -66,16 +65,12 @@ export function AiAssistantScreen() {
   const effectiveAgentId =
     selectedAgentId ?? (agents.length > 0 ? agents[0].id : null);
 
-  const unsavedMessages = getUnsavedMessages(
+  const unsavedMessages = getUnsavedMessages({
     messages,
-    // The reply that arrives is of the last question.
-    pendingTurns.map((turn, position) =>
-      position === pendingTurns.length - 1 && streamingReply
-        ? { ...turn, reply: streamingReply }
-        : turn,
-    ),
-    activeSessionId,
-  );
+    turns: pendingTurns,
+    sessionId: activeSessionId,
+    streamingReply,
+  });
 
   const handleSend = async (content: string) => {
     try {
@@ -93,18 +88,8 @@ export function AiAssistantScreen() {
         question: content,
       });
       setPendingTurns(turns);
-      const { reply, isHistoryFresh } = await sendMessage({
-        sessionId,
-        content,
-      });
-      // Without the saved messages, the turns are only here.
-      setPendingTurns(
-        isHistoryFresh
-          ? turns.filter((turn) => turn.sessionId !== sessionId)
-          : turns.map((turn, position) =>
-              position === turns.length - 1 ? { ...turn, reply } : turn,
-            ),
-      );
+      const result = await sendMessage({ sessionId, content });
+      setPendingTurns(finishTurn(turns, result));
     } catch (sendError) {
       console.error('Failed to send chat message:', sendError);
       notifications.show({

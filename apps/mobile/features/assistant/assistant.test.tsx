@@ -497,7 +497,7 @@ it('writes a question once when it is sent again by hand', async () => {
   expect(bubbles()).toEqual(['You: Hello']);
 });
 
-it('does not wait for the connection to end a reply', async () => {
+it('keeps replies on screen until the saved ones load', async () => {
   const reply = openReply();
   show(<ChatScreen chatId="chat" />);
   await untilText('Ask about your finances');
@@ -510,8 +510,31 @@ it('does not wait for the connection to end a reply', async () => {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(5_000);
   });
-  expect(text()).toContain('the reply couldn’t be loaded');
-  expect(button('Send')).toBeDefined();
+  const firstTurn = ['You: Hello', 'Assistant: On food.'];
+  expect(bubbles()).toEqual(firstTurn);
+  expect(text()).not.toContain('Try again');
+  vi.useRealTimers();
+  act(() => onlineManager.setOnline(true));
+
+  // Neither does the next message drop what is only here.
+  api.ai.getChatMessages.mockRejectedValue(new Error('Offline'));
+  const next = openReply();
+  await write('And in June?');
+  await press('Send');
+  await next.write('£5.');
+  await next.close();
+  await until(() => expect(button('Send')).toBeDefined());
+  const secondTurn = ['You: And in June?', 'Assistant: £5.'];
+  expect(bubbles()).toEqual([...firstTurn, ...secondTurn]);
+
+  api.ai.getChatMessages.mockResolvedValue([
+    message('user', 'Hello'),
+    message('assistant', 'On food.'),
+    message('user', 'And in June?'),
+    message('assistant', '£5.'),
+  ]);
+  await act(() => queryClient.refetchQueries());
+  expect(bubbles()).toEqual([...firstTurn, ...secondTurn]);
 });
 
 it('stops the reply on leaving the chat', async () => {
