@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   loginWithProvider: vi.fn(),
   getSession: vi.fn(),
   replace: vi.fn(),
-  alert: vi.fn(),
   config: { WEBAPP_URL: '' },
 }));
 
@@ -47,7 +46,6 @@ vi.mock('@guallet/luna-mobile', async () => {
     await import('../../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme');
   return {
     useTheme: () => DefaultTheme,
-    useAlert: () => mocks.alert,
     Button: 'luna-button',
     Divider: 'divider',
     Label: 'label',
@@ -198,7 +196,7 @@ it('opens Google only once for two simultaneous presses and allows retry', async
     await Promise.all([press(), press()]);
   });
   expect(mocks.loginWithProvider).toHaveBeenCalledOnce();
-  expect(mocks.alert).toHaveBeenCalledOnce();
+  expect(notice()).toContain('Google did not finish the sign-in.');
   await act(async () => {
     await press();
   });
@@ -216,30 +214,23 @@ it('signs up with Google and shows why it failed', async () => {
     'guallet://login/callback',
     'guallet://login/callback',
   );
-  expect(mocks.alert).not.toHaveBeenCalled();
+  expect(notice()).toBeUndefined();
 
-  // The browser closed without a session.
+  // The browser closed without a session. Google can't be used for an account
+  // with a password until its email address is verified.
   mocks.getSession.mockResolvedValue({ data: null });
   await act(google);
-  expect(mocks.alert).toHaveBeenCalledWith(
-    expect.objectContaining({
-      message: 'Google did not finish the sign-in. Please try again.',
-    }),
-  );
+  expect(notice()).toContain('Google did not finish the sign-in.');
+  expect(notice()).toContain('sign in with your password');
 
   // The session could not be read, so it may exist.
   for (const failure of [
     () => mocks.getSession.mockRejectedValue(new Error('Network')),
     () => mocks.getSession.mockResolvedValue({ data: null, error: {} }),
   ]) {
-    mocks.alert.mockClear();
     failure();
     await act(google);
-    expect(mocks.alert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: expect.stringContaining('We could not check your sign-in.'),
-      }),
-    );
+    expect(notice()).toContain('We could not check your sign-in.');
     expect(renderer.root.findByType(host('auth-screen')).props.isLoading).toBe(
       false,
     );
@@ -250,9 +241,12 @@ it('signs up with Google and shows why it failed', async () => {
     error: { code: 'oauth_error', message: 'Google is unavailable' },
   });
   await act(google);
-  expect(mocks.alert).toHaveBeenCalledWith(
-    expect.objectContaining({ message: 'Google is unavailable' }),
-  );
+  expect(notice()).toBe('Google is unavailable');
+
+  // It is about the last try only.
+  mocks.loginWithProvider.mockReturnValue(new Promise(() => {}));
+  await act(async () => void google());
+  expect(notice()).toBeUndefined();
 });
 
 it('links to the terms only when the address of the webapp is set', async () => {

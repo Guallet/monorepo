@@ -1,6 +1,7 @@
 import {
   AuthIntro,
   AuthLink,
+  AuthNotice,
   AuthScreen,
 } from '@/features/login/components/AuthLayout';
 import { GoogleButton } from '@/features/login/components/GoogleButton';
@@ -20,7 +21,7 @@ import { StyleSheet, View } from 'react-native';
 
 export function LoginScreen() {
   const router = useRouter();
-  const { signInWithGoogle, isGoogleLoading } = useGoogleSignIn();
+  const { signInWithGoogle, isGoogleLoading, googleError } = useGoogleSignIn();
   const { borderRadius, colors, spacing, typography } = useTheme();
 
   return (
@@ -124,6 +125,7 @@ export function LoginScreen() {
 
       <Divider label="or" />
       <GoogleButton disabled={isGoogleLoading} onPress={signInWithGoogle} />
+      {googleError && <AuthNotice tone="error">{googleError}</AuthNotice>}
 
       <AuthLink
         disabled={isGoogleLoading}

@@ -5,7 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   auth: { isAuthenticated: false, isLoading: true },
   segments: ['login', 'register'],
+  params: {} as { error?: string },
   replace: vi.fn(),
+  back: vi.fn(),
+  canGoBack: vi.fn(),
 }));
 
 vi.mock('react-native', () => ({
@@ -14,9 +17,14 @@ vi.mock('react-native', () => ({
   View: 'view',
 }));
 vi.mock('expo-router', () => {
-  const router = { replace: mocks.replace };
+  const router = {
+    replace: mocks.replace,
+    back: mocks.back,
+    canGoBack: mocks.canGoBack,
+  };
   const navigation = { isReady: () => true, addListener: () => () => {} };
   return {
+    useGlobalSearchParams: () => mocks.params,
     useNavigationContainerRef: () => navigation,
     usePathname: () => `/${mocks.segments.join('/')}`,
     useRouter: () => router,
@@ -71,7 +79,9 @@ beforeEach(() => {
 afterEach(() => {
   act(() => renderer.unmount());
   renderer = undefined as unknown as ReactTestRenderer;
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  mocks.segments = ['login', 'register'];
+  mocks.params = {};
 });
 
 it('keeps the screens while the session loads again', async () => {
@@ -88,4 +98,18 @@ it('keeps the screens while the session loads again', async () => {
 
   await show({ isAuthenticated: true, isLoading: false });
   expect(mocks.replace).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ['goes back to the form after Google refuses', 'access_denied', true, true],
+  ['opens the login screen without one', 'access_denied', false, false],
+  ['opens the login screen without an error', undefined, true, false],
+])('%s', async (_name, error, canGoBack, goesBack) => {
+  mocks.segments = ['login', 'callback'];
+  mocks.params = { error };
+  mocks.canGoBack.mockReturnValue(canGoBack);
+  await show({ isAuthenticated: false, isLoading: false });
+
+  expect(mocks.back).toHaveBeenCalledTimes(goesBack ? 1 : 0);
+  expect(mocks.replace.mock.calls).toEqual(goesBack ? [] : [['/login']]);
 });

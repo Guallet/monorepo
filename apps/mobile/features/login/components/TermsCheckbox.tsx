@@ -19,7 +19,7 @@ export function TermsCheckbox({
   error,
 }: Readonly<TermsCheckboxProps>) {
   const { borderRadius, colors, spacing, typography } = useTheme();
-  const webappUrl = BuildConfig.WEBAPP_URL.replace(/\/+$/, '');
+  const webappUrl = BuildConfig.WEBAPP_URL.replace(/\/$/, '');
   let borderColor = colors.surface.border.input;
   if (error) borderColor = colors.status.error;
   if (checked) borderColor = colors.accent.primary;

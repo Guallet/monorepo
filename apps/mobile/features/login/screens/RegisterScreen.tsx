@@ -47,7 +47,7 @@ type RequestError = ReturnType<typeof registrationError>;
 export function RegisterScreen() {
   const router = useRouter();
   const { createAccount } = useAuth();
-  const { signInWithGoogle, isGoogleLoading } = useGoogleSignIn();
+  const { signInWithGoogle, isGoogleLoading, googleError } = useGoogleSignIn();
   const { colors, spacing } = useTheme();
   const [arePasswordsVisible, setArePasswordsVisible] = useState(false);
   const [requestError, setRequestError] = useState<RequestError | null>(null);
@@ -121,6 +121,7 @@ export function RegisterScreen() {
           By continuing with Google, you agree to Guallet&apos;s Terms of
           Service and Privacy Policy.
         </Label>
+        {googleError && <AuthNotice tone="error">{googleError}</AuthNotice>}
       </View>
       <Divider label="or" />
 
