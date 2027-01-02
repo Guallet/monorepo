@@ -21,6 +21,8 @@ export type GoalFormValues = {
   targetAmount: string;
   accountIds: string[];
   currency: string | null;
+  /** The accounts can't be added up. */
+  isMixed?: boolean;
   targetDate: Date | null;
 };
 
@@ -63,6 +65,9 @@ export function validateGoal(values: GoalFormValues) {
   }
   if (values.accountIds.length === 0) {
     errors.accountIds = 'Select at least one account.';
+  }
+  if (values.isMixed) {
+    errors.accountIds = 'Select accounts in the same currency.';
   }
   if (values.targetDate && Number.isNaN(values.targetDate.getTime())) {
     errors.targetDate = 'Select a valid date.';

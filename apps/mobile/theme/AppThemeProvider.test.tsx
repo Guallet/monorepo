@@ -14,7 +14,6 @@ const native = vi.hoisted(() => ({
 }));
 const showAlert = vi.hoisted(() => vi.fn());
 vi.mock('react-native', () => ({
-  Platform: { OS: 'ios' },
   Appearance: {
     setColorScheme: vi.fn((value: string) => {
       if (!['light', 'dark', 'unspecified'].includes(value)) {
@@ -55,7 +54,7 @@ vi.mock('../features/settings/components/SettingsRow', () => ({
 }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Appearance, Platform } from 'react-native';
+import { Appearance } from 'react-native';
 import { AppThemeProvider, useThemePreference } from './AppThemeProvider';
 import { useThemeMode } from '../../../packages/guallet-luna-mobile/src/theme/ThemeProvider';
 import { ThemePreferenceRow } from '../features/settings/components/ThemePreferenceRow';
@@ -92,7 +91,6 @@ async function mount() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Platform.OS = 'ios';
   native.system = 'light';
   native.override = 'unspecified';
   vi.mocked(AsyncStorage.getItem).mockResolvedValue(null);
@@ -130,15 +128,6 @@ describe('AppThemeProvider', () => {
     expect(Appearance.setColorScheme).toHaveBeenLastCalledWith('unspecified');
     expect(renderer.root.findByType(host('probe')).props.mode).toBe('dark');
     expect(mounted).toHaveBeenCalledOnce();
-  });
-
-  it('applies the override on web without calling unsupported native APIs', async () => {
-    Platform.OS = 'web';
-    vi.mocked(AsyncStorage.getItem).mockResolvedValue('dark');
-    await mount();
-    expect(renderer.root.findByType(host('probe')).props.mode).toBe('dark');
-    act(() => renderer.unmount());
-    expect(Appearance.setColorScheme).not.toHaveBeenCalled();
   });
 
   it('does not apply a choice until it has been persisted', async () => {

@@ -1,9 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAccounts, useSavingGoals } from '@guallet/api-react';
+import { useSavingGoals } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import { SavingGoalProgressItem } from './SavingGoalProgressItem';
-import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 
 const MAX_GOALS = 3;
 
@@ -11,8 +10,6 @@ export function SavingGoalsWidget() {
   const router = useRouter();
   const { colors, borderRadius, spacing, typography } = useTheme();
   const { savingGoals, isLoading, isError } = useSavingGoals();
-  const { accounts } = useAccounts();
-  const { defaultCurrency } = useMobileUserPreferences();
 
   if (isLoading) {
     return (
@@ -87,13 +84,7 @@ export function SavingGoalsWidget() {
             accessibilityLabel={`View ${goal.name} goal`}
             onPress={() => router.push(`/saving-goals/${goal.id}`)}
           >
-            <SavingGoalProgressItem
-              goal={goal}
-              currency={
-                accounts.find((account) => goal.accounts.includes(account.id))
-                  ?.currency ?? defaultCurrency
-              }
-            />
+            <SavingGoalProgressItem goal={goal} currency={goal.currency} />
           </Pressable>
         ))
       )}

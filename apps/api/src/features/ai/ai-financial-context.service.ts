@@ -100,6 +100,7 @@ export class AiFinancialContextService {
       savingGoals: savingGoals.map((goal) => ({
         name: goal.name,
         targetAmount: Number(goal.target_amount),
+        currency: goal.currency,
         targetDate: goal.target_date ?? null,
       })),
       regularPayments: regularPayments.map((payment) => ({
