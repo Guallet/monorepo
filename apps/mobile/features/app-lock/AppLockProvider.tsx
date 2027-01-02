@@ -1,3 +1,4 @@
+import { sealSessionStorage } from '@/auth/sessionStorage';
 import { useAuth } from '@guallet/auth';
 import { reloadAppAsync } from 'expo';
 import {
@@ -8,12 +9,23 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type PropsWithChildren,
 } from 'react';
+import { AppState } from 'react-native';
 import { clearAppData, loadAppLock, persistAppLock } from './appLockStorage';
 import { confirmBiometrics, unlockWithBiometrics } from './biometrics';
 
 const logoutTimeoutMs = 5000;
+/** How long a check may take to answer after the app is opened again. */
+const lostCheckMs = 2000;
+
+function subscribeToAppState(onChange: () => void) {
+  const subscription = AppState.addEventListener('change', onChange);
+  return () => subscription.remove();
+}
+
+type AuthActions = ReturnType<typeof useAuth>;
 
 interface AppLockContextValue {
   isEnabled: boolean;
@@ -25,6 +37,8 @@ interface AppLockContextValue {
   /** Returns why it couldn't be turned on, or null. Throws if not saved. */
   enable: () => Promise<string | null>;
   disable: () => Promise<void>;
+  /** Sign out. The lock goes with the session: the next user sets their own. */
+  signOut: AuthActions['logout'];
   isResetting: boolean;
   /** Sign out, remove everything from the device and start the app again. */
   resetApp: () => Promise<void>;
@@ -42,7 +56,15 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [reset, setReset] = useState<'idle' | 'running' | 'failed'>('idle');
-  const isChecking = useRef(false);
+  // Number of the check that is running, or null.
+  const runningCheck = useRef<number | null>(null);
+  const lastCheck = useRef(0);
+  const isSigningOut = useRef(false);
+  const appState = useSyncExternalStore(
+    subscribeToAppState,
+    () => AppState.currentState,
+  );
+  const wasInBackground = useRef(false);
 
   useEffect(() => {
     let isActive = true;
@@ -62,22 +84,51 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
   const needsUnlock = isEnabled === true && !isUnlocked && isAuthenticated;
 
   const unlock = useCallback(async () => {
-    if (isChecking.current) return;
-    isChecking.current = true;
+    if (runningCheck.current !== null) return;
+    lastCheck.current += 1;
+    const check = lastCheck.current;
+    runningCheck.current = check;
     setFailure(null);
     const reason = await unlockWithBiometrics();
-    isChecking.current = false;
-    if (reason) {
-      setFailure(reason);
+    if (!reason) {
+      runningCheck.current = null;
+      setIsUnlocked(true);
+      setReset('idle');
       return;
     }
-    setIsUnlocked(true);
-    setReset('idle');
+    // Given up already, and perhaps another one is running.
+    if (runningCheck.current !== check) return;
+    runningCheck.current = null;
+    setFailure(reason);
   }, []);
 
   useEffect(() => {
-    if (needsUnlock) void unlock();
-  }, [needsUnlock, unlock]);
+    if (appState === 'background') wasInBackground.current = true;
+  }, [appState]);
+
+  // Android can't show the prompt in the background, and then never answers.
+  const isWaiting = needsUnlock && appState === 'active';
+  const hasAsked = useRef(false);
+  useEffect(() => {
+    if (!isWaiting) return undefined;
+    if (!hasAsked.current) {
+      hasAsked.current = true;
+      wasInBackground.current = false;
+      void unlock();
+      return undefined;
+    }
+    if (!wasInBackground.current) return undefined;
+    const check = runningCheck.current;
+    if (check === null) return undefined;
+    // The app was left during the check, whose answer may be lost.
+    const timeout = setTimeout(() => {
+      wasInBackground.current = false;
+      if (runningCheck.current !== check) return;
+      runningCheck.current = null;
+      setFailure('The check was cancelled.');
+    }, lostCheckMs);
+    return () => clearTimeout(timeout);
+  }, [isWaiting, unlock]);
 
   const enable = useCallback(async () => {
     const reason = await confirmBiometrics();
@@ -93,6 +144,19 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
     setIsEnabled(false);
   }, []);
 
+  const signOut = useCallback(async () => {
+    isSigningOut.current = true;
+    return await logout();
+  }, [logout]);
+
+  // Not when the sign-out returns: it can fail, and leave the session there.
+  useEffect(() => {
+    if (isAuthenticated || !isSigningOut.current) return;
+    isSigningOut.current = false;
+    // If it fails, the lock only stays on.
+    disable().catch(() => undefined);
+  }, [isAuthenticated, disable]);
+
   const resetApp = useCallback(async () => {
     setReset('running');
     try {
@@ -107,10 +171,12 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
         }),
       ]);
       clearTimeout(timeout);
+      sealSessionStorage(true);
       await clearAppData();
       // The session and the loaded data are also in memory.
       await reloadAppAsync('App data cleared');
     } catch (error) {
+      sealSessionStorage(false);
       setReset('failed');
       throw error;
     }
@@ -126,10 +192,21 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
       unlock,
       enable,
       disable,
+      signOut,
       isResetting: reset === 'running',
       resetApp,
     }),
-    [isEnabled, needsUnlock, failure, unlock, enable, disable, reset, resetApp],
+    [
+      isEnabled,
+      needsUnlock,
+      failure,
+      unlock,
+      enable,
+      disable,
+      signOut,
+      reset,
+      resetApp,
+    ],
   );
 
   return (

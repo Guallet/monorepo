@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   updateUser: vi.fn(),
   updateSettings: vi.fn(),
   deleteAccount: vi.fn(),
-  logout: vi.fn(),
+  signOut: vi.fn(),
   back: vi.fn(),
   toastError: vi.fn(),
   preventRemove: vi.fn(),
@@ -25,8 +25,8 @@ vi.mock('expo-router', () => {
 vi.mock('expo-router/react-navigation', () => ({
   usePreventRemove: mocks.preventRemove,
 }));
-vi.mock('@guallet/auth', () => ({
-  useAuth: () => ({ logout: mocks.logout }),
+vi.mock('@/features/app-lock/AppLockProvider', () => ({
+  useAppLock: () => ({ signOut: mocks.signOut }),
 }));
 vi.mock('@guallet/api-react', () => ({
   useUser: () => mocks.user,
@@ -171,7 +171,7 @@ it('closes the account only after typing the phrase, then signs out', async () =
   expect(button('Close my account')?.disabled).toBe(false);
   await press('Close my account');
   expect(mocks.deleteAccount).toHaveBeenCalledOnce();
-  expect(mocks.logout).toHaveBeenCalledOnce();
+  expect(mocks.signOut).toHaveBeenCalledOnce();
 });
 
 it('prevents back navigation until the deletion request finishes', async () => {
@@ -195,7 +195,7 @@ it('stays signed in when the account could not be closed', async () => {
   await type('close my account');
   await press('Close my account');
   expect(errors()).toBe(1);
-  expect(mocks.logout).not.toHaveBeenCalled();
+  expect(mocks.signOut).not.toHaveBeenCalled();
   expect(button('Close my account')?.disabled).toBe(false);
 });
 
@@ -207,7 +207,7 @@ it('signs out without claiming the account is closed on a 401', async () => {
   expect(errors()).toBe(0);
   expect(mocks.success).not.toHaveBeenCalled();
   expect(mocks.toastError).toHaveBeenCalledOnce();
-  expect(mocks.logout).toHaveBeenCalledOnce();
+  expect(mocks.signOut).toHaveBeenCalledOnce();
 });
 
 const select = (id: string) =>

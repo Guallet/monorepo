@@ -11,7 +11,8 @@ const mocks = vi.hoisted(() => ({
   authenticate: vi.fn(),
   hasHardware: true,
   isEnrolled: true,
-  onAppState: (_status: string) => {},
+  appState: 'active',
+  appStateListeners: new Set<(status: string) => void>(),
   clearAsyncStorage: vi.fn(),
   reload: vi.fn(),
   alert: vi.fn(),
@@ -21,9 +22,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('react-native', () => ({
   ActivityIndicator: 'activity-indicator',
   AppState: {
+    get currentState() {
+      return mocks.appState;
+    },
     addEventListener: (_: string, listener: (status: string) => void) => {
-      mocks.onAppState = listener;
-      return { remove: () => {} };
+      mocks.appStateListeners.add(listener);
+      return { remove: () => mocks.appStateListeners.delete(listener) };
     },
   },
   ScrollView: 'scroll-view',
@@ -42,6 +46,8 @@ vi.mock('expo-secure-store', () => ({
   setItemAsync: async (key: string, value: string) => {
     mocks.secure.set(key, value);
   },
+  getItem: (key: string) => mocks.secure.get(key) ?? null,
+  setItem: (key: string, value: string) => mocks.secure.set(key, value),
   deleteItemAsync: async (key: string) => {
     mocks.secure.delete(key);
   },
@@ -125,12 +131,26 @@ vi.mock('@/auth/use-auth-destination', () => ({
 
 import { AuthNavigator } from '@/auth/auth-navigator';
 import { BiometricLockRow } from '@/features/settings/components/BiometricLockRow';
-import { AppLockProvider } from './AppLockProvider';
+import { sessionStorage } from '@/auth/sessionStorage';
+import { AppLockProvider, useAppLock } from './AppLockProvider';
 
 const lockKey = 'guallet.app-lock';
 /** Mocked host components are string tags that React Native types do not list. */
 const host = (name: string) => name as unknown as ElementType;
 let renderer: ReactTestRenderer | undefined;
+
+const setAppState = (status: string) =>
+  act(async () => {
+    mocks.appState = status;
+    for (const listener of mocks.appStateListeners) listener(status);
+  });
+const SignOutButton = host('sign-out');
+function SignOut() {
+  const { signOut } = useAppLock();
+  return <SignOutButton onPress={signOut} />;
+}
+const signOut = () =>
+  act(async () => root().findByType(host('sign-out')).props.onPress());
 
 const render = (auth: object = {}) =>
   act(async () => {
@@ -139,6 +159,7 @@ const render = (auth: object = {}) =>
       <AppLockProvider>
         <AuthNavigator />
         <BiometricLockRow />
+        <SignOut />
       </AppLockProvider>
     );
     if (renderer) renderer.update(app);
@@ -166,6 +187,7 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   mocks.secure.clear();
   mocks.secure.set(lockKey, 'on');
+  mocks.appState = 'active';
   mocks.isSecureStoreBroken = false;
   mocks.isCookieStuck = false;
   mocks.types = [];
@@ -336,6 +358,85 @@ it('offers no sign-in until the reset ends, or fails and is retried', async () =
   expect(mocks.reload).toHaveBeenCalledOnce();
 });
 
+it('waits to ask until the app is open', async () => {
+  mocks.appState = 'background';
+  await render({ isAuthenticated: true });
+  expect(screens()).toEqual([]);
+  expect(mocks.authenticate).not.toHaveBeenCalled();
+  await setAppState('active');
+  expect(mocks.authenticate).toHaveBeenCalledOnce();
+  expect(screens()).toContain('(protected)');
+});
+
+it('does not ask again by itself after the prompt closes', async () => {
+  mocks.authenticate.mockResolvedValue({
+    success: false,
+    error: 'user_cancel',
+  });
+  await render({ isAuthenticated: true });
+  // iOS, while it shows the prompt.
+  await setAppState('inactive');
+  await setAppState('active');
+  expect(mocks.authenticate).toHaveBeenCalledOnce();
+});
+
+it('offers another try when the check was lost in the background', async () => {
+  vi.useFakeTimers();
+  let answerLate!: (result: object) => void;
+  mocks.authenticate.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answerLate = resolve;
+    }),
+  );
+  await render({ isAuthenticated: true });
+  await setAppState('background');
+  await setAppState('active');
+  expect(recovery()).toBeUndefined();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  expect(recovery().description).toContain('cancelled');
+
+  // The lost one fails after all, during the second one.
+  let finish!: (result: object) => void;
+  mocks.authenticate.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await press('Try again');
+  await act(async () => answerLate({ success: false, error: 'lockout' }));
+  expect(recovery()).toBeUndefined();
+  await act(async () => finish({ success: true }));
+  expect(screens()).toContain('(protected)');
+});
+
+it('goes off with the session after signing out', async () => {
+  await render({ isAuthenticated: true });
+  await signOut();
+  // Without a connection the session stays, and so does the lock.
+  expect(mocks.secure.get(lockKey)).toBe('on');
+  await render({ isAuthenticated: false });
+  expect(mocks.secure.has(lockKey)).toBe(false);
+});
+
+it('stays on when the session ends by itself', async () => {
+  await render({ isAuthenticated: true });
+  await render({ isAuthenticated: false });
+  expect(mocks.secure.get(lockKey)).toBe('on');
+});
+
+it('keeps a session that arrives during the reset off the device', async () => {
+  mocks.authenticate.mockResolvedValue({ success: false, error: 'unknown' });
+  mocks.clearAsyncStorage.mockImplementationOnce(() =>
+    sessionStorage.setItemAsync?.('guallet_session_data', 'late'),
+  );
+  await render({ isAuthenticated: true });
+  await press('Log out and clear app data');
+  await confirmReset();
+  expect(mocks.secure.get('guallet_session_data')).toBe('{}');
+});
+
 it('turns on only after a face or fingerprint is confirmed', async () => {
   mocks.secure.clear();
   await render({ isAuthenticated: true });
@@ -360,7 +461,7 @@ it('turns on only after a face or fingerprint is confirmed', async () => {
 it('turns off without a check, also without any fingerprint left', async () => {
   await render({ isAuthenticated: true });
   mocks.isEnrolled = false;
-  await act(async () => mocks.onAppState('active'));
+  await setAppState('active');
   expect(lockSwitch().disabled).toBe(false);
   await act(async () => lockSwitch().onValueChange(false));
   expect(mocks.secure.has(lockKey)).toBe(false);
@@ -378,7 +479,7 @@ it('explains why it is unavailable and notices a new fingerprint', async () => {
 
   // iOS, after refusing the Face ID permission.
   mocks.types = [2];
-  await act(async () => mocks.onAppState('active'));
+  await setAppState('active');
   expect(lockSwitch()).toMatchObject({
     disabled: true,
     accessibilityHint: expect.stringContaining('Allow Guallet to use Face ID'),
@@ -386,13 +487,13 @@ it('explains why it is unavailable and notices a new fingerprint', async () => {
 
   mocks.hasHardware = true;
   mocks.isEnrolled = false;
-  await act(async () => mocks.onAppState('active'));
+  await setAppState('active');
   expect(lockSwitch()).toMatchObject({
     disabled: true,
     accessibilityHint: expect.stringContaining('Set up a face or fingerprint'),
   });
 
   mocks.isEnrolled = true;
-  await act(async () => mocks.onAppState('active'));
+  await setAppState('active');
   expect(lockSwitch().disabled).toBe(false);
 });

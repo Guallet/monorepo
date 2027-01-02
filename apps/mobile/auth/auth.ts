@@ -1,9 +1,9 @@
 import { expoClient } from '@better-auth/expo/client';
 import { emailOTPClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
-import * as SecureStore from 'expo-secure-store';
 import { BuildConfig } from '@/BuildConfig';
 import { authStoragePrefix } from './authStoragePrefix';
+import { sessionStorage } from './sessionStorage';
 import { getAcceptLanguage } from '@/utils/acceptLanguage';
 
 export const authClient = createAuthClient({
@@ -22,7 +22,7 @@ export const authClient = createAuthClient({
     expoClient({
       scheme: 'guallet',
       storagePrefix: authStoragePrefix,
-      storage: SecureStore,
+      storage: sessionStorage,
     }),
     emailOTPClient(),
   ],

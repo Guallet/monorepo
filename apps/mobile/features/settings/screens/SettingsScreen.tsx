@@ -10,7 +10,7 @@ import {
 import { Image } from 'expo-image';
 import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '@guallet/auth';
+import { useAppLock } from '@/features/app-lock/AppLockProvider';
 import { useRouter } from 'expo-router';
 import { useUser } from '@guallet/api-react';
 import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
@@ -50,7 +50,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const showAlert = useAlert();
   const { borderRadius, colors, spacing, typography } = useTheme();
-  const { logout } = useAuth();
+  const { signOut } = useAppLock();
   const { user, isLoading, isError, isRefetching, refetch } = useUser();
   const { isRefetching: isSettingsRefetching, refetch: refetchSettings } =
     useMobileUserPreferences();
@@ -63,7 +63,7 @@ export default function SettingsScreen() {
     setIsSigningOut(true);
 
     try {
-      const result = await logout();
+      const result = await signOut();
 
       if (!result.success) {
         showAlert({
@@ -79,7 +79,7 @@ export default function SettingsScreen() {
     } finally {
       setIsSigningOut(false);
     }
-  }, [logout, showAlert]);
+  }, [signOut, showAlert]);
 
   const confirmSignOut = useCallback(() => {
     showAlert({

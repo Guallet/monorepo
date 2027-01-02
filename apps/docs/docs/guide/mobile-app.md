@@ -48,7 +48,7 @@ service. Set both up on the web.
 Turn on **Settings → Security → Require biometrics on app open** to ask for your
 face or fingerprint each time the app starts. Your device's passcode works too
 when they don't. The app doesn't ask again when you return to it from another
-app.
+app. Signing out turns the lock off.
 
 If you can't unlock it, choose **Log out and clear app data**. It removes what
 the app keeps on the device; your Guallet data stays in your account.
