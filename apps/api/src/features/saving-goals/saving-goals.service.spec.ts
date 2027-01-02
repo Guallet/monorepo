@@ -398,6 +398,16 @@ describe('SavingGoalsService', () => {
         ).resolves.toMatchObject({ currency: 'GBP' });
         await expect(update(goal, { currency: 'EUR' })).rejects.toThrow(error);
       });
+
+      it('lets an older goal drop a deleted account', async () => {
+        owns({ a: 'GBP', b: 'EUR' });
+        await expect(
+          update(
+            { accounts: ['a', 'b', 'deleted'], currency: 'GBP' },
+            { accounts: ['a', 'b'] },
+          ),
+        ).resolves.toEqual({ accounts: ['a', 'b'], currency: 'GBP' });
+      });
     });
 
     it("should change nothing with an account that isn't the user's", async () => {

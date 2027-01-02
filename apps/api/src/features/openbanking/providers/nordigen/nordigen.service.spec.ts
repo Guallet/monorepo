@@ -148,7 +148,7 @@ describe('Nordigen account names', () => {
                 manager: {
                   queryRunner: { isTransactionActive: true },
                   getRepository: () => ({ update }),
-                  query: vi.fn(),
+                  query: vi.fn(async () => []),
                 },
               }),
             }),

@@ -1,12 +1,13 @@
 import {
   ConflictException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Account } from './entities/account.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { Any, EntityManager, In, Repository } from 'typeorm';
 import { CreateAccountRequest } from './dto/create-account-request.dto';
 import { AccountType } from './entities/accountType.model';
 import { UpdateAccountRequest } from './dto/update-account-request.dto';
@@ -15,6 +16,7 @@ import { Transaction } from '../transactions/entities/transaction.entity';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
 import { ConnectedAccount } from '../openbanking/entities/connected-account.entity';
 import { SavingGoal } from '../saving-goals/entities/saving-goal.entity';
+import { updateGoalCurrencies } from '../saving-goals/update-goal-currencies';
 import { InstitutionsService } from '../institutions/institutions.service';
 import { balanceAdjustment } from './balance-adjustment';
 import { removeEntity } from 'src/database/remove-entity';
@@ -167,9 +169,11 @@ export class AccountsService {
         );
       }
 
-      if (currency.toUpperCase() !== dbEntity.currency.toUpperCase()) {
-        await this.changeSavingGoalsCurrency(manager, dbEntity, currency);
-      }
+      const isNewCurrency =
+        currency.toUpperCase() !== dbEntity.currency.toUpperCase();
+      const goalIds = isNewCurrency
+        ? await this.lockGoalsThatFollow(manager, dbEntity, currency)
+        : [];
 
       if (typeof dto.balance === 'number' && dto.create_balance_transaction) {
         const amount = balanceAdjustment(dbEntity, {
@@ -191,7 +195,7 @@ export class AccountsService {
         }
       }
 
-      return accounts.save({
+      const saved = await accounts.save({
         balance,
         id: accountId,
         user_id: userId,
@@ -206,6 +210,8 @@ export class AccountsService {
         properties:
           dto.properties === undefined ? dbEntity.properties : dto.properties,
       });
+      await updateGoalCurrencies(manager, goalIds);
+      return saved;
     });
   }
 
@@ -256,8 +262,10 @@ export class AccountsService {
       await manager
         .getRepository(Transaction)
         .delete({ accountId: account.id });
-      await this.removeFromSavingGoals(manager, account);
-      return removeEntity(accounts, account);
+      const goalIds = await this.removeFromSavingGoals(manager, account);
+      const removed = await removeEntity(accounts, account);
+      await updateGoalCurrencies(manager, goalIds);
+      return removed;
     });
   }
 
@@ -284,32 +292,50 @@ export class AccountsService {
   }
 
   /**
-   * A goal uses the currency of its accounts, so it follows its only account.
+   * A goal uses the currency of its accounts, and follows them when they all
+   * have another one.
    *
-   * @throws ConflictException if a goal has other accounts too
+   * @throws ConflictException if an account would stop counting towards a goal
    */
-  private async changeSavingGoalsCurrency(
+  private async lockGoalsThatFollow(
     manager: EntityManager,
     account: Account,
     currency: string,
-  ): Promise<void> {
+  ): Promise<string[]> {
     const goals = (await this.lockLinkedSavingGoals(manager, account)).filter(
       (goal) => goal.currency === account.currency.toUpperCase(),
     );
-    if (goals.some(({ accounts }) => accounts.length > 1)) {
-      throw new ConflictException(
-        'Unlink the account from the saving goals it shares with other accounts before you change its currency',
-      );
+    if (goals.length === 0) return [];
+    // Goals can keep the ids of accounts deleted long ago.
+    const others = await manager.getRepository(Account).find({
+      select: { id: true, currency: true },
+      where: {
+        id: Any(goals.flatMap(({ accounts }) => accounts)),
+        user_id: account.user_id,
+      },
+    });
+    const isBlocked = others.some(
+      (other) =>
+        other.id !== account.id &&
+        other.currency.toUpperCase() !== currency.toUpperCase(),
+    );
+    if (isBlocked) {
+      throw new ConflictException({
+        statusCode: HttpStatus.CONFLICT,
+        error: 'Conflict',
+        code: 'account_in_shared_goal',
+        message:
+          'Unlink the account from the saving goals it shares with other accounts before you change its currency',
+      });
     }
-    for (const goal of goals) goal.currency = currency.toUpperCase();
-    if (goals.length > 0) await manager.getRepository(SavingGoal).save(goals);
+    return goals.map(({ id }) => id);
   }
 
   /** Goals keep a plain list of account ids, so no foreign key does this. */
   private async removeFromSavingGoals(
     manager: EntityManager,
     account: Account,
-  ): Promise<void> {
+  ): Promise<string[]> {
     const linked = await this.lockLinkedSavingGoals(manager, account);
     for (const goal of linked) {
       goal.accounts = goal.accounts.filter((id) => id !== account.id);
@@ -317,6 +343,7 @@ export class AccountsService {
     if (linked.length > 0) {
       await manager.getRepository(SavingGoal).save(linked);
     }
+    return linked.map(({ id }) => id);
   }
 
   private async lockLinkedSavingGoals(

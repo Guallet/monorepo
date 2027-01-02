@@ -17,5 +17,8 @@ contributions. When the balance goes up, so does the goal.
 - With a target date, the form shows how much to put aside each month.
 - If two goals share an account, its whole balance counts towards both. Use
   separate accounts for separate goals.
+- If you change the currency of a goal's only account, the goal follows it, and
+  the target isn't converted. An account that shares a goal with others must be
+  unlinked first.
 - If you delete a linked account, it leaves the goal, and its balance no longer
   counts.

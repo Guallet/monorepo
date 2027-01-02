@@ -148,7 +148,7 @@ describe('BankSync import', () => {
             callback({
               save,
               getRepository: () => ({ update }),
-              query: vi.fn(),
+              query: vi.fn(async () => []),
             }),
         },
       } as never,

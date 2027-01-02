@@ -11,6 +11,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Any, Repository } from 'typeorm';
 import { ACCOUNT_ORDER } from 'src/features/accounts/accounts.service';
 import { Account } from 'src/features/accounts/entities/account.entity';
+import { User } from 'src/features/users/entities/user.entity';
 import { removeEntity } from 'src/database/remove-entity';
 
 /** Balances in other currencies can't be added without an exchange rate. */
@@ -82,6 +83,13 @@ export class SavingGoalsService {
   }): Promise<SavingGoal> {
     return this.repository.manager.transaction(async (manager) => {
       const goals = manager.getRepository(SavingGoal);
+      // The insert needs this lock for its foreign key. Deleting the user locks
+      // the user before the accounts, so the same order avoids a deadlock.
+      await manager.getRepository(User).findOne({
+        select: { id: true },
+        where: { id: userId },
+        lock: { mode: 'for_key_share' },
+      });
       const { ids: accounts, currencies } = await this.getOwnedAccounts(
         userId,
         request.accounts,
@@ -182,12 +190,14 @@ export class SavingGoalsService {
             accountRepository,
             false,
           ));
-        // Older goals can mix currencies: those can still change the rest.
-        const isUnchanged =
+        // Older goals can mix currencies: those can still change the rest, and
+        // unlink accounts.
+        const keepsCurrency =
           currency === goal.currency &&
-          owned.ids.length === goal.accounts.length &&
-          owned.ids.every((id) => goal.accounts.includes(id));
-        if (!isUnchanged) assertSameCurrency(owned.currencies, currency);
+          owned.ids.every((id) => goal.accounts.includes(id)) &&
+          (owned.ids.length === goal.accounts.length ||
+            owned.currencies.includes(currency));
+        if (!keepsCurrency) assertSameCurrency(owned.currencies, currency);
         accountIds = owned.ids;
       }
       goals.merge(goal, fields);

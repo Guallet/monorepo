@@ -211,6 +211,28 @@ describe('Saving goals on PostgreSQL', () => {
     });
   });
 
+  it('follows its accounts once syncs have changed them all', async () => {
+    const ids = [
+      await createAccount(userId, 100),
+      await createAccount(userId, 50),
+    ];
+    // It can still name an account deleted long ago.
+    const { id } = await create(1000, ids);
+    const goals = dataSource.getRepository(SavingGoal);
+    await goals.update({ id }, { accounts: [...ids, randomUUID()] });
+    const accounts = dataSource.getRepository(Account);
+
+    for (const [index, currency] of ['GBP', 'EUR'].entries()) {
+      await updateSyncedAccount(
+        accounts,
+        await accounts.findOneByOrFail({ id: ids[index] }),
+        { currency: 'EUR' },
+      );
+      expect(await read(id)).toMatchObject({ currency });
+    }
+    expect(await read(id)).toMatchObject({ currentAmount: 150 });
+  });
+
   it('repairs the goal when a slow sync undoes a manual currency change', async () => {
     const synced = await createAccount(userId, 100);
     const { id } = await create(1000, [synced]);
@@ -314,6 +336,15 @@ describe('Saving goals on PostgreSQL', () => {
       await createAccount(otherUserId, 1, 'USD'),
     ];
     const runner = dataSource.createQueryRunner();
+    // Users deleted before the foreign key left goals it does not accept. Not
+    // in the transaction: PostgreSQL always checks the rows that it created.
+    await runner.query('SET session_replication_role = replica');
+    const [orphan]: { id: string }[] = await runner.query(
+      `INSERT INTO "saving_goals" ("name", "target_amount", "accounts", "userId", "currency")
+       VALUES ('Goal', 10, '', $1, 'XXX') RETURNING "id"`,
+      [randomUUID()],
+    );
+    await runner.query('RESET session_replication_role');
     await runner.startTransaction();
     try {
       await migration.down(runner);
@@ -342,6 +373,9 @@ describe('Saving goals on PostgreSQL', () => {
         ids.push(id);
       }
 
+      goals.push([randomUUID(), [], 'GBP']);
+      ids.push(orphan.id);
+
       await migration.up(runner);
 
       const rows = await runner.query(
@@ -353,6 +387,7 @@ describe('Saving goals on PostgreSQL', () => {
       );
     } finally {
       await runner.rollbackTransaction();
+      await runner.manager.delete(SavingGoal, orphan);
       await runner.release();
     }
   });

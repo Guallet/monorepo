@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SavingGoalDto } from '@guallet/api-client';
 
 const mocks = vi.hoisted(() => ({
-  accounts: [{ id: 'account-1', name: 'Savings', currency: 'EUR' }],
+  accounts: [
+    { id: 'account-1', name: 'Savings', currency: 'EUR' },
+    { id: 'account-2', name: 'Pounds', currency: 'GBP' },
+  ],
   create: vi.fn(),
   update: vi.fn(),
 }));
@@ -109,6 +112,28 @@ describe.each(['UTC', 'Europe/Madrid', 'America/New_York'])(
       type('Goal name', 'Long trip');
       await save();
       expect(sent()).toEqual({ ...unchanged, name: 'Long trip' });
+    });
+
+    it('renames an older goal that mixes currencies', async () => {
+      const accounts = ['account-1', 'account-2'];
+      show({ ...goal, currency: 'GBP', accounts });
+      type('Goal name', 'Long trip');
+      await save();
+      expect(sent()).toMatchObject({ currency: 'GBP', accounts });
+    });
+
+    it('refuses to link accounts in two currencies', async () => {
+      show(goal);
+      act(() =>
+        renderer.root
+          .findByType(host('accounts-sheet'))
+          .props.onApply(['account-1', 'account-2']),
+      );
+      await save();
+      expect(mocks.update).not.toHaveBeenCalled();
+      expect(JSON.stringify(renderer.toJSON())).toContain(
+        'Select accounts in the same currency.',
+      );
     });
 
     it('leaves out undone edits when a newer goal arrives', async () => {

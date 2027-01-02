@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import type { ConnectedAccount } from 'src/features/openbanking/entities/connected-account.entity';
+import { updateGoalCurrencies } from 'src/features/saving-goals/update-goal-currencies';
 import type { EntityManager, Repository } from 'typeorm';
 
 /** The account columns a bank provider owns. The user owns the others. */
@@ -31,12 +32,19 @@ export async function updateSyncedAccount(
       .update({ id: account.id, user_id: account.user_id }, values);
     if (!affected) throw new NotFoundException('Linked account not found');
     if (values.currency) {
-      // The provider request may have outlived a manual currency edit. Compare
-      // with the stored goal while the account update still holds its row lock.
-      await manager.query(
-        `UPDATE "saving_goals" SET "currency" = $1
-         WHERE "userId" = $2 AND "accounts" = $3 AND "currency" IS DISTINCT FROM $1`,
-        [values.currency, account.user_id, account.id],
+      // While the account update still holds its row lock. The provider request
+      // may have outlived an edit, so `account` can't tell what changed.
+      // Most syncs change no currency, and lock no goal.
+      const goals: { id: string }[] = await manager.query(
+        `SELECT "id" FROM "saving_goals"
+         WHERE "userId" = $1 AND "currency" <> $2
+           AND $3 = ANY(string_to_array(lower("accounts"), ','))
+         ORDER BY "id" FOR UPDATE`,
+        [account.user_id, values.currency, account.id],
+      );
+      await updateGoalCurrencies(
+        manager,
+        goals.map(({ id }) => id),
       );
     }
   };

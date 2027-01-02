@@ -19,7 +19,7 @@ function setup() {
   const update = vi.fn().mockResolvedValue({ affected: 1 });
   const manager = {
     getRepository: () => ({ update }),
-    query: vi.fn(),
+    query: vi.fn(async () => []),
     save: vi.fn(async (_entity: unknown, value: object) => ({
       id: 'local',
       ...value,
@@ -142,8 +142,8 @@ describe('ApiKeyProviderService', () => {
     await lunchflow.importAccounts({ ...context, accountIds: ['7'] });
     // Even a matching snapshot may be stale by the time the bank replies.
     expect(manager.query).toHaveBeenCalledWith(
-      expect.stringContaining('IS DISTINCT FROM'),
-      ['EUR', 'user', 'local'],
+      expect.stringContaining('FROM "saving_goals"'),
+      ['user', 'EUR', 'local'],
     );
     // Only what the bank owns is written, so the name can't change.
     expect(accounts.update).toHaveBeenCalledWith(
