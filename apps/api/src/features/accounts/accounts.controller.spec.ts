@@ -12,6 +12,7 @@ import { Transaction } from '../transactions/entities/transaction.entity';
 import { OpenbankingService } from '../openbanking/openbanking.service';
 import { AccountConnection } from '../openbanking/models/account-connection.model';
 import { accountChartQuerySchema } from './dto/account-chart.query';
+import { accountTransactionsQuerySchema } from './dto/account-transactions.query';
 
 describe('AccountsController', () => {
   let controller: AccountsController;
@@ -255,6 +256,7 @@ describe('AccountsController', () => {
       const result = await controller.getAccountTransactions(
         mockUser,
         accountId,
+        accountTransactionsQuerySchema.parse({}),
       );
 
       expect(result).toBeDefined();

@@ -8,6 +8,7 @@ import TablerFileImportIcon from '@tabler/icons-react-native/IconFileImport';
 import TablerCalculatorIcon from '@tabler/icons-react-native/IconCalculator';
 import TablerPigMoneyIcon from '@tabler/icons-react-native/IconPigMoney';
 import TablerMailIcon from '@tabler/icons-react-native/IconMail';
+import TablerMessageCircleIcon from '@tabler/icons-react-native/IconMessageCircle';
 import TablerPencilIcon from '@tabler/icons-react-native/IconPencil';
 import TablerTrashIcon from '@tabler/icons-react-native/IconTrash';
 import TablerSunMoonIcon from '@tabler/icons-react-native/IconSunMoon';
@@ -61,6 +62,10 @@ export const CalculatorIcon = createLunaIcon(
 );
 export const SavingsIcon = createLunaIcon(TablerPigMoneyIcon, 'SavingsIcon');
 export const MailIcon = createLunaIcon(TablerMailIcon, 'MailIcon');
+export const MessageIcon = createLunaIcon(
+  TablerMessageCircleIcon,
+  'MessageIcon',
+);
 
 export const EditIcon = createLunaIcon(TablerPencilIcon, 'EditIcon');
 export const DeleteIcon = createLunaIcon(TablerTrashIcon, 'DeleteIcon');

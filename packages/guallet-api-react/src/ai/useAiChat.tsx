@@ -47,8 +47,9 @@ export function useAiChatMutations() {
   const gualletClient = useGualletClient();
   const queryClient = useQueryClient();
 
-  const invalidateSessions = async () => {
-    await queryClient.invalidateQueries({
+  // Nothing waits for it: without a connection it lasts until it is back.
+  const invalidateSessions = () => {
+    void queryClient.invalidateQueries({
       queryKey: [AI_CHAT_SESSIONS_QUERY_KEY],
     });
   };
@@ -60,20 +61,31 @@ export function useAiChatMutations() {
     onSuccess: invalidateSessions,
   });
 
+  const renameChatSessionMutation = useUserScopedMutation({
+    mutationFn: async ({ id, title }: { id: string; title: string }) => {
+      return await gualletClient.ai.updateChatSession({
+        id,
+        request: { title },
+      });
+    },
+    onSuccess: invalidateSessions,
+  });
+
   const deleteChatSessionMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteChatSession(id);
     },
-    onSuccess: async (_data, id) => {
+    onSuccess: (_data, id) => {
       queryClient.removeQueries({
         queryKey: [AI_CHAT_MESSAGES_QUERY_KEY, id],
       });
-      await invalidateSessions();
+      invalidateSessions();
     },
   });
 
   return {
     createChatSessionMutation,
+    renameChatSessionMutation,
     deleteChatSessionMutation,
   };
 }

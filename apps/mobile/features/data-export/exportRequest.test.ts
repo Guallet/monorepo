@@ -1,6 +1,8 @@
+import { ApiError } from '@guallet/api-client';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildExportRequest,
+  exportErrorMessage,
   snapshotExportSelection,
   submitExportRequest,
 } from './exportRequest';
@@ -96,5 +98,12 @@ describe('mobile data export request', () => {
       '2026-09-01T00:00:00.000Z',
     );
     expect(submitted.format).toBe('csv');
+  });
+
+  it.each([
+    [new ApiError('Too Many Requests', 429), /^Too many exports\. Wait/],
+    [new Error('Network request failed'), /^Check your connection/],
+  ])('explains %s', (error, message) => {
+    expect(exportErrorMessage(error)).toMatch(message);
   });
 });

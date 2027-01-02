@@ -6,6 +6,7 @@ import {
   UpdateAccountRequest,
 } from './accounts.models';
 import { GualletClientImpl } from './../GualletClient';
+import { toCalendarDay } from './../transactions/transactions.api';
 import { TransactionDto } from './../transactions/transactions.models';
 
 const ACCOUNTS_PATH = 'accounts';
@@ -74,10 +75,23 @@ export class AccountsApi {
     });
   }
 
-  // Gets the transactions for the account in the current month
-  async getAccountTransactions(accountId: string): Promise<TransactionDto[]> {
-    return await this.client.get<TransactionDto[]>({
-      path: `${ACCOUNTS_PATH}/${accountId}/transactions`,
-    });
+  /**
+   * Gets the transactions of an account, newest first. Both days are included.
+   * The range can have up to 366 days.
+   * The API uses the start of the current month and today for the ones left out.
+   */
+  async getAccountTransactions(
+    accountId: string,
+    { startDate, endDate }: { startDate?: Date; endDate?: Date } = {},
+  ): Promise<TransactionDto[]> {
+    const params = new URLSearchParams();
+    if (startDate) params.append('startDate', toCalendarDay(startDate));
+    if (endDate) params.append('endDate', toCalendarDay(endDate));
+
+    const basePath = `${ACCOUNTS_PATH}/${accountId}/transactions`;
+    const query = params.toString();
+    const path = query ? `${basePath}?${query}` : basePath;
+
+    return await this.client.get<TransactionDto[]>({ path });
   }
 }

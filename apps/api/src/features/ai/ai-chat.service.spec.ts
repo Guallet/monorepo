@@ -24,6 +24,13 @@ vi.mock('@ai-sdk/openai-compatible', () => ({
 describe('AiChatService', () => {
   let service: AiChatService;
 
+  const mockManager = {
+    create: vi.fn((_entity: unknown, value: object) => value),
+    findOne: vi.fn(),
+    save: vi.fn(),
+    update: vi.fn(),
+  };
+
   const mockSessionRepository = {
     find: vi.fn(),
     findOne: vi.fn(),
@@ -31,12 +38,15 @@ describe('AiChatService', () => {
     save: vi.fn(),
     remove: vi.fn(),
     update: vi.fn(),
+    manager: {
+      transaction: (run: (manager: object) => Promise<void>) =>
+        run(mockManager),
+    },
   };
 
   const mockMessageRepository = {
     find: vi.fn(),
     findOne: vi.fn(),
-    count: vi.fn(),
     create: vi.fn((value: object) => value),
     save: vi.fn(),
     delete: vi.fn(),
@@ -107,6 +117,7 @@ describe('AiChatService', () => {
     vi.clearAllMocks();
     mockFinancialContext.buildSummary.mockResolvedValue('{"accounts":[]}');
     mockUserCredentialsService.decrypt.mockReturnValue('decrypted-token');
+    mockMessageRepository.save.mockResolvedValue({ id: 'question' });
   });
 
   it('throws NotFoundException when creating a session for another user agent', async () => {
@@ -170,7 +181,7 @@ describe('AiChatService', () => {
 
   it('streams a reply without tools, persisting the user message and titling the session', async () => {
     mockSessionRepository.findOne.mockResolvedValue({ ...session });
-    mockMessageRepository.count.mockResolvedValue(0);
+    mockMessageRepository.findOne.mockResolvedValue(null);
     mockMessageRepository.find.mockResolvedValue([
       {
         role: 'user',
@@ -178,13 +189,15 @@ describe('AiChatService', () => {
         created_at: now,
       },
     ]);
-    const streamResult = { pipeTextStreamToResponse: vi.fn() };
+    const streamResult = { stream: {} };
     (streamText as Mock).mockReturnValue(streamResult);
 
+    const { signal: abortSignal } = new AbortController();
     const result = await service.streamReply({
       userId,
       sessionId: session.id,
       content: 'What did I spend on groceries?',
+      abortSignal,
     });
 
     expect(result).toBe(streamResult);
@@ -195,15 +208,19 @@ describe('AiChatService', () => {
         session_id: session.id,
       }),
     );
-    expect(mockSessionRepository.save).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'What did I spend on groceries?' }),
+    // A chat that the user named meanwhile has another title.
+    expect(mockSessionRepository.update).toHaveBeenCalledWith(
+      { id: session.id, user_id: userId, title: 'New chat' },
+      { title: 'What did I spend on groceries?' },
     );
+    expect(mockSessionRepository.save).not.toHaveBeenCalled();
     expect(mockUserCredentialsService.decrypt).toHaveBeenCalledWith(
       'encrypted:token',
     );
 
     const options = (streamText as Mock).mock.calls[0][0];
     expect(options.tools).toBeUndefined();
+    expect(options.abortSignal).toBe(abortSignal);
     expect(options.maxOutputTokens).toBe(1500);
     expect(options.system).toContain('<financial_data>');
     expect(options.messages).toEqual([
@@ -213,7 +230,10 @@ describe('AiChatService', () => {
 
   it('persists the assistant message only when the stream finishes', async () => {
     mockSessionRepository.findOne.mockResolvedValue({ ...session });
-    mockMessageRepository.count.mockResolvedValue(2);
+    mockMessageRepository.findOne.mockResolvedValue({
+      role: 'assistant',
+      content: 'You spent £100.',
+    });
     mockMessageRepository.find.mockResolvedValue([]);
     (streamText as Mock).mockReturnValue({});
 
@@ -223,24 +243,100 @@ describe('AiChatService', () => {
       content: 'And last month?',
     });
 
-    const assistantSaves = mockMessageRepository.save.mock.calls.filter(
-      ([message]) =>
-        typeof message === 'object' &&
-        message !== null &&
-        'role' in message &&
-        message.role === 'assistant',
-    );
-    expect(assistantSaves).toHaveLength(0);
-
     const options = (streamText as Mock).mock.calls[0][0];
-    await options.onFinish({ text: 'You spent £200.' });
+    await options.onFinish({ text: 'You ', finishReason: 'error' });
+    await options.onFinish({ text: ' ', finishReason: 'length' });
+    expect(mockManager.save).not.toHaveBeenCalled();
 
-    expect(mockMessageRepository.save).toHaveBeenCalledWith(
+    const finish = () =>
+      options.onFinish({ text: 'You spent £200.', finishReason: 'stop' });
+    mockManager.findOne
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce({ id: 'question' });
+    await finish();
+    // The same question was sent again, and already has this reply.
+    mockManager.findOne
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce({ id: 'reply' });
+    await finish();
+    // The chat was deleted.
+    mockManager.findOne.mockResolvedValueOnce(null);
+    await finish();
+
+    expect(mockManager.save).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         role: 'assistant',
         content: 'You spent £200.',
         session_id: session.id,
       }),
+    );
+  });
+
+  it('does not store a message again when it is sent again without a reply', async () => {
+    mockSessionRepository.findOne.mockResolvedValue({ ...session });
+    mockMessageRepository.find.mockResolvedValue([]);
+    (streamText as Mock).mockReturnValue({});
+    const send = (role: string, content: string) => {
+      mockMessageRepository.save.mockClear();
+      mockMessageRepository.findOne.mockResolvedValue({ role, content });
+      return service.streamReply({
+        userId,
+        sessionId: session.id,
+        content: 'And last month?',
+      });
+    };
+
+    await send('user', 'And last month?');
+    expect(mockMessageRepository.save).not.toHaveBeenCalled();
+    await send('user', 'Another question');
+    expect(mockMessageRepository.save).toHaveBeenCalledOnce();
+    await send('assistant', 'And last month?');
+    expect(mockMessageRepository.save).toHaveBeenCalledOnce();
+  });
+
+  it('renames a chat of the user without changing its date', async () => {
+    mockSessionRepository.findOne.mockResolvedValue({
+      ...session,
+      title: 'Food',
+    });
+
+    await expect(
+      service.renameSession({ userId, sessionId: session.id, title: 'Food' }),
+    ).resolves.toMatchObject({ title: 'Food', updatedAt: now.toISOString() });
+    const [where, values] = mockSessionRepository.update.mock.calls[0];
+    expect(where).toEqual({ id: session.id, user_id: userId });
+    expect(values.title).toBe('Food');
+    expect(values.updated_at()).toBe('"updated_at"');
+
+    mockSessionRepository.findOne.mockResolvedValue(null);
+    await expect(
+      service.renameSession({ userId, sessionId: 'foreign', title: 'Food' }),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockSessionRepository.update).toHaveBeenLastCalledWith(
+      { id: 'foreign', user_id: userId },
+      expect.anything(),
+    );
+  });
+
+  it('does not write a chat with messages, as it can be renamed meanwhile', async () => {
+    mockSessionRepository.findOne.mockResolvedValue({ ...session });
+    mockMessageRepository.findOne.mockResolvedValue({
+      role: 'assistant',
+      content: 'Hi',
+    });
+    mockMessageRepository.find.mockResolvedValue([]);
+    (streamText as Mock).mockReturnValue({});
+
+    await service.streamReply({
+      userId,
+      sessionId: session.id,
+      content: 'What did I spend on groceries?',
+    });
+
+    expect(mockSessionRepository.save).not.toHaveBeenCalled();
+    expect(mockSessionRepository.update).toHaveBeenCalledExactlyOnceWith(
+      { id: session.id, user_id: userId },
+      { updated_at: expect.any(Date) },
     );
   });
 });

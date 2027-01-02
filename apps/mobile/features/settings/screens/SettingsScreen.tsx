@@ -23,6 +23,7 @@ import {
   FileImportIcon,
   HomeIcon,
   MailIcon,
+  MessageIcon,
   RepeatIcon,
   RobotIcon,
   SavingsIcon,
@@ -326,6 +327,12 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         <SettingsSection title="AI assistant">
+          <SettingsRow
+            icon={<MessageIcon size={22} color={colors.accent.primary} />}
+            label="Chats"
+            onPress={() => router.push('/assistant')}
+            showChevron
+          />
           <SettingsRow
             icon={<RobotIcon size={22} color={colors.accent.primary} />}
             label="Providers & agents"

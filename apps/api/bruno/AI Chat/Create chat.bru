@@ -1,0 +1,21 @@
+meta {
+  name: Create chat
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/ai/chat/sessions
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "agentId": "{{aiAgentId}}"
+  }
+}
+
+vars:post-response {
+  chatSessionId: res.body.id
+}

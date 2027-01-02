@@ -1517,6 +1517,7 @@
         "summary": {
           "error": {
             "invalid": "No se ha importado nada, porque el archivo o sus correspondencias no son válidos. {{reason}}",
+            "tooManyRequests": "Demasiadas importaciones. No se importó nada. Espera un minuto e inténtalo de nuevo.",
             "message": "No hemos podido confirmar que la importación haya empezado. Revisa tus transacciones antes de volver a intentarlo.",
             "title": "Error de importación"
           },
@@ -1584,6 +1585,10 @@
       }
     },
     "dataExport": {
+      "error": {
+        "tooManyRequests": "Demasiadas exportaciones. Espera un minuto e inténtalo de nuevo.",
+        "title": "Error de Exportación"
+      },
       "modal": {
         "title": "¡Exportación Iniciada Exitosamente!",
         "description": "Tu exportación de datos se está procesando en segundo plano.",
@@ -1593,9 +1598,6 @@
       },
       "title": "Exportar Transacciones",
       "description": "Exporta tus transacciones y recibe el archivo por correo electrónico.",
-      "error": {
-        "title": "Error de Exportación"
-      },
       "filters": {
         "title": "Filtros (Opcional)",
         "description": "Por defecto, se exportarán todas tus transacciones. Utiliza los filtros a continuación para exportar un subconjunto específico.",
@@ -2849,10 +2851,10 @@
         "notifications": {
           "success": "{{name}} se actualizó correctamente.",
           "error": {
-            "title": "No se pudo actualizar la cuenta",
+            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo.",
             "linkedToProperty": "Esta hipoteca está vinculada a una propiedad. Desvincúlala allí antes de cambiar el tipo o la divisa.",
             "linkedToSavingGoal": "Esta cuenta comparte un objetivo de ahorro con otras cuentas. Desvincúlala del objetivo antes de cambiar su divisa.",
-            "message": "Se produjo un error de red o del servidor. Inténtalo de nuevo."
+            "title": "No se pudo actualizar la cuenta"
           }
         },
         "title": "Editar cuenta",

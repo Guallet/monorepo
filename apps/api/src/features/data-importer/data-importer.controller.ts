@@ -10,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,7 +20,10 @@ import {
   ApiHeader,
   ApiParam,
   ApiBadRequestResponse,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import type { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { ImportJobsCleanupListener } from './import-jobs-cleanup.listener';
@@ -60,6 +64,8 @@ export class DataImporterController {
     description: 'Language of the email, unless the user has saved one',
   })
   @Post('import')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiResponse({
     status: HttpStatus.ACCEPTED,
@@ -70,6 +76,9 @@ export class DataImporterController {
     description:
       'The request is not valid, and nothing was queued. The message says ' +
       'which row or mapping to fix',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'More than 10 imports in one minute',
   })
   async importData(
     @RequestUser() user: UserPrincipal,
