@@ -13,9 +13,19 @@ import type { ElementType, ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ alert: vi.fn(), replace: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  alert: vi.fn(),
+  replace: vi.fn(),
+  appStateListeners: new Set<(state: string) => void>(),
+}));
 vi.mock('react-native', () => ({
   ActivityIndicator: 'activity-indicator',
+  AppState: {
+    addEventListener: (_event: string, listener: (state: string) => void) => {
+      mocks.appStateListeners.add(listener);
+      return { remove: () => mocks.appStateListeners.delete(listener) };
+    },
+  },
   Pressable: 'pressable',
   ScrollView: 'scroll-view',
   Text: 'text',
@@ -25,6 +35,7 @@ vi.mock('react-native', () => ({
 vi.mock('expo-router', () => {
   const router = { replace: mocks.replace, back: vi.fn(), push: vi.fn() };
   return {
+    useIsFocused: () => true,
     useLocalSearchParams: () => ({ id: 'account' }),
     useRouter: () => router,
   };
@@ -149,6 +160,21 @@ it('shows the trends of the last six months and the details', async () => {
       'Feb: £0.00 in, £0.00 out',
       'Sort code: 01-02-03',
     ]),
+  );
+});
+
+it('moves on to the next month when the app is opened again', async () => {
+  await until(() => expect(text()).toContain('Money in and out'));
+  vi.setSystemTime(new Date(2027, 2, 2));
+  act(() => {
+    for (const listener of mocks.appStateListeners) listener('active');
+  });
+
+  await until(() => expect(spoken()).toContain('Mar: £0.00 in, £0.00 out'));
+  expect(api.accounts.getAccountChartData).toHaveBeenLastCalledWith(
+    'account',
+    new Date(Date.UTC(2026, 9, 1)),
+    undefined,
   );
 });
 

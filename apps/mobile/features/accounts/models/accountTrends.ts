@@ -14,15 +14,20 @@ interface Trends {
   chart: AccountChartData[];
 }
 
-/** The last months, oldest first. The current one is included. */
+/**
+ * The last months, oldest first. The current one is included. In UTC, as the
+ * API stores the day of a transaction at midnight UTC.
+ */
 export function getLastMonths(count: number, today: Date): TrendMonth[] {
   return Array.from({ length: count }, (_, index) => {
     const date = new Date(
-      today.getFullYear(),
-      today.getMonth() - (count - 1 - index),
-      1,
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth() - (count - 1 - index),
+        1,
+      ),
     );
-    return { year: date.getFullYear(), month: date.getMonth() };
+    return { year: date.getUTCFullYear(), month: date.getUTCMonth() };
   });
 }
 

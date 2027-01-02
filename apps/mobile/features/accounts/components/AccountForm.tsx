@@ -67,6 +67,18 @@ export function AccountForm({
       try {
         const normalizedCurrency = value.currency.trim().toUpperCase();
         const parsedBalance = parseTypedAmount(value.balance);
+        const editedProperties = getPropertyFields(value.type).filter(
+          ({ key }) => form.getFieldMeta(`properties.${key}`)?.isDirty,
+        );
+        // The rest come from the latest account: another device may have
+        // changed them since the form opened.
+        const properties = { ...value.properties };
+        if (account && value.type === account.type) {
+          Object.assign(properties, getPropertyValues(account));
+          for (const { key } of editedProperties) {
+            properties[key] = value.properties[key];
+          }
+        }
         const savedAccount = account
           ? await updateAccountMutation.mutateAsync({
               id: account.id,
@@ -83,11 +95,8 @@ export function AccountForm({
                 institution_id: value.institutionId,
                 // The old ones don't fit another type of account.
                 ...((value.type !== account.type ||
-                  getPropertyFields(value.type).some(
-                    ({ key }) =>
-                      form.getFieldMeta(`properties.${key}`)?.isDirty,
-                  )) && {
-                  properties: toAccountProperties(value.type, value.properties),
+                  editedProperties.length > 0) && {
+                  properties: toAccountProperties(value.type, properties),
                 }),
               },
             })
@@ -98,7 +107,7 @@ export function AccountForm({
                 currency: normalizedCurrency,
                 initial_balance: parsedBalance,
                 create_balance_transaction: true,
-                properties: toAccountProperties(value.type, value.properties),
+                properties: toAccountProperties(value.type, properties),
               },
             });
         onSaved(savedAccount);
@@ -199,7 +208,7 @@ export function AccountForm({
                   autoCapitalize="words"
                   disabled={isPending}
                   label="Account name"
-                  // "Next" moves to the balance; only the last field submits.
+                  // "Next" moves to the balance.
                   onSubmitEditing={() => balanceInputRef.current?.focus()}
                   placeholder="e.g. Everyday current account"
                   returnKeyType="next"
@@ -291,7 +300,8 @@ export function AccountForm({
                   }
                   label="Current balance"
                   ref={balanceInputRef}
-                  onSubmitEditing={() => void submitForm()}
+                  // "Done" only closes the keyboard: the type and its
+                  // details come after this field.
                   placeholder="0.00"
                   returnKeyType="done"
                   value={field.state.value}

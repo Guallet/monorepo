@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {
   getLastMonths,
   getMonthEndBalances,
@@ -7,6 +7,8 @@ import {
 
 const months = getLastMonths(4, new Date(2027, 1, 28));
 
+afterEach(() => vi.unstubAllEnvs());
+
 it('counts back over the start of a year', () => {
   expect(months).toEqual([
     { year: 2026, month: 10 },
@@ -14,6 +16,17 @@ it('counts back over the start of a year', () => {
     { year: 2027, month: 0 },
     { year: 2027, month: 1 },
   ]);
+});
+
+it('counts the months in UTC, as the API does', () => {
+  // Still January in Los Angeles, already February in UTC.
+  vi.stubEnv('TZ', 'America/Los_Angeles');
+  const today = new Date('2027-01-31T17:00:00-08:00');
+  expect(getLastMonths(1, today)).toEqual([{ year: 2027, month: 1 }]);
+  // Already February in Madrid, still January in UTC.
+  vi.stubEnv('TZ', 'Europe/Madrid');
+  const early = new Date('2027-02-01T00:30:00+01:00');
+  expect(getLastMonths(1, early)).toEqual([{ year: 2027, month: 0 }]);
 });
 
 it('keeps the balance in the months without transactions', () => {

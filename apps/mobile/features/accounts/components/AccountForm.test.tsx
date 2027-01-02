@@ -185,6 +185,38 @@ it('keeps the other details when one of them is edited', async () => {
   });
 });
 
+it('keeps a detail that changed elsewhere while the form was open', async () => {
+  await show(card);
+  await type('Interest rate (%)', '25');
+  const latest = {
+    ...card,
+    properties: { ...card.properties, creditLimit: 3000 },
+  } as AccountDto;
+  await act(async () =>
+    renderer.update(
+      <AccountForm account={latest} onCancel={vi.fn()} onSaved={mocks.saved} />,
+    ),
+  );
+  await press('Save changes');
+
+  expect(mocks.update.mock.lastCall?.[0].request.properties).toEqual({
+    accountNumber: '',
+    interestRate: 25,
+    creditLimit: 3000,
+    cycleDay: null,
+  });
+});
+
+it('does not save when the keyboard of the balance is closed', async () => {
+  await show();
+  await type('Account name', 'Everyday');
+  const balance = inputs().find(
+    ({ props }) => props.label === 'Current balance',
+  )!;
+  await act(async () => balance.props.onSubmitEditing?.());
+  expect(mocks.create).not.toHaveBeenCalled();
+});
+
 it('keeps a saved value that the form would refuse', async () => {
   await show({
     ...card,

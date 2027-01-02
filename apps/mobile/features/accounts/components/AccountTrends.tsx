@@ -1,7 +1,8 @@
 import { useAccountCharts } from '@guallet/api-react';
 import { Button, Label, useTheme } from '@guallet/luna-mobile';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useDashboardDateRange } from '@/features/dashboard/hooks/useDashboardDateRange';
 import { formatAccountCurrency } from '../models/account';
 import {
   getLastMonths,
@@ -25,12 +26,10 @@ export function AccountTrends({
   currency,
 }: Readonly<AccountTrendsProps>) {
   const { colors, spacing } = useTheme();
-  // Fixed while the screen is open, as the start date is part of the query.
-  const [months] = useState(() => getLastMonths(monthCount, new Date()));
-  // In UTC, as the API stores the day of a transaction at midnight UTC.
-  const [startDate] = useState(
-    () => new Date(Date.UTC(months[0].year, months[0].month, 1)),
-  );
+  // Follows the date, so a screen left open moves on to the next month.
+  const { endDate: today } = useDashboardDateRange();
+  const months = getLastMonths(monthCount, today);
+  const startDate = new Date(Date.UTC(months[0].year, months[0].month, 1));
   const { data, isLoading, refetch } = useAccountCharts(accountId, startDate);
   const balances = getMonthEndBalances(months, {
     balanceHistory: data?.balanceHistory ?? [],
