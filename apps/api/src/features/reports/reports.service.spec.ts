@@ -4,7 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Category } from 'src/features/categories/entities/category.entity';
 import { Account } from 'src/features/accounts/entities/account.entity';
 import { Transaction } from 'src/features/transactions/entities/transaction.entity';
-import { In, Not } from 'typeorm';
+import { In } from 'typeorm';
 
 describe('ReportsService', () => {
   let service: ReportsService;
@@ -17,9 +17,19 @@ describe('ReportsService', () => {
     find: vi.fn(),
   };
 
+  const getTotals = vi.fn();
   const mockTransactionsRepository = {
     find: vi.fn(),
+    createQueryBuilder: () => query,
   };
+  // Its methods return it, until the one that reads the rows. The totals
+  // themselves are tested on PostgreSQL, in `reports.e2e-spec.ts`.
+  const query: object = new Proxy(
+    {},
+    {
+      get: (_, method) => (method === 'getRawMany' ? getTotals : () => query),
+    },
+  );
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -50,56 +60,6 @@ describe('ReportsService', () => {
     expect(service).toBeDefined();
   });
 
-  it('reads scoped transactions and totals decimal inflows and outflows separately', async () => {
-    const startDate = '2026-11-01';
-    const endDate = '2026-11-30';
-    mockCategoriesRepository.find.mockResolvedValue([
-      { id: 'food', name: 'Food', parentId: null },
-      { id: 'groceries', name: 'Groceries', parentId: 'food' },
-    ]);
-    mockTransactionsRepository.find.mockResolvedValue([
-      { currency: 'GBP', categoryId: 'groceries', amount: '0.1' },
-      { currency: ' gbp ', categoryId: 'groceries', amount: '0.2' },
-      { currency: 'GBP', categoryId: 'groceries', amount: '-0.25' },
-      { currency: 'GBP', categoryId: 'groceries', amount: '-0.005' },
-      { currency: 'USD', categoryId: null, amount: '-100' },
-    ]);
-
-    const result = await service.getMoneyFlowReport({
-      user_id: 'user-123',
-      accounts: ['account-1'],
-      startDate,
-      endDate,
-    });
-
-    expect(mockTransactionsRepository.find).toHaveBeenCalledExactlyOnceWith({
-      select: { currency: true, categoryId: true, amount: true },
-      where: {
-        account: { user_id: 'user-123', id: In(['account-1']) },
-        amount: Not(0),
-        date: expect.objectContaining({
-          objectLiteralParameters: { startDate, endDate },
-        }),
-      },
-    });
-    expect(result.rows).toEqual([
-      {
-        currency: 'GBP',
-        category: { id: 'food', name: 'Food' },
-        subcategory: { id: 'groceries', name: 'Groceries' },
-        moneyIn: '0.3',
-        moneyOut: '0.255',
-      },
-      {
-        currency: 'USD',
-        category: null,
-        subcategory: null,
-        moneyIn: '0',
-        moneyOut: '100',
-      },
-    ]);
-  });
-
   describe('getMoneyFlowReport', () => {
     const filters = {
       user_id: 'user-123',
@@ -107,40 +67,10 @@ describe('ReportsService', () => {
       endDate: '2026-11-30',
     };
 
-    function mockTransactions(...categoryIds: (string | null)[]) {
-      mockTransactionsRepository.find.mockResolvedValue(
-        categoryIds.map((categoryId) => ({
-          currency: 'GBP',
-          categoryId,
-          amount: '-1',
-        })),
-      );
-    }
-
-    it('scopes to all of the user accounts when no account is selected', async () => {
-      mockCategoriesRepository.find.mockResolvedValue([]);
-      mockTransactions();
-
-      await service.getMoneyFlowReport(filters);
-
-      const [{ where }] = mockTransactionsRepository.find.mock.calls[0];
-      expect(where.account).toEqual({ user_id: 'user-123' });
-      expect(mockCategoriesRepository.find).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { user_id: 'user-123' } }),
-      );
-    });
-
-    it('includes the whole end date and excludes the day after', async () => {
-      mockCategoriesRepository.find.mockResolvedValue([]);
-      mockTransactions();
-
-      await service.getMoneyFlowReport(filters);
-
-      const [{ where }] = mockTransactionsRepository.find.mock.calls[0];
-      expect(where.date.getSql('date')).toBe(
-        "date >= CAST(:startDate AS date) AND date < CAST(:endDate AS date) + INTERVAL '1 day'",
-      );
-    });
+    const mockTransactions = (categoryId: string) =>
+      getTotals.mockResolvedValue([
+        { currency: 'GBP', categoryId, moneyIn: '0', moneyOut: '1' },
+      ]);
 
     it('collapses deeper categories to their top two levels', async () => {
       mockCategoriesRepository.find.mockResolvedValue([

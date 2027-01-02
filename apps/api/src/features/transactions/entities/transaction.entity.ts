@@ -12,6 +12,7 @@ import type { Relation } from 'typeorm';
 import { TransactionMetadata } from './transaction-metadata.model';
 
 @Entity('transactions')
+@Index(['accountId', 'date'])
 export class Transaction extends BaseDbEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -47,7 +48,6 @@ export class Transaction extends BaseDbEntity {
   @ManyToOne(() => Account, (account) => account.transactions)
   account: Relation<Account>;
 
-  @Index()
   @Column({ nullable: true })
   accountId: string;
 
