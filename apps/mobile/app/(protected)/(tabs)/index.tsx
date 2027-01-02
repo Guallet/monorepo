@@ -25,6 +25,7 @@ import {
 import { SavingGoalsWidget } from '@/features/dashboard/components/SavingGoalsWidget';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
+import { useRefreshOnReturn } from '@/features/dashboard/hooks/useRefreshOnReturn';
 import { useToday } from '@/features/dashboard/hooks/useToday';
 import {
   getPeriod,
@@ -54,6 +55,7 @@ export default function DashboardScreen() {
   const { user } = useUser();
   const { languageTag, dateFormat } = useMobileUserPreferences();
   const today = useToday();
+  useRefreshOnReturn();
   const [periodId, setPeriodId] = useState<PeriodId>('last30Days');
   const [isPeriodSheetOpen, setIsPeriodSheetOpen] = useState(false);
   const period = useMemo(() => getPeriod(periodId, today), [periodId, today]);

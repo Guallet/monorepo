@@ -8,6 +8,7 @@ import {
 } from '@guallet/api-react';
 import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { AccountImage } from '@/components/avatars';
 import { AccountPropertiesCard } from '../components/AccountPropertiesCard';
 import { AccountTrends } from '../components/AccountTrends';
@@ -66,7 +67,7 @@ export default function AccountDetailsScreen() {
     !(error instanceof ApiError && error.status === 404)
   ) {
     return (
-      <AppScreen headerTitle="Account">
+      <AppScreen headerTitle="Account" headerOptions={backHeaderOptions}>
         <View style={styles.notFound}>
           <Text
             style={[
@@ -94,7 +95,7 @@ export default function AccountDetailsScreen() {
 
   if (!isLoading && !account) {
     return (
-      <AppScreen headerTitle="Account">
+      <AppScreen headerTitle="Account" headerOptions={backHeaderOptions}>
         <View style={styles.notFound}>
           <Text
             style={[
@@ -123,6 +124,7 @@ export default function AccountDetailsScreen() {
   return (
     <AppScreen
       headerOptions={{
+        ...backHeaderOptions,
         headerRight: () => (
           <Pressable onPress={() => router.push(`/accounts/${id}/edit`)}>
             <Text

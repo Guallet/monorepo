@@ -10,14 +10,22 @@ import type { ElementType } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const { router } = vi.hoisted(() => ({
+const { router, focus } = vi.hoisted(() => ({
+  focus: { effect: () => {} },
   router: { push: vi.fn(), navigate: vi.fn() },
 }));
-vi.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
-  useIsFocused: () => true,
-  useRouter: () => router,
-}));
+vi.mock('expo-router', async () => {
+  const { useEffect } = await import('react');
+  return {
+    Stack: { Screen: () => null },
+    useFocusEffect: (effect: () => void) => {
+      focus.effect = effect;
+      useEffect(effect, [effect]);
+    },
+    useIsFocused: () => true,
+    useRouter: () => router,
+  };
+});
 vi.mock('react-native', () => ({
   AppState: { addEventListener: () => ({ remove: vi.fn() }) },
   Pressable: 'pressable',
@@ -330,6 +338,16 @@ it('keeps cached data visible while an offline refresh is paused', async () => {
   expect(labels()).toContain('Main, Current account, £10.00');
   onlineManager.setOnline(true);
   await until(() => expect(text()).not.toContain('You’re offline.'));
+});
+
+it('loads new data when the user comes back to the tab', async () => {
+  render();
+  await until(() => expect(text()).not.toContain('Loading '));
+  getAccounts.mockClear();
+  getAccounts.mockResolvedValue([]);
+  await act(async () => focus.effect());
+  await until(() => expect(text()).toContain('No current accounts'));
+  expect(getAccounts).toHaveBeenCalledOnce();
 });
 
 it('does not take offline for empty', async () => {
