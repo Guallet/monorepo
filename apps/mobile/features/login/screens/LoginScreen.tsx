@@ -1,6 +1,11 @@
-import { useAuth } from '@/auth/useAuth';
-import { AuthIntro, AuthScreen } from '@/features/login/components/AuthLayout';
+import {
+  AuthIntro,
+  AuthLink,
+  AuthNotice,
+  AuthScreen,
+} from '@/features/login/components/AuthLayout';
 import { GoogleButton } from '@/features/login/components/GoogleButton';
+import { useGoogleSignIn } from '@/features/login/useGoogleSignIn';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   Button,
@@ -8,38 +13,16 @@ import {
   Group,
   Label,
   Stack,
-  useAlert,
   useTheme,
 } from '@guallet/luna-mobile';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 export function LoginScreen() {
   const router = useRouter();
-  const { loginWithProvider } = useAuth();
-  const showAlert = useAlert();
+  const { signInWithGoogle, isGoogleLoading, googleError } = useGoogleSignIn();
   const { borderRadius, colors, spacing, typography } = useTheme();
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleGoogleLogin = async () => {
-    setIsLoading(true);
-    const result = await loginWithProvider(
-      'google',
-      'guallet://login/callback',
-    );
-    setIsLoading(false);
-
-    if (result.success) {
-      return;
-    }
-
-    showAlert({
-      title: 'Could not sign in',
-      message: result.error?.message ?? 'Please try again in a moment.',
-    });
-  };
 
   return (
     <AuthScreen
@@ -56,7 +39,7 @@ export function LoginScreen() {
         </Label>
       }
       isHeaderVisible={false}
-      isLoading={isLoading}
+      isLoading={isGoogleLoading}
     >
       <View
         accessibilityElementsHidden
@@ -141,7 +124,15 @@ export function LoginScreen() {
       </Stack>
 
       <Divider label="or" />
-      <GoogleButton disabled={isLoading} onPress={handleGoogleLogin} />
+      <GoogleButton disabled={isGoogleLoading} onPress={signInWithGoogle} />
+      {googleError && <AuthNotice tone="error">{googleError}</AuthNotice>}
+
+      <AuthLink
+        disabled={isGoogleLoading}
+        onPress={() => router.push('/login/register')}
+      >
+        New to Guallet? Create an account
+      </AuthLink>
 
       <Group gap="xs" justify="center">
         <Ionicons

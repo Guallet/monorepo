@@ -20,6 +20,7 @@ import TablerBellIcon from '@tabler/icons-react-native/IconBell';
 import TablerDotsIcon from '@tabler/icons-react-native/IconDots';
 import TablerAlertCircleIcon from '@tabler/icons-react-native/IconAlertCircle';
 import TablerHandClickIcon from '@tabler/icons-react-native/IconHandClick';
+import TablerFingerprintIcon from '@tabler/icons-react-native/IconFingerprint';
 import type { IconProps } from '@tabler/icons-react-native';
 import type { ComponentType, FC } from 'react';
 
@@ -81,6 +82,11 @@ export const ImportantIcon = createLunaIcon(
 export const ActionRequiredIcon = createLunaIcon(
   TablerHandClickIcon,
   'ActionRequiredIcon',
+);
+
+export const FingerprintIcon = createLunaIcon(
+  TablerFingerprintIcon,
+  'FingerprintIcon',
 );
 
 export const ThemeIcon = createLunaIcon(TablerSunMoonIcon, 'ThemeIcon');

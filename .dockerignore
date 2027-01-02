@@ -1,0 +1,16 @@
+# The images install and build from a clean copy of the repository. Files of
+# this machine must not replace those, and secrets must not reach a layer.
+.git
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/.expo
+**/.env
+**/.env.*
+**/*.env
+**/*.pem
+# No image uses these
+apps/docs
+apps/mobile
+packages/guallet-luna-mobile

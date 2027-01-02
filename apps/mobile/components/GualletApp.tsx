@@ -1,4 +1,5 @@
 import { AuthProvider } from '@/auth/MobileAuthProvider';
+import { AppLockProvider } from '@/features/app-lock/AppLockProvider';
 import { AuthNavigator } from '@/auth/auth-navigator';
 import { useAppState } from '@/hooks/useAppState';
 import { useOnlineManager } from '@/hooks/useOnlineManager';
@@ -13,7 +14,7 @@ import {
   DefaultTheme as NavigationDefaultTheme,
   ThemeProvider,
 } from 'expo-router/react-navigation';
-import { AppStateStatus, Platform } from 'react-native';
+import { AppStateStatus } from 'react-native';
 import { gualletClient } from '@/api/gualletClient';
 import { StatusBar } from 'expo-status-bar';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -31,10 +32,7 @@ const queryClient = new QueryClient();
 
 /** Mirror native foreground state into TanStack Query's focus manager. */
 function onAppStateChange(status: AppStateStatus) {
-  // React Query already supports in web browser refetch on window focus by default
-  if (Platform.OS !== 'web') {
-    focusManager.setFocused(status === 'active');
-  }
+  focusManager.setFocused(status === 'active');
 }
 
 /** Compose navigation and data providers within Luna's theme. */
@@ -70,7 +68,9 @@ function AppNavigation() {
                 <AuthProvider>
                   <GualletClientProvider client={gualletClient}>
                     <AlertProvider>
-                      <AuthNavigator />
+                      <AppLockProvider>
+                        <AuthNavigator />
+                      </AppLockProvider>
                       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
                     </AlertProvider>
                   </GualletClientProvider>

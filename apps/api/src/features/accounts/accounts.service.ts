@@ -1,12 +1,13 @@
 import {
   ConflictException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Account } from './entities/account.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { Any, EntityManager, In, Repository } from 'typeorm';
 import { CreateAccountRequest } from './dto/create-account-request.dto';
 import { AccountType } from './entities/accountType.model';
 import { UpdateAccountRequest } from './dto/update-account-request.dto';
@@ -15,14 +16,13 @@ import { Transaction } from '../transactions/entities/transaction.entity';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
 import { ConnectedAccount } from '../openbanking/entities/connected-account.entity';
 import { SavingGoal } from '../saving-goals/entities/saving-goal.entity';
+import { lockUser } from '../users/lock-user';
+import { updateGoalCurrencies } from '../saving-goals/update-goal-currencies';
 import { InstitutionsService } from '../institutions/institutions.service';
 import { balanceAdjustment } from './balance-adjustment';
 import { removeEntity } from 'src/database/remove-entity';
 
-/**
- * The order accounts are listed in. The apps show a saving goal in the currency
- * of its first linked account, so the goal's balance must use this order too.
- */
+/** The order accounts are listed in. */
 export const ACCOUNT_ORDER = { created_at: 'ASC', id: 'ASC' } as const;
 
 @Injectable()
@@ -170,6 +170,12 @@ export class AccountsService {
         );
       }
 
+      const isNewCurrency =
+        currency.toUpperCase() !== dbEntity.currency.toUpperCase();
+      const goalIds = isNewCurrency
+        ? await this.lockGoalsThatFollow(manager, dbEntity, currency)
+        : [];
+
       if (typeof dto.balance === 'number' && dto.create_balance_transaction) {
         const amount = balanceAdjustment(dbEntity, {
           balance: dto.balance,
@@ -190,7 +196,7 @@ export class AccountsService {
         }
       }
 
-      return accounts.save({
+      const saved = await accounts.save({
         balance,
         id: accountId,
         user_id: userId,
@@ -205,6 +211,8 @@ export class AccountsService {
         properties:
           dto.properties === undefined ? dbEntity.properties : dto.properties,
       });
+      await updateGoalCurrencies(manager, goalIds);
+      return saved;
     });
   }
 
@@ -242,6 +250,7 @@ export class AccountsService {
   }): Promise<Account> {
     return this.repository.manager.transaction(async (manager) => {
       await this.waitForBankJobs(manager, args);
+      await lockUser(manager, args.user_id);
       const accounts = manager.getRepository(Account);
       // Locked, so nobody adds transactions to it in the meantime.
       const account = await accounts.findOne({
@@ -255,8 +264,10 @@ export class AccountsService {
       await manager
         .getRepository(Transaction)
         .delete({ accountId: account.id });
-      await this.removeFromSavingGoals(manager, account);
-      return removeEntity(accounts, account);
+      const goalIds = await this.removeFromSavingGoals(manager, account);
+      const removed = await removeEntity(accounts, account);
+      await updateGoalCurrencies(manager, goalIds);
+      return removed;
     });
   }
 
@@ -282,23 +293,74 @@ export class AccountsService {
     });
   }
 
+  /**
+   * A goal uses the currency of its accounts, and follows them when they all
+   * have another one.
+   *
+   * @returns the ids of every goal with the account
+   * @throws ConflictException if an account would stop counting towards a goal
+   */
+  private async lockGoalsThatFollow(
+    manager: EntityManager,
+    account: Account,
+    currency: string,
+  ): Promise<string[]> {
+    const linked = await this.lockLinkedSavingGoals(manager, account);
+    const goalIds = linked.map(({ id }) => id);
+    // The account already doesn't count towards the others.
+    const goals = linked.filter(
+      (goal) => goal.currency === account.currency.toUpperCase(),
+    );
+    if (goals.length === 0) return goalIds;
+    // Goals can keep the ids of accounts deleted long ago.
+    const others = await manager.getRepository(Account).find({
+      select: { id: true, currency: true },
+      where: {
+        id: Any(goals.flatMap(({ accounts }) => accounts)),
+        user_id: account.user_id,
+      },
+    });
+    const isBlocked = others.some(
+      (other) =>
+        other.id !== account.id &&
+        other.currency.toUpperCase() !== currency.toUpperCase(),
+    );
+    if (isBlocked) {
+      throw new ConflictException({
+        statusCode: HttpStatus.CONFLICT,
+        error: 'Conflict',
+        code: 'account_in_shared_goal',
+        message:
+          'Unlink the account from the saving goals it shares with other accounts before you change its currency',
+      });
+    }
+    return goalIds;
+  }
+
   /** Goals keep a plain list of account ids, so no foreign key does this. */
   private async removeFromSavingGoals(
     manager: EntityManager,
     account: Account,
-  ): Promise<void> {
-    const repository = manager.getRepository(SavingGoal);
-    const goals = await repository.find({
+  ): Promise<string[]> {
+    const linked = await this.lockLinkedSavingGoals(manager, account);
+    for (const goal of linked) {
+      goal.accounts = goal.accounts.filter((id) => id !== account.id);
+    }
+    if (linked.length > 0) {
+      await manager.getRepository(SavingGoal).save(linked);
+    }
+    return linked.map(({ id }) => id);
+  }
+
+  private async lockLinkedSavingGoals(
+    manager: EntityManager,
+    account: Account,
+  ): Promise<SavingGoal[]> {
+    const goals = await manager.getRepository(SavingGoal).find({
       where: { userId: account.user_id },
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
-    const linked = goals.filter(({ accounts }) =>
-      accounts.includes(account.id),
-    );
-    for (const goal of linked) {
-      goal.accounts = goal.accounts.filter((id) => id !== account.id);
-    }
-    if (linked.length > 0) await repository.save(linked);
+    return goals.filter(({ accounts }) => accounts.includes(account.id));
   }
 }

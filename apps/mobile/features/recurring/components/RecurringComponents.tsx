@@ -16,6 +16,7 @@ import {
   type SubscriptionDto,
 } from '@guallet/api-client';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { formatMoney } from '@/utils/formatMoney';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { cadenceLabel, typeLabel, type CurrencySummary } from '../recurring';
@@ -30,7 +31,10 @@ export function RecurringScreen({
   headerRight?: () => ReactNode;
 }>) {
   return (
-    <AppScreen headerTitle={title} headerOptions={{ headerRight }}>
+    <AppScreen
+      headerTitle={title}
+      headerOptions={{ ...backHeaderOptions, headerRight }}
+    >
       <View style={styles.flex}>{children}</View>
     </AppScreen>
   );
