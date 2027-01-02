@@ -105,6 +105,10 @@ export function InstitutionPicker({
           >
             <TextInput
               autoFocus
+              aria-label={t(
+                'feature.accounts.add.institutionPicker.searchPlaceholder',
+                'Type to search…',
+              )}
               placeholder={t(
                 'feature.accounts.add.institutionPicker.searchPlaceholder',
                 'Type to search…',

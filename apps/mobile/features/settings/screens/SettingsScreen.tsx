@@ -24,6 +24,7 @@ import {
   HomeIcon,
   MailIcon,
   RepeatIcon,
+  RobotIcon,
   SavingsIcon,
 } from '@guallet/luna-mobile/icons';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -320,6 +321,15 @@ export default function SettingsScreen() {
             icon={<BuildingBankIcon size={24} color={colors.accent.primary} />}
             label="Bank connections"
             onPress={() => router.push('/bank-connections')}
+            showChevron
+          />
+        </SettingsSection>
+
+        <SettingsSection title="AI assistant">
+          <SettingsRow
+            icon={<RobotIcon size={22} color={colors.accent.primary} />}
+            label="Providers & agents"
+            onPress={() => router.push('/ai-settings')}
             showChevron
           />
         </SettingsSection>

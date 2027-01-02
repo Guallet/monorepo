@@ -130,6 +130,10 @@ export function CloseAccountModal({
             )}
           </Text>
           <TextInput
+            aria-label={t(
+              'screens.settings.closeAccountModal.confirmation.inputLabel',
+              'Confirmation text',
+            )}
             value={confirmation}
             onChange={(event) => {
               setConfirmation(event.currentTarget.value);

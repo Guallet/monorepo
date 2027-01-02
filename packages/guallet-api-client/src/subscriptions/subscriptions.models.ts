@@ -23,6 +23,8 @@ export type SubscriptionDto = {
   startDate?: string;
   imageUrl?: string;
   categoryId?: string;
+  /** The account it is paid from, or paid into for an income. */
+  accountId?: string;
 };
 
 export type CreateSubscriptionRequest = {
@@ -34,6 +36,8 @@ export type CreateSubscriptionRequest = {
   type: RecurringPaymentType;
   imageUrl?: string;
   categoryId?: string;
+  /** The account it is paid from, or paid into for an income. */
+  accountId?: string;
 };
 
 export type UpdateSubscriptionRequest = {
@@ -45,4 +49,5 @@ export type UpdateSubscriptionRequest = {
   type?: RecurringPaymentType;
   imageUrl?: string;
   categoryId?: string | null;
+  accountId?: string | null;
 };

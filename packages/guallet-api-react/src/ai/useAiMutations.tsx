@@ -12,31 +12,54 @@ import {
   AI_MODELS_QUERY_KEY,
   AI_PROVIDER_CONNECTIONS_QUERY_KEY,
 } from './useAi';
+import { AI_CHAT_SESSIONS_QUERY_KEY } from './useAiChat';
 
 export function useAiMutations() {
   const gualletClient = useGualletClient();
   const queryClient = useQueryClient();
 
-  const invalidateConnections = async () => {
-    await queryClient.invalidateQueries({
+  // Nothing waits for these: without a connection they last until it is back.
+  const invalidateConnections = () => {
+    void queryClient.invalidateQueries({
       queryKey: [AI_PROVIDER_CONNECTIONS_QUERY_KEY],
     });
   };
 
-  const invalidateAgents = async () => {
-    await queryClient.invalidateQueries({ queryKey: [AI_AGENTS_QUERY_KEY] });
+  const invalidateAgents = () => {
+    void queryClient.invalidateQueries({ queryKey: [AI_AGENTS_QUERY_KEY] });
+  };
+
+  /** The chats of an agent are deleted with it. */
+  const invalidateChats = () => {
+    void queryClient.invalidateQueries({
+      queryKey: [AI_CHAT_SESSIONS_QUERY_KEY],
+    });
+  };
+
+  /** Forms read the lists right after a change, before they load again. */
+  const storeItem = <T extends { id: string }>(listKey: string, item: T) => {
+    queryClient.setQueryData<T[]>([listKey], (items) => {
+      if (!items) return items;
+      if (!items.some(({ id }) => id === item.id)) return [...items, item];
+      return items.map((current) => (current.id === item.id ? item : current));
+    });
   };
 
   const createProviderConnectionMutation = useUserScopedMutation({
+    // Its variables have the API token.
+    gcTime: 0,
     mutationFn: async (request: CreateAiProviderConnectionRequest) => {
       return await gualletClient.ai.createProviderConnection(request);
     },
-    onSuccess: async () => {
-      await invalidateConnections();
+    onSuccess: (connection) => {
+      storeItem(AI_PROVIDER_CONNECTIONS_QUERY_KEY, connection);
+      invalidateConnections();
     },
   });
 
   const updateProviderConnectionMutation = useUserScopedMutation({
+    // Its variables have the API token.
+    gcTime: 0,
     mutationFn: async ({
       id,
       request,
@@ -46,11 +69,14 @@ export function useAiMutations() {
     }) => {
       return await gualletClient.ai.updateProviderConnection({ id, request });
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: (connection, variables) => {
+      storeItem(AI_PROVIDER_CONNECTIONS_QUERY_KEY, connection);
       queryClient.removeQueries({
         queryKey: [AI_MODELS_QUERY_KEY, variables.id],
       });
-      await invalidateConnections();
+      invalidateConnections();
+      // Agents have the name of their provider.
+      invalidateAgents();
     },
   });
 
@@ -58,10 +84,11 @@ export function useAiMutations() {
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteProviderConnection(id);
     },
-    onSuccess: async (_data, id) => {
+    onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: [AI_MODELS_QUERY_KEY, id] });
-      await invalidateConnections();
-      await invalidateAgents();
+      invalidateConnections();
+      invalidateAgents();
+      invalidateChats();
     },
   });
 
@@ -69,7 +96,10 @@ export function useAiMutations() {
     mutationFn: async (request: CreateAiAgentRequest) => {
       return await gualletClient.ai.createAgent(request);
     },
-    onSuccess: invalidateAgents,
+    onSuccess: (agent) => {
+      storeItem(AI_AGENTS_QUERY_KEY, agent);
+      invalidateAgents();
+    },
   });
 
   const updateAgentMutation = useUserScopedMutation({
@@ -82,14 +112,22 @@ export function useAiMutations() {
     }) => {
       return await gualletClient.ai.updateAgent({ id, request });
     },
-    onSuccess: invalidateAgents,
+    onSuccess: (agent, { request }) => {
+      storeItem(AI_AGENTS_QUERY_KEY, agent);
+      invalidateAgents();
+      // Chat summaries include the agent's display name.
+      if (request.name !== undefined) invalidateChats();
+    },
   });
 
   const deleteAgentMutation = useUserScopedMutation({
     mutationFn: async (id: string) => {
       return await gualletClient.ai.deleteAgent(id);
     },
-    onSuccess: invalidateAgents,
+    onSuccess: () => {
+      invalidateAgents();
+      invalidateChats();
+    },
   });
 
   return {

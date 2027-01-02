@@ -1,6 +1,7 @@
 import { Group, Stack, Text, TextInput } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import { useTheme } from '@guallet/ui-react';
+import { useTranslation } from 'react-i18next';
 
 interface IProps {
   startDate: Date | null;
@@ -32,6 +33,7 @@ export function CalendarDateRangePicker({
   onRangeChanged,
 }: Readonly<IProps>) {
   const { spacing } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <Stack gap={spacing.sm}>
@@ -39,6 +41,7 @@ export function CalendarDateRangePicker({
         <TextInput
           type="date"
           flex={1}
+          aria-label={t('components.dateRangePicker.startDate', 'Start date')}
           value={toInputValue(startDate)}
           onChange={(e) =>
             onRangeChanged({
@@ -48,12 +51,13 @@ export function CalendarDateRangePicker({
           }
           styles={{ input: { fontWeight: 500 } }}
         />
-        <Text c="dimmed" fz="md" style={{ flexShrink: 0 }}>
+        <Text aria-hidden c="dimmed" fz="md" style={{ flexShrink: 0 }}>
           →
         </Text>
         <TextInput
           type="date"
           flex={1}
+          aria-label={t('components.dateRangePicker.endDate', 'End date')}
           value={toInputValue(endDate)}
           onChange={(e) =>
             onRangeChanged({

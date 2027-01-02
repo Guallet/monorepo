@@ -1,8 +1,10 @@
 import { BaseDbEntity } from 'src/database/BaseDbEntity';
+import { Account } from 'src/features/accounts/entities/account.entity';
 import { Category } from 'src/features/categories/entities/category.entity';
 import {
   Column,
   Entity,
+  Index,
   ManyToOne,
   PrimaryGeneratedColumn,
   ForeignKey,
@@ -69,4 +71,12 @@ export class RegularPayment extends BaseDbEntity {
 
   @Column({ type: 'varchar', nullable: true })
   categoryId?: string | null;
+
+  /** The account it is paid from, or paid into for an income. */
+  @ManyToOne(() => Account, { onDelete: 'SET NULL', nullable: true })
+  account?: Relation<Account>;
+
+  @Index()
+  @Column({ type: 'uuid', nullable: true })
+  accountId?: string | null;
 }

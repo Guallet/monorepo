@@ -243,6 +243,10 @@ export function CsvPropertiesScreen() {
                     <Select
                       placeholder={selectColumn}
                       data={availableFields}
+                      aria-label={t(
+                        'screens.importer.csv.columns.account',
+                        'Account',
+                      )}
                       value={mappings.account || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
                         const fieldValue =
@@ -260,6 +264,10 @@ export function CsvPropertiesScreen() {
                     <Select
                       placeholder={selectColumn}
                       data={availableFields}
+                      aria-label={t(
+                        'screens.importer.csv.columns.date',
+                        'Date',
+                      )}
                       value={mappings.date || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
                         const fieldValue =
@@ -286,6 +294,10 @@ export function CsvPropertiesScreen() {
                     <Select
                       placeholder={selectColumn}
                       data={availableFields}
+                      aria-label={t(
+                        'screens.importer.csv.columns.amount',
+                        'Amount',
+                      )}
                       value={mappings.amount || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
                         const fieldValue =
@@ -303,6 +315,10 @@ export function CsvPropertiesScreen() {
                     <Select
                       placeholder={selectColumn}
                       data={availableFields}
+                      aria-label={t(
+                        'screens.importer.csv.columns.description',
+                        'Description',
+                      )}
                       value={mappings.description || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
                         const fieldValue =
@@ -320,6 +336,10 @@ export function CsvPropertiesScreen() {
                     <Select
                       placeholder={selectColumn}
                       data={availableFields}
+                      aria-label={t(
+                        'screens.importer.csv.columns.notes',
+                        'Notes',
+                      )}
                       value={mappings.notes || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
                         const fieldValue =
@@ -337,6 +357,10 @@ export function CsvPropertiesScreen() {
                     <Select
                       placeholder={selectColumn}
                       data={availableFields}
+                      aria-label={t(
+                        'screens.importer.csv.columns.category',
+                        'Category',
+                      )}
                       value={mappings.category || EMPTY_MAP_FIELD_VALUE}
                       onChange={(value) => {
                         const fieldValue =

@@ -10,7 +10,7 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useNavigate } from '@tanstack/react-router';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SubscriptionFormFields } from '../components/SubscriptionFormFields';
 import {
@@ -42,6 +42,7 @@ export function EditSubscriptionScreen({
       type: RecurringPaymentType.SUBSCRIPTION,
       startDate: null,
       imageUrl: '',
+      accountId: null,
     },
     validate: zod4Resolver(createSubscriptionFormSchema(t)),
   });
@@ -49,9 +50,12 @@ export function EditSubscriptionScreen({
   // useForm returns a new object every render, so without this guard each render
   // would undo the user's edits.
   const loadedSubscriptionId = useRef<string | null>(null);
+  // Undefined once nobody knows what is stored.
+  const [savedAccountId, setSavedAccountId] = useState<string | null>();
   useEffect(() => {
     if (subscription && loadedSubscriptionId.current !== subscription.id) {
       loadedSubscriptionId.current = subscription.id;
+      setSavedAccountId(subscription.accountId ?? null);
       form.setValues({
         name: subscription.name,
         amount: Number(subscription.amount),
@@ -62,6 +66,7 @@ export function EditSubscriptionScreen({
           ? fromApiDate(subscription.startDate)
           : null,
         imageUrl: subscription.imageUrl ?? '',
+        accountId: subscription.accountId ?? null,
       });
     }
   }, [form, subscription]);
@@ -81,6 +86,10 @@ export function EditSubscriptionScreen({
         startDate: startDate ?? null,
       }),
       imageUrl: data.imageUrl || undefined,
+      // An account that the user left alone can have changed elsewhere.
+      ...(data.accountId !== savedAccountId && {
+        accountId: data.accountId,
+      }),
     };
 
     try {
@@ -88,6 +97,7 @@ export function EditSubscriptionScreen({
         id: subscriptionId,
         request,
       });
+      setSavedAccountId(data.accountId);
       notifications.show({
         message: t(
           'screens.subscriptions.edit.notifications.success',
@@ -98,6 +108,8 @@ export function EditSubscriptionScreen({
       });
       navigate({ to: '/subscriptions/$id', params: { id: updated.id } });
     } catch (error) {
+      // The answer may be all that got lost, so the next try sends it again.
+      if (request.accountId !== undefined) setSavedAccountId(undefined);
       console.error('Error updating subscription', error);
       notifications.show({
         title: t(

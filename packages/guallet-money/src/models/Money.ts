@@ -300,7 +300,7 @@ export class Money {
    * @param options - Formatting options or locale string
    */
   format(options?: MoneyFormatOptions | string): string {
-    return Money.formatValue(this.amount, this.currency, options);
+    return Money.formatValue(this.amount, this.currency.code, options);
   }
 
   /** Formats a decimal string without losing its precision to a number conversion. */
@@ -309,12 +309,25 @@ export class Money {
     currency: Currency,
     options?: MoneyFormatOptions | string,
   ): string {
-    return Money.formatValue(amount, currency, options);
+    return Money.formatValue(amount, currency.code, options);
+  }
+
+  /**
+   * Formats an amount in any three-letter currency code. ISO 4217 also has
+   * codes that this package leaves out, such as funds and metals: there can be
+   * no Money of those, but saved amounts can have them.
+   */
+  static formatAmount(
+    amount: number,
+    currencyCode: string,
+    options?: MoneyFormatOptions | string,
+  ): string {
+    return Money.formatValue(amount, currencyCode, options);
   }
 
   private static formatValue(
     amount: number | `${number}`,
-    currency: Currency,
+    currencyCode: string,
     options?: MoneyFormatOptions | string,
   ): string {
     const locale =
@@ -330,7 +343,7 @@ export class Money {
 
     return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: currency.code,
+      currency: currencyCode,
       currencySign: 'standard',
       currencyDisplay: useSymbol ? 'narrowSymbol' : 'code',
       useGrouping,

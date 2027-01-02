@@ -7,16 +7,8 @@ import {
   RecurrenceCadence,
 } from '@guallet/api-client';
 import { useSubscriptions } from '@guallet/api-react';
-import {
-  Stack,
-  Button,
-  Text,
-  Card,
-  Group,
-  Badge,
-  Avatar,
-  ActionIcon,
-} from '@mantine/core';
+import { getPressableProps } from '@guallet/ui-react';
+import { Stack, Button, Text, Card, Group, Badge, Avatar } from '@mantine/core';
 import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { IconPlus, IconChevronRight } from '@tabler/icons-react';
@@ -26,6 +18,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { isIncome, monthlyTotals } from '../models/monthlyTotals';
+import { nextPaymentDateFrom } from '../models/recurrence';
 
 function getPaymentTypeBadgeColor(type: RecurringPaymentType): string {
   switch (type) {
@@ -86,43 +79,6 @@ function formatCurrency(
   );
 }
 
-function calculateNextPaymentDate(
-  startDate: string | undefined,
-  cadence: RecurrenceCadence,
-): Date | null {
-  if (!startDate) return null;
-
-  const start = dayjs(startDate);
-  const today = dayjs().startOf('day');
-
-  if (start.isAfter(today)) {
-    return start.toDate();
-  }
-
-  let next = start;
-  while (next.isBefore(today) || next.isSame(today, 'day')) {
-    switch (cadence) {
-      case RecurrenceCadence.WEEKLY:
-        next = next.add(1, 'week');
-        break;
-      case RecurrenceCadence.BIWEEKLY:
-        next = next.add(2, 'weeks');
-        break;
-      case RecurrenceCadence.MONTHLY:
-        next = next.add(1, 'month');
-        break;
-      case RecurrenceCadence.QUARTERLY:
-        next = next.add(3, 'months');
-        break;
-      case RecurrenceCadence.YEARLY:
-        next = next.add(1, 'year');
-        break;
-    }
-  }
-
-  return next.toDate();
-}
-
 function formatNextPaymentDate(
   nextDate: Date | null,
   t: TFunction,
@@ -169,7 +125,7 @@ function SubscriptionRow({
   const nextPaymentDate = useMemo(
     () =>
       subscription.startDate
-        ? calculateNextPaymentDate(subscription.startDate, subscription.cadence)
+        ? nextPaymentDateFrom(subscription.startDate, subscription.cadence)
         : null,
     [subscription.startDate, subscription.cadence],
   );
@@ -185,8 +141,8 @@ function SubscriptionRow({
       shadow="sm"
       radius="md"
       padding="md"
-      onClick={onClick}
       style={{ cursor: 'pointer' }}
+      {...getPressableProps(onClick)}
     >
       <Group justify="space-between">
         <Group>
@@ -227,9 +183,11 @@ function SubscriptionRow({
           <Text fw={600} size="lg">
             {formatCurrency(subscription.amount, subscription.currency)}
           </Text>
-          <ActionIcon variant="subtle" color="gray">
-            <IconChevronRight size={16} />
-          </ActionIcon>
+          <IconChevronRight
+            size={16}
+            color="var(--mantine-color-gray-6)"
+            aria-hidden
+          />
         </Group>
       </Group>
     </Card>

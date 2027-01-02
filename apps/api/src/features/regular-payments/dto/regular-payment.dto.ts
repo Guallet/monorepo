@@ -31,6 +31,12 @@ export class RegularPaymentDto {
   imageUrl?: string;
   @ApiProperty({ required: false })
   categoryId?: string;
+  @ApiProperty({
+    description: 'The account it is paid from, or paid into for an income',
+    required: false,
+    format: 'uuid',
+  })
+  accountId?: string;
 
   static fromDomain(entity: RegularPayment): RegularPaymentDto {
     const dto = new RegularPaymentDto();
@@ -44,6 +50,7 @@ export class RegularPaymentDto {
     dto.startDate = entity.startDate ?? undefined;
     dto.imageUrl = entity.imageUrl;
     dto.categoryId = entity.categoryId ?? entity.category?.id;
+    dto.accountId = entity.accountId ?? undefined;
     return dto;
   }
 }

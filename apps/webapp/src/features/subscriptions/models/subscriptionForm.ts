@@ -26,6 +26,7 @@ export const createSubscriptionFormSchema = (t: TFunction) =>
     type: z.enum(RecurringPaymentType),
     startDate: z.coerce.date().nullable(),
     imageUrl: z.string().optional(),
+    accountId: z.string().nullable(),
   });
 
 export type SubscriptionFormValues = z.infer<

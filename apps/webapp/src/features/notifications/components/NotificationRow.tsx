@@ -6,6 +6,7 @@ import {
   Badge,
   Text,
   ActionIcon,
+  UnstyledButton,
 } from '@mantine/core';
 import {
   IconCheck,
@@ -113,7 +114,14 @@ export function NotificationRow({
                 </Badge>
               )}
             </Group>
-            <Text size="sm">{notification.message}</Text>
+            {notification.action ? (
+              // Its click reaches the card, which opens the notification.
+              <UnstyledButton>
+                <Text size="sm">{notification.message}</Text>
+              </UnstyledButton>
+            ) : (
+              <Text size="sm">{notification.message}</Text>
+            )}
             <Text size="xs" c="dimmed">
               {dayjs(notification.createdAt).fromNow()}
             </Text>

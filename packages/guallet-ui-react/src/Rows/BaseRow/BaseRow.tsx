@@ -1,5 +1,6 @@
 import { Group, Text } from '@mantine/core';
 import { IconChevronRight } from '@tabler/icons-react';
+import { getPressableProps } from '../../hooks/getPressableProps';
 import classes from './BaseRow.module.css';
 
 interface BaseRowProps extends Omit<
@@ -28,7 +29,7 @@ export function BaseRow({
       justify="space-between"
       wrap="nowrap"
       {...(onClick && {
-        onClick: () => onClick(),
+        ...getPressableProps(onClick),
         style: { cursor: 'pointer' },
         className: classes.baseRow,
       })}

@@ -1,6 +1,6 @@
 import { useBudget } from '@guallet/api-react';
 import { CategoryIcon } from '@guallet/luna/icons';
-import { useTheme } from '@guallet/ui-react';
+import { getPressableProps, useTheme } from '@guallet/ui-react';
 import {
   Box,
   Card,
@@ -61,8 +61,8 @@ export function BudgetCard({
       shadow="sm"
       radius="lg"
       padding="lg"
-      onClick={onClick}
       style={onClick ? { cursor: 'pointer' } : undefined}
+      {...(onClick && getPressableProps(onClick))}
     >
       {/* Header row: icon + name + remaining amount */}
       <Group mb={spacing.sm} align="flex-start" wrap="nowrap">
@@ -126,6 +126,7 @@ export function BudgetCard({
 
       {/* Progress bar */}
       <Progress
+        aria-label={budget.name}
         value={Math.min(percent, 100)}
         size="sm"
         radius="xl"

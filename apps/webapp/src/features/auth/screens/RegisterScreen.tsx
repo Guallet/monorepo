@@ -322,6 +322,10 @@ export function RegisterScreen() {
               {pwValue.length > 0 && (
                 <Box mt={8}>
                   <Progress
+                    aria-label={t(
+                      'screens.register.form.password.strength.label',
+                      'Password strength',
+                    )}
                     value={(strength / 5) * 100}
                     color={strengthLevel?.color ?? 'gray'}
                     size={4}

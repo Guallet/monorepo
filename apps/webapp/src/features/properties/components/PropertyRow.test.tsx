@@ -9,7 +9,9 @@ import es from '../../../../public/locales/es/translation.json';
 import { PropertyRow } from './PropertyRow';
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  Link: ({ children }: { children: React.ReactNode }) => (
+    <a href="/property">{children}</a>
+  ),
 }));
 
 const gbp = (amount: number) => ({ amount, currency: 'GBP' });

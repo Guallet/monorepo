@@ -302,4 +302,43 @@ describe('RegularPaymentsController', () => {
       });
     });
   });
+
+  describe('linking an account with a token', () => {
+    const tokenUser = (...scopes: string[]) =>
+      new UserPrincipal('user-123', 'test@example.com', [], {
+        type: 'pat',
+        keyId: 'key',
+        scopes,
+      });
+    const create = (user: UserPrincipal, accountId?: string) =>
+      controller.create(user, { accountId } as CreateRegularPaymentDto);
+
+    it('needs accounts:read, as the answer tells whether an account exists', async () => {
+      const user = tokenUser('budgets:write');
+
+      await expect(create(user, 'account')).rejects.toThrow('accounts:read');
+      for (const accountId of ['account', null]) {
+        await expect(
+          controller.update(user, 'payment', { accountId }),
+        ).rejects.toThrow('accounts:read');
+      }
+
+      expect(mockRegularPaymentsService.create).not.toHaveBeenCalled();
+      expect(mockRegularPaymentsService.update).not.toHaveBeenCalled();
+    });
+
+    it('is allowed with accounts:read, and other changes without it', async () => {
+      mockRegularPaymentsService.create.mockResolvedValue({ id: 'payment' });
+      mockRegularPaymentsService.update.mockResolvedValue({ id: 'payment' });
+
+      await create(tokenUser('budgets:write', 'accounts:read'), 'account');
+      await create(tokenUser('budgets:write'));
+      await controller.update(tokenUser('budgets:write'), 'payment', {
+        name: 'New name',
+      });
+
+      expect(mockRegularPaymentsService.create).toHaveBeenCalledTimes(2);
+      expect(mockRegularPaymentsService.update).toHaveBeenCalledOnce();
+    });
+  });
 });

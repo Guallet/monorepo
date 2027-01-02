@@ -1,6 +1,5 @@
 import { Checkbox, Text, UnstyledButton, Group } from '@mantine/core';
 import classes from './AccountCheckbox.module.css';
-import { useRef } from 'react';
 import { AccountDto } from '@guallet/api-client';
 import { AccountAvatar } from '@/features/accounts/components/AccountAvatar';
 
@@ -16,24 +15,13 @@ export function AccountCheckbox({
   account,
   ...others
 }: AccountCheckboxProps &
-  Omit<React.ComponentPropsWithoutRef<'button'>, keyof AccountCheckboxProps>) {
-  const ref = useRef<HTMLInputElement>(null);
-
+  Omit<React.ComponentPropsWithoutRef<'label'>, keyof AccountCheckboxProps>) {
   return (
-    <UnstyledButton
-      onClick={() => {
-        if (ref.current) {
-          ref.current.click();
-        }
-      }}
-      className={classes.button}
-      {...others}
-    >
+    // A label, so that the whole row toggles the checkbox and names it.
+    <UnstyledButton component="label" className={classes.button} {...others}>
       <Group wrap="nowrap">
         <Checkbox
           value={account.id}
-          ref={ref}
-          tabIndex={-1}
           styles={{
             input: { cursor: 'pointer' },
           }}

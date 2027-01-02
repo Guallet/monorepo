@@ -17,6 +17,7 @@ The mobile app uses the same account and data as the web.
 | Properties                           | Yes | Counted in net worth only |
 | Reports                              | Yes | No                        |
 | AI assistant                         | Yes | No                        |
+| AI providers and agents              | Yes | Yes                       |
 | CSV import, export                   | Yes | Yes                       |
 | Edit your name                       | No  | Yes                       |
 | Close your account                   | Yes | Yes                       |

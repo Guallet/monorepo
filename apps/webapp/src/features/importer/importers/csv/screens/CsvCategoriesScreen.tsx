@@ -121,6 +121,11 @@ export function CsvCategoriesScreen() {
                       <Table.Td>
                         <Select
                           searchable
+                          aria-label={t(
+                            'screens.importer.csv.categories.selectLabel',
+                            'Guallet category for {{name}}',
+                            { name: categoryName },
+                          )}
                           clearable
                           placeholder={t(
                             'screens.importer.csv.categories.placeholder',
