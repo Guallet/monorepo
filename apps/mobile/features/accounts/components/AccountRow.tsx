@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountDto } from '@guallet/api-client';
 import { useTheme } from '@guallet/luna-mobile';
-import { InstitutionAvatar } from './InstitutionAvatar';
+import { AccountImage } from '@/components/avatars';
 import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
 
 export function AccountRow({
@@ -26,8 +26,8 @@ export function AccountRow({
         },
       ]}
     >
-      <InstitutionAvatar
-        fallbackName={account.name}
+      <AccountImage
+        name={account.name}
         institutionId={account.institutionId}
         size={42}
       />
