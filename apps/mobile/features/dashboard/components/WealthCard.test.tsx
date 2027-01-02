@@ -14,10 +14,6 @@ vi.mock('react-native', () => ({
   View: 'view',
   StyleSheet: { create: (styles: unknown) => styles },
 }));
-vi.mock('../hooks/useDashboardDateRange', () => {
-  const range = { startDate: new Date(), endDate: new Date() };
-  return { useDashboardDateRange: () => range };
-});
 vi.mock('@guallet/luna-mobile', async () => {
   const { DefaultTheme } =
     await import('../../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme');
@@ -34,11 +30,15 @@ const account = { id: 'a', currency: 'GBP', balance: gbp(100) };
 const home = { id: 'home', saleDate: null, currentValue: gbp(200000) };
 const getAccounts = vi.fn();
 const getProperties = vi.fn();
+const loadTransactions = vi.fn();
+const period = {
+  label: 'Last month',
+  startDate: new Date(2027, 0, 1),
+  endDate: new Date(2027, 0, 31),
+};
 const api = {
-  accounts: {
-    getAll: getAccounts,
-    getAccountChartData: () => new Promise(() => {}),
-  },
+  accounts: { getAll: getAccounts },
+  transactions: { loadTransactions },
   properties: { getAll: getProperties },
 } as unknown as GualletClient;
 
@@ -64,7 +64,7 @@ function render() {
     renderer = create(
       <QueryClientProvider client={queryClient}>
         <GualletClientProvider client={api}>
-          <WealthCard monthDeltas={null} />
+          <WealthCard period={period} />
         </GualletClientProvider>
       </QueryClientProvider>,
     );
@@ -75,6 +75,10 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   getAccounts.mockReset().mockResolvedValue([account]);
   getProperties.mockReset().mockResolvedValue([home]);
+  loadTransactions.mockReset().mockResolvedValue({
+    meta: { totals: [{ currency: 'GBP', income: 50, spending: 80.5 }] },
+    transactions: [],
+  });
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -93,6 +97,20 @@ describe('WealthCard', () => {
     ]);
     render();
     await until(() => expect(text()).toContain('200,100.00'));
+  });
+
+  it('shows the net cashflow of the period', async () => {
+    render();
+    await until(() => expect(text()).toContain('↓'));
+    expect(text()).toContain('30.50');
+    expect(text()).toContain('net cashflow · Last month');
+    expect(loadTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startDate: period.startDate,
+        endDate: period.endDate,
+        includeTotals: true,
+      }),
+    );
   });
 
   it('says so when the properties fail to load', async () => {

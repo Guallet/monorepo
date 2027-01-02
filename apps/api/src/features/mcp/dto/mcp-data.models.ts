@@ -74,6 +74,7 @@ export interface McpSavingGoal {
   name: string;
   description: string | null;
   targetAmount: string;
+  currency: string;
   targetDate: string | null;
   priority: number | null;
   accountIds: string[];

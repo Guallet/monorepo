@@ -1,4 +1,4 @@
-import { Appearance, Platform } from 'react-native';
+import { Appearance } from 'react-native';
 import {
   loadThemePreference,
   persistThemePreference,
@@ -55,8 +55,7 @@ export function AppThemeProvider({ children }: Readonly<PropsWithChildren>) {
   );
 
   useEffect(() => {
-    // React Native Web has no appearance override; Luna still applies its tokens.
-    if (Platform.OS !== 'web' && isLoaded) {
+    if (isLoaded) {
       // RN 0.86 resets with 'unspecified'; null belongs to older API versions.
       Appearance.setColorScheme(getThemeOverride(preference) ?? 'unspecified');
     }
@@ -64,7 +63,7 @@ export function AppThemeProvider({ children }: Readonly<PropsWithChildren>) {
 
   useEffect(() => {
     return () => {
-      if (Platform.OS !== 'web') Appearance.setColorScheme('unspecified');
+      Appearance.setColorScheme('unspecified');
     };
   }, []);
 

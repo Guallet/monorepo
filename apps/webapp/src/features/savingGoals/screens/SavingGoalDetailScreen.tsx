@@ -24,7 +24,6 @@ import {
   IconInfoCircle,
 } from '@tabler/icons-react';
 import { Money } from '@guallet/money';
-import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
 import { useLocale } from '@/i18n/useLocale';
 import { formatPercentage } from '@/utils/formatPercentage';
 import type { TFunction } from 'i18next';
@@ -70,7 +69,6 @@ export function SavingGoalDetailScreen({
   const { locale } = useLocale();
   const { savingGoal, isLoading, error } = useSavingGoal(goalId);
   const { accounts } = useAccounts();
-  const defaultCurrency = useDefaultCurrency();
 
   if (error) {
     return (
@@ -99,6 +97,7 @@ export function SavingGoalDetailScreen({
   const {
     currentAmount,
     targetAmount,
+    currency,
     progressPercentage,
     isCompleted,
     isOverdue,
@@ -114,7 +113,6 @@ export function SavingGoalDetailScreen({
   const linkedAccounts = accounts.filter((account) =>
     savingGoal.accounts.includes(account.id),
   );
-  const currency = linkedAccounts[0]?.currency ?? defaultCurrency;
 
   const getProgressColor = () => {
     if (isCompleted) return 'green';

@@ -26,11 +26,12 @@ apps/mobile
 
 ## Settings
 
-| Variable                 | What it is               |
-| ------------------------ | ------------------------ |
-| `EXPO_PUBLIC_API_URL`    | Address of the API       |
-| `EXPO_PUBLIC_SENTRY_DSN` | Sentry, optional         |
-| `EXPO_PUBLIC_VEXO_KEY`   | Vexo analytics, optional |
+| Variable                 | What it is                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `EXPO_PUBLIC_API_URL`    | Address of the API                                                             |
+| `EXPO_PUBLIC_WEBAPP_URL` | Address of the webapp, optional. Sign-up links to its terms and privacy policy |
+| `EXPO_PUBLIC_SENTRY_DSN` | Sentry, optional                                                               |
+| `EXPO_PUBLIC_VEXO_KEY`   | Vexo analytics, optional                                                       |
 
 They are built into the app, so they must not be secrets.
 

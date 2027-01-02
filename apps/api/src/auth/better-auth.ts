@@ -79,7 +79,7 @@ export const createAuth = ({
     user: databaseConfig.username,
     password: databaseConfig.password,
     database: databaseConfig.database,
-    ssl: databaseConfig.ssl ? { rejectUnauthorized: false } : false,
+    ssl: databaseConfig.ssl,
   });
 
   return betterAuth({
