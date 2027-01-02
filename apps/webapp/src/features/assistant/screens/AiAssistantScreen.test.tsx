@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 
 it('keeps the question and the reply until the saved messages load', async () => {
+  const replies = [saved[1].content, 'In June, £5.'];
   const getChatMessages = vi.fn().mockResolvedValue([]);
   const { user, queryClient } = await renderScreen(<AiAssistantScreen />, {
     ai: {
@@ -29,7 +30,7 @@ it('keeps the question and the reply until the saved messages load', async () =>
       createChatSession: vi.fn().mockResolvedValue(session),
       streamChatMessage: vi.fn(async () => {
         getChatMessages.mockRejectedValue(new Error('Offline'));
-        return new Response(saved[1].content);
+        return new Response(replies.shift());
       }),
     },
   });
@@ -49,9 +50,19 @@ it('keeps the question and the reply until the saved messages load', async () =>
   expect(count(saved[0].content)).toBe(1);
   expect(count(saved[1].content)).toBe(1);
 
+  // Another message doesn't replace the turn that is only here.
+  await user.type(composer, 'And in June?');
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(count('In June, £5.')).toBe(1));
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(count(saved[0].content)).toBe(1);
+  expect(count(saved[1].content)).toBe(1);
+
   getChatMessages.mockResolvedValue(saved);
   await act(() => queryClient.refetchQueries());
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
   expect(count(saved[0].content)).toBe(1);
   expect(count(saved[1].content)).toBe(1);
+  expect(count('And in June?')).toBe(1);
+  expect(count('In June, £5.')).toBe(1);
 });
