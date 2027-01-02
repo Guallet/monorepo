@@ -140,11 +140,19 @@ describe('Nordigen account names', () => {
           currency: 'GBP',
         }),
         manager: {
-          transaction: vi
-            .fn()
-            .mockImplementation(async (callback) =>
-              callback({ save, getRepository: () => ({ update }) }),
-            ),
+          transaction: vi.fn().mockImplementation(async (callback) =>
+            callback({
+              save,
+              getRepository: () => ({
+                update,
+                manager: {
+                  queryRunner: { isTransactionActive: true },
+                  getRepository: () => ({ update }),
+                  query: vi.fn(async () => []),
+                },
+              }),
+            }),
+          ),
         },
       };
       const service = new NordigenService(

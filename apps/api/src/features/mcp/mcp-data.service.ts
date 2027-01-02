@@ -321,6 +321,7 @@ export class McpDataService {
       name: goal.name,
       description: goal.description ?? null,
       targetAmount: String(goal.target_amount),
+      currency: goal.currency,
       targetDate: goal.target_date ? toIsoDate(goal.target_date) : null,
       priority: goal.priority ?? null,
       accountIds: goal.accounts ?? [],

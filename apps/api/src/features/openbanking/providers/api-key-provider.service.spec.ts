@@ -16,7 +16,10 @@ function setup() {
     save: vi.fn(async (value: unknown) => value),
     update: vi.fn().mockResolvedValue({ affected: 1 }),
   };
+  const update = vi.fn().mockResolvedValue({ affected: 1 });
   const manager = {
+    getRepository: () => ({ update }),
+    query: vi.fn(async () => []),
     save: vi.fn(async (_entity: unknown, value: object) => ({
       id: 'local',
       ...value,
@@ -24,7 +27,7 @@ function setup() {
   };
   const accounts = {
     findOne: vi.fn(),
-    update: vi.fn().mockResolvedValue({ affected: 1 }),
+    update,
     manager: {
       transaction: vi.fn((run: (m: unknown) => unknown) => run(manager)),
     },
@@ -120,7 +123,7 @@ describe('ApiKeyProviderService', () => {
   });
 
   it('relinks an existing account without renaming it', async () => {
-    const { lunchflow, links, accounts } = setup();
+    const { lunchflow, links, accounts, manager } = setup();
     const mapping = {
       id: 'link',
       user_id: 'user',
@@ -137,6 +140,11 @@ describe('ApiKeyProviderService', () => {
     links.findOne.mockResolvedValue(mapping);
     accounts.findOne.mockResolvedValue(local);
     await lunchflow.importAccounts({ ...context, accountIds: ['7'] });
+    // Even a matching snapshot may be stale by the time the bank replies.
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('FROM "saving_goals"'),
+      ['user', 'EUR', 'local'],
+    );
     // Only what the bank owns is written, so the name can't change.
     expect(accounts.update).toHaveBeenCalledWith(
       { id: 'local', user_id: 'user' },

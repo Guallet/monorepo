@@ -4,6 +4,7 @@ import {
   ArrayNotEmpty,
   IsDateString,
   IsInt,
+  IsISO4217CurrencyCode,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -11,6 +12,7 @@ import {
   IsUUID,
   Min,
 } from 'class-validator';
+import { UpperCaseCurrency } from 'src/utils/currency-code';
 
 export class UpdateSavingGoalDto {
   @ApiProperty({ required: false, nullable: true })
@@ -29,6 +31,17 @@ export class UpdateSavingGoalDto {
   @IsNumber()
   @Min(0)
   targetAmount?: number;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'The ISO 4217 code of the goal. The linked accounts must use it, so send accounts too if they change',
+    example: 'GBP',
+  })
+  @IsOptional()
+  @UpperCaseCurrency()
+  @IsISO4217CurrencyCode()
+  currency?: string;
 
   @ApiProperty({
     type: String,

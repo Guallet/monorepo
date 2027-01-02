@@ -2,9 +2,10 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
+import { getDatabaseTls } from './database-tls';
 
 // This is only for TypeORM migration CLI scripts. Nest runtime database
-// config is in AppModule. Run CLI commands from apps/api.
+// config is in typeorm-options.ts. Run CLI commands from apps/api.
 export default new DataSource({
   type: 'postgres',
   host: process.env.DATABASE_HOST ?? 'localhost',
@@ -12,10 +13,7 @@ export default new DataSource({
   username: process.env.DATABASE_USERNAME,
   password: process.env.DATABASE_PASSWORD,
   database: process.env.DATABASE_NAME,
-  ssl:
-    process.env.DATABASE_SSL_ENABLED === 'true'
-      ? { rejectUnauthorized: false }
-      : false,
+  ssl: getDatabaseTls(process.env),
   synchronize: false,
   migrationsRun: false,
   installExtensions: false,

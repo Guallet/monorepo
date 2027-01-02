@@ -64,6 +64,26 @@ describe('environment configuration', () => {
     expect(parsed.REDIS_PORT).toBe(6379);
   });
 
+  it('starts in production without the TLS settings', () => {
+    const parsed = parseEnvironment({
+      ...validEnvironment,
+      ENVIRONMENT: 'production',
+      DATABASE_SSL_ENABLED: undefined,
+    });
+
+    expect(parsed.DATABASE_SSL_ENABLED).toBe(false);
+  });
+
+  it('names the setting when the CA certificate would be ignored', () => {
+    expect(() =>
+      parseEnvironment({
+        ...validEnvironment,
+        DATABASE_SSL_ENABLED: 'false',
+        DATABASE_SSL_CA: 'provider.crt',
+      }),
+    ).toThrow(/DATABASE_SSL_CA needs DATABASE_SSL_ENABLED=true/);
+  });
+
   it('applies defaults to empty environment values', () => {
     const parsed = parseEnvironment({
       ...validEnvironment,

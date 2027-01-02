@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { createAuth } from './better-auth';
 import { buildOAuthProviderConfig } from 'src/configuration';
+import { getDatabaseTls } from 'src/database/database-tls';
 
 // The Better Auth CLI loads this module directly, outside Nest's ConfigModule.
 // Keep its environment-backed instance separate from the API runtime module.
@@ -11,7 +12,7 @@ export const auth = createAuth({
     username: process.env.DATABASE_USERNAME || 'postgres',
     password: process.env.DATABASE_PASSWORD || 'postgres',
     database: process.env.DATABASE_NAME || 'guallet',
-    ssl: process.env.DATABASE_SSL_ENABLED === 'true',
+    ssl: getDatabaseTls(process.env),
   },
   authConfig: {
     secret: process.env.BETTER_AUTH_SECRET || '',
