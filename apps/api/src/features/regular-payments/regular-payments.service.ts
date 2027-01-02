@@ -7,11 +7,13 @@ import {
 import { CreateRegularPaymentDto } from './dto/create-regular-payment.dto';
 import { UpdateRegularPaymentDto } from './dto/update-regular-payment.dto';
 import { RegularPayment } from './entities/regular-payment.entity';
-import { Repository } from 'typeorm';
+import { DeepPartial, QueryFailedError, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Account } from '../accounts/entities/account.entity';
 import { Category } from '../categories/entities/category.entity';
 import { removeEntity } from 'src/database/remove-entity';
+
+const FOREIGN_KEY_VIOLATION = '23503';
 
 @Injectable()
 export class RegularPaymentsService {
@@ -32,6 +34,23 @@ export class RegularPaymentsService {
     });
     if (!isOwn) {
       throw new BadRequestException('Invalid Account ID: Account not found');
+    }
+  }
+
+  /** The account or category can be deleted between its check and the save. */
+  private async save(
+    payment: DeepPartial<RegularPayment>,
+  ): Promise<RegularPayment> {
+    try {
+      return (await this.repository.save(payment)) as RegularPayment;
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        error.driverError?.code === FOREIGN_KEY_VIOLATION
+      ) {
+        throw new BadRequestException('The account or category was not found');
+      }
+      throw error;
     }
   }
 
@@ -62,7 +81,7 @@ export class RegularPaymentsService {
       await this.assertOwnAccount(userId, createRegularPaymentDto.accountId);
     }
 
-    const savedEntity = await this.repository.save({
+    const savedEntity = await this.save({
       user_id: userId,
       amount: createRegularPaymentDto.amount,
       cadence: createRegularPaymentDto.cadence,
@@ -163,7 +182,7 @@ export class RegularPaymentsService {
       await this.assertOwnAccount(userId, dto.accountId);
     }
 
-    const updatedEntity = await this.repository.save({
+    const updatedEntity = await this.save({
       ...entity,
       name: dto.name ?? entity.name,
       amount: Number(dto.amount ?? entity.amount),
@@ -179,10 +198,12 @@ export class RegularPaymentsService {
       imageUrl: dto.imageUrl ?? entity.imageUrl,
       categoryId:
         dto.categoryId === undefined ? entity.categoryId : dto.categoryId,
-      accountId: dto.accountId === undefined ? entity.accountId : dto.accountId,
+      // Omitted, so that it doesn't undo a change since the entity was read.
+      accountId: dto.accountId,
     });
 
-    return updatedEntity;
+    if (dto.accountId !== undefined) return updatedEntity;
+    return { ...updatedEntity, accountId: entity.accountId };
   }
 
   async remove({

@@ -1,4 +1,4 @@
-import { Money } from '@guallet/money';
+import { ISO4217Currencies, Money } from '@guallet/money';
 import { Text, TextProps } from '@mantine/core';
 import { useTheme } from '@guallet/ui-react';
 
@@ -19,10 +19,14 @@ export function AmountLabel({
   ...props
 }: Readonly<AmountLabelProps>) {
   const { colors } = useTheme();
-  const money = Money.fromCurrencyCode({
-    amount,
-    currencyCode,
-  });
+  // The API accepts some codes that the money package doesn't know. One of them
+  // must not take the page down.
+  let text = `${amount} ${currencyCode}`;
+  if (Object.hasOwn(ISO4217Currencies, currencyCode)) {
+    text = Money.fromCurrencyCode({ amount, currencyCode }).format({
+      showPositiveSign: colored,
+    });
+  }
 
   const signColor =
     amount > 0
@@ -43,7 +47,7 @@ export function AmountLabel({
         ...props.style,
       }}
     >
-      {money.format({ showPositiveSign: colored })}
+      {text}
     </Text>
   );
 }

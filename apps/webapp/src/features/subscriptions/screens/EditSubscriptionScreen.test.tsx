@@ -59,6 +59,29 @@ it('keeps and saves the edits, also after the subscription loads again', async (
   expect(JSON.stringify(update.mock.calls[0])).toContain('"Netflix HD"');
 });
 
+it('sends the account only if the user changed it', async () => {
+  const { user, update } = await renderEditScreen();
+  update.mockRejectedValueOnce(new Error('No answer'));
+
+  await user.type(await screen.findByDisplayValue('Netflix'), ' HD');
+  await clickSubmit(user, 'Save changes');
+  await waitFor(() => expect(update).toHaveBeenCalledOnce());
+  expect(update.mock.calls[0][0].dto).not.toHaveProperty('accountId');
+
+  // A failed save may have stored the other account.
+  const account = screen.getByDisplayValue('Current');
+  await user.click(account);
+  await user.click(await screen.findByRole('option', { name: /Card/ }));
+  update.mockRejectedValueOnce(new Error('No answer'));
+  await clickSubmit(user, 'Save changes');
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+  await user.click(account);
+  await user.click(await screen.findByRole('option', { name: /Current/ }));
+  await clickSubmit(user, 'Save changes');
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(3));
+  expect(update.mock.calls[2][0].dto).toHaveProperty('accountId', 'current');
+});
+
 it('shows the linked account and saves another, or none', async () => {
   const { user, update } = await renderEditScreen();
   const savedAs = (accountId: string | null) =>
@@ -120,11 +143,7 @@ it('forgets a deleted account, also in cached subscriptions', async () => {
   await clickSubmit(user, 'Save changes');
 
   await waitFor(() => expect(update).toHaveBeenCalledOnce());
-  expect(update.mock.calls[0]).toEqual([
-    expect.objectContaining({
-      dto: expect.objectContaining({ accountId: null }),
-    }),
-  ]);
+  expect(update.mock.calls[0][0].dto).not.toHaveProperty('accountId');
 });
 
 it.each(['America/New_York', 'UTC', 'Europe/Madrid'])(
