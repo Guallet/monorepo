@@ -9,6 +9,7 @@ export type BreakdownRow = {
   id: string;
   label: string;
   amount: string;
+  isNegative: boolean;
   kind: 'total' | 'deduction' | 'band';
 };
 
@@ -34,12 +35,14 @@ export function getSalaryBreakdown(
     id: label,
     label,
     amount: inPeriod(amount),
+    isNegative: amount < 0,
     kind: 'total',
   });
   const deduction = (label: string, amount: number): BreakdownRow => ({
     id: label,
     label,
     amount: `−${inPeriod(amount)}`,
+    isNegative: true,
     kind: 'deduction',
   });
   const bands = (results: SalaryResult['incomeTaxBands']): BreakdownRow[] =>
@@ -47,6 +50,7 @@ export function getSalaryBreakdown(
       id: band,
       label: TAX_BAND_LABELS[band].replace('{{rate}}', `${rate}%`),
       amount: `−${inPeriod(taxDue)}`,
+      isNegative: true,
       kind: 'band',
     }));
 

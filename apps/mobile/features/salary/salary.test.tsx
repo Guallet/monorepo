@@ -31,6 +31,7 @@ vi.mock('@/features/institutions/institutions', () => ({
   institutionInitials: vi.fn(),
 }));
 
+import { DefaultTheme } from '../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme';
 import { SalaryCalculatorScreen } from './SalaryCalculatorScreen';
 import { getSalaryBreakdown } from './salaryBreakdown';
 import { groupPounds, parsePercentage, parsePounds } from './salaryInput';
@@ -228,4 +229,27 @@ it.each([
 it('does not read a dot for thousands as a decimal', () => {
   expect(parsePounds('35.000')).toBeNull();
   expect(parsePounds('35000.00')).toBe(35_000);
+});
+
+it('shows a negative pay in red', () => {
+  const colorsOf = (label: string) =>
+    renderer.root
+      .findAll(
+        ({ type, props }) =>
+          type === host('view') &&
+          props.accessibilityLabel?.startsWith(`${label}: `),
+      )
+      .map((row) => row.findAllByType(host('text')))
+      .flatMap((texts) => texts.map(({ props }) => props.style))
+      .filter((style) => style?.fontVariant)
+      .map((style) => style.color);
+  const { success, error } = DefaultTheme.colors.status;
+  expect(colorsOf('Take-home pay')).toEqual([success, success]);
+
+  type('Gross income in pounds', '50000');
+  choose('Pension contribution: Relief at source');
+  type('Contribution as a percentage', '100');
+  expect(labels()[0]).toContain('-£480.40 a year');
+  expect(colorsOf('Take-home pay')).toEqual([error, error]);
+  expect(colorsOf('Gross income')).toEqual([success]);
 });
