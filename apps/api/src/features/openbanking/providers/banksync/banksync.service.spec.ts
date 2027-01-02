@@ -145,7 +145,11 @@ describe('BankSync import', () => {
         update,
         manager: {
           transaction: (callback: (manager: unknown) => unknown) =>
-            callback({ save }),
+            callback({
+              save,
+              getRepository: () => ({ update }),
+              query: vi.fn(async () => []),
+            }),
         },
       } as never,
       {} as never,
