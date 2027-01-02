@@ -14,6 +14,7 @@ const protectedPaths = new Set([
   '/tools/mortgage',
   '/tools/mortgage/results',
   '/tools/mortgage/schedule',
+  '/tools/salary',
   '/tools/stamp-duty',
   '/tools/stamp-duty/bands',
   '/importer/csv',

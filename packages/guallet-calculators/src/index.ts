@@ -31,3 +31,14 @@ export type {
   MortgageScenarioSummary,
   MortgageYearlyBreakdownRow,
 } from './mortgage';
+export { calculateSalary, TAX_BAND_LABELS } from './salary';
+export type {
+  IncomeFrequency,
+  PensionMode,
+  PensionType,
+  SalaryResult,
+  SalaryValues,
+  StudentLoanPlan,
+  TaxBandName,
+  TaxBandResult,
+} from './salary';

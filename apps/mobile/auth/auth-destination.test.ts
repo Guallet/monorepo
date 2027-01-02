@@ -38,6 +38,7 @@ describe('protected deep-link destinations', () => {
       '/tools/mortgage/results?principal=100000',
     ],
     ['/tools/mortgage/schedule', '/tools/mortgage/schedule'],
+    ['/tools/salary', '/tools/salary'],
     ['/tools/stamp-duty', '/tools/stamp-duty'],
     ['/tools/stamp-duty/bands', '/tools/stamp-duty/bands'],
     ['/importer/csv', '/importer/csv'],

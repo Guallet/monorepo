@@ -14,5 +14,4 @@ You'll find these under **Tools**. They don't use or save any of your data.
 | UK stamp duty | The tax on a purchase for standard, first-time and additional-property buyers            | England and Northern Ireland, April 2025 |
 | UK salary     | Take-home pay after tax, National Insurance, pension and student loan, Scotland included | 2026/27 tax year                         |
 
-The results are estimates, not financial or tax advice. The salary calculator is
-on the web only.
+The results are estimates, not financial or tax advice.
