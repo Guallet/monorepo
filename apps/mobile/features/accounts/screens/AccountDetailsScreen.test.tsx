@@ -51,6 +51,9 @@ vi.mock('@guallet/luna-mobile', async () => {
     Title: 'text',
   };
 });
+vi.mock('@/components/layout/HeaderBackButton', () => ({
+  backHeaderOptions: {},
+}));
 vi.mock('@/components/layout/AppScreen', () => ({ AppScreen: 'app-screen' }));
 vi.mock('@/features/settings/useMobileUserPreferences', () => ({
   useMobileUserPreferences: () => ({ dateFormat: 'dd/MM/yyyy' }),

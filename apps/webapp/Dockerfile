@@ -11,10 +11,14 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY .npmrc* ./
 
-# Copy all package.json files for dependency installation
+# Copy the package.json of the webapp and of every workspace package it uses,
+# also through other packages
 COPY packages/guallet-api-react/package.json ./packages/guallet-api-react/
 COPY packages/guallet-auth/package.json ./packages/guallet-auth/
 COPY packages/tsconfig/package.json ./packages/tsconfig/
+COPY packages/guallet-calculators/package.json ./packages/guallet-calculators/
+COPY packages/guallet-luna/package.json ./packages/guallet-luna/
+COPY packages/guallet-theme/package.json ./packages/guallet-theme/
 COPY packages/guallet-money/package.json ./packages/guallet-money/
 COPY packages/guallet-ui-react/package.json ./packages/guallet-ui-react/
 COPY packages/guallet-api-client/package.json ./packages/guallet-api-client/
@@ -42,6 +46,9 @@ RUN if [ -z "$VITE_API_URL" ]; then \
       echo "VITE_API_URL is not set. With Docker Compose, add --env-file webapp.env" >&2; \
       exit 1; \
     fi
+
+# pnpm would install again when a package.json is missing above. Fail instead.
+ENV pnpm_config_verify_deps_before_run=error
 
 # Build the webapp
 WORKDIR /app/apps/webapp

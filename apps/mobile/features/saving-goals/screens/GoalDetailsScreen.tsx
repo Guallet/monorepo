@@ -8,6 +8,7 @@ import {
 } from '@guallet/api-react';
 import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
 import {
@@ -66,7 +67,7 @@ export default function GoalDetailsScreen() {
     !(error instanceof ApiError && error.status === 404)
   ) {
     return (
-      <AppScreen headerTitle="Goal details">
+      <AppScreen headerTitle="Goal details" headerOptions={backHeaderOptions}>
         <View style={[styles.message, { padding: spacing.lg }]}>
           <Text
             style={{
@@ -89,7 +90,7 @@ export default function GoalDetailsScreen() {
   }
   if (!isLoading && !goal) {
     return (
-      <AppScreen headerTitle="Goal details">
+      <AppScreen headerTitle="Goal details" headerOptions={backHeaderOptions}>
         <View style={[styles.message, { padding: spacing.lg }]}>
           <Text
             style={{
@@ -125,6 +126,7 @@ export default function GoalDetailsScreen() {
       isLoading={isLoading}
       loadingMessage="Loading goal…"
       headerOptions={{
+        ...backHeaderOptions,
         headerRight: () =>
           goal ? (
             <Pressable

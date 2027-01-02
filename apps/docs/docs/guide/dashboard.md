@@ -21,3 +21,17 @@ top to change its period.
 
 If you have accounts in more than one currency, the main figures use your
 default currency and mention the others. Nothing is converted.
+
+## In the mobile app
+
+The dashboard starts with the last 30 days. Use the date button at the top to
+change the period. The income and spending card shows totals for that period
+without a comparison to the previous period or a separate **Saved** figure.
+
+**Balance trend** shows money in minus money out for one currency at a time.
+Use the currency selector to switch currencies. The charts count up to the
+latest 1,000 transactions in the period. A note tells you when older transactions
+are left out.
+
+Use **See all** on most cards to open the related screen. The wealth card has
+no link. **Needs a category** opens Transactions.

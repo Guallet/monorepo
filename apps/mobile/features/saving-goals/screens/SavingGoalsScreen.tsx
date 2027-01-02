@@ -10,6 +10,7 @@ import { useAccounts, useSavingGoals } from '@guallet/api-react';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { SavingsIcon } from '@guallet/luna-mobile/icons';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { GoalCard } from '../components/GoalCard';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
@@ -23,7 +24,7 @@ export default function SavingGoalsScreen() {
   const { accounts } = useAccounts();
 
   return (
-    <AppScreen headerTitle="Saving goals">
+    <AppScreen headerTitle="Saving goals" headerOptions={backHeaderOptions}>
       <ScrollView
         contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}
         refreshControl={
