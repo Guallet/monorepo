@@ -80,14 +80,26 @@ function getWritten(
 }
 
 /**
- * The text after deleting a separator, without the digit before it too. The
+ * The text after deleting a separator, without the digit next to it too:
+ * the one before it for backspace, the one after it for forward delete. The
  * separator alone would be written back, and the key would seem broken.
  */
-function deleteBeforeSeparator(text: string, previous: string): string {
+function deleteNextToSeparator(
+  text: string,
+  previous: string,
+  selections: TextSelection[],
+): string {
+  const [latest, earlier] = [...selections].reverse();
   let index = previous.indexOf(',');
   while (index > 0) {
     if (text === previous.slice(0, index) + previous.slice(index + 1)) {
-      return text.slice(0, index - 1) + text.slice(index);
+      // Android can report the cursor after a backspace before the edit.
+      const isForward =
+        latest?.start === index &&
+        latest.end === index &&
+        earlier?.end !== index + 1;
+      const digit = isForward ? index : index - 1;
+      return text.slice(0, digit) + text.slice(digit + 1);
     }
     index = previous.indexOf(',', index + 1);
   }
@@ -115,7 +127,7 @@ export function groupPounds(
   if (/,\d/.test(text) && !editing && !isGrouped) return text;
   const edited = edit?.isReplacement
     ? text
-    : deleteBeforeSeparator(text, previous);
+    : deleteNextToSeparator(text, previous, selections);
   let digits = digitsOf(edited);
   // Without the 3, "30,000" keeps its zeros, so that a 4 can take its place.
   const isDeletion = digits.length < digitsOf(previous).length;
