@@ -1,8 +1,9 @@
-import { ApiError, type GualletClient } from '@guallet/api-client';
-import { GualletClientProvider, onlineManager } from '@guallet/api-react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ElementType, ReactElement } from 'react';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { ApiError } from '@guallet/api-client';
+import { onlineManager } from '@guallet/api-react';
+import { QueryClient } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
+import { act, type ReactTestRenderer } from 'react-test-renderer';
+import { host, renderScreen, until } from '@/test/screen';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ back: vi.fn(), push: vi.fn() }));
@@ -82,27 +83,12 @@ const api = {
   },
 };
 
-const host = (name: string) => name as unknown as ElementType;
 let renderer: ReactTestRenderer;
 let queryClient: QueryClient;
 
-const show = (screen: ReactElement) =>
-  act(() => {
-    renderer = create(
-      <QueryClientProvider client={queryClient}>
-        <GualletClientProvider client={api as unknown as GualletClient}>
-          {screen}
-        </GualletClientProvider>
-      </QueryClientProvider>,
-    );
-  });
-const until = (assertion: () => void) =>
-  vi.waitFor(async () => {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve));
-    });
-    assertion();
-  });
+const show = (screen: ReactElement) => {
+  renderer = renderScreen(screen, queryClient, api);
+};
 const text = () =>
   renderer.root
     .findAllByType(host('text'))
