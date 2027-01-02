@@ -22,6 +22,8 @@ export class AiChatTimeoutError extends Error {
 export type AiChatReplyResult = {
   status: 'replied' | 'stopped' | 'failed';
   error: Error | null;
+  /** What arrived of the reply. */
+  reply: string;
   /** The saved messages loaded again after the reply ended. */
   isHistoryFresh: boolean;
 };
@@ -80,8 +82,8 @@ export function useAiChatStream() {
           abortController.abort();
         }, limit);
       };
-      let hasText = false;
-      let result: Omit<AiChatReplyResult, 'isHistoryFresh'> = {
+      let reply = '';
+      let result: Omit<AiChatReplyResult, 'isHistoryFresh' | 'reply'> = {
         status: 'replied',
         error: null,
       };
@@ -95,16 +97,14 @@ export function useAiChatStream() {
         });
 
         await readText(response, (chunk) => {
-          if (chunk.trim()) {
-            hasText = true;
-            waitForText(AI_CHAT_NEXT_TEXT_TIMEOUT_MS);
-          }
-          setStreamingReply((previous) => previous + chunk);
+          if (chunk.trim()) waitForText(AI_CHAT_NEXT_TEXT_TIMEOUT_MS);
+          reply += chunk;
+          setStreamingReply(reply);
         });
         // Some readers finish normally on cancellation, even after partial text.
         if (abortController.signal.aborted) throw new Error('Reply aborted');
         // The model can end without writing anything.
-        if (!hasText) throw new Error('The assistant did not reply');
+        if (!reply.trim()) throw new Error('The assistant did not reply');
       } catch (streamError) {
         if (hasTimedOut) {
           result = { status: 'failed', error: new AiChatTimeoutError() };
@@ -148,7 +148,11 @@ export function useAiChatStream() {
         setStreamingReply('');
         setIsStreaming(false);
       }
-      return { ...result, isHistoryFresh: countUpdates() > updatesBefore };
+      return {
+        ...result,
+        reply,
+        isHistoryFresh: countUpdates() > updatesBefore,
+      };
     },
     [gualletClient, queryClient],
   );
