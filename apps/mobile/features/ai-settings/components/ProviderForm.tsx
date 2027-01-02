@@ -20,12 +20,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { z } from 'zod';
-import {
-  getChange,
-  getProviderError,
-  hasSameValues,
-  providerLabels,
-} from '../aiSettings';
+import { getProviderError, hasSameValues, providerLabels } from '../aiSettings';
 import { FormButtons } from './FormButtons';
 import { PickerField } from './PickerField';
 
@@ -59,6 +54,8 @@ export function ProviderForm({
   } = useAiMutations();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A failed save may still have been stored.
+  const [hasSentName, setHasSentName] = useState(false);
   const latestValues = {
     provider: connection?.provider ?? ('openai' as AiProvider),
     displayName: connection?.displayName ?? '',
@@ -83,11 +80,14 @@ export function ProviderForm({
             await create.mutateAsync({ provider, displayName, apiToken });
             return;
           }
+          // What didn't change here can have changed on another device.
+          const hasNewName =
+            hasSentName || displayName !== defaultValues.displayName;
+          setHasSentName(hasNewName);
           await update.mutateAsync({
             id: connection.id,
-            // What didn't change here can have changed on another device.
             request: {
-              displayName: getChange(displayName, defaultValues.displayName),
+              displayName: hasNewName ? displayName : undefined,
               apiToken: apiToken || undefined,
             },
           });

@@ -14,6 +14,7 @@ import type {
   ProviderAccount,
   ProviderInstitution,
 } from '../providers/bank-provider.interface';
+import { MOBILE_CALLBACK_URL } from '../models/mobile-callback.model';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -102,11 +103,12 @@ export class AuthorizeBankRequestDto {
 
   @ApiProperty({
     format: 'uri',
-    description: 'A callback URL on a configured frontend origin',
+    description: `A callback URL on a configured frontend origin, or ${MOBILE_CALLBACK_URL} for the mobile app`,
   })
   @IsUrl({
     require_tld: false,
-    protocols: ['http', 'https'],
+    // The service accepts only one URL with the scheme of the app.
+    protocols: ['http', 'https', 'guallet'],
     require_protocol: true,
   })
   @MaxLength(2048)

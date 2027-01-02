@@ -1,8 +1,13 @@
 import { SelectionSheet } from '@/components/ui/SelectionSheet';
 import { InstitutionText } from '@/features/institutions/components/InstitutionUi';
 import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
+import { withSentFields } from '@/utils/sentFields';
 import { useFormExit } from '@/utils/useFormExit';
-import type { AiAgentDto, AiProviderConnectionDto } from '@guallet/api-client';
+import type {
+  AiAgentDto,
+  AiProviderConnectionDto,
+  UpdateAiAgentRequest,
+} from '@guallet/api-client';
 import { useAiMutations } from '@guallet/api-react';
 import {
   KeyboardAwareScrollView,
@@ -16,7 +21,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { z } from 'zod';
-import { getChange, hasSameValues, providerLabels } from '../aiSettings';
+import { hasSameValues, providerLabels } from '../aiSettings';
 import { FormButtons } from './FormButtons';
 import { ModelSheet } from './ModelSheet';
 import { PickerField } from './PickerField';
@@ -47,6 +52,10 @@ export function AgentForm({ agent, connections }: Readonly<AgentFormProps>) {
     useAiMutations();
   const [sheet, setSheet] = useState<'provider' | 'model' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A failed save may still have been stored.
+  const [sentFields, setSentFields] = useState<(keyof UpdateAiAgentRequest)[]>(
+    [],
+  );
   const latestValues = {
     name: agent?.name ?? '',
     connectionId: agent?.connectionId ?? connections[0]?.id ?? '',
@@ -82,15 +91,21 @@ export function AgentForm({ agent, connections }: Readonly<AgentFormProps>) {
           const hasNewModel =
             value.connectionId !== defaultValues.connectionId ||
             value.modelId !== defaultValues.modelId;
-          await updateAgentMutation.mutateAsync({
-            id: agent.id,
-            // What didn't change here can have changed on another device.
-            request: {
-              ...(hasNewModel && model),
-              name: getChange(name, defaultValues.name),
-              customPrompt: getChange(customPrompt, defaultValues.customPrompt),
-            },
-          });
+          // What didn't change here can have changed on another device.
+          const changes: UpdateAiAgentRequest = {
+            ...(hasNewModel && model),
+            ...(name !== defaultValues.name && { name }),
+            ...(customPrompt !== defaultValues.customPrompt && {
+              customPrompt,
+            }),
+          };
+          const request = withSentFields(
+            changes,
+            { ...model, name, customPrompt },
+            sentFields,
+          );
+          setSentFields(Object.keys(request) as typeof sentFields);
+          await updateAgentMutation.mutateAsync({ id: agent.id, request });
         });
         toast.success('Agent saved');
         finish();

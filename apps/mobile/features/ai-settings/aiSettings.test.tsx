@@ -370,6 +370,34 @@ it('can load the models again', async () => {
   await untilText('GPT large');
 });
 
+it('sends the fields of a failed save again', async () => {
+  // Both may have been stored: only the answers were lost.
+  api.ai.updateProviderConnection.mockRejectedValue(new Error('No answer'));
+  show(<AiProviderScreen connectionId="openai-key" />);
+  await until(() => expect(input('Name').props.value).toBe('My key'));
+  await type('Name', 'Work key');
+  await press('Save provider');
+  await type('Name', 'My key');
+  await press('Save provider');
+  expect(api.ai.updateProviderConnection).toHaveBeenLastCalledWith({
+    id: 'openai-key',
+    request: { displayName: 'My key', apiToken: undefined },
+  });
+  act(() => renderer.unmount());
+
+  api.ai.updateAgent.mockRejectedValue(new Error('No answer'));
+  show(<AiAgentScreen agentId="coach" />);
+  await until(() => expect(input('Name').props.value).toBe('Coach'));
+  await type('Name', 'Trainer');
+  await press('Save agent');
+  await type('Name', 'Coach');
+  await press('Save agent');
+  expect(api.ai.updateAgent).toHaveBeenLastCalledWith({
+    id: 'coach',
+    request: { name: 'Coach' },
+  });
+});
+
 it('changes an agent, and forgets the model with another provider', async () => {
   api.ai.updateAgent.mockResolvedValue(coach);
   show(<AiAgentScreen agentId="coach" />);
@@ -379,7 +407,7 @@ it('changes an agent, and forgets the model with another provider', async () => 
   expect(api.ai.updateAgent).toHaveBeenCalledWith({
     id: 'coach',
     // What was left as it was isn't sent.
-    request: { name: undefined, customPrompt: '' },
+    request: { customPrompt: '' },
   });
 
   await act(async () => sheet('selection-sheet').props.onSelect('router-key'));

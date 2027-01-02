@@ -199,6 +199,7 @@ beforeEach(() => {
     {
       id: 'car',
       name: 'Car',
+      currency: 'GBP',
       accounts: [],
       currentAmount: 1,
       targetAmount: 2,
