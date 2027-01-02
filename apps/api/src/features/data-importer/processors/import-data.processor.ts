@@ -7,10 +7,14 @@ import { NotificationsService } from '../../notifications/notifications.service'
 import { NotificationType } from '../../notifications/entities/notification.entity';
 import { DataFormat } from '../../data-formats';
 import { DataImportRequestDto } from '../dto/data-import-request.dto';
-import { ImportEngine } from '../engines/import-engine.interface';
+import {
+  ImportEngine,
+  ImportEngineResult,
+} from '../engines/import-engine.interface';
 import { CsvImportEngine } from '../engines/csv-import.engine';
 import { OfeImportEngine } from '../engines/ofe-import.engine';
 import { JsonImportEngine } from '../engines/json-import.engine';
+import { getImportErrorMessage } from '../utils/import-error-message';
 import { toReportableImportError } from '../utils/reportable-import-error';
 import type { SupportedLanguage } from 'src/utils/language';
 
@@ -90,7 +94,7 @@ export class ImportDataProcessor extends WorkerHost {
         failedCount,
         null,
       );
-      await this.sendNotificationToUser(userId, null);
+      await this.sendNotificationToUser(userId, result);
 
       this.logger.log(
         `${format.toUpperCase()} import job ${job.id} completed. Processed: ${processedCount}, Failed: ${failedCount}`,
@@ -100,10 +104,10 @@ export class ImportDataProcessor extends WorkerHost {
         `Error in ${format.toUpperCase()} import job ${job.id} for user ${userId}`,
         error,
       );
-      errorMessage = error instanceof Error ? error.message : String(error);
+      errorMessage = getImportErrorMessage(error);
 
       await this.sendNotificationEmail(job.data, 0, 0, errorMessage);
-      await this.sendNotificationToUser(userId, errorMessage);
+      await this.sendNotificationToUser(userId, null);
 
       throw toReportableImportError(error, format);
     }
@@ -147,16 +151,22 @@ export class ImportDataProcessor extends WorkerHost {
 
   private async sendNotificationToUser(
     userId: string,
-    errorMessage: string | null,
+    /** Null if the import failed. */
+    result: ImportEngineResult | null,
   ): Promise<void> {
+    let message = 'Import data finished successfully';
+    if (!result) {
+      message = 'Import data finished with error';
+    } else if (result.failed > 0) {
+      message = `Import data finished. Transactions imported: ${result.processed}. Rows that could not be read: ${result.failed}.`;
+    }
+    const isComplete = result?.failed === 0;
     try {
       await this.notificationsService.createSystemNotification({
         userId,
-        message: errorMessage
-          ? 'Import data finished with error'
-          : 'Import data finished successfully',
-        icon: errorMessage ? '⚠️' : '🔔',
-        type: errorMessage ? NotificationType.IMPORTANT : NotificationType.INFO,
+        message,
+        icon: isComplete ? '🔔' : '⚠️',
+        type: isComplete ? NotificationType.INFO : NotificationType.IMPORTANT,
       });
     } catch (error) {
       this.logger.error('Failed to create import notification', error);

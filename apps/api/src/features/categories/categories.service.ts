@@ -11,6 +11,7 @@ import { Category } from './entities/category.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Budget } from '../budgets/entities/budget.entity';
+import { Transaction } from '../transactions/entities/transaction.entity';
 import { CategorizationRule } from '../rules/entities/categorization-rule.entity';
 import { defaultCategories } from './defaultCategories';
 import { lockUserCategories } from './category-lock';
@@ -162,6 +163,8 @@ export class CategoriesService {
   async removeUserCategory(args: {
     user_id: string;
     category_id: string;
+    /** Also refuse if it has transactions, which would lose their category. */
+    keepIfAssigned?: boolean;
   }): Promise<Category> {
     return this.withUserMutation(args.user_id, async (manager, repository) => {
       const category = await repository.findOne({
@@ -193,6 +196,14 @@ export class CategoriesService {
         throw new ConflictException(
           'Update or delete the rules using this category before deleting it.',
         );
+      }
+      if (
+        args.keepIfAssigned &&
+        (await manager.getRepository(Transaction).exists({
+          where: { categoryId: category.id },
+        }))
+      ) {
+        throw new ConflictException('This category has transactions.');
       }
       // Transaction.category uses SET NULL, so transactions are preserved.
       await repository.remove(category);
