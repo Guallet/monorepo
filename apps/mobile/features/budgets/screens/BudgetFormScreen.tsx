@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { BudgetDto } from '@guallet/api-client';
+import type { BudgetDto, CreateBudgetRequest } from '@guallet/api-client';
 import {
   useAccounts,
   useBudgetMutations,
@@ -31,6 +31,7 @@ import { useMobileUserPreferences } from '@/features/settings/useMobileUserPrefe
 import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
 import { z } from 'zod';
 import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
+import { withSentFields } from '@/utils/sentFields';
 import {
   budgetChanges,
   getAllowedBudgetCurrencies,
@@ -73,6 +74,10 @@ export default function BudgetFormScreen({
   const { defaultCurrency } = useMobileUserPreferences();
   const { createBudgetMutation, updateBudgetMutation } = useBudgetMutations();
   const [saveError, setSaveError] = useState<string | null>(null);
+  // What a failed save sent: it may still have been stored.
+  const [sentFields, setSentFields] = useState<(keyof CreateBudgetRequest)[]>(
+    [],
+  );
   const [showCategories, setShowCategories] = useState(false);
   const hasSelectedCurrency = useRef(false);
   // The form keeps what it loaded first: a later refetch must not change it.
@@ -132,12 +137,18 @@ export default function BudgetFormScreen({
       const { request } = result;
       if (!request) return;
       setSaveError(null);
+      let changes: Partial<CreateBudgetRequest> = {};
       try {
         if (loadedBudget) {
+          changes = withSentFields(
+            budgetChanges(request, loadedBudget),
+            request,
+            sentFields,
+          );
           await onlineOnly(() =>
             updateBudgetMutation.mutateAsync({
               id: loadedBudget.id,
-              request: budgetChanges(request, loadedBudget),
+              request: changes,
             }),
           );
           if (router.canGoBack()) router.back();
@@ -147,6 +158,7 @@ export default function BudgetFormScreen({
           router.replace('/budgets');
         }
       } catch (error) {
+        setSentFields(Object.keys(changes) as typeof sentFields);
         setSaveError(
           changeErrorMessage(
             error,

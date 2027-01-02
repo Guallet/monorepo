@@ -1,4 +1,5 @@
 import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
+import { withSentFields } from '@/utils/sentFields';
 import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -91,6 +92,8 @@ export default function CategoryFormScreen({
   };
   if (loadedCategory) initialForm = categoryForm(loadedCategory);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // What a failed save sent: it may still have been stored.
+  const [sentFields, setSentFields] = useState<(keyof CategoryForm)[]>([]);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -120,21 +123,29 @@ export default function CategoryFormScreen({
       submission.current = true;
       Keyboard.dismiss();
       setSaveError(null);
+      const category = { ...value, name: value.name.trim() };
+      let changes: Partial<CategoryForm> = {};
+      if (categoryId) {
+        changes = withSentFields(
+          categoryChanges(value, initialForm),
+          category,
+          sentFields,
+        );
+      }
       try {
         await onlineOnly(async () => {
           if (categoryId) {
-            const request = categoryChanges(value, initialForm);
             await updateCategoryMutation.mutateAsync({
               id: categoryId,
-              request,
+              request: changes,
             });
           } else {
-            const request = { ...value, name: value.name.trim() };
-            await createCategoryMutation.mutateAsync({ request });
+            await createCategoryMutation.mutateAsync({ request: category });
           }
         });
         setCompleted(true);
       } catch (error) {
+        setSentFields(Object.keys(changes) as typeof sentFields);
         setSaveError(
           changeErrorMessage(error, categoryErrorMessage(error, 'save')),
         );
@@ -145,6 +156,7 @@ export default function CategoryFormScreen({
   });
   const values = useStore(form.store, (state) => state.values);
   const dirty = categoryFormChanged(values, initialForm);
+  const canSave = !categoryId || dirty || sentFields.length > 0;
   const ready = !isLoading && !isError && (!categoryId || Boolean(category));
   const labels = formLabels(
     Boolean(categoryId),
@@ -366,11 +378,7 @@ export default function CategoryFormScreen({
             {([canSubmit, isSubmitting]) => (
               <Button
                 disabled={
-                  !canSubmit ||
-                  !ready ||
-                  (Boolean(categoryId) && !dirty) ||
-                  isSubmitting ||
-                  pending
+                  !canSubmit || !ready || !canSave || isSubmitting || pending
                 }
                 onClick={() => {
                   if (!form.state.isSubmitting) void form.handleSubmit();

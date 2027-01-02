@@ -232,6 +232,22 @@ it('edits a category, and keeps the form when it cannot be saved', async () => {
   });
 });
 
+it('puts back a name that a failed save may have stored', async () => {
+  await openForm('groceries');
+  await type('Supermarket');
+  api.categories.update.mockRejectedValueOnce(new Error('No answer'));
+  await press('Save changes');
+  await until(() => expect(api.categories.update).toHaveBeenCalledOnce());
+
+  await type('Groceries');
+  await press('Save changes');
+  await until(() => expect(mocks.back).toHaveBeenCalledOnce());
+  expect(api.categories.update).toHaveBeenLastCalledWith({
+    id: 'groceries',
+    dto: { name: 'Groceries' },
+  });
+});
+
 it('deletes a category only after a confirmation', async () => {
   await openForm('travel');
   const sheet = () => renderer.root.findByType(host('bottom-sheet'));

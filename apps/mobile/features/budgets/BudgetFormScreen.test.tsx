@@ -113,6 +113,29 @@ it('fills the form with a budget that loads later, and saves it', async () => {
   });
 });
 
+it('puts back a name that a failed save may have stored', async () => {
+  act(() => {
+    renderer = create(<BudgetFormScreen budget={budget} />);
+  });
+  const save = () =>
+    act(async () =>
+      renderer.root
+        .findAllByType(host('luna-button'))
+        .find(({ props }) => props.children === 'Save changes')!
+        .props.onClick(),
+    );
+  await act(async () => inputs()[0].props.onChangeText('Food'));
+  mocks.update.mockRejectedValueOnce(new Error('No answer'));
+  await save();
+
+  await act(async () => inputs()[0].props.onChangeText('Eating'));
+  await save();
+  expect(mocks.update).toHaveBeenLastCalledWith({
+    id: 'budget',
+    request: { name: 'Eating' },
+  });
+});
+
 it('fills a form that was already open with the budget', () => {
   act(() => {
     renderer = create(<BudgetFormScreen />);
