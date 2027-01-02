@@ -211,6 +211,101 @@ describe('Saving goals on PostgreSQL', () => {
     });
   });
 
+  it('repairs the goal when a slow sync undoes a manual currency change', async () => {
+    const synced = await createAccount(userId, 100);
+    const { id } = await create(1000, [synced]);
+    const accounts = dataSource.getRepository(Account);
+    // What the sync read before it asked the bank.
+    const stale = await accounts.findOneByOrFail({ id: synced });
+    await accounts.update({ id: synced }, { currency: 'EUR' });
+    await dataSource
+      .getRepository(SavingGoal)
+      .update({ id }, { currency: 'EUR' });
+
+    await updateSyncedAccount(accounts, stale, { currency: 'GBP' });
+
+    expect(await read(id)).toMatchObject({
+      currency: 'GBP',
+      currentAmount: 100,
+    });
+  });
+
+  describe('while a sync changes the currency of the account', () => {
+    /** Runs the edit once the sync holds its locks, and commits when it waits. */
+    const editDuringSync = async <T>(
+      accountId: string,
+      edit: () => Promise<T>,
+    ): Promise<PromiseSettledResult<T>> => {
+      const sync = dataSource.createQueryRunner();
+      await sync.startTransaction();
+      try {
+        const accounts = sync.manager.getRepository(Account);
+        await updateSyncedAccount(
+          accounts,
+          await accounts.findOneByOrFail({ id: accountId }),
+          { currency: 'EUR' },
+        );
+        const [{ pid }]: { pid: number }[] = await sync.query(
+          'SELECT pg_backend_pid() AS "pid"',
+        );
+        const result = Promise.allSettled([edit()]);
+        await vi.waitFor(
+          async () => {
+            const waiting: unknown[] = await dataSource.query(
+              'SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+              [pid],
+            );
+            expect(waiting).toHaveLength(1);
+          },
+          { timeout: 5_000 },
+        );
+        await sync.commitTransaction();
+        return (await result)[0];
+      } finally {
+        if (sync.isTransactionActive) await sync.rollbackTransaction();
+        await sync.release();
+      }
+    };
+
+    it('keeps the new currency when the goal is renamed', async () => {
+      const synced = await createAccount(userId, 100);
+      const { id } = await create(1000, [synced]);
+
+      const edit = await editDuringSync(synced, () =>
+        service.update({
+          savingGoalId: id,
+          userId,
+          request: { name: 'Trip' },
+        }),
+      );
+
+      expect(edit.status).toBe('fulfilled');
+      expect(await read(id)).toMatchObject({
+        name: 'Trip',
+        currency: 'EUR',
+        currentAmount: 100,
+      });
+    });
+
+    it('refuses to link the account to a goal in the old currency', async () => {
+      const synced = await createAccount(userId, 100);
+      const { id } = await create(1000);
+
+      const edit = await editDuringSync(synced, () =>
+        service.update({
+          savingGoalId: id,
+          userId,
+          request: { accounts: [synced] },
+        }),
+      );
+
+      expect(edit).toMatchObject({
+        status: 'rejected',
+        reason: { message: "The linked accounts must use the goal's currency" },
+      });
+    });
+  });
+
   it('gives existing goals the currency that the apps showed', async () => {
     const migration = new AddSavingGoalCurrency1798700000000();
     const [euros, pounds, others] = [
