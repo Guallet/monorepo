@@ -132,11 +132,15 @@ export default function DataExportScreen() {
 
   function editSelection() {
     if (submittedSelection) {
-      form.reset({
-        accountIds: [...submittedSelection.accountIds],
-        dateRange: submittedSelection.dateRange,
-        format: submittedSelection.format,
-      });
+      // Without the option, the next render puts the empty defaults back.
+      form.reset(
+        {
+          accountIds: [...submittedSelection.accountIds],
+          dateRange: submittedSelection.dateRange,
+          format: submittedSelection.format,
+        },
+        { keepDefaultValues: true },
+      );
     }
     exportMutation.reset();
     setPhase('form');

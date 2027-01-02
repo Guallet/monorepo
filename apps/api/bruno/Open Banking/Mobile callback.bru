@@ -1,0 +1,21 @@
+meta {
+  name: Mobile callback
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/openbanking/mobile-callback?connectionId={{connectionId}}&authorizationId={{authorizationId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  connectionId: {{connectionId}}
+  authorizationId: {{authorizationId}}
+}
+
+docs {
+  Public page where the bank returns to when the mobile app started the
+  authorization. Returns HTML that opens guallet://bank-connections/callback.
+}

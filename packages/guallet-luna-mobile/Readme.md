@@ -102,6 +102,18 @@ import { Button } from '@guallet/luna-mobile';
 </Button>
 ```
 
+### AmountDisplay
+
+Shows an amount of money with its currency symbol, decimals and sign. Pass the
+user's `locale` to format it their way (`en-GB` by default). Use `style` to
+change the typography or the colour.
+
+```tsx
+import { AmountDisplay } from '@guallet/luna-mobile';
+
+<AmountDisplay amount={-12.5} currencyCode="EUR" locale="es-ES" />;
+```
+
 ### Text
 
 Typography component with consistent styling.

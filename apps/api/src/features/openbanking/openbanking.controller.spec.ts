@@ -270,6 +270,27 @@ describe('Openbanking controller response boundary', () => {
     });
   });
 
+  it.each([
+    ['', ''],
+    [
+      `?connectionId=${connectionId}&authorizationId=${jobId}&ref=x`,
+      `connectionId=${connectionId}&amp;authorizationId=${jobId}`,
+    ],
+    [
+      `?connectionId=//evil.example&connectionId=2&error=UserCancelledSession`,
+      'result=cancelled',
+    ],
+    ['?error=ConsentLinkReused&details=EXPOSE-ME', 'result=failed'],
+  ])('opens the app after the page of the bank: %s', async (query, params) => {
+    const response = await request(app.getHttpServer())
+      .get(`/openbanking/mobile-callback${query}`)
+      .expect(200)
+      .expect('Content-Type', /^text\/html/);
+    const url = `guallet://bank-connections/callback?${params}`;
+    expect(response.text).toContain(`content="0;url=${url}"`);
+    expect(response.text).toContain(`<a href="${url}">Open Guallet</a>`);
+  });
+
   it.each([base, `${base}/accounts/remote/link`])(
     'returns no body for deletion of %s',
     async (path) => {

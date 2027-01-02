@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  ApiError,
   AuthorizeBankRequestDto,
   ReplaceBankCredentialsRequestDto,
   ImportBankAccountsRequestDto,
@@ -25,6 +26,10 @@ export function useBankConnectionMutations() {
     mutationFn: (request: CreateBankConnectionRequestDto) =>
       client.openbanking.createConnection(request),
     onSuccess: invalidate,
+    // It exists already, and the list doesn't show it yet.
+    onError: async (error) => {
+      if (error instanceof ApiError && error.status === 409) await invalidate();
+    },
   });
   const replaceCredentials = useUserScopedMutation({
     gcTime: 0,
@@ -67,7 +72,7 @@ export function useBankConnectionMutations() {
       id: string;
       authorizationId: string;
     }) => client.openbanking.completeAuthorization(id, authorizationId),
-    onSuccess: invalidate,
+    // Nothing to load again yet: that happens when the job it starts ends.
   });
   return {
     create,

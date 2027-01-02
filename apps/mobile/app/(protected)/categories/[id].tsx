@@ -3,5 +3,5 @@ import CategoryFormScreen from '@/features/categories/screens/CategoryFormScreen
 
 export default function EditCategoryRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <CategoryFormScreen categoryId={id} />;
+  return <CategoryFormScreen key={id} categoryId={id} />;
 }

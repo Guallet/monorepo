@@ -27,11 +27,16 @@ export function CategoryState({
   body,
   action,
   onAction,
+  error,
+  isPending = false,
 }: Readonly<{
   title: string;
   body?: string;
   action?: string;
   onAction?: () => void;
+  /** Why the action failed. */
+  error?: string;
+  isPending?: boolean;
 }>) {
   const { colors, spacing } = useTheme();
   return (
@@ -46,9 +51,11 @@ export function CategoryState({
         />
         <CategoryText heading>{title}</CategoryText>
         {body && <CategoryText secondary>{body}</CategoryText>}
+        {error && <CategoryText error>{error}</CategoryText>}
         {action && onAction && (
           <Button
             variant="outline"
+            disabled={isPending}
             onClick={onAction}
             style={{ alignSelf: 'stretch' }}
           >
