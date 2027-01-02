@@ -67,8 +67,10 @@ export class AccountsService {
   async create(args: {
     user_id: string;
     dto: CreateAccountRequest;
+    /** Of the caller's transaction, to create the account as a part of it. */
+    manager?: EntityManager;
   }): Promise<Account> {
-    const { user_id, dto } = args;
+    const { user_id, dto, manager = this.repository.manager } = args;
 
     let institutionId: string | null = null;
     if (dto.institution_id) {
@@ -99,8 +101,8 @@ export class AccountsService {
     }
 
     // Both or neither: a retry after a failure must not add a second account.
-    return this.repository.manager.transaction(async (manager) => {
-      const savedAccount = await manager.getRepository(Account).save({
+    return manager.transaction(async (transaction) => {
+      const savedAccount = await transaction.getRepository(Account).save({
         user_id: user_id,
         name: dto.name,
         balance: normalizedInitialBalance,
@@ -116,7 +118,7 @@ export class AccountsService {
         this.logger.debug(
           `Creating initial balance transaction for account ${savedAccount.id}`,
         );
-        await manager.getRepository(Transaction).save({
+        await transaction.getRepository(Transaction).save({
           accountId: savedAccount.id,
           amount: normalizedInitialBalance,
           currency: savedAccount.currency,

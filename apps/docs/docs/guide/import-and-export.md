@@ -22,6 +22,10 @@ amount and the description. It can be up to 5 MB.
 The import runs on the server. You can leave the page, and you get an email and a
 notification when it ends.
 
+Rows that can't be read are left out, and the email and the notification say how
+many. If saving fails, nothing is imported, and no new accounts or categories
+stay behind: you can import the same file again.
+
 ### Amounts
 
 `1,234` can mean one thousand or one and a bit. When Guallet can't tell how your

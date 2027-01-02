@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
 import type { AccountsService } from '../../accounts/accounts.service';
 import type { CategoriesService } from '../../categories/categories.service';
@@ -28,9 +28,6 @@ interface SavedTransaction {
  */
 function setup() {
   const events: string[] = [];
-  const record = (event: string) => () => {
-    events.push(event);
-  };
 
   const save = vi.fn(async (entities: SavedTransaction[]) => {
     events.push(`save:${entities.length}`);
@@ -41,23 +38,31 @@ function setup() {
     await Promise.resolve();
     events.push(`progress:${percent}`);
   });
-  const createQueryRunner = vi.fn(() => ({
-    connect: vi.fn(),
-    startTransaction: vi.fn(record('start')),
-    commitTransaction: vi.fn(record('commit')),
-    rollbackTransaction: vi.fn(record('rollback')),
-    release: vi.fn(record('release')),
-    manager: { getRepository: () => ({ save }) },
-  }));
+  const manager = { getRepository: () => ({ save }) };
+  const transaction = vi.fn(
+    async (work: (value: typeof manager) => Promise<unknown>) => {
+      events.push('start');
+      try {
+        const result = await work(manager);
+        events.push('commit');
+        return result;
+      } catch (error) {
+        events.push('rollback');
+        throw error;
+      }
+    },
+  );
   const accounts = {
     create: vi.fn(),
-    findOneById: vi.fn().mockResolvedValue({ currency: 'EUR' }),
-    getUserAccount: vi.fn().mockResolvedValue({ id: 'account-1' }),
+    getUserAccount: vi.fn(async (_userId: string, id: string) => ({
+      id,
+      currency: 'EUR',
+    })),
   };
   const categories = { create: vi.fn() };
 
   const engine = new CsvImportEngine(
-    { createQueryRunner } as unknown as DataSource,
+    { transaction } as unknown as DataSource,
     accounts as unknown as AccountsService,
     categories as unknown as CategoriesService,
     {
@@ -90,8 +95,8 @@ function setup() {
   return {
     accounts,
     categories,
-    createQueryRunner,
     events,
+    manager,
     onProgress,
     run,
     save,
@@ -116,7 +121,9 @@ describe('CsvImportEngine', () => {
 
   it('fails the import when a requested category cannot be created', async () => {
     const { categories, run } = setup();
-    categories.create.mockRejectedValue(new Error('Category creation failed'));
+    categories.create.mockRejectedValue(
+      new BadRequestException('Category creation failed'),
+    );
 
     await expect(
       run({
@@ -130,7 +137,7 @@ describe('CsvImportEngine', () => {
   });
 
   it('looks up mapped accounts within the importing user scope', async () => {
-    const { accounts, run } = setup();
+    const { accounts, events, run } = setup();
     accounts.getUserAccount.mockRejectedValue(new NotFoundException());
 
     await expect(
@@ -141,14 +148,14 @@ describe('CsvImportEngine', () => {
       }),
     ).rejects.toThrow(NotFoundException);
     expect(accounts.getUserAccount).toHaveBeenCalledWith('user-1', 'account-2');
-    expect(accounts.findOneById).not.toHaveBeenCalled();
+    expect(events).toEqual([]);
   });
 
-  it('skips starting a transaction for empty input', async () => {
-    const { createQueryRunner, onProgress, run } = setup();
+  it('saves nothing for empty input', async () => {
+    const { onProgress, run, save } = setup();
 
     expect(await run()).toEqual({ processed: 0, failed: 0 });
-    expect(createQueryRunner).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
     expect(onProgress).not.toHaveBeenCalled();
   });
 
@@ -159,13 +166,7 @@ describe('CsvImportEngine', () => {
       processed: 150,
       failed: 0,
     });
-    expect(events).toEqual([
-      'start',
-      'save:150',
-      'progress:100',
-      'commit',
-      'release',
-    ]);
+    expect(events).toEqual(['start', 'save:150', 'progress:100', 'commit']);
   });
 
   it('looks up account currency once and saves batches in order', async () => {
@@ -173,7 +174,10 @@ describe('CsvImportEngine', () => {
     const csvData = rows(151);
 
     expect(await run({ csvData })).toEqual({ processed: 151, failed: 0 });
-    expect(accounts.findOneById).toHaveBeenCalledExactlyOnceWith('account-1');
+    expect(accounts.getUserAccount).toHaveBeenCalledExactlyOnceWith(
+      'user-1',
+      'account-1',
+    );
     expect(events).toEqual([
       'start',
       'save:150',
@@ -181,7 +185,6 @@ describe('CsvImportEngine', () => {
       'save:1',
       'progress:100',
       'commit',
-      'release',
     ]);
     const saved = save.mock.calls.flatMap(([entities]) => entities);
     expect(saved.map(({ description }) => description)).toEqual(
@@ -189,40 +192,31 @@ describe('CsvImportEngine', () => {
     );
   });
 
-  it('rolls back and counts all rows as failed when a later batch fails', async () => {
+  it('rolls back and fails when a later batch fails', async () => {
     const { events, run, save } = setup();
     save
       .mockImplementationOnce(save.getMockImplementation()!)
       .mockRejectedValueOnce(new Error('Insert failed on second batch'));
 
-    const invalidRow = { ...rows(1)[0], Date: 'not-a-date' };
-    expect(await run({ csvData: [...rows(151), invalidRow] })).toEqual({
-      processed: 0,
-      failed: 152,
-    });
+    await expect(run({ csvData: rows(151) })).rejects.toThrow(
+      'Insert failed on second batch',
+    );
     expect(save).toHaveBeenCalledTimes(2);
-    expect(events).toEqual([
-      'start',
-      'save:150',
-      'progress:99',
-      'rollback',
-      'release',
-    ]);
+    expect(events).toEqual(['start', 'save:150', 'progress:99', 'rollback']);
   });
 
-  it('rolls back when a progress update fails', async () => {
+  it('rolls back and fails when a progress update fails', async () => {
     const { events, onProgress, run } = setup();
     onProgress.mockRejectedValueOnce(new Error('Queue unavailable'));
 
-    expect(await run({ csvData: rows(151) })).toEqual({
-      processed: 0,
-      failed: 151,
-    });
-    expect(events).toEqual(['start', 'save:150', 'rollback', 'release']);
+    await expect(run({ csvData: rows(151) })).rejects.toThrow(
+      'Queue unavailable',
+    );
+    expect(events).toEqual(['start', 'save:150', 'rollback']);
   });
 
   it('creates accounts and categories sequentially in mapping order and skips unrequested categories', async () => {
-    const { accounts, categories, events, run, save } = setup();
+    const { accounts, categories, events, manager, run, save } = setup();
     const createSlowly =
       (type: string) =>
       async ({ dto }: { dto: { name: string } }) => {
@@ -253,6 +247,7 @@ describe('CsvImportEngine', () => {
 
     expect(result).toEqual({ processed: 2, failed: 0 });
     expect(events).toEqual([
+      'start',
       'account:start:Checking',
       'account:end:Checking',
       'account:start:Savings',
@@ -261,12 +256,14 @@ describe('CsvImportEngine', () => {
       'category:end:Food',
       'category:start:Travel',
       'category:end:Travel',
-      'start',
       'save:2',
       'progress:100',
       'commit',
-      'release',
     ]);
+    for (const { create } of [accounts, categories]) {
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ manager }));
+    }
     const [saved] = save.mock.calls[0];
     expect(saved.map(({ categoryId }) => categoryId)).toEqual([
       'category-Food',
@@ -281,7 +278,7 @@ describe('CsvImportEngine', () => {
     amountFormat?: DataImportRequestDto['amountFormat'],
   ) {
     const { accounts, run, save } = setup();
-    accounts.findOneById.mockResolvedValue({ currency });
+    accounts.getUserAccount.mockResolvedValue({ id: 'account-1', currency });
     const [row] = rows(1);
     const result = await run({
       amountFormat,

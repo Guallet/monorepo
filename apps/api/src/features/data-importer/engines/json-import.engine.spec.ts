@@ -6,7 +6,10 @@ describe('JsonImportEngine', () => {
   function setup(accounts: object[] = []) {
     const save = vi.fn();
     const engine = new JsonImportEngine(
-      { getRepository: () => ({ save }) } as never,
+      {
+        transaction: (work: (manager: object) => unknown) =>
+          work({ getRepository: () => ({ save }) }),
+      } as never,
       {
         findAllUserAccounts: vi.fn().mockResolvedValue(accounts),
         create: vi.fn().mockResolvedValue({ id: 'account-1' }),

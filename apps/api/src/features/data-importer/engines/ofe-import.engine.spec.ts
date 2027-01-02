@@ -10,7 +10,10 @@ async function importAmounts(
   const save = vi.fn();
   const create = vi.fn().mockResolvedValue({ id: 'new-account' });
   const engine = new OfeImportEngine(
-    { getRepository: () => ({ save }) } as never,
+    {
+      transaction: (work: (manager: object) => unknown) =>
+        work({ getRepository: () => ({ save }) }),
+    } as never,
     {
       findAllUserAccounts: vi.fn().mockResolvedValue(accounts),
       create,

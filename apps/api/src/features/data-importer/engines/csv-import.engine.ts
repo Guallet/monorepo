@@ -1,7 +1,8 @@
 import { getAccountKey } from '../utils/csv-account';
 import { type AmountFormat, Currency } from 'src/utils/Money';
-import { Injectable, Logger } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
+import { Account } from '../../accounts/entities/account.entity';
 import { Transaction } from '../../transactions/entities/transaction.entity';
 import { AccountsService } from '../../accounts/accounts.service';
 import { CategoriesService } from '../../categories/categories.service';
@@ -65,69 +66,65 @@ export class CsvImportEngine implements ImportEngine {
 
     const defaultCurrency = await this.getUserDefaultCurrency(userId);
 
-    const accountIdMap = await this.createAccounts(
-      userId,
-      accountMappings,
-      defaultCurrency,
-    );
-
-    const categoryIdMap = await this.createCategories(
+    const accounts = await this.findAccounts(userId, accountMappings);
+    const categoryIds = await this.findCategories(
       userId,
       categoryMappings ?? {},
     );
 
-    const validationResult = await this.validateAndPrepareTransactions(
-      csvData,
-      fieldMappings,
-      accountIdMap,
-      categoryIdMap,
-      defaultCurrency,
-      dto.amountFormat,
-    );
+    // All or nothing: a failure leaves no accounts or categories behind. A new
+    // category keeps the user's other category changes waiting until the end.
+    return this.dataSource.transaction(async (manager) => {
+      await this.createAccounts(
+        manager,
+        userId,
+        accountMappings,
+        defaultCurrency,
+        accounts,
+      );
+      await this.createCategories(
+        manager,
+        userId,
+        categoryMappings ?? {},
+        categoryIds,
+      );
 
-    let failedCount = validationResult.failedCount;
-    const { preparedTransactions } = validationResult;
+      const { preparedTransactions, failedCount } = this.prepareTransactions(
+        csvData,
+        fieldMappings,
+        accounts,
+        categoryIds,
+        defaultCurrency,
+        dto.amountFormat,
+      );
+      preparedTransactions.sort((a, b) => b.date.getTime() - a.date.getTime());
+      await this.insertTransactionsInBatches(
+        manager,
+        preparedTransactions,
+        onProgress,
+      );
 
-    preparedTransactions.sort((a, b) => b.date.getTime() - a.date.getTime());
-
-    const insertResult = await this.insertTransactionsInBatches(
-      preparedTransactions,
-      onProgress,
-    );
-
-    let processedCount = insertResult.processedCount;
-    if (insertResult.errorMessage) {
-      failedCount = preparedTransactions.length + failedCount;
-      processedCount = 0;
-    }
-
-    return { processed: processedCount, failed: failedCount };
+      return { processed: preparedTransactions.length, failed: failedCount };
+    });
   }
 
   // ── private helpers (extracted from CsvImportProcessor) ──────────────
 
-  private async validateAndPrepareTransactions(
+  private prepareTransactions(
     csvData: CsvRowData[],
     fieldMappings: FieldMappings,
-    accountIdMap: Map<string, string>,
-    categoryIdMap: Map<string, string>,
+    accounts: Map<string, Account>,
+    categoryIds: Map<string, string>,
     defaultCurrency: string,
     amountFormat: AmountFormat | undefined,
-  ): Promise<{
+  ): {
     preparedTransactions: PreparedTransaction[];
     failedCount: number;
-  }> {
-    const accountIds = [...new Set(accountIdMap.values())];
-    const accounts = await Promise.all(
-      accountIds.map((id) => this.accountsService.findOneById(id)),
-    );
+  } {
     const currencies = new Map(
-      accountIds.map(
-        (id, index) =>
-          [
-            id,
-            Currency.fromISOCode(accounts[index]?.currency || defaultCurrency),
-          ] as const,
+      [...accounts.values()].map(
+        ({ id, currency }) =>
+          [id, Currency.fromISOCode(currency || defaultCurrency)] as const,
       ),
     );
     const rejected = new RejectedRows();
@@ -135,8 +132,8 @@ export class CsvImportEngine implements ImportEngine {
       this.processRow(
         row,
         fieldMappings,
-        accountIdMap,
-        categoryIdMap,
+        accounts,
+        categoryIds,
         currencies,
         amountFormat,
         rejected,
@@ -156,8 +153,8 @@ export class CsvImportEngine implements ImportEngine {
   private processRow(
     row: CsvRowData,
     fieldMappings: FieldMappings,
-    accountIdMap: Map<string, string>,
-    categoryIdMap: Map<string, string>,
+    accounts: Map<string, Account>,
+    categoryIds: Map<string, string>,
     currencies: Map<string, Currency>,
     amountFormat: AmountFormat | undefined,
     rejected: RejectedRows,
@@ -165,8 +162,8 @@ export class CsvImportEngine implements ImportEngine {
     const accountKey = getAccountKey(row, fieldMappings.account);
     const categoryKey = row[fieldMappings.category] as string | undefined;
 
-    const accountId = accountIdMap.get(accountKey);
-    const categoryId = categoryKey ? categoryIdMap.get(categoryKey) : undefined;
+    const accountId = accounts.get(accountKey)?.id;
+    const categoryId = categoryKey ? categoryIds.get(categoryKey) : undefined;
 
     if (!accountId) {
       rejected.add('unmapped_account');
@@ -205,132 +202,122 @@ export class CsvImportEngine implements ImportEngine {
   }
 
   private async insertTransactionsInBatches(
+    manager: EntityManager,
     preparedTransactions: PreparedTransaction[],
     onProgress?: (percent: number) => Promise<void>,
-  ): Promise<{ processedCount: number; errorMessage: string | null }> {
-    if (preparedTransactions.length === 0) {
-      return { processedCount: 0, errorMessage: null };
-    }
+  ): Promise<void> {
+    const repository = manager.getRepository(Transaction);
 
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
+    for (
+      let start = 0;
+      start < preparedTransactions.length;
+      start += BATCH_SIZE
+    ) {
+      const batch = preparedTransactions.slice(start, start + BATCH_SIZE);
+      const entities = batch.map((txData) => {
+        const entity = new Transaction();
+        entity.accountId = txData.accountId;
+        entity.description = txData.description;
+        entity.notes = txData.notes ?? '';
+        entity.amount = txData.amount;
+        entity.currency = txData.currency;
+        entity.date = txData.date;
+        entity.categoryId = txData.categoryId;
+        return entity;
+      });
+      await repository.save(entities);
 
-    let processedCount = 0;
-    let errorMessage: string | null = null;
-
-    try {
-      const transactionRepository =
-        queryRunner.manager.getRepository(Transaction);
-
-      for (
-        let start = 0;
-        start < preparedTransactions.length;
-        start += BATCH_SIZE
-      ) {
-        const batch = preparedTransactions.slice(start, start + BATCH_SIZE);
-        const entities = batch.map((txData) => {
-          const entity = new Transaction();
-          entity.accountId = txData.accountId;
-          entity.description = txData.description;
-          entity.notes = txData.notes ?? '';
-          entity.amount = txData.amount;
-          entity.currency = txData.currency;
-          entity.date = txData.date;
-          entity.categoryId = txData.categoryId;
-          return entity;
-        });
-
-        await transactionRepository.save(entities);
-        processedCount += entities.length;
-
-        if (onProgress) {
-          const progress = Math.round(
-            ((start + batch.length) / preparedTransactions.length) * 100,
-          );
-          await onProgress(progress);
-        }
+      if (onProgress) {
+        const progress = Math.round(
+          ((start + batch.length) / preparedTransactions.length) * 100,
+        );
+        await onProgress(progress);
       }
-
-      await queryRunner.commitTransaction();
-    } catch (insertError) {
-      await queryRunner.rollbackTransaction();
-      this.logger.error(
-        'Error inserting transactions, rolling back',
-        insertError,
-      );
-      errorMessage =
-        insertError instanceof Error
-          ? insertError.message
-          : String(insertError);
-      processedCount = 0;
-    } finally {
-      await queryRunner.release();
     }
-
-    return { processedCount, errorMessage };
   }
 
-  private async createAccounts(
+  /** The accounts that the user chose for the accounts of the file. */
+  private async findAccounts(
     userId: string,
     accountMappings: Record<string, AccountMapping>,
-    defaultCurrency: string,
-  ): Promise<Map<string, string>> {
-    const accountIdMap = new Map<string, string>();
+  ): Promise<Map<string, Account>> {
+    const accounts = new Map<string, Account>();
 
     for (const [key, mapping] of Object.entries(accountMappings)) {
       if (mapping.id) {
-        await this.accountsService.getUserAccount(userId, mapping.id);
-        accountIdMap.set(key, mapping.id);
-        continue;
-      }
-      if (!mapping.shouldCreate) {
+        accounts.set(
+          key,
+          await this.accountsService.getUserAccount(userId, mapping.id),
+        );
+      } else if (!mapping.shouldCreate) {
         throw new Error(
           `Account mapping for key "${key}" is missing an ID and shouldCreate is false`,
         );
       }
-      try {
-        const account = await this.accountsService.create({
-          user_id: userId,
-          dto: {
-            name: mapping.name,
-            currency: defaultCurrency,
-            type: AccountType.CURRENT_ACCOUNT,
-            source: AccountSource.IMPORTED,
-            source_name: 'CSV Import',
-          },
-        });
-        accountIdMap.set(key, account.id);
-      } catch (error) {
-        this.logger.error(`Error creating account ${mapping.name}`, error);
-        throw error;
-      }
     }
 
-    return accountIdMap;
+    return accounts;
   }
 
-  private async createCategories(
+  /** Adds the accounts that don't exist yet to `accounts`. */
+  private async createAccounts(
+    manager: EntityManager,
+    userId: string,
+    accountMappings: Record<string, AccountMapping>,
+    defaultCurrency: string,
+    accounts: Map<string, Account>,
+  ): Promise<void> {
+    for (const [key, mapping] of Object.entries(accountMappings)) {
+      if (mapping.id) continue;
+      const account = await this.accountsService.create({
+        manager,
+        user_id: userId,
+        dto: {
+          name: mapping.name,
+          currency: defaultCurrency,
+          type: AccountType.CURRENT_ACCOUNT,
+          source: AccountSource.IMPORTED,
+          source_name: 'CSV Import',
+        },
+      });
+      accounts.set(key, account);
+    }
+  }
+
+  /** The categories that the user chose for the categories of the file. */
+  private async findCategories(
     userId: string,
     categoryMappings: Record<string, CategoryMapping>,
   ): Promise<Map<string, string>> {
-    const categoryIdMap = new Map<string, string>();
+    const categoryIds = new Map<string, string>();
 
     for (const [key, mapping] of Object.entries(categoryMappings)) {
-      if (mapping.id) {
-        const category = await this.categoriesService.findUserCategory({
-          user_id: userId,
-          id: mapping.id,
-        });
-        if (!category) {
-          throw new Error(`Category mapping for "${key}" is not available`);
-        }
-        categoryIdMap.set(key, mapping.id);
-        continue;
+      if (!mapping.id) continue;
+      const category = await this.categoriesService.findUserCategory({
+        user_id: userId,
+        id: mapping.id,
+      });
+      if (!category) {
+        throw new Error(`Category mapping for "${key}" is not available`);
       }
-      if (!mapping.shouldCreate) continue;
+      categoryIds.set(key, mapping.id);
+    }
+
+    return categoryIds;
+  }
+
+  /** Adds the categories that don't exist yet to `categoryIds`. */
+  private async createCategories(
+    manager: EntityManager,
+    userId: string,
+    categoryMappings: Record<string, CategoryMapping>,
+    categoryIds: Map<string, string>,
+  ): Promise<void> {
+    for (const [key, mapping] of Object.entries(categoryMappings)) {
+      if (mapping.id || !mapping.shouldCreate) continue;
       try {
         const category = await this.categoriesService.create({
+          manager,
           user_id: userId,
           dto: {
             name: mapping.name,
@@ -339,19 +326,15 @@ export class CsvImportEngine implements ImportEngine {
             parentId: null,
           },
         });
-        categoryIdMap.set(key, category.id);
+        categoryIds.set(key, category.id);
       } catch (error) {
-        // Fail before any row is saved, as for accounts: silently dropping
-        // the mapping would import the rows as uncategorised.
-        this.logger.error(`Error creating category ${mapping.name}`, error);
-        const reason = error instanceof Error ? error.message : String(error);
+        // A refused name, for example, and not a failure of the database.
+        if (!(error instanceof HttpException)) throw error;
         throw new Error(
-          `Category mapping for "${key}" could not be created: ${reason}`,
+          `Category mapping for "${key}" could not be created: ${error.message}`,
         );
       }
     }
-
-    return categoryIdMap;
   }
 
   private async getUserDefaultCurrency(userId: string): Promise<string> {

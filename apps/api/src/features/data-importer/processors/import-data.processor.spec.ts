@@ -1,3 +1,4 @@
+import { QueryFailedError } from 'typeorm';
 /* oxlint-disable typescript/no-explicit-any */
 /* oxlint-disable typescript/unbound-method */
 /* oxlint-disable typescript/no-unsafe-argument */
@@ -354,6 +355,46 @@ describe('ImportDataProcessor', () => {
         icon: '🔔',
         type: expect.any(String),
       });
+    });
+
+    it('says how many rows were not imported', async () => {
+      csvEngine.execute.mockResolvedValue({ processed: 2, failed: 1 });
+
+      await processor.process({
+        id: 'job',
+        data: { userId: mockUserId, dto: { format: 'csv' } },
+      } as Job);
+
+      expect(
+        notificationsService.createSystemNotification,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          icon: '⚠️',
+          message:
+            'Import data finished. Transactions imported: 2. Rows that could not be read: 1.',
+        }),
+      );
+    });
+
+    it.each([
+      new QueryFailedError('INSERT SECRET', [], new Error('SECRET')),
+      Object.assign(new Error('connect SECRET'), { code: 'ECONNREFUSED' }),
+    ])('does not send the user an internal error', async (error) => {
+      csvEngine.execute.mockRejectedValue(error);
+
+      await expect(
+        processor.process({
+          id: 'job',
+          data: { userId: mockUserId, dto: { format: 'csv' } },
+        } as Job),
+      ).rejects.toThrow('CSV import failed');
+
+      expect(emailService.sendImportErrorEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          errorMessage: expect.stringContaining('nothing was imported'),
+        }),
+      );
+      expect(emailService.sendImportCompletionEmail).not.toHaveBeenCalled();
     });
 
     it('should send error notification to user when engine throws', async () => {
