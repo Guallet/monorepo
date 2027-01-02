@@ -10,6 +10,7 @@ import { useAccounts, useSavingGoals } from '@guallet/api-react';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { SavingsIcon } from '@guallet/luna-mobile/icons';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { GoalCard } from '../components/GoalCard';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
@@ -17,13 +18,13 @@ import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
 export default function SavingGoalsScreen() {
   const router = useRouter();
   const { colors, spacing, typography, borderRadius } = useTheme();
-  const { dateFormat, defaultCurrency } = useMobileUserPreferences();
+  const { dateFormat } = useMobileUserPreferences();
   const { savingGoals, isLoading, isError, isRefetching, refetch } =
     useSavingGoals();
   const { accounts } = useAccounts();
 
   return (
-    <AppScreen headerTitle="Saving goals">
+    <AppScreen headerTitle="Saving goals" headerOptions={backHeaderOptions}>
       <ScrollView
         contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}
         refreshControl={
@@ -130,10 +131,7 @@ export default function SavingGoalsScreen() {
                 key={goal.id}
                 goal={goal}
                 accountNames={`${names || `${goal.accounts.length} linked account${goal.accounts.length === 1 ? '' : 's'}`}${deadline}`}
-                currency={
-                  accounts.find((account) => goal.accounts.includes(account.id))
-                    ?.currency ?? defaultCurrency
-                }
+                currency={goal.currency}
                 onPress={() => router.push(`/saving-goals/${goal.id}`)}
               />
             );

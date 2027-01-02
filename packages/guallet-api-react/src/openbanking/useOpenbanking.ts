@@ -65,6 +65,7 @@ export function useBankJob(id?: string, jobId?: string) {
       ['accounts'],
       // A synced mortgage changes the equity of its property.
       ['properties'],
+      ['savingGoals'],
       ['transactions'],
       ['accounts-transactions'],
       ['accounts-charts'],

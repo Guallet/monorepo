@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@guallet/luna-mobile';
+import { MoreIcon } from '@guallet/luna-mobile/icons';
 import type { Transaction } from '@guallet/api-react';
 import { formatCurrency } from '../utils';
 
@@ -8,6 +9,7 @@ interface TransactionRowProps {
   accountName?: string;
   categoryName?: string;
   onPress: () => void;
+  onMore: () => void;
 }
 
 function getAvatarColor(
@@ -33,6 +35,7 @@ export function TransactionRow({
   accountName,
   categoryName,
   onPress,
+  onMore,
 }: Readonly<TransactionRowProps>) {
   const { colors, spacing, typography } = useTheme();
   const isIncome = transaction.amount >= 0;
@@ -40,62 +43,73 @@ export function TransactionRow({
   const avatarColor = getAvatarColor(description, colors);
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          borderBottomColor: colors.surface.border.primary,
-          opacity: pressed ? 0.7 : 1,
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.md,
-        },
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={`Open ${description}`}
+    <View
+      style={[styles.row, { borderBottomColor: colors.surface.border.primary }]}
     >
-      <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
-        <Text style={[styles.avatarText, { color: colors.neutral.white }]}>
-          {isIncome ? '↑' : description[0].toUpperCase()}
-        </Text>
-      </View>
-
-      <View style={styles.content}>
-        <Text
-          style={[
-            styles.description,
-            { color: colors.text.primary, fontSize: typography.sizes.md },
-          ]}
-          numberOfLines={1}
-        >
-          {description}
-        </Text>
-        <Text
-          style={{
-            color: colors.text.secondary,
-            fontSize: typography.sizes.xs,
-          }}
-          numberOfLines={1}
-        >
-          {[accountName, categoryName ?? 'Uncategorised']
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-      </View>
-
-      <Text
-        style={[
-          styles.amount,
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.details,
           {
-            color: isIncome ? colors.support.primary : colors.status.error,
-            fontSize: typography.sizes.sm,
+            opacity: pressed ? 0.7 : 1,
+            paddingLeft: spacing.md,
+            paddingVertical: spacing.md,
           },
         ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${description}`}
       >
-        {isIncome ? '+' : '-'}
-        {formatCurrency(transaction.amount, transaction.currency)}
-      </Text>
-    </Pressable>
+        <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
+          <Text style={[styles.avatarText, { color: colors.neutral.white }]}>
+            {isIncome ? '↑' : description[0].toUpperCase()}
+          </Text>
+        </View>
+
+        <View style={styles.content}>
+          <Text
+            style={[
+              styles.description,
+              { color: colors.text.primary, fontSize: typography.sizes.md },
+            ]}
+            numberOfLines={1}
+          >
+            {description}
+          </Text>
+          <Text
+            style={{
+              color: colors.text.secondary,
+              fontSize: typography.sizes.xs,
+            }}
+            numberOfLines={1}
+          >
+            {[accountName, categoryName ?? 'Uncategorised']
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </View>
+
+        <Text
+          style={[
+            styles.amount,
+            {
+              color: isIncome ? colors.support.primary : colors.status.error,
+              fontSize: typography.sizes.sm,
+            },
+          ]}
+        >
+          {isIncome ? '+' : '-'}
+          {formatCurrency(transaction.amount, transaction.currency)}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityLabel={`Quick edit ${description}`}
+        accessibilityRole="button"
+        onPress={onMore}
+        style={styles.more}
+      >
+        <MoreIcon color={colors.text.secondary} size={spacing.lg} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -104,8 +118,19 @@ const styles = StyleSheet.create({
     minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  details: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  more: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatar: {
     width: 40,
