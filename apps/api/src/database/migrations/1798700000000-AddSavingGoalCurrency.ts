@@ -21,6 +21,7 @@ export class AddSavingGoalCurrency1798700000000 implements MigrationInterface {
       UPDATE "saving_goals" "goal" SET "currency" = coalesce((
         SELECT upper("account"."currency") FROM "accounts" "account"
         WHERE "account"."user_id" = "goal"."userId"
+          AND "account"."deleted_at" IS NULL
           AND "account"."id"::text = ANY(string_to_array(lower("goal"."accounts"), ','))
         ORDER BY "account"."created_at", "account"."id"
         LIMIT 1

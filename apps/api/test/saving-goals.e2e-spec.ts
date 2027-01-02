@@ -330,11 +330,13 @@ describe('Saving goals on PostgreSQL', () => {
 
   it('gives existing goals the currency that the apps showed', async () => {
     const migration = new AddSavingGoalCurrency1798700000000();
-    const [euros, pounds, others] = [
+    const [deleted, euros, pounds, others] = [
+      await createAccount(userId, 1, 'CHF'),
       await createAccount(userId, 1, 'EUR'),
       await createAccount(userId, 1),
       await createAccount(otherUserId, 1, 'USD'),
     ];
+    await dataSource.getRepository(Account).softDelete(deleted);
     const runner = dataSource.createQueryRunner();
     // Users deleted before the foreign key left goals it does not accept. Not
     // in the transaction: PostgreSQL always checks the rows that it created.
@@ -356,6 +358,9 @@ describe('Saving goals on PostgreSQL', () => {
         [userId, [euros], 'EUR'],
         // The first account, whatever the order in the goal.
         [userId, [pounds, euros], 'EUR'],
+        // The apps don't show deleted accounts.
+        [userId, [deleted, euros], 'EUR'],
+        [userId, [deleted], 'JPY'],
         // The default currency: the accounts are gone, or aren't the user's.
         [userId, [randomUUID()], 'JPY'],
         [userId, [], 'JPY'],
