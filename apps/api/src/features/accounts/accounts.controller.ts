@@ -319,7 +319,7 @@ export class AccountsController {
   @ApiNotFoundResponse({ description: 'Account or institution not found.' })
   @ApiConflictResponse({
     description:
-      'The type or currency of a mortgage linked to a property would change.',
+      'The type or currency of a mortgage linked to a property would change, or the currency of an account that shares a saving goal with accounts in another one (code `account_in_shared_goal`).',
   })
   @ApiScopes('accounts:write')
   @Patch(':id')

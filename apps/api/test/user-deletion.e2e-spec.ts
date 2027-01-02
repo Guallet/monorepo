@@ -127,6 +127,7 @@ describe('User deletion on PostgreSQL', () => {
       userId: id,
       name,
       target_amount: 10,
+      currency: 'GBP',
       accounts: [accountId],
     });
     await insert(Notification, { user_id, message: 'Test' });

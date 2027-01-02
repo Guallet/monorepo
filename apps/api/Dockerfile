@@ -17,9 +17,9 @@ COPY apps/api ./apps/api
 # Install dependencies (only for API)
 RUN pnpm install --filter ./apps/api... --frozen-lockfile
 
-# Build the API
+# Build the API, then leave only its production dependencies
 WORKDIR /app/apps/api
-RUN pnpm run build
+RUN pnpm run build && pnpm prune --prod
 
 # Production stage
 FROM node:24.20-alpine AS production
