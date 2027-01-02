@@ -411,6 +411,26 @@ it('offers another try when the check was lost in the background', async () => {
   expect(screens()).toContain('(protected)');
 });
 
+it('ignores a lost check that succeeds during a reset', async () => {
+  vi.useFakeTimers();
+  let answerLate!: (result: object) => void;
+  mocks.authenticate.mockReturnValueOnce(
+    new Promise((resolve) => {
+      answerLate = resolve;
+    }),
+  );
+  await render({ isAuthenticated: true, logout: () => new Promise(() => {}) });
+  await setAppState('background');
+  await setAppState('active');
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+  await press('Log out and clear app data');
+  await confirmReset();
+  await act(async () => answerLate({ success: true }));
+  expect(screens()).toEqual([]);
+});
+
 it('goes off with the session after signing out', async () => {
   await render({ isAuthenticated: true });
   await signOut();

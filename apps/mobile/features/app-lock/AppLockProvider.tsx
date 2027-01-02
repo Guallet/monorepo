@@ -90,16 +90,15 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
     runningCheck.current = check;
     setFailure(null);
     const reason = await unlockWithBiometrics();
-    if (!reason) {
-      runningCheck.current = null;
-      setIsUnlocked(true);
-      setReset('idle');
-      return;
-    }
-    // Given up already, and perhaps another one is running.
+    // Given up already, and perhaps another one or a reset is running.
     if (runningCheck.current !== check) return;
     runningCheck.current = null;
-    setFailure(reason);
+    if (reason) {
+      setFailure(reason);
+      return;
+    }
+    setIsUnlocked(true);
+    setReset('idle');
   }, []);
 
   useEffect(() => {
@@ -158,6 +157,8 @@ export function AppLockProvider({ children }: Readonly<PropsWithChildren>) {
   }, [isAuthenticated, disable]);
 
   const resetApp = useCallback(async () => {
+    // A check must not open the app halfway.
+    runningCheck.current = null;
     setReset('running');
     try {
       // Offline, the server can't be told. The device is cleared all the same.
