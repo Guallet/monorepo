@@ -1,8 +1,11 @@
-import type {
-  DataExportRequest,
-  DataExportResponse,
+import {
+  ApiError,
+  type DataExportRequest,
+  type DataExportResponse,
 } from '@guallet/api-client';
 import type { DateRange } from '@guallet/luna-mobile';
+
+const INVALID_RANGE = 'Choose an end date on or after the start date.';
 
 export type ExportFormat = NonNullable<DataExportRequest['format']>;
 
@@ -46,7 +49,7 @@ export function buildExportRequest(
       !Number.isFinite(dateRange.endDate.getTime()) ||
       dateRange.startDate > dateRange.endDate)
   ) {
-    throw new Error('Choose an end date on or after the start date.');
+    throw new Error(INVALID_RANGE);
   }
 
   return {
@@ -74,4 +77,15 @@ export async function submitExportRequest(
   } catch (error) {
     return { status: 'failed', error };
   }
+}
+
+/** Why an export was not started. */
+export function exportErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 429) {
+    return 'Too many exports. Wait a minute and try again. Your choices are saved.';
+  }
+  if (error instanceof Error && error.message === INVALID_RANGE) {
+    return error.message;
+  }
+  return 'Check your connection and try again. Your choices are saved.';
 }

@@ -25,7 +25,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import { RequestUser } from 'src/auth/request-user.decorator';
@@ -276,6 +276,9 @@ export class OpenbankingController {
 
   @Get('mobile-callback')
   @AllowAnonymous()
+  // Without a user, everybody behind the same proxy would share one limit. The
+  // page is static text.
+  @SkipThrottle()
   @Header('Content-Type', 'text/html; charset=utf-8')
   @Header('Cache-Control', 'no-store')
   @ApiOperation({

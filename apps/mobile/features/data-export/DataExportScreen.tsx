@@ -26,6 +26,7 @@ import { AppScreen } from '@/components/layout/AppScreen';
 import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
 import { z } from 'zod';
 import {
+  exportErrorMessage,
   submitExportRequest,
   snapshotExportSelection,
   type ExportFormat,
@@ -102,12 +103,7 @@ export default function DataExportScreen() {
         return;
       }
       setPhase('failed');
-      const message =
-        result.error instanceof Error &&
-        result.error.message ===
-          'Choose an end date on or after the start date.'
-          ? result.error.message
-          : 'Check your connection and try again. Your choices are saved.';
+      const message = exportErrorMessage(result.error);
       setErrorMessage(message);
       AccessibilityInfo.announceForAccessibility(
         `Couldn’t start export. ${message}`,

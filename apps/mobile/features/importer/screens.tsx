@@ -20,7 +20,6 @@ import { useTheme } from '@guallet/luna-mobile';
 import { useAuth } from '@guallet/auth';
 import { AMOUNT_FORMATS, type AmountFormat } from '@guallet/money';
 import {
-  ApiError,
   type AccountMapping,
   type CategoryMapping,
   type DataImportStatus,
@@ -28,6 +27,7 @@ import {
 } from '@guallet/api-client';
 import { useImportDraft } from './ImportDraftProvider';
 import { watchImportJob } from './ImportJobMonitor';
+import { importErrorMessage } from './importErrorMessage';
 import { isPermanentImportStatusError } from './importStatusError';
 import { getImportResultCopy } from './resultState';
 import {
@@ -708,15 +708,7 @@ export function PreviewImportScreen() {
       });
     } catch (cause) {
       await queryClient.invalidateQueries();
-      const reason =
-        cause instanceof ApiError ? await cause.readDetail() : undefined;
-      if (reason) {
-        setError(reason);
-        return;
-      }
-      setError(
-        cause instanceof Error ? cause.message : 'Could not start the import.',
-      );
+      setError(await importErrorMessage(cause));
     } finally {
       setBusy(false);
     }

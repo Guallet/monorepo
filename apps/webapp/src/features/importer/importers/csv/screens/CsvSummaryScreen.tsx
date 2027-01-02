@@ -133,6 +133,15 @@ export function CsvSummaryScreen() {
         );
         return;
       }
+      if (e instanceof ApiError && e.status === 429) {
+        setError(
+          t(
+            'screens.importer.csv.summary.error.tooManyRequests',
+            'Too many imports. Nothing was imported. Wait a minute and try again.',
+          ),
+        );
+        return;
+      }
       setError(
         t(
           'screens.importer.csv.summary.error.message',
