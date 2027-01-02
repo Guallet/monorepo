@@ -6,20 +6,18 @@ import { SavingGoal } from '../entities/saving-goal.entity';
 type LinkedAccount = Pick<Account, 'balance' | 'currency' | 'id'>;
 
 /**
- * The balance of a goal's accounts. New goals can only link accounts in one
+ * The balance of a goal's accounts. New goals can only link accounts in their
  * currency, but older ones may mix them. Those can't be added without an
- * exchange rate, so only the first linked account's currency counts, which is
- * also the one the apps show.
+ * exchange rate, so only the ones in the goal's currency count.
  */
 function getCurrentAmount(
   goal: SavingGoal,
   userAccounts: readonly LinkedAccount[],
 ): number {
-  const linked = userAccounts.filter(({ id }) => goal.accounts.includes(id));
-  return linked
+  return userAccounts
     .filter(
-      ({ currency }) =>
-        currency.toUpperCase() === linked[0].currency.toUpperCase(),
+      ({ currency, id }) =>
+        goal.accounts.includes(id) && currency.toUpperCase() === goal.currency,
     )
     .reduce((total, { balance }) => addExact(total, balance), 0);
 }
@@ -79,6 +77,12 @@ export class SavingGoalDto {
   targetAmount: number;
 
   @ApiProperty({
+    description: 'The ISO 4217 code of the currency of every amount',
+    example: 'GBP',
+  })
+  currency: string;
+
+  @ApiProperty({
     required: false,
     description: 'The target date for the saving goal',
     type: String,
@@ -104,7 +108,7 @@ export class SavingGoalDto {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: `The current amount saved: the sum of the linked account balances, negative if they are overdrawn. ${NEEDS_ACCOUNTS_READ}`,
+    description: `The current amount saved: the sum of the linked account balances in the goal's currency, negative if they are overdrawn. ${NEEDS_ACCOUNTS_READ}`,
   })
   currentAmount: number | null;
 
@@ -167,6 +171,7 @@ export class SavingGoalDto {
       name: domain.name,
       description: domain.description,
       targetAmount: targetAmount,
+      currency: domain.currency,
       targetDate: domain.target_date,
       accounts: domain.accounts,
       priority: domain.priority ?? null,

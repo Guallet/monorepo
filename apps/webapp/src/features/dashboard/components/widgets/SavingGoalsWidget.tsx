@@ -1,51 +1,26 @@
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/i18n/useLocale';
-import { useSavingGoals, useAccounts } from '@guallet/api-react';
+import { useSavingGoals } from '@guallet/api-react';
 import { WidgetCard } from './WidgetCard';
 import { Money } from '@guallet/money';
 import { Center, Group, Loader, Progress, Stack, Text } from '@mantine/core';
 import { IconPigMoney } from '@tabler/icons-react';
 import { WidgetEmpty } from './WidgetEmpty';
 import { useRouter } from '@tanstack/react-router';
-import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
-import { isSameCurrency, sumMoney } from '@/utils/sumMoney';
 
 const MAX_ITEMS = 5;
 
 export function SavingGoalsWidget() {
   const { t } = useTranslation();
   const { locale } = useLocale();
-  const { savingGoals, isLoading: goalsLoading } = useSavingGoals();
-  const { accounts, isLoading: accountsLoading } = useAccounts();
+  const { savingGoals, isLoading } = useSavingGoals();
   const router = useRouter();
-  const defaultCurrency = useDefaultCurrency();
-
-  const isLoading = goalsLoading || accountsLoading;
 
   const goalsWithProgress = savingGoals
-    .map((goal) => {
-      const goalAccounts = accounts.filter((acc) =>
-        goal.accounts.includes(acc.id),
-      );
-
-      const currency = goalAccounts[0]?.currency || defaultCurrency;
-
-      // Older goals can have accounts in other currencies, which can't be
-      // added without conversion.
-      const currentAmount = sumMoney(
-        goalAccounts
-          .filter((acc) => isSameCurrency(acc.currency, currency))
-          .map((acc) => Number(acc.balance.amount)),
-        currency,
-      ).amount;
-
-      return {
-        ...goal,
-        currentAmount,
-        progressPercentage: Math.min(goal.progressPercentage, 100),
-        currency,
-      };
-    })
+    .map((goal) => ({
+      ...goal,
+      progressPercentage: Math.min(goal.progressPercentage, 100),
+    }))
     .sort((a, b) => {
       const aPriority = a.priority ?? 3;
       const bPriority = b.priority ?? 3;

@@ -8,6 +8,8 @@ export function notificationDestination(action: string | null) {
       return { pathname: '/(protected)/(tabs)/accounts' } as const;
     case '/transactions':
       return { pathname: '/(protected)/(tabs)/transactions' } as const;
+    case '/transactions/inbox':
+      return { pathname: '/(protected)/transactions/inbox' } as const;
     case '/budgets':
       return { pathname: '/(protected)/(tabs)/budgets' } as const;
     case '/settings':

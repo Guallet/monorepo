@@ -62,6 +62,7 @@ describe('SavingGoalsController', () => {
         userId: mockUser.id,
         name: createDto.name,
         description: createDto.description,
+        currency: 'GBP',
         target_amount: createDto.targetAmount,
         target_date: new Date(createDto.targetDate),
         accounts: createDto.accounts,
@@ -93,6 +94,7 @@ describe('SavingGoalsController', () => {
           id: 'goal-1',
           userId: mockUser.id,
           name: 'Vacation',
+          currency: 'GBP',
           target_amount: 5000,
           accounts: [],
         },
@@ -100,6 +102,7 @@ describe('SavingGoalsController', () => {
           id: 'goal-2',
           userId: mockUser.id,
           name: 'Emergency Fund',
+          currency: 'GBP',
           target_amount: 10000,
           accounts: ['account-1'],
         },
@@ -139,6 +142,7 @@ describe('SavingGoalsController', () => {
         id: goalId,
         userId: mockUser.id,
         name: 'Vacation',
+        currency: 'GBP',
         target_amount: 5000,
         accounts: [],
       };
@@ -169,6 +173,7 @@ describe('SavingGoalsController', () => {
         id: goalId,
         userId: mockUser.id,
         name: updateDto.name,
+        currency: 'GBP',
         target_amount: updateDto.targetAmount,
         accounts: [],
       };
@@ -193,6 +198,7 @@ describe('SavingGoalsController', () => {
         id: goalId,
         userId: mockUser.id,
         name: 'Vacation',
+        currency: 'GBP',
         target_amount: 1000,
         accounts: [],
       };
@@ -216,6 +222,7 @@ describe('SavingGoalsController', () => {
     const goal: Partial<SavingGoal> = {
       id: 'goal-1',
       name: 'Vacation',
+      currency: 'GBP',
       target_amount: 1000,
       target_date: new Date('2020-01-01'),
       accounts: ['account-1'],

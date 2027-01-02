@@ -1,17 +1,10 @@
 import { useState } from 'react';
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from 'react-native';
-import { useRouter } from 'expo-router';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useNotifications } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
 import { AppScreen } from '@/components/layout/AppScreen';
+import { backHeaderOptions } from '@/components/layout/HeaderBackButton';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { useNotificationActions } from '../useNotificationActions';
 import {
@@ -27,7 +20,6 @@ import { NotificationOptionsSheet } from '../components/NotificationOptionsSheet
 export function NotificationsScreen() {
   const { colors, spacing, borderRadius } = useTheme();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { languageTag } = useMobileUserPreferences();
   const query = useNotifications();
   const actions = useNotificationActions();
@@ -73,25 +65,7 @@ export function NotificationsScreen() {
     );
 
   return (
-    <AppScreen
-      headerTitle="Notifications"
-      headerOptions={{
-        headerBackVisible: false,
-        headerLeft: () => (
-          <Pressable
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={() => {
-              if (router.canGoBack()) router.back();
-              else router.replace('/(protected)/(tabs)');
-            }}
-          >
-            <Ionicons name="arrow-back" size={22} color={colors.text.primary} />
-          </Pressable>
-        ),
-      }}
-    >
+    <AppScreen headerTitle="Notifications" headerOptions={backHeaderOptions}>
       <FlatList
         data={visible}
         keyExtractor={(notification) => notification.id}

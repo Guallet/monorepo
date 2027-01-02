@@ -8,7 +8,6 @@
     "start:dev": "APP_VARIANT=development npx expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint .",
     "test": "vitest run",
@@ -71,7 +70,6 @@
     "expo-web-browser": "58.1.0",
     "papaparse": "5.7.2",
     "react": "19.3.0",
-    "react-dom": "19.3.0",
     "react-native": "0.88.2",
     "react-native-email-link": "1.16.1",
     "react-native-gesture-handler": "3.3.0",
@@ -81,7 +79,6 @@
     "react-native-safe-area-context": "5.11.1",
     "react-native-screens": "4.31.0",
     "react-native-svg": "15.16.0",
-    "react-native-web": "0.21.4",
     "react-native-worklets": "0.13.3",
     "vexo-analytics": "1.16.0",
     "zod": "4.6.7"
@@ -91,6 +88,7 @@
     "@types/papaparse": "5.5.3",
     "@types/react": "19.3.4",
     "@types/react-test-renderer": "19.3.1",
+    "react-dom": "19.3.0",
     "react-test-renderer": "19.3.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
