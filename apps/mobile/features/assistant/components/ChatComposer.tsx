@@ -58,7 +58,6 @@ export function ChatComposer({
       <View style={styles.input}>
         <TextInput
           accessibilityLabel="Message"
-          disabled={isDisabled}
           error={error}
           maxLength={maxLength}
           multiline

@@ -24,6 +24,13 @@ vi.mock('@ai-sdk/openai-compatible', () => ({
 describe('AiChatService', () => {
   let service: AiChatService;
 
+  const mockManager = {
+    create: vi.fn((_entity: unknown, value: object) => value),
+    findOne: vi.fn(),
+    save: vi.fn(),
+    update: vi.fn(),
+  };
+
   const mockSessionRepository = {
     find: vi.fn(),
     findOne: vi.fn(),
@@ -31,6 +38,10 @@ describe('AiChatService', () => {
     save: vi.fn(),
     remove: vi.fn(),
     update: vi.fn(),
+    manager: {
+      transaction: (run: (manager: object) => Promise<void>) =>
+        run(mockManager),
+    },
   };
 
   const mockMessageRepository = {
@@ -106,6 +117,7 @@ describe('AiChatService', () => {
     vi.clearAllMocks();
     mockFinancialContext.buildSummary.mockResolvedValue('{"accounts":[]}');
     mockUserCredentialsService.decrypt.mockReturnValue('decrypted-token');
+    mockMessageRepository.save.mockResolvedValue({ id: 'question' });
   });
 
   it('throws NotFoundException when creating a session for another user agent', async () => {
@@ -197,7 +209,7 @@ describe('AiChatService', () => {
       }),
     );
     // A chat that the user named meanwhile has another title.
-    expect(mockSessionRepository.update).toHaveBeenCalledExactlyOnceWith(
+    expect(mockSessionRepository.update).toHaveBeenCalledWith(
       { id: session.id, user_id: userId, title: 'New chat' },
       { title: 'What did I spend on groceries?' },
     );
@@ -231,23 +243,27 @@ describe('AiChatService', () => {
       content: 'And last month?',
     });
 
-    const assistantSaves = mockMessageRepository.save.mock.calls.filter(
-      ([message]) =>
-        typeof message === 'object' &&
-        message !== null &&
-        'role' in message &&
-        message.role === 'assistant',
-    );
-    expect(assistantSaves).toHaveLength(0);
-
     const options = (streamText as Mock).mock.calls[0][0];
     await options.onFinish({ text: 'You ', finishReason: 'error' });
     await options.onFinish({ text: ' ', finishReason: 'length' });
-    expect(mockMessageRepository.save).toHaveBeenCalledOnce();
+    expect(mockManager.save).not.toHaveBeenCalled();
 
-    await options.onFinish({ text: 'You spent £200.', finishReason: 'stop' });
+    const finish = () =>
+      options.onFinish({ text: 'You spent £200.', finishReason: 'stop' });
+    mockManager.findOne
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce({ id: 'question' });
+    await finish();
+    // The same question was sent again, and already has this reply.
+    mockManager.findOne
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce({ id: 'reply' });
+    await finish();
+    // The chat was deleted.
+    mockManager.findOne.mockResolvedValueOnce(null);
+    await finish();
 
-    expect(mockMessageRepository.save).toHaveBeenCalledWith(
+    expect(mockManager.save).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         role: 'assistant',
         content: 'You spent £200.',
@@ -318,6 +334,9 @@ describe('AiChatService', () => {
     });
 
     expect(mockSessionRepository.save).not.toHaveBeenCalled();
-    expect(mockSessionRepository.update).not.toHaveBeenCalled();
+    expect(mockSessionRepository.update).toHaveBeenCalledExactlyOnceWith(
+      { id: session.id, user_id: userId },
+      { updated_at: expect.any(Date) },
+    );
   });
 });

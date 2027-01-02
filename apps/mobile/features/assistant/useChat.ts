@@ -23,6 +23,19 @@ interface SentMessage {
   index: number;
 }
 
+/** Where the server has the message, or -1. Others can come from another device. */
+function findSent(
+  messages: AiChatMessageDto[],
+  { content, index }: SentMessage,
+) {
+  return messages.findIndex(
+    (message, position) =>
+      position >= index &&
+      message.role === 'user' &&
+      message.content === content,
+  );
+}
+
 function getProblem(result: AiChatReplyResult | null): string {
   if (!result) return 'This message has no reply yet.';
   const { status, error } = result;
@@ -66,10 +79,12 @@ export function useChat(initialChatId?: string) {
   }, [abort]);
 
   const items: ChatItem[] = [...messages];
-  if (sent && messages.length <= sent.index) {
+  let sentPosition = -1;
+  if (sent) sentPosition = findSent(messages, sent);
+  if (sent && sentPosition < 0) {
     items.push({ id: 'sent', role: 'user', content: sent.content });
   }
-  const isReplySaved = sent !== null && messages.length > sent.index + 1;
+  const isReplySaved = sentPosition >= 0 && messages.length > sentPosition + 1;
   if (streamingReply && !isReplySaved) {
     items.push({ id: 'reply', role: 'assistant', content: streamingReply });
   }
@@ -127,14 +142,14 @@ export function useChat(initialChatId?: string) {
       const last = messages.at(-1);
       // The server takes it as another try, and doesn't store it twice.
       if (last?.role === 'user' && last.content === content) index -= 1;
-      const reply = await getReply(id, { content, index });
+      const message = { content, index };
+      const reply = await getReply(id, message);
       const saved = queryClient.getQueryData<AiChatMessageDto[]>([
         AI_CHAT_MESSAGES_QUERY_KEY,
         id,
       ]);
-      if (reply.status === 'replied' || (saved?.length ?? 0) > index) {
-        return true;
-      }
+      if (reply.status === 'replied') return true;
+      if (saved && findSent(saved, message) >= 0) return true;
       const isRefused =
         reply.error instanceof ApiError && reply.error.status < 500;
       // The server can have it: it stays on screen, where it can be retried.
@@ -163,7 +178,14 @@ export function useChat(initialChatId?: string) {
       if (!refreshed?.data || refreshed.isError) {
         throw new Error('The messages did not load');
       }
-      if (refreshed.data.length > index + 1 || !isOpen.current) return true;
+      const position = findSent(refreshed.data, {
+        content: lastItem.content,
+        index,
+      });
+      const hasReply = position >= 0 && refreshed.data.length > position + 1;
+      if (hasReply || !isOpen.current) return true;
+      index = position;
+      if (position < 0) index = refreshed.data.length;
       // The server doesn't store the message twice if it has no reply.
       await getReply(chatId, { content: lastItem.content, index });
       return true;

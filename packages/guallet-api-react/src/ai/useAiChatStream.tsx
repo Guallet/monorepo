@@ -26,6 +26,20 @@ export type AiChatReplyResult = {
   isHistoryFresh: boolean;
 };
 
+async function readText(
+  response: Response,
+  onText: (text: string) => void,
+): Promise<void> {
+  const reader = response.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    onText(decoder.decode(value, { stream: true }));
+  }
+}
+
 /**
  * Sends a chat message and exposes the assistant reply as it streams in.
  * On completion the messages query is invalidated so the persisted messages
@@ -80,20 +94,13 @@ export function useAiChatStream() {
           signal: abortController.signal,
         });
 
-        const reader = response.body?.getReader();
-        if (reader) {
-          const decoder = new TextDecoder();
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            const chunk = decoder.decode(value, { stream: true });
-            if (chunk.trim()) {
-              hasText = true;
-              waitForText(AI_CHAT_NEXT_TEXT_TIMEOUT_MS);
-            }
-            setStreamingReply((previous) => previous + chunk);
+        await readText(response, (chunk) => {
+          if (chunk.trim()) {
+            hasText = true;
+            waitForText(AI_CHAT_NEXT_TEXT_TIMEOUT_MS);
           }
-        }
+          setStreamingReply((previous) => previous + chunk);
+        });
         // Some readers finish normally on cancellation, even after partial text.
         if (abortController.signal.aborted) throw new Error('Reply aborted');
         // The model can end without writing anything.

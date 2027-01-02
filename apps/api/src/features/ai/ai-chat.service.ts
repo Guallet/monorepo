@@ -172,8 +172,9 @@ export class AiChatService {
     // Sending a message again that got no reply is a retry, not a new message.
     const isRetry =
       lastMessage?.role === 'user' && lastMessage.content === content;
-    if (!isRetry) {
-      await this.messageRepository.save(
+    let question = lastMessage;
+    if (!question || !isRetry) {
+      question = await this.messageRepository.save(
         this.messageRepository.create({
           user_id: userId,
           session_id: sessionId,
@@ -181,7 +182,13 @@ export class AiChatService {
           content,
         }),
       );
+      // A chat with a question but no reply yet is also in use.
+      await this.sessionRepository.update(
+        { id: sessionId, user_id: userId },
+        { updated_at: new Date() },
+      );
     }
+    const questionId = question.id;
 
     if (!lastMessage) {
       // Only if the user hasn't named the chat, also since it was read.
@@ -225,18 +232,51 @@ export class AiChatService {
       onFinish: async ({ text, finishReason }) => {
         // Half a reply, or none, leaves the message free to be sent again.
         if (finishReason === 'error' || !text.trim()) return;
-        await this.messageRepository.save(
-          this.messageRepository.create({
-            user_id: userId,
-            session_id: sessionId,
-            role: 'assistant',
-            content: text,
-          }),
-        );
-        await this.sessionRepository.update(sessionId, {
-          updated_at: new Date(),
-        });
+        await this.saveReply({ userId, sessionId, questionId, content: text });
       },
+    });
+  }
+
+  /**
+   * Stores the reply to a question, unless it has one: the same question can be
+   * sent again while its first reply is still being written.
+   */
+  private async saveReply({
+    userId,
+    sessionId,
+    questionId,
+    content,
+  }: {
+    userId: string;
+    sessionId: string;
+    questionId: string;
+    content: string;
+  }): Promise<void> {
+    await this.sessionRepository.manager.transaction(async (manager) => {
+      // Two replies to one question wait here for each other.
+      const session = await manager.findOne(AiChatSession, {
+        where: { id: sessionId, user_id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!session) return;
+      const lastMessage = await manager.findOne(AiChatMessage, {
+        where: { user_id: userId, session_id: sessionId },
+        order: { created_at: 'DESC' },
+      });
+      if (lastMessage?.id !== questionId) return;
+      await manager.save(
+        manager.create(AiChatMessage, {
+          user_id: userId,
+          session_id: sessionId,
+          role: 'assistant',
+          content,
+        }),
+      );
+      await manager.update(
+        AiChatSession,
+        { id: sessionId, user_id: userId },
+        { updated_at: new Date() },
+      );
     });
   }
 

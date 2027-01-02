@@ -376,6 +376,17 @@ it('gives back a message that the server did not store', async () => {
   );
 });
 
+it('gives back a message even if another device wrote in the chat', async () => {
+  api.ai.streamChatMessage.mockRejectedValueOnce(new ApiError('', 429));
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write('Hello');
+  api.ai.getChatMessages.mockResolvedValue([message('user', 'From the web')]);
+  await press('Send');
+  await until(() => expect(input().props.value).toBe('Hello'));
+  expect(bubbles()).toEqual(['You: From the web']);
+});
+
 it('keeps a question that the server can have', async () => {
   const reply = openReply();
   show(<ChatScreen chatId="chat" />);

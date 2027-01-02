@@ -15,6 +15,7 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiBadGatewayResponse,
   ApiOkResponse,
   ApiCreatedResponse,
   ApiBody,
@@ -119,6 +120,7 @@ export class AiChatController {
       },
     },
   })
+  @ApiBadGatewayResponse({ description: 'The AI provider did not reply.' })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => SendAiChatMessageDto })
   @Post('sessions/:id/messages')
