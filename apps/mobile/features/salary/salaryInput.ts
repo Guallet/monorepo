@@ -36,9 +36,51 @@ function isSameNumber(text: string, previous: string): boolean {
   return long.endsWith(short.slice(start));
 }
 
+/** Where the cursor is, or what is selected. */
+export interface TextSelection {
+  start: number;
+  end: number;
+}
+
+/**
+ * Whether the edit put a separator in the text, which the number pad doesn't
+ * have. Typing and deleting can leave the same text: it takes the last two
+ * selections to tell them apart, because Android can report the cursor after
+ * the edit before it reports the edit.
+ */
+function hasPastedSeparator(
+  text: string,
+  previous: string,
+  selections: TextSelection[],
+): boolean {
+  const pastesOver = ({ start, end }: TextSelection) => {
+    const after = previous.slice(end);
+    const before = previous.slice(0, start);
+    return (
+      text.length >= before.length + after.length &&
+      text.startsWith(before) &&
+      text.endsWith(after) &&
+      text.slice(start, text.length - after.length).includes(',')
+    );
+  };
+  const [latest, earlier] = [...selections].reverse();
+  if (!latest) return false;
+  if (pastesOver(latest)) return true;
+  const isCursorAfterEdit =
+    earlier &&
+    latest.start === latest.end &&
+    latest.start === text.length - (previous.length - earlier.end);
+  return Boolean(isCursorAfterEdit) && pastesOver(earlier);
+}
+
 /** Writes the thousands separators of whole pounds: "35000" is "35,000". */
-export function groupPounds(text: string, previous = ''): string {
+export function groupPounds(
+  text: string,
+  previous = '',
+  selections: TextSelection[] = [],
+): string {
   if (!/^[\d,]*$/.test(text)) return text;
+  if (hasPastedSeparator(text, previous, selections)) return text;
   // Only regroup existing separators while the same number is being edited. A
   // pasted decimal comma must never turn into a larger salary.
   const editing =

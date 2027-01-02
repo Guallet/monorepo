@@ -19,12 +19,8 @@ import { useState } from 'react';
 import { Keyboard, Switch, View } from 'react-native';
 import { z } from 'zod';
 import { OptionGroup } from './OptionGroup';
-import {
-  frequencyOptions,
-  groupPounds,
-  parsePercentage,
-  parsePounds,
-} from './salaryInput';
+import { PoundsInput } from './PoundsInput';
+import { frequencyOptions, parsePercentage, parsePounds } from './salaryInput';
 import { SalaryResults } from './SalaryResults';
 
 const pensionTypes: { value: PensionType; label: string }[] = [
@@ -114,16 +110,13 @@ export function SalaryForm() {
       <InstitutionCard>
         <form.Field name="grossIncome">
           {(field) => (
-            <TextInput
+            <PoundsInput
               accessibilityHint={field.state.meta.errors[0]?.message}
               accessibilityLabel="Gross income in pounds"
               error={field.state.meta.errors[0]?.message}
-              keyboardType="number-pad"
               label="Gross income (£)"
               onBlur={field.handleBlur}
-              onChangeText={(text) =>
-                field.handleChange(groupPounds(text, field.state.value))
-              }
+              onChangeText={field.handleChange}
               value={field.state.value}
             />
           )}
@@ -173,8 +166,9 @@ export function SalaryForm() {
                   onChange={(mode) => {
                     if (mode === field.state.value) return;
                     field.handleChange(mode);
-                    // 5% and £5 have nothing to do with each other.
-                    form.resetField('pensionValue');
+                    // 5% and £5 have nothing to do with each other. Setting it,
+                    // unlike a reset, also says what to enter.
+                    form.setFieldValue('pensionValue', '');
                   }}
                   options={pensionModes}
                   value={field.state.value}
@@ -199,17 +193,12 @@ export function SalaryForm() {
                       />
                     )}
                     {values.pensionMode === 'fixed' && (
-                      <TextInput
+                      <PoundsInput
                         accessibilityHint={error}
                         accessibilityLabel="Contribution in pounds per year"
                         error={error}
-                        keyboardType="number-pad"
                         onBlur={field.handleBlur}
-                        onChangeText={(text) =>
-                          field.handleChange(
-                            groupPounds(text, field.state.value),
-                          )
-                        }
+                        onChangeText={field.handleChange}
                         placeholder="For example, 3,000"
                         value={field.state.value}
                       />

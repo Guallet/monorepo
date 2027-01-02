@@ -243,7 +243,8 @@ it('shows a negative pay in red', () => {
       .flatMap((texts) => texts.map(({ props }) => props.style))
       .filter((style) => style?.fontVariant)
       .map((style) => style.color);
-  const { success, error } = DefaultTheme.colors.status;
+  const success = DefaultTheme.colors.support.dark;
+  const { error } = DefaultTheme.colors.status;
   expect(colorsOf('Take-home pay')).toEqual([success, success]);
 
   type('Gross income in pounds', '50000');
@@ -252,4 +253,50 @@ it('shows a negative pay in red', () => {
   expect(labels()[0]).toContain('-£480.40 a year');
   expect(colorsOf('Take-home pay')).toEqual([error, error]);
   expect(colorsOf('Gross income')).toEqual([success]);
+});
+
+it('shows the same monthly pay in both places', () => {
+  type('Gross income in pounds', '50315');
+  expect(labels()[0]).toContain('£3,311.68 a month');
+  expect(labels()).toContain('Take-home pay: £3,311.68');
+});
+
+it('says what to enter after changing how the pension is set', () => {
+  choose('Pension contribution: Salary sacrifice');
+  type('Contribution as a percentage', '5');
+  choose('Contribution in: £ per year');
+  expect(
+    byLabel('text-input', 'Contribution in pounds per year').props.error,
+  ).toContain('yearly amount');
+});
+
+it.each([
+  ['a paste over everything', [{ start: 0, end: 6 }], '35,00'],
+  [
+    'the same, with the cursor reported first',
+    [
+      { start: 0, end: 6 },
+      { start: 5, end: 5 },
+    ],
+    '35,00',
+  ],
+  ['a deletion', [{ start: 6, end: 6 }], '3,500'],
+  [
+    'a deletion after a selection',
+    [
+      { start: 0, end: 6 },
+      { start: 6, end: 6 },
+    ],
+    '3,500',
+  ],
+  ['a deleted selection', [{ start: 5, end: 6 }], '3,500'],
+])('tells %s apart', (_edit, selections, expected) => {
+  const income = () => byLabel('text-input', 'Gross income in pounds').props;
+  act(() => {
+    for (const selection of selections) {
+      income().onSelectionChange({ nativeEvent: { selection } });
+    }
+    income().onChangeText('35,00');
+  });
+  expect(income().value).toBe(expected);
 });

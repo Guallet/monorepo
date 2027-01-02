@@ -31,11 +31,15 @@ export function getSalaryBreakdown(
 ): BreakdownRow[] {
   const inPeriod = (annual: number) =>
     formatPounds(annual / PERIODS_PER_YEAR[frequency]);
-  const total = (label: string, amount: number): BreakdownRow => ({
+  const total = (
+    label: string,
+    amount: string,
+    isNegative = false,
+  ): BreakdownRow => ({
     id: label,
     label,
-    amount: inPeriod(amount),
-    isNegative: amount < 0,
+    amount,
+    isNegative,
     kind: 'total',
   });
   const deduction = (label: string, amount: number): BreakdownRow => ({
@@ -54,7 +58,7 @@ export function getSalaryBreakdown(
       kind: 'band',
     }));
 
-  const rows = [total('Gross income', result.grossAnnual)];
+  const rows = [total('Gross income', inPeriod(result.grossAnnual))];
   if (result.pensionDeduction > 0) {
     rows.push(deduction('Pension contribution', result.pensionDeduction));
   }
@@ -67,6 +71,18 @@ export function getSalaryBreakdown(
   if (result.studentLoanDeduction > 0) {
     rows.push(deduction('Student loan', result.studentLoanDeduction));
   }
-  rows.push(total('Take-home pay', result.takeHomeAnnual));
+  // Rounded once, so that it is the same amount as above the breakdown.
+  const takeHome: Record<IncomeFrequency, number> = {
+    annual: result.takeHomeAnnual,
+    monthly: result.takeHomeMonthly,
+    weekly: result.takeHomeWeekly,
+  };
+  rows.push(
+    total(
+      'Take-home pay',
+      formatPounds(takeHome[frequency]),
+      takeHome[frequency] < 0,
+    ),
+  );
   return rows;
 }

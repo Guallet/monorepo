@@ -28,7 +28,7 @@ export function SalaryResults({
 }: Readonly<SalaryResultsProps>) {
   const { colors, spacing, typography } = useTheme();
   const pay = formatPounds(result.takeHomeMonthly);
-  let payColor = colors.status.success;
+  let payColor = colors.support.dark;
   if (result.takeHomeMonthly < 0) payColor = colors.status.error;
   const otherPays = `${formatPounds(result.takeHomeAnnual)} a year · ${formatPounds(result.takeHomeWeekly)} a week`;
 
@@ -80,7 +80,7 @@ export function SalaryResults({
 function BreakdownRowView({ row }: Readonly<{ row: BreakdownRow }>) {
   const { colors, spacing, typography } = useTheme();
   let labelColor = colors.text.primary;
-  let amountColor = colors.status.success;
+  let amountColor = colors.support.dark;
   if (row.isNegative) amountColor = colors.status.error;
   let fontSize = typography.sizes.md;
   let fontWeight: '400' | '700' = '400';
