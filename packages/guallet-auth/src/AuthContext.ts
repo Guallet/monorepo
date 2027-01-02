@@ -31,6 +31,8 @@ export interface AuthContextWithMethods extends AuthContextType {
   loginWithProvider: (
     provider: ExternalAuthProvider,
     redirectUrl: string,
+    /** Where the provider's errors go. Without it, to a page of the API. */
+    errorRedirectUrl?: string,
   ) => Promise<AuthResult>;
   /** Success means the request was accepted. The address changes only after confirmation. */
   requestEmailChange: (
