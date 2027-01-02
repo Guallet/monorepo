@@ -17,7 +17,7 @@ The Docker setup includes the following services:
 
 - Docker Engine 20.10 or higher
 - Docker Compose V2.0 or higher
-- At least 2GB of free disk space
+- At least 5GB of free disk space
 
 ## Quick Start
 

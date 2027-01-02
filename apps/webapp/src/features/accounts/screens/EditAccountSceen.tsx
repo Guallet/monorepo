@@ -4,7 +4,7 @@ import { FormCard } from '@/components/Forms/FormCard';
 import { FormScreen } from '@/components/Forms/FormScreen';
 import { FormSection } from '@/components/Forms/FormSection';
 import { useDefaultCurrency } from '@/hooks/useDefaultCurrency';
-import { AccountTypeDto, ApiError } from '@guallet/api-client';
+import { AccountTypeDto, getAccountConflict } from '@guallet/api-client';
 import { useAccount, useAccountMutations } from '@guallet/api-react';
 import { Currency } from '@guallet/money';
 import {
@@ -103,21 +103,29 @@ export function EditAccountScreen({
       navigate({ to: '/accounts/$id', params: { id: updatedAccount.id } });
     } catch (error) {
       console.error('Error updating the account', error);
-      const isLinked = error instanceof ApiError && error.status === 409;
+      const conflict = await getAccountConflict(error);
+      let message = t(
+        'feature.accounts.edit.notifications.error.message',
+        'A network or server error occurred. Please try again.',
+      );
+      if (conflict === 'property') {
+        message = t(
+          'feature.accounts.edit.notifications.error.linkedToProperty',
+          'This mortgage is linked to a property. Unlink it there before you change its type or currency.',
+        );
+      }
+      if (conflict === 'savingGoal') {
+        message = t(
+          'feature.accounts.edit.notifications.error.linkedToSavingGoal',
+          'This account shares a saving goal with other accounts. Unlink it from the goal before you change its currency.',
+        );
+      }
       notifications.show({
         title: t(
           'feature.accounts.edit.notifications.error.title',
           'Could not update account',
         ),
-        message: isLinked
-          ? t(
-              'feature.accounts.edit.notifications.error.linkedToProperty',
-              'This mortgage is linked to a property. Unlink it there before you change its type or currency.',
-            )
-          : t(
-              'feature.accounts.edit.notifications.error.message',
-              'A network or server error occurred. Please try again.',
-            ),
+        message,
         color: 'red',
       });
     }
