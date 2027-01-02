@@ -1,6 +1,8 @@
 import { ApiError, type GualletClient } from '@guallet/api-client';
 import {
+  AI_AGENTS_QUERY_KEY,
   AI_CHAT_SESSIONS_QUERY_KEY,
+  AI_PROVIDER_CONNECTIONS_QUERY_KEY,
   GualletClientProvider,
   onlineManager,
 } from '@guallet/api-react';
@@ -396,6 +398,55 @@ it('invalidates cached chat summaries when the agent name changes', async () => 
   await press('Save agent');
   await until(() =>
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true),
+  );
+});
+
+it('shows newer values until the user edits the form', async () => {
+  queryClient.setQueryData([AI_AGENTS_QUERY_KEY], [coach]);
+  let load!: (agents: object[]) => void;
+  api.ai.getAgents.mockReturnValueOnce(
+    new Promise((resolve) => {
+      load = resolve;
+    }),
+  );
+  api.ai.updateAgent.mockResolvedValue(coach);
+  show(<AiAgentScreen agentId="coach" />);
+  await until(() => expect(input('Name').props.value).toBe('Coach'));
+  await act(async () => load([{ ...coach, name: 'Planner' }]));
+  await until(() => expect(input('Name').props.value).toBe('Planner'));
+
+  await type('Name', 'Analyst');
+  api.ai.getAgents.mockResolvedValue([{ ...coach, name: 'Other' }]);
+  await act(() => queryClient.invalidateQueries());
+  expect(input('Name').props.value).toBe('Analyst');
+  await press('Save agent');
+  expect(api.ai.updateAgent).toHaveBeenCalledWith({
+    id: 'coach',
+    request: { name: 'Analyst', customPrompt: undefined },
+  });
+});
+
+it('has a new or changed provider in the list before it loads again', async () => {
+  const key = [AI_PROVIDER_CONNECTIONS_QUERY_KEY];
+  queryClient.setQueryData(key, [openai]);
+  api.ai.getProviderConnections.mockReturnValue(new Promise(() => {}));
+  api.ai.createProviderConnection.mockResolvedValue(router);
+  show(<NewAiProviderScreen />);
+  await type('Name', 'Router');
+  await type('API token', 'secret');
+  await press('Save provider');
+  await until(() =>
+    expect(queryClient.getQueryData(key)).toEqual([openai, router]),
+  );
+
+  const renamed = { ...openai, displayName: 'Work key' };
+  api.ai.updateProviderConnection.mockResolvedValue(renamed);
+  act(() => renderer.unmount());
+  show(<AiProviderScreen connectionId="openai-key" />);
+  await type('Name', 'Work key');
+  await press('Save provider');
+  await until(() =>
+    expect(queryClient.getQueryData(key)).toEqual([renamed, router]),
   );
 });
 

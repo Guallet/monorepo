@@ -16,7 +16,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { z } from 'zod';
-import { getChange, providerLabels } from '../aiSettings';
+import { getChange, hasSameValues, providerLabels } from '../aiSettings';
 import { FormButtons } from './FormButtons';
 import { ModelSheet } from './ModelSheet';
 import { PickerField } from './PickerField';
@@ -47,13 +47,14 @@ export function AgentForm({ agent, connections }: Readonly<AgentFormProps>) {
     useAiMutations();
   const [sheet, setSheet] = useState<'provider' | 'model' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [defaultValues] = useState(() => ({
+  const latestValues = {
     name: agent?.name ?? '',
     connectionId: agent?.connectionId ?? connections[0]?.id ?? '',
     modelId: agent?.modelId ?? '',
     modelName: agent?.modelName ?? agent?.modelId ?? '',
     customPrompt: agent?.customPrompt ?? '',
-  }));
+  };
+  const [defaultValues, setDefaultValues] = useState(latestValues);
 
   const form = useForm({
     defaultValues,
@@ -101,9 +102,14 @@ export function AgentForm({ agent, connections }: Readonly<AgentFormProps>) {
     },
   });
 
+  // The first ones can come from the cache. An edit must not be replaced.
+  const isTouched = useSelector(form.store, (state) => state.isTouched);
+  if (agent && !isTouched && !hasSameValues(latestValues, defaultValues)) {
+    setDefaultValues(latestValues);
+  }
   const isDirty = useSelector(
     form.store,
-    ({ values }) => JSON.stringify(values) !== JSON.stringify(defaultValues),
+    ({ values }) => !hasSameValues(values, defaultValues),
   );
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const finish = useFormExit({

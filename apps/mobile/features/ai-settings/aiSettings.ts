@@ -24,3 +24,7 @@ export function getProviderError(error: unknown): string {
 /** What to send for a field: nothing if the user left it as it was. */
 export const getChange = (value: string, before: string) =>
   value === before ? undefined : value;
+
+/** Whether a form still has the values it was loaded with. */
+export const hasSameValues = <T extends object>(values: T, others: T) =>
+  JSON.stringify(values) === JSON.stringify(others);

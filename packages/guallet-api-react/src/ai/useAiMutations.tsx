@@ -36,13 +36,23 @@ export function useAiMutations() {
     });
   };
 
+  /** Forms read the lists right after a change, before they load again. */
+  const storeItem = <T extends { id: string }>(listKey: string, item: T) => {
+    queryClient.setQueryData<T[]>([listKey], (items) => {
+      if (!items) return items;
+      if (!items.some(({ id }) => id === item.id)) return [...items, item];
+      return items.map((current) => (current.id === item.id ? item : current));
+    });
+  };
+
   const createProviderConnectionMutation = useUserScopedMutation({
     // Its variables have the API token.
     gcTime: 0,
     mutationFn: async (request: CreateAiProviderConnectionRequest) => {
       return await gualletClient.ai.createProviderConnection(request);
     },
-    onSuccess: () => {
+    onSuccess: (connection) => {
+      storeItem(AI_PROVIDER_CONNECTIONS_QUERY_KEY, connection);
       invalidateConnections();
     },
   });
@@ -59,7 +69,8 @@ export function useAiMutations() {
     }) => {
       return await gualletClient.ai.updateProviderConnection({ id, request });
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (connection, variables) => {
+      storeItem(AI_PROVIDER_CONNECTIONS_QUERY_KEY, connection);
       queryClient.removeQueries({
         queryKey: [AI_MODELS_QUERY_KEY, variables.id],
       });
@@ -85,7 +96,10 @@ export function useAiMutations() {
     mutationFn: async (request: CreateAiAgentRequest) => {
       return await gualletClient.ai.createAgent(request);
     },
-    onSuccess: invalidateAgents,
+    onSuccess: (agent) => {
+      storeItem(AI_AGENTS_QUERY_KEY, agent);
+      invalidateAgents();
+    },
   });
 
   const updateAgentMutation = useUserScopedMutation({
@@ -98,7 +112,8 @@ export function useAiMutations() {
     }) => {
       return await gualletClient.ai.updateAgent({ id, request });
     },
-    onSuccess: (_data, { request }) => {
+    onSuccess: (agent, { request }) => {
+      storeItem(AI_AGENTS_QUERY_KEY, agent);
       invalidateAgents();
       // Chat summaries include the agent's display name.
       if (request.name !== undefined) invalidateChats();

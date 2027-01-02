@@ -20,7 +20,12 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { z } from 'zod';
-import { getChange, getProviderError, providerLabels } from '../aiSettings';
+import {
+  getChange,
+  getProviderError,
+  hasSameValues,
+  providerLabels,
+} from '../aiSettings';
 import { FormButtons } from './FormButtons';
 import { PickerField } from './PickerField';
 
@@ -54,11 +59,12 @@ export function ProviderForm({
   } = useAiMutations();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [defaultValues] = useState(() => ({
+  const latestValues = {
     provider: connection?.provider ?? ('openai' as AiProvider),
     displayName: connection?.displayName ?? '',
     apiToken: '',
-  }));
+  };
+  const [defaultValues, setDefaultValues] = useState(latestValues);
 
   const form = useForm({
     defaultValues,
@@ -98,9 +104,14 @@ export function ProviderForm({
     },
   });
 
+  // The first ones can come from the cache. An edit must not be replaced.
+  const isTouched = useSelector(form.store, (state) => state.isTouched);
+  if (connection && !isTouched && !hasSameValues(latestValues, defaultValues)) {
+    setDefaultValues(latestValues);
+  }
   const isDirty = useSelector(
     form.store,
-    ({ values }) => JSON.stringify(values) !== JSON.stringify(defaultValues),
+    ({ values }) => !hasSameValues(values, defaultValues),
   );
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const finish = useFormExit({
