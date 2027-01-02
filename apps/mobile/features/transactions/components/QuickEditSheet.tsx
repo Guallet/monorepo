@@ -62,16 +62,12 @@ function QuickEdit({
   const [field, setField] = useState<'category' | 'notes'>('category');
   const [error, setError] = useState<string | null>(null);
   const isOpen = useRef(false);
-  const shownField = useRef(field);
   useEffect(() => {
     isOpen.current = true;
     return () => {
       isOpen.current = false;
     };
   }, []);
-  useEffect(() => {
-    shownField.current = field;
-  }, [field]);
 
   // The form is here to keep what the user wrote while the categories show.
   const initialNotes = transaction.notes ?? '';
@@ -100,18 +96,16 @@ function QuickEdit({
         if (isOpen.current) setError(text);
         else toast.error(text);
       });
-      // The user can have closed it, or gone to the categories.
-      if (isSaved && isOpen.current && shownField.current === 'notes') {
-        onClose();
-      }
+      if (isSaved && isOpen.current) onClose();
     },
   });
   const chosen = useSelector(form.store, ({ values }) => values.category);
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const selectedId = (chosen ?? { id: transaction.categoryId }).id ?? null;
 
   function chooseCategory(id: string | null) {
-    const { isSubmitting, values } = form.state;
-    if (values.notes === initialNotes || isSubmitting) {
+    if (form.state.isSubmitting) return;
+    if (form.state.values.notes === initialNotes) {
       onClose();
       if (!chosen && id === selectedId) return;
       void save(transaction.id, { categoryId: id }, 'Category saved');
@@ -132,6 +126,8 @@ function QuickEdit({
         ]}
       >
         <TabButton
+          // Choosing one closes the sheet, and the notes may fail to save.
+          disabled={isSubmitting}
           label="Category"
           selected={field === 'category'}
           onPress={() => setField('category')}
@@ -211,14 +207,21 @@ function QuickEdit({
 }
 
 function TabButton({
+  disabled = false,
   label,
   selected,
   onPress,
-}: Readonly<{ label: string; selected: boolean; onPress: () => void }>) {
+}: Readonly<{
+  disabled?: boolean;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}>) {
   let variant: 'filled' | 'outline' = 'outline';
   if (selected) variant = 'filled';
   return (
     <Button
+      disabled={disabled}
       onClick={onPress}
       selected={selected}
       style={styles.fill}

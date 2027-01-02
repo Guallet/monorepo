@@ -361,6 +361,8 @@ it('closes only the notes that were saved', async () => {
   await press('Notes');
   await press('Save notes');
   expect(input('Notes').props.disabled).toBe(true);
+  // Choosing one closes the sheet, which would lose notes that fail to save.
+  expect(button('Category')!.props.disabled).toBe(true);
   await act(async () => byType('bottom-sheet').props.onClose());
 
   await pressRow('Quick edit Lunch');
