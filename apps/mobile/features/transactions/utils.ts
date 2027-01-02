@@ -3,7 +3,10 @@ import { formatMoney } from '@/utils/formatMoney';
 import type { DateFormat } from '@guallet/api-client';
 import type { Transaction } from '@guallet/api-react';
 import { DateRangePreset } from './models';
-import { formatPreferenceDate } from '@/utils/formatPreferenceDate';
+import {
+  formatPreferenceDate,
+  parsePreferenceDate,
+} from '@/utils/formatPreferenceDate';
 
 export function startOfDay(date: Date): Date {
   const result = new Date(date);
@@ -73,11 +76,9 @@ export function groupTransactionsByDate(
   const grouped = new Map<string, Transaction[]>();
 
   for (const transaction of transactions) {
-    const key = [
-      transaction.date.getFullYear(),
-      transaction.date.getMonth(),
-      transaction.date.getDate(),
-    ].join('-');
+    // Transactions are stored by UTC day: the local one can be the day before.
+    const day = parsePreferenceDate(transaction.date);
+    const key = [day.getFullYear(), day.getMonth(), day.getDate()].join('-');
     const current = grouped.get(key) ?? [];
     current.push(transaction);
     grouped.set(key, current);

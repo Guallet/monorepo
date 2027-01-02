@@ -16,6 +16,10 @@ export class SavingGoal extends BaseDbEntity {
   @Column({ type: 'decimal' })
   target_amount: number;
 
+  /** ISO 4217. The target and the balances that count towards it use it. */
+  @Column()
+  currency: string;
+
   @Column({ type: 'timestamp', nullable: true })
   target_date?: Date | null;
 

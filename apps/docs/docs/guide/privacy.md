@@ -36,6 +36,7 @@ run it yourself.
 
 ## Close your account
 
-Open **Settings → Danger zone → Close account**. This permanently deletes your
-accounts, transactions, budgets, goals and everything else in your account.
+Open **Settings → Danger zone → Close account**, on the web or in the mobile app.
+This permanently deletes your accounts, transactions, budgets, goals and
+everything else in your account.
 It can't be undone, so export first if you want a copy.

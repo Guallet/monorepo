@@ -12,7 +12,10 @@ import { useUserSettingsMutations } from './useUserSettingsMutations';
  */
 export function useSaveInitialLanguage(languageTags: readonly string[]) {
   const { settings } = useUserSettings();
-  const { updateUserSettingsMutation } = useUserSettingsMutations();
+  // Nobody sees this fail or tries again, so it waits for the connection.
+  const { updateUserSettingsMutation } = useUserSettingsMutations({
+    networkMode: 'online',
+  });
   const { mutate } = updateUserSettingsMutation;
 
   const language = languageTags

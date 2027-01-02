@@ -18,6 +18,8 @@ import {
   BuildingBankIcon,
   CalculatorIcon,
   CategoryIcon,
+  DeleteIcon,
+  EditIcon,
   FileImportIcon,
   HomeIcon,
   MailIcon,
@@ -290,6 +292,15 @@ export default function SettingsScreen() {
           </View>
         )}
 
+        <SettingsSection title="Profile">
+          <SettingsRow
+            icon={<EditIcon size={22} color={colors.accent.primary} />}
+            label="Edit profile"
+            onPress={() => router.push('/profile')}
+            showChevron
+          />
+        </SettingsSection>
+
         <PreferencesSection />
 
         <SettingsSection title="Institutions">
@@ -375,6 +386,16 @@ export default function SettingsScreen() {
             isLoading={isSigningOut}
             label="Sign out"
             onPress={confirmSignOut}
+          />
+        </SettingsSection>
+
+        <SettingsSection title="Danger zone">
+          <SettingsRow
+            destructive
+            icon={<DeleteIcon size={22} color={colors.status.error} />}
+            label="Close account"
+            onPress={() => router.push('/profile/close-account')}
+            showChevron
           />
         </SettingsSection>
         <View style={[styles.appInfo, { gap: spacing.xs }]}>

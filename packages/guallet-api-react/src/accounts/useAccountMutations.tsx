@@ -6,15 +6,16 @@ import {
 } from '@guallet/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { PROPERTIES_QUERY_KEY } from '../properties/propertyCache';
+import { refreshAfterAccountChange } from './refreshAfterAccountChange';
 import { useGualletClient } from './../GualletClientProvider';
 
 const ACCOUNTS_QUERY_KEY = 'accounts';
+const SAVING_GOALS_QUERY_KEY = 'savingGoals';
 // What an account's transactions and balance count towards.
 const DEPENDENT_QUERY_KEYS = [
   'transactions',
   'budgets',
   'reports',
-  'savingGoals',
   'openbanking',
 ];
 
@@ -27,6 +28,8 @@ export function useAccountMutations() {
       queryClient.invalidateQueries({ queryKey: [ACCOUNTS_QUERY_KEY] }),
       // A mortgage's balance changes the equity of its property.
       queryClient.invalidateQueries({ queryKey: [PROPERTIES_QUERY_KEY] }),
+      // Goals add up the balances, and follow the currency.
+      queryClient.invalidateQueries({ queryKey: [SAVING_GOALS_QUERY_KEY] }),
     ]);
   };
 
@@ -34,7 +37,7 @@ export function useAccountMutations() {
     mutationFn: async ({ request }: { request: CreateAccountRequest }) => {
       return await gualletClient.accounts.create(request);
     },
-    onSuccess: invalidateCacheData,
+    onSuccess: () => refreshAfterAccountChange(queryClient),
     onError: async (error) => {
       console.error(error);
     },
@@ -50,7 +53,7 @@ export function useAccountMutations() {
     }) => {
       return await gualletClient.accounts.update(id, request);
     },
-    onSuccess: invalidateCacheData,
+    onSuccess: () => refreshAfterAccountChange(queryClient),
     onError: async (error) => {
       console.error(error);
     },
