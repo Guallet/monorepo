@@ -167,6 +167,9 @@ Failed health checks are not reported.
 Reports leave out cookies, request bodies, query strings and IP addresses, and the
 screen is not recorded.
 
+Stack traces show minified code. The build doesn't publish source maps, and only
+the official webapp uploads them to its own Sentry project.
+
 :::note
 
 These are built into the webapp's files. After a change, build the webapp again;

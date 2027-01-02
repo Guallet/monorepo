@@ -35,6 +35,9 @@ export default defineConfig({
       org: 'guallet',
       project: 'webapp',
       telemetry: false,
+      // The plugin makes source maps when it has a token to upload them with.
+      // This keeps them out of dist, where anyone could download them.
+      sourcemaps: { delete: true },
     }),
   ],
 
@@ -42,9 +45,5 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-  },
-
-  build: {
-    sourcemap: true,
   },
 });
