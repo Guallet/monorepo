@@ -34,10 +34,10 @@ export function Title({
     : typography.sizes[titleOrderToSize[order]];
 
   const titleStyle = [
-    styles.base,
     {
       color: colors.text.primary,
       fontSize,
+      lineHeight: fontSize * typography.lineHeights.tight,
       fontWeight: (order <= 2 ? 'bold' : order <= 4 ? '600' : '500') as
         | 'bold'
         | '600'
@@ -60,9 +60,6 @@ export function Title({
 }
 
 const styles = StyleSheet.create({
-  base: {
-    lineHeight: 1.2,
-  },
   nowrap: {
     flexWrap: 'nowrap',
   },

@@ -1,16 +1,14 @@
 import type { MoneyFormatOptions } from '@guallet/money';
 import { formatMoney } from '@/utils/formatMoney';
+import { sumAmounts } from '@/utils/sumAmounts';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useAccounts, useAccountCharts } from '@guallet/api-react';
+import { useAccounts, useTransactionTotals } from '@guallet/api-react';
 import { useTheme } from '@guallet/luna-mobile';
-import { useDashboardDateRange } from '../hooks/useDashboardDateRange';
 import { useOwnedPropertyValues } from '@/features/properties/useOwnedPropertyValues';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
-import {
-  groupBalancesByCurrency,
-  type CurrencyAmount,
-} from '../utils/currencyTotals';
+import type { Period } from '../models/period';
+import { groupBalancesByCurrency } from '../utils/currencyTotals';
 
 function formatCurrency(
   amount: number,
@@ -24,11 +22,7 @@ function formatCurrency(
   });
 }
 
-interface WealthCardProps {
-  monthDeltas: CurrencyAmount[] | null;
-}
-
-export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
+export function WealthCard({ period }: Readonly<{ period: Period }>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
   const { defaultCurrency } = useMobileUserPreferences();
   const {
@@ -42,15 +36,10 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
     mayBeIncomplete,
   } = useOwnedPropertyValues();
 
-  const firstAccountId = accounts[0]?.id ?? '';
-  const { startDate: chartStartDate, endDate: chartEndDate } =
-    useDashboardDateRange({ yearsAgo: 1 });
-
-  const { data: chartData } = useAccountCharts(
-    firstAccountId,
-    chartStartDate,
-    chartEndDate,
-  );
+  const { totals } = useTransactionTotals({
+    startDate: period.startDate,
+    endDate: period.endDate,
+  });
 
   const balances = useMemo(
     () =>
@@ -60,29 +49,17 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
       ),
     [accounts, propertyValues, defaultCurrency],
   );
-  const singleCurrencyDelta =
+  let netCashflow: number | null = null;
+  if (
     balances.length === 1 &&
-    monthDeltas?.length === 1 &&
-    balances[0].currency === monthDeltas[0].currency
-      ? monthDeltas[0]
-      : null;
-
-  const sparklineBars = useMemo(() => {
-    const raw = chartData?.chart ?? [];
-    const months =
-      raw.length > 0
-        ? raw.slice(-12)
-        : Array.from({ length: 12 }, (_, i) => ({
-            total_in: i % 3 === 0 ? 500 : 300,
-            total_out: 200 + i * 10,
-          }));
-    const values = months.map((m) => Math.abs(m.total_in - m.total_out));
-    const maxVal = Math.max(...values, 1);
-    return values.map((v, i) => ({
-      ratio: Math.max(0.1, v / maxVal),
-      isLast: i === values.length - 1,
-    }));
-  }, [chartData]);
+    totals.length === 1 &&
+    balances[0].currency === totals[0].currency
+  ) {
+    netCashflow = sumAmounts(
+      [totals[0].income, -totals[0].spending],
+      totals[0].currency,
+    );
+  }
 
   // The total needs both.
   if (accountsLoading || propertiesLoading) {
@@ -125,7 +102,8 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
     );
   }
 
-  const isDeltaPositive = (singleCurrencyDelta?.amount ?? 0) >= 0;
+  let direction = '↑ +';
+  if ((netCashflow ?? 0) < 0) direction = '↓ ';
 
   return (
     <View style={cardStyle}>
@@ -167,7 +145,7 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
         </Text>
       )}
 
-      {singleCurrencyDelta && (
+      {netCashflow !== null && (
         <Text
           style={[
             styles.delta,
@@ -177,32 +155,11 @@ export function WealthCard({ monthDeltas }: Readonly<WealthCardProps>) {
             },
           ]}
         >
-          {isDeltaPositive ? '↑' : '↓'} {isDeltaPositive ? '+' : ''}
-          {formatCurrency(
-            singleCurrencyDelta.amount,
-            singleCurrencyDelta.currency,
-          )}
-          {' net cashflow · 30D'}
+          {direction}
+          {formatCurrency(netCashflow, balances[0].currency)}
+          {` net cashflow · ${period.label}`}
         </Text>
       )}
-
-      <View style={styles.sparkline}>
-        {sparklineBars.map((bar, i) => (
-          <View
-            key={i}
-            style={[
-              styles.bar,
-              {
-                height: Math.max(4, bar.ratio * 36),
-                backgroundColor: bar.isLast
-                  ? colors.button.onPrimary.default
-                  : colors.button.onPrimaryMuted.default,
-                borderRadius: borderRadius.xs,
-              },
-            ]}
-          />
-        ))}
-      </View>
     </View>
   );
 }
@@ -226,15 +183,5 @@ const styles = StyleSheet.create({
   },
   delta: {
     marginTop: 2,
-  },
-  sparkline: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-    marginTop: 16,
-    height: 36,
-  },
-  bar: {
-    flex: 1,
   },
 });
