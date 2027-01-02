@@ -97,6 +97,65 @@ function setup() {
   };
 }
 
+describe('bank authorization callback', () => {
+  const authorize = async (redirectUrl: string) => {
+    const { connections, userCredentials } = setup();
+    const start = vi.fn().mockResolvedValue({
+      remoteId: 'remote',
+      redirectUrl: 'https://bank.example',
+    });
+    const settings: Record<string, unknown> = {
+      'auth.baseUrl': 'https://api.example/v1/',
+      'auth.allowedOrigins': ['https://app.example'],
+    };
+    const config = {
+      get: (key: string) => settings[key],
+      getOrThrow: (key: string) => settings[key],
+    };
+    const service = new OpenbankingService(
+      connections as never,
+      { get: () => ({ authorize: start }) } as never,
+      userCredentials as never,
+      config as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    await service.authorize({
+      userId: 'user',
+      id: 'connection',
+      input: { institutionId: 'bank', redirectUrl },
+    });
+    const url = new URL(
+      (start.mock.lastCall as [{ redirectUrl: string }])[0].redirectUrl,
+    );
+    expect(url.searchParams.get('connectionId')).toBe('connection');
+    expect(url.searchParams.has('authorizationId')).toBe(true);
+    return url.origin + url.pathname;
+  };
+
+  it('returns to the webapp, or to the page that opens the app', async () => {
+    await expect(
+      authorize('https://app.example/bank-connections/callback'),
+    ).resolves.toBe('https://app.example/bank-connections/callback');
+    await expect(
+      authorize('guallet://bank-connections/callback'),
+    ).resolves.toBe('https://api.example/v1/openbanking/mobile-callback');
+  });
+
+  it.each([
+    'https://evil.example/callback',
+    'guallet://evil',
+    'guallet://bank-connections/callback?x=1',
+    'https://user:pass@app.example/',
+  ])('refuses %s', async (redirectUrl) => {
+    await expect(authorize(redirectUrl)).rejects.toThrow(
+      'Callback origin is not allowed',
+    );
+  });
+});
+
 describe('scheduled bank sync categorization notifications', () => {
   it('notifies the connection owner after a scheduled sync imports new transactions', async () => {
     const { service, notifications, data, manager } = setup();

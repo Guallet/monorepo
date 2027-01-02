@@ -23,7 +23,8 @@ vars:post-response {
 
 docs {
   Only for providers that use bank authorization (Nordigen). The
-  redirectUrl origin must be listed in ALLOWED_CORS_ORIGINS.
+  redirectUrl origin must be listed in ALLOWED_CORS_ORIGINS, or be
+  guallet://bank-connections/callback for the mobile app.
   Open the returned redirectUrl in a browser to approve access at the bank,
   then run Complete authorization.
 }
