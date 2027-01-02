@@ -7,7 +7,11 @@ import {
 import { useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useCategories } from '@guallet/api-react';
+import {
+  useCategories,
+  useSeedDefaultCategoriesMutation,
+} from '@guallet/api-react';
+import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { buildCategoryPickerTree } from '@/components/category-picker/categoryPicker.utils';
 import {
@@ -20,8 +24,10 @@ import { CategoryManagementRow } from '../components/CategoryManagementRow';
 export default function CategoryListScreen() {
   const { colors, spacing, borderRadius } = useTheme();
   const router = useRouter();
-  const { categories, isLoading, isError, isRefetching, refetch } =
+  const { categories, isLoading, isError, isRefetching, refetch, fetchStatus } =
     useCategories();
+  const seedMutation = useSeedDefaultCategoriesMutation();
+  const [seedError, setSeedError] = useState<string>();
   const [query, setQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const tree = useMemo(
@@ -29,6 +35,19 @@ export default function CategoryListScreen() {
     [categories, query],
   );
 
+  let seedLabel = 'Create default categories';
+  if (seedMutation.isPending) seedLabel = 'Creating…';
+
+  async function seed() {
+    setSeedError(undefined);
+    try {
+      await onlineOnly(() => seedMutation.mutateAsync());
+    } catch (error) {
+      setSeedError(
+        changeErrorMessage(error, 'Couldn’t create the categories. Try again.'),
+      );
+    }
+  }
   function edit(id: string) {
     router.push({
       pathname: '/(protected)/categories/[id]',
@@ -99,12 +118,25 @@ export default function CategoryListScreen() {
             onAction={() => void refetch()}
           />
         )}
-        {!isLoading && !isError && categories.length === 0 && (
+        {!isError && fetchStatus === 'paused' && (
           <CategoryState
-            title="No categories yet"
-            body="Create your first category to organise transactions."
+            title="You’re offline"
+            body="Categories will refresh when you reconnect."
           />
         )}
+        {!isLoading &&
+          !isError &&
+          fetchStatus !== 'paused' &&
+          categories.length === 0 && (
+            <CategoryState
+              title="No categories yet"
+              body="Start with the default categories, or create your own."
+              action={seedLabel}
+              onAction={() => void seed()}
+              error={seedError}
+              isPending={seedMutation.isPending}
+            />
+          )}
         {!isLoading &&
           !isError &&
           categories.length > 0 &&

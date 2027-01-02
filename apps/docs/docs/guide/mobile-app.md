@@ -43,6 +43,11 @@ its category or notes without opening it.
 The mobile inbox shows the suggestions of your rules and of your suggestion
 service. Set both up on the web.
 
+## Categories
+
+Open **Settings → Categories** to add, edit and delete categories. If you have
+none, the app offers to create the default ones, as the web does.
+
 ## Lock the app
 
 Turn on **Settings → Security → Require biometrics on app open** to ask for your

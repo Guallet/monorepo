@@ -1,4 +1,8 @@
-import type { CreateBudgetRequest } from '@guallet/api-client';
+import type {
+  BudgetDto,
+  CreateBudgetRequest,
+  UpdateBudgetRequest,
+} from '@guallet/api-client';
 import { Currency } from '@guallet/money';
 
 export type BudgetFormValues = {
@@ -26,6 +30,25 @@ export function getAllowedBudgetCurrencies(
     currencies.push(existingBudgetCurrency.toUpperCase());
   }
   return [...new Set(currencies)];
+}
+
+/** Only what the user changed: the rest may be newer on the server. */
+export function budgetChanges(
+  request: CreateBudgetRequest,
+  budget: BudgetDto,
+): UpdateBudgetRequest {
+  const changes: UpdateBudgetRequest = {};
+  if (request.name !== budget.name) changes.name = request.name;
+  if (request.amount !== budget.amount) changes.amount = request.amount;
+  if (request.currency !== budget.currency) changes.currency = request.currency;
+  if (request.colour !== budget.colour) changes.colour = request.colour;
+  if (request.icon !== budget.icon) changes.icon = request.icon;
+  const before = new Set(budget.categories);
+  const after = new Set(request.categories);
+  if (before.size !== after.size || [...after].some((id) => !before.has(id))) {
+    changes.categories = request.categories;
+  }
+  return changes;
 }
 
 export function validateBudgetForm(
