@@ -81,11 +81,8 @@ export class UsersController {
   @ApiNoContentResponse({ description: 'The user was deleted' })
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteUser(
-    @RequestUser() user: UserPrincipal,
-  ): Promise<{ message: string }> {
+  async deleteUser(@RequestUser() user: UserPrincipal): Promise<void> {
     await this.usersService.removeUser(user.id);
-    return { message: 'User deleted successfully' };
   }
 
   @ApiOperation({ summary: 'getUserSettings' })
