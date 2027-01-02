@@ -50,6 +50,10 @@ vi.mock('@guallet/luna-mobile', async () => {
     await import('../../../packages/guallet-luna-mobile/src/theme/DefaultTheme');
   return { useTheme: () => DefaultTheme };
 });
+vi.mock('@/features/app-lock/AppLockProvider', () => ({
+  useAppLock: () => ({ isLocked: false }),
+}));
+vi.mock('@/features/app-lock/LockScreen', () => ({ LockScreen: 'lock' }));
 vi.mock('@/hooks/navigation-screen-options', () => ({
   useNavigationScreenOptions: () => ({}),
 }));
