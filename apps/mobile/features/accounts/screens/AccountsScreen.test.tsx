@@ -9,6 +9,7 @@ import type { ElementType, ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const preferences = vi.hoisted(() => ({ languageTag: 'en-GB' }));
 vi.mock('react-native', () => ({
   Pressable: 'pressable',
   RefreshControl: 'refresh-control',
@@ -28,6 +29,9 @@ vi.mock('@guallet/luna-mobile', async () => {
     KeyboardAwareScrollView: 'scroll-view',
   };
 });
+vi.mock('@/features/settings/useMobileUserPreferences', () => ({
+  useMobileUserPreferences: () => ({ languageTag: preferences.languageTag }),
+}));
 vi.mock('../components/AccountRow', () => ({ AccountRow: 'account-row' }));
 vi.mock('../components/AccountTypeIcon', () => ({
   AccountTypeIcon: 'account-type-icon',
@@ -98,6 +102,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => renderer.unmount());
   queryClient.clear();
+  preferences.languageTag = 'en-GB';
   onlineManager.setOnline(true);
 });
 
@@ -122,6 +127,13 @@ describe('AccountsScreen', () => {
 
     properties.answer([home]);
     await until(() => expect(refreshControl().refreshing).toBe(false));
+  });
+
+  it('formats the totals for the locale of the user', async () => {
+    preferences.languageTag = 'es-ES';
+    render();
+    await until(() => expect(text()).toContain('200.100,00'));
+    expect(text()).not.toContain('200,100.00');
   });
 
   it('retries both when both failed', async () => {

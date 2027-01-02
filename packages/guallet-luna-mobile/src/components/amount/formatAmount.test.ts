@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { formatAmount } from './formatAmount';
 
+/** Intl separates some amounts and symbols with a non-breaking space. */
+const format = (...args: Parameters<typeof formatAmount>) =>
+  formatAmount(...args).replace(/\u00a0/g, ' ');
+
 describe('formatAmount', () => {
   it.each([
     [1234.5, 'GBP', '£1,234.50'],
@@ -8,12 +12,17 @@ describe('formatAmount', () => {
     [0, 'GBP', '£0.00'],
     [-1500, 'JPY', '-¥1,500'],
     [1.2345, 'KWD', 'KWD 1.235'],
-  ])('formats %d %s with its symbol, digits and sign', (amount, code, text) => {
-    // Intl separates a code from the amount with a non-breaking space.
-    expect(formatAmount(amount, code).replace(/\u00a0/g, ' ')).toBe(text);
+  ])('formats %d %s as en-GB by default', (amount, code, text) => {
+    expect(format(amount, code)).toBe(text);
+  });
+
+  it('follows the locale', () => {
+    expect(format(-12345.6, 'EUR', 'es-ES')).toBe('-12.345,60 €');
+    expect(format(12345.6, 'USD', 'en-US')).toBe('$12,345.60');
   });
 
   it('shows the code of an unknown currency', () => {
-    expect(formatAmount(-3.5, 'ZZZ')).toBe('-3.5 ZZZ');
+    expect(format(-3.5, 'ZZZ')).toBe('-ZZZ 3.50');
+    expect(format(-3.5, 'POINTS')).toBe('-3.5 POINTS');
   });
 });

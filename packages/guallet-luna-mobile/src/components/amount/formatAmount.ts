@@ -1,14 +1,18 @@
-import { InvalidCurrencyError, Money } from '@guallet/money';
-
-/** The app is only in English for now. */
-const LOCALE = 'en-GB';
-
 /** Keeps the sign, and shows an unknown saved currency by its code. */
-export function formatAmount(amount: number, currencyCode: string): string {
+export function formatAmount(
+  amount: number,
+  currencyCode: string,
+  locale = 'en-GB',
+): string {
   try {
-    return Money.fromCurrencyCode({ amount, currencyCode }).format(LOCALE);
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: currencyCode,
+      currencyDisplay: 'narrowSymbol',
+    }).format(amount);
   } catch (error) {
-    if (!(error instanceof InvalidCurrencyError)) throw error;
+    // Intl refuses a code that is not three letters.
+    if (!(error instanceof RangeError)) throw error;
     return `${amount} ${currencyCode}`;
   }
 }

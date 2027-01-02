@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountDto } from '@guallet/api-client';
 import { AmountDisplay, useTheme } from '@guallet/luna-mobile';
-import { InstitutionAvatar } from './InstitutionAvatar';
+import { AccountImage } from '@/components/avatars';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
 
 export function AccountRow({
@@ -9,12 +10,13 @@ export function AccountRow({
   onPress,
 }: Readonly<{ account: AccountDto; onPress: () => void }>) {
   const { colors, spacing, typography } = useTheme();
+  const { languageTag } = useMobileUserPreferences();
   const isNegative = account.balance.amount < 0;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${account.name}, ${formatAccountCurrency(account.balance.amount, account.currency)}`}
+      accessibilityLabel={`Open ${account.name}, ${formatAccountCurrency(account.balance.amount, account.currency, { locale: languageTag })}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -26,8 +28,8 @@ export function AccountRow({
         },
       ]}
     >
-      <InstitutionAvatar
-        fallbackName={account.name}
+      <AccountImage
+        name={account.name}
         institutionId={account.institutionId}
         size={42}
       />
@@ -56,6 +58,7 @@ export function AccountRow({
         <AmountDisplay
           amount={account.balance.amount}
           currencyCode={account.currency}
+          locale={languageTag}
           style={[styles.amount, isNegative && { color: colors.status.error }]}
         />
         <Text style={[styles.chevron, { color: colors.text.secondary }]}>

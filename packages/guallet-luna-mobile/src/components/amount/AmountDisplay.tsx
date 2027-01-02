@@ -6,6 +6,8 @@ export interface AmountDisplayProps {
   amount: number;
   /** ISO 4217 code. It sets the symbol and the number of decimals. */
   currencyCode: string;
+  /** BCP 47 tag from the user's settings. Defaults to `en-GB`. */
+  locale?: string;
   /** Overrides the default typography and colour. */
   style?: StyleProp<TextStyle>;
 }
@@ -14,6 +16,7 @@ export interface AmountDisplayProps {
 export function AmountDisplay({
   amount,
   currencyCode,
+  locale,
   style,
 }: Readonly<AmountDisplayProps>) {
   const { colors, typography } = useTheme();
@@ -27,7 +30,7 @@ export function AmountDisplay({
         style,
       ]}
     >
-      {formatAmount(amount, currencyCode)}
+      {formatAmount(amount, currencyCode, locale)}
     </Text>
   );
 }

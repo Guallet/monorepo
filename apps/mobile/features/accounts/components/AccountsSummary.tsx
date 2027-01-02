@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AccountDto, MoneyDto } from '@guallet/api-client';
 import { useTheme } from '@guallet/luna-mobile';
 import { groupAmountsByCurrency, sumAmounts } from '@/utils/sumAmounts';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { formatAccountCurrency } from '../models/account';
 
 export function AccountsSummary({
@@ -10,6 +11,7 @@ export function AccountsSummary({
   propertyValues,
 }: Readonly<{ accounts: AccountDto[]; propertyValues: MoneyDto[] }>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
+  const { languageTag: locale } = useMobileUserPreferences();
   const summary = useMemo(() => {
     const balances = groupAmountsByCurrency([
       ...accounts.map((account) => ({
@@ -80,7 +82,7 @@ export function AccountsSummary({
               },
             ]}
           >
-            {formatAccountCurrency(values.total, currency)}
+            {formatAccountCurrency(values.total, currency, { locale })}
           </Text>
         ))}
       </View>
@@ -115,7 +117,8 @@ export function AccountsSummary({
                 { color: colors.button.onPrimary.default },
               ]}
             >
-              Assets {formatAccountCurrency(values.assets, currency)}
+              Assets{' '}
+              {formatAccountCurrency(values.assets, currency, { locale })}
             </Text>
             <Text
               style={[
@@ -123,7 +126,8 @@ export function AccountsSummary({
                 { color: colors.button.onPrimary.default },
               ]}
             >
-              Liabilities {formatAccountCurrency(values.liabilities, currency)}
+              Liabilities{' '}
+              {formatAccountCurrency(values.liabilities, currency, { locale })}
             </Text>
           </View>
         ))}
