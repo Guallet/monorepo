@@ -43,34 +43,53 @@ export interface TextSelection {
 }
 
 /**
- * Whether the edit put a separator in the text, which the number pad doesn't
- * have. Typing and deleting can leave the same text: it takes the last two
- * selections to tell them apart, because Android can report the cursor after
- * the edit before it reports the edit.
+ * What the edit wrote, and whether over a selection. Null if the selections
+ * don't explain the edit. Typing and deleting can leave the same text: it takes
+ * the last two selections to tell them apart, because Android can report the
+ * cursor after the edit before it reports the edit.
  */
-function hasPastedSeparator(
+function getWritten(
   text: string,
   previous: string,
   selections: TextSelection[],
-): boolean {
-  const pastesOver = ({ start, end }: TextSelection) => {
-    const after = previous.slice(end);
+): { written: string; isReplacement: boolean } | null {
+  const writtenOver = ({ start, end }: TextSelection) => {
     const before = previous.slice(0, start);
-    return (
+    const after = previous.slice(end);
+    const isExplained =
       text.length >= before.length + after.length &&
       text.startsWith(before) &&
-      text.endsWith(after) &&
-      text.slice(start, text.length - after.length).includes(',')
-    );
+      text.endsWith(after);
+    if (!isExplained) return null;
+    return {
+      written: text.slice(start, text.length - after.length),
+      isReplacement: end > start,
+    };
   };
   const [latest, earlier] = [...selections].reverse();
-  if (!latest) return false;
-  if (pastesOver(latest)) return true;
+  if (!latest) return null;
   const isCursorAfterEdit =
     earlier &&
     latest.start === latest.end &&
     latest.start === text.length - (previous.length - earlier.end);
-  return Boolean(isCursorAfterEdit) && pastesOver(earlier);
+  return (
+    writtenOver(latest) ?? (isCursorAfterEdit ? writtenOver(earlier) : null)
+  );
+}
+
+/**
+ * The text after deleting a separator, without the digit before it too. The
+ * separator alone would be written back, and the key would seem broken.
+ */
+function deleteBeforeSeparator(text: string, previous: string): string {
+  let index = previous.indexOf(',');
+  while (index > 0) {
+    if (text === previous.slice(0, index) + previous.slice(index + 1)) {
+      return text.slice(0, index - 1) + text.slice(index);
+    }
+    index = previous.indexOf(',', index + 1);
+  }
+  return text;
 }
 
 /** Writes the thousands separators of whole pounds: "35000" is "35,000". */
@@ -80,15 +99,22 @@ export function groupPounds(
   selections: TextSelection[] = [],
 ): string {
   if (!/^[\d,]*$/.test(text)) return text;
-  if (hasPastedSeparator(text, previous, selections)) return text;
+  const edit = getWritten(text, previous, selections);
+  // The number pad has no separator, so this was pasted.
+  if (edit?.written.includes(',')) return text;
   // Only regroup existing separators while the same number is being edited. A
   // pasted decimal comma must never turn into a larger salary.
   const editing =
     /^\d{1,3}(,\d{3})+$/.test(previous) &&
-    (isSingleEdit(text, previous) || isSameNumber(text, previous));
+    (edit?.isReplacement ||
+      isSingleEdit(text, previous) ||
+      isSameNumber(text, previous));
   const isGrouped = /^0\d{0,2}(,\d{3})+$/.test(text);
   if (/,\d/.test(text) && !editing && !isGrouped) return text;
-  const digits = digitsOf(text).replace(/^0+(?=\d)/, '');
+  const edited = edit?.isReplacement
+    ? text
+    : deleteBeforeSeparator(text, previous);
+  const digits = digitsOf(edited).replace(/^0+(?=\d)/, '');
   const groups: string[] = [];
   for (let end = digits.length; end > 0; end -= 3) {
     groups.unshift(digits.slice(Math.max(0, end - 3), end));

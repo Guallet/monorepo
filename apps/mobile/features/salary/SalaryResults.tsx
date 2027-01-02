@@ -4,7 +4,7 @@ import {
   institutionStyles,
 } from '@/features/institutions/components/InstitutionUi';
 import type { IncomeFrequency, SalaryResult } from '@guallet/calculators';
-import { useTheme } from '@guallet/luna-mobile';
+import { useTheme, useThemeMode } from '@guallet/luna-mobile';
 import { Text, View } from 'react-native';
 import { OptionGroup } from './OptionGroup';
 import {
@@ -21,6 +21,14 @@ interface SalaryResultsProps {
   onPeriodChange: (period: IncomeFrequency) => void;
 }
 
+/** Of the text of an amount, readable in both appearances. */
+function useAmountColor(isNegative: boolean): string {
+  const { colors } = useTheme();
+  const isDarkMode = useThemeMode() === 'dark';
+  if (isNegative) return colors.status.error;
+  return isDarkMode ? colors.support.primary : colors.support.dark;
+}
+
 export function SalaryResults({
   result,
   period,
@@ -28,8 +36,7 @@ export function SalaryResults({
 }: Readonly<SalaryResultsProps>) {
   const { colors, spacing, typography } = useTheme();
   const pay = formatPounds(result.takeHomeMonthly);
-  let payColor = colors.support.dark;
-  if (result.takeHomeMonthly < 0) payColor = colors.status.error;
+  const payColor = useAmountColor(result.takeHomeMonthly < 0);
   const otherPays = `${formatPounds(result.takeHomeAnnual)} a year · ${formatPounds(result.takeHomeWeekly)} a week`;
 
   return (
@@ -80,8 +87,7 @@ export function SalaryResults({
 function BreakdownRowView({ row }: Readonly<{ row: BreakdownRow }>) {
   const { colors, spacing, typography } = useTheme();
   let labelColor = colors.text.primary;
-  let amountColor = colors.support.dark;
-  if (row.isNegative) amountColor = colors.status.error;
+  const amountColor = useAmountColor(row.isNegative);
   let fontSize = typography.sizes.md;
   let fontWeight: '400' | '700' = '400';
   let marginLeft = 0;

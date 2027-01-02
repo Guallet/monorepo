@@ -12,11 +12,13 @@ vi.mock('react-native', () => ({
   View: 'view',
 }));
 vi.mock('expo-image', () => ({ Image: 'image' }));
+const appearance = vi.hoisted(() => ({ mode: 'light' }));
 vi.mock('@guallet/luna-mobile', async () => {
-  const { DefaultTheme } =
+  const { DarkTheme, DefaultTheme } =
     await import('../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme');
   return {
-    useTheme: () => DefaultTheme,
+    useTheme: () => (appearance.mode === 'dark' ? DarkTheme : DefaultTheme),
+    useThemeMode: () => appearance.mode,
     Button: 'luna-button',
     KeyboardAwareScrollView: 'scroll-view',
     TextInput: 'text-input',
@@ -31,7 +33,10 @@ vi.mock('@/features/institutions/institutions', () => ({
   institutionInitials: vi.fn(),
 }));
 
-import { DefaultTheme } from '../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme';
+import {
+  DarkTheme,
+  DefaultTheme,
+} from '../../../../packages/guallet-luna-mobile/src/theme/DefaultTheme';
 import { SalaryCalculatorScreen } from './SalaryCalculatorScreen';
 import { getSalaryBreakdown } from './salaryBreakdown';
 import { groupPounds, parsePercentage, parsePounds } from './salaryInput';
@@ -59,6 +64,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => renderer.unmount());
+  appearance.mode = 'light';
   vi.unstubAllGlobals();
 });
 
@@ -193,7 +199,8 @@ it.each([
   ['a digit that adds a group', '1235,000', '235,000', '1,235,000'],
   ['a deletion in the middle', '1,34,567', '1,234,567', '134,567'],
   ['a deletion at the start', ',567', '1,567', '567'],
-  ['a deleted separator', '1234,567', '1,234,567', '1,234,567'],
+  ['a deleted first separator', '1234,567', '1,234,567', '234,567'],
+  ['a deleted second separator', '1,234567', '1,234,567', '123,567'],
   ['no change', '35,000', '35,000', '35,000'],
 ])('groups the thousands after %s', (_edit, text, previous, expected) => {
   expect(groupPounds(text, previous)).toBe(expected);
@@ -299,4 +306,41 @@ it.each([
     income().onChangeText('35,00');
   });
   expect(income().value).toBe(expected);
+});
+
+it.each([
+  ['typing over the end', '35,5', '35,000', { start: 3, end: 6 }, '355'],
+  [
+    'typing over the middle',
+    '1,29567',
+    '1,234,567',
+    { start: 3, end: 6 },
+    '129,567',
+  ],
+  ['pasting over everything', '1234', '1,234', { start: 0, end: 5 }, '1,234'],
+  ['pasting a decimal', '35,50', '35,000', { start: 2, end: 6 }, '35,50'],
+])(
+  'writes the amount after %s',
+  (_edit, text, previous, selection, expected) => {
+    const cursor = text.length - (previous.length - selection.end);
+    // Android can report the cursor first.
+    for (const selections of [
+      [selection],
+      [selection, { start: cursor, end: cursor }],
+    ]) {
+      expect(groupPounds(text, previous, selections)).toBe(expected);
+    }
+  },
+);
+
+it('shows the pay in a light green in dark mode', () => {
+  appearance.mode = 'dark';
+  type('Gross income in pounds', '50000');
+  const amount = renderer.root.find(
+    ({ type: name, props }) =>
+      name === host('text') &&
+      props.style?.fontWeight === '700' &&
+      String(props.children).startsWith('£'),
+  );
+  expect(amount.props.style.color).toBe(DarkTheme.colors.support.primary);
 });
