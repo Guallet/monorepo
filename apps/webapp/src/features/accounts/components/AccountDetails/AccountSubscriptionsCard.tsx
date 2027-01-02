@@ -8,6 +8,7 @@ import {
   Stack,
   Text,
   UnstyledButton,
+  type UnstyledButtonProps,
 } from '@mantine/core';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -68,10 +69,16 @@ export function AccountSubscriptionsCard({
   );
 }
 
+interface AccountSubscriptionRowProps extends UnstyledButtonProps {
+  subscription: SubscriptionDto;
+  nextPayment: Date | null;
+}
+
 function AccountSubscriptionRow({
   subscription,
   nextPayment,
-}: Readonly<{ subscription: SubscriptionDto; nextPayment: Date | null }>) {
+  ...props
+}: Readonly<AccountSubscriptionRowProps>) {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const cadence = getCadenceLabel(t, subscription.cadence);
@@ -80,11 +87,12 @@ function AccountSubscriptionRow({
     <UnstyledButton
       display="block"
       py="sm"
-      renderRoot={(props) => (
+      {...props}
+      renderRoot={(rootProps) => (
         <Link
           to="/subscriptions/$id"
           params={{ id: subscription.id }}
-          {...props}
+          {...rootProps}
         />
       )}
     >
