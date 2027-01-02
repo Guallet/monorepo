@@ -1,6 +1,5 @@
-import { useAlert } from '@guallet/luna-mobile';
-import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useEffectEvent, useState } from 'react';
+import { useDiscardPrompt } from './useDiscardPrompt';
 
 interface FormExitOptions {
   /** There are changes to lose. */
@@ -21,25 +20,12 @@ export function useFormExit({
   isPending,
   onClose,
 }: FormExitOptions): () => void {
-  const navigation = useNavigation();
-  const showAlert = useAlert();
   const [isDone, setIsDone] = useState(false);
   const close = useEffectEvent(onClose);
 
-  usePreventRemove(!isDone && (isDirty || isPending), ({ data }) => {
-    if (isPending) return;
-    showAlert({
-      title: 'Discard changes?',
-      message: 'Your unsaved changes will be lost.',
-      actions: [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Discard changes',
-          style: 'destructive',
-          onPress: () => navigation.dispatch(data.action),
-        },
-      ],
-    });
+  useDiscardPrompt({
+    isDirty: !isDone && isDirty,
+    isPending: !isDone && isPending,
   });
 
   // Only after the render that lets the screen go.

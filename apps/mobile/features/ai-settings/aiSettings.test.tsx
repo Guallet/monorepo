@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   back: vi.fn(),
   dismissTo: vi.fn(),
-  dispatch: vi.fn(),
   preventRemove: vi.fn(),
   push: vi.fn(),
   replace: vi.fn(),
@@ -58,7 +57,6 @@ vi.mock('expo-router', () => {
   return { useRouter: () => router };
 });
 vi.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: mocks.dispatch }),
   usePreventRemove: mocks.preventRemove,
 }));
 vi.mock('@guallet/luna-mobile', async () => {
