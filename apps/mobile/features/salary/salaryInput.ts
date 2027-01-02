@@ -10,15 +10,23 @@ export const frequencyOptions: { value: IncomeFrequency; label: string }[] = [
   { value: 'weekly', label: 'Weekly' },
 ];
 
+/** Whether the text comes from typing one digit or deleting one character. */
+function isSingleEdit(text: string, previous: string): boolean {
+  let start = 0;
+  while (start < text.length && text[start] === previous[start]) start += 1;
+  const typed =
+    /\d/.test(text.charAt(start)) &&
+    text.slice(start + 1) === previous.slice(start);
+  return typed || text.slice(start) === previous.slice(start + 1);
+}
+
 /** Writes the thousands separators of whole pounds: "35000" is "35,000". */
 export function groupPounds(text: string, previous = ''): string {
   if (!/^[\d,]*$/.test(text)) return text;
-  // Only regroup existing separators during a single-digit edit.
+  // Only regroup existing separators during a single edit, anywhere in the text.
   // A pasted decimal comma must never turn into a larger salary.
   const editing =
-    /^\d{1,3}(,\d{3})+$/.test(previous) &&
-    ((text.startsWith(previous) && /^\d$/.test(text.slice(previous.length))) ||
-      text === previous.slice(0, -1));
+    /^\d{1,3}(,\d{3})+$/.test(previous) && isSingleEdit(text, previous);
   if (text.includes(',') && !editing) return text;
   return text.replaceAll(',', '').replaceAll(/\B(?=(\d{3})+$)/g, ',');
 }

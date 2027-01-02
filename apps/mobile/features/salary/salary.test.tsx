@@ -186,6 +186,23 @@ it('keeps pasted decimal commas invalid for whole pounds', () => {
   expect(groupPounds('12,34', '12,345')).toBe('1,234');
 });
 
+it.each([
+  ['a digit in the middle', '35,1000', '35,000', '351,000'],
+  ['a digit at the start', '135,000', '35,000', '135,000'],
+  ['a digit that adds a group', '1235,000', '235,000', '1,235,000'],
+  ['a deletion in the middle', '1,34,567', '1,234,567', '134,567'],
+  ['a deletion at the start', ',567', '1,567', '567'],
+  ['a deleted separator', '1234,567', '1,234,567', '1,234,567'],
+  ['no change', '35,000', '35,000', '35,000'],
+])('groups the thousands after %s', (_edit, text, previous, expected) => {
+  expect(groupPounds(text, previous)).toBe(expected);
+});
+
+it('does not regroup text that replaces the amount', () => {
+  expect(groupPounds('1,2345', '35,000')).toBe('1,2345');
+  expect(groupPounds('12,50', '12,999')).toBe('12,50');
+});
+
 it('groups the thousands while typing', () => {
   expect(
     ['', '5', '1234', '12,3456', '1.5'].map((text) => groupPounds(text)),
