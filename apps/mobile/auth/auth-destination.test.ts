@@ -24,6 +24,10 @@ describe('protected deep-link destinations', () => {
     ['/budgets/new', '/budgets/new'],
     ['/saving-goals', '/saving-goals'],
     ['/saving-goals/new', '/saving-goals/new'],
+    [
+      'guallet://bank-connections/callback?connectionId=1',
+      '/bank-connections/callback?connectionId=1',
+    ],
     ['guallet://saving-goals/123', '/saving-goals/123'],
     ['/(protected)/saving-goals/123/edit', '/saving-goals/123/edit'],
     ['/export/', '/export'],

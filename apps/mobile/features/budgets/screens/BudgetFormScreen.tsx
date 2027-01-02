@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { BudgetDto } from '@guallet/api-client';
+import type { BudgetDto, CreateBudgetRequest } from '@guallet/api-client';
 import {
   useAccounts,
   useBudgetMutations,
@@ -30,7 +30,13 @@ import { availableCurrencies } from '@/components/currencyPickerData';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
 import { z } from 'zod';
-import { getAllowedBudgetCurrencies, validateBudgetForm } from '../budgetForm';
+import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
+import { withSentFields } from '@/utils/sentFields';
+import {
+  budgetChanges,
+  getAllowedBudgetCurrencies,
+  validateBudgetForm,
+} from '../budgetForm';
 import { BudgetStateCard } from '../components/BudgetStateCard';
 import { CategorySelectionSheet } from '../components/CategorySelectionSheet';
 
@@ -38,6 +44,8 @@ interface BudgetFormScreenProps {
   budget?: BudgetDto | null;
   isError?: boolean;
   isLoading?: boolean;
+  /** There is a budget to edit, but no connection to load it with. */
+  isOffline?: boolean;
   onRetry?: () => void;
 }
 
@@ -45,6 +53,7 @@ export default function BudgetFormScreen({
   budget = null,
   isError = false,
   isLoading = false,
+  isOffline = false,
   onRetry,
 }: Readonly<BudgetFormScreenProps>) {
   const { borderRadius, colors, spacing, typography } = useTheme();
@@ -64,10 +73,16 @@ export default function BudgetFormScreen({
   } = useAccounts();
   const { defaultCurrency } = useMobileUserPreferences();
   const { createBudgetMutation, updateBudgetMutation } = useBudgetMutations();
-  const [saveError, setSaveError] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // What a failed save sent: it may still have been stored.
+  const [sentFields, setSentFields] = useState<(keyof CreateBudgetRequest)[]>(
+    [],
+  );
   const [showCategories, setShowCategories] = useState(false);
-  const initializedBudgetId = useRef<string | null>(null);
   const hasSelectedCurrency = useRef(false);
+  // The form keeps what it loaded first: a later refetch must not change it.
+  const [loadedBudget, setLoadedBudget] = useState(budget);
+  if (budget && budget.id !== loadedBudget?.id) setLoadedBudget(budget);
 
   const accountCurrencies = useMemo(
     () => [
@@ -105,35 +120,51 @@ export default function BudgetFormScreen({
     [allowedCurrencies],
   );
   const form = useForm({
+    // Unlike form.reset(), these stay after the next render.
     defaultValues: {
-      name: '',
-      amount: '',
-      currency: '',
-      colour: '',
-      icon: '',
-      categoryIds: [] as string[],
+      name: loadedBudget?.name ?? '',
+      amount: loadedBudget ? String(loadedBudget.amount) : '',
+      currency: loadedBudget?.currency ?? '',
+      colour: loadedBudget?.colour ?? '',
+      icon: loadedBudget?.icon ?? '',
+      categoryIds: loadedBudget?.categories ?? [],
     },
     validationLogic: revalidateLogic(),
     validators: { onDynamic: budgetSchema },
-    listeners: { onChange: () => setSaveError(false) },
+    listeners: { onChange: () => setSaveError(null) },
     onSubmit: async ({ value }) => {
       const result = validateBudgetForm(value, allowedCurrencies);
-      if (!result.request) return;
-      setSaveError(false);
+      const { request } = result;
+      if (!request) return;
+      setSaveError(null);
+      let changes: Partial<CreateBudgetRequest> = {};
       try {
-        if (budget) {
-          await updateBudgetMutation.mutateAsync({
-            id: budget.id,
-            request: result.request,
-          });
+        if (loadedBudget) {
+          changes = withSentFields(
+            budgetChanges(request, loadedBudget),
+            request,
+            sentFields,
+          );
+          await onlineOnly(() =>
+            updateBudgetMutation.mutateAsync({
+              id: loadedBudget.id,
+              request: changes,
+            }),
+          );
           if (router.canGoBack()) router.back();
-          else router.replace(`/budgets/${budget.id}`);
+          else router.replace(`/budgets/${loadedBudget.id}`);
         } else {
-          await createBudgetMutation.mutateAsync({ request: result.request });
+          await onlineOnly(() => createBudgetMutation.mutateAsync({ request }));
           router.replace('/budgets');
         }
-      } catch {
-        setSaveError(true);
+      } catch (error) {
+        setSentFields(Object.keys(changes) as typeof sentFields);
+        setSaveError(
+          changeErrorMessage(
+            error,
+            'Couldn’t save this budget. Your changes are still here. Try again.',
+          ),
+        );
       }
     },
   });
@@ -155,24 +186,16 @@ export default function BudgetFormScreen({
   ];
 
   useEffect(() => {
-    if (!budget || initializedBudgetId.current === budget.id) return;
-    initializedBudgetId.current = budget.id;
-    form.reset({
-      name: budget.name,
-      amount: String(budget.amount),
-      currency: budget.currency,
-      colour: budget.colour ?? '',
-      icon: budget.icon ?? '',
-      categoryIds: budget.categories,
-    });
-  }, [budget, form]);
-
-  useEffect(() => {
     if (budget || hasSelectedCurrency.current || accountCurrencies.length === 0)
       return;
     let selected = accountCurrencies[0];
     if (accountCurrencies.includes(defaultCurrency)) selected = defaultCurrency;
-    form.setFieldValue('currency', selected);
+    // Not an edit of the user, so the form isn't touched. Validating would also
+    // mark it as touched.
+    form.setFieldValue('currency', selected, {
+      dontUpdateMeta: true,
+      dontValidate: true,
+    });
   }, [accountCurrencies, budget, defaultCurrency, form]);
 
   const selectedCategories = useMemo(
@@ -208,6 +231,19 @@ export default function BudgetFormScreen({
             },
           ]}
         />
+      </AppScreen>
+    );
+  }
+
+  if (isOffline) {
+    return (
+      <AppScreen headerTitle="Edit budget">
+        <View style={{ padding: spacing.md }}>
+          <BudgetStateCard
+            body="This budget will load when you reconnect."
+            title="You’re offline"
+          />
+        </View>
       </AppScreen>
     );
   }
@@ -287,7 +323,7 @@ export default function BudgetFormScreen({
                 padding: spacing.sm,
               }}
             >
-              Couldn’t save this budget. Your changes are still here. Try again.
+              {saveError}
             </Text>
           )}
 
