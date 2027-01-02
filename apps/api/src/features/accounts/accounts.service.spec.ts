@@ -12,11 +12,13 @@ import { UpdateAccountRequest } from './dto/update-account-request.dto';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
 import { ConnectedAccount } from '../openbanking/entities/connected-account.entity';
 import { SavingGoal } from '../saving-goals/entities/saving-goal.entity';
+import { User } from '../users/entities/user.entity';
 import { InstitutionsService } from '../institutions/institutions.service';
 
 describe('AccountsService', () => {
   let service: AccountsService;
 
+  const mockQuery = vi.fn();
   const mockAccountRepository = {
     find: vi.fn(),
     findOne: vi.fn(),
@@ -25,6 +27,7 @@ describe('AccountsService', () => {
     manager: {
       transaction: (work: (manager: unknown) => Promise<unknown>) =>
         work({
+          query: mockQuery,
           getRepository: (entity: unknown) =>
             new Map<unknown, unknown>([
               [Account, mockAccountRepository],
@@ -32,6 +35,7 @@ describe('AccountsService', () => {
               [ConnectedAccount, mockLinkRepository],
               [BankConnection, mockConnectionRepository],
               [SavingGoal, mockGoalRepository],
+              [User, { findOne: vi.fn() }],
             ]).get(entity),
         }),
     },
@@ -671,6 +675,7 @@ describe('AccountsService', () => {
       };
       mockAccountRepository.findOne.mockResolvedValue(existingAccount);
       mockAccountRepository.save.mockResolvedValue(existingAccount);
+      mockGoalRepository.find.mockResolvedValue([]);
 
       await service.update({
         accountId: 'account-1',
@@ -688,6 +693,72 @@ describe('AccountsService', () => {
       expect(mockAccountRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({ balance: 60, currency: 'EUR' }),
       );
+    });
+
+    describe('saving goals when the currency changes', () => {
+      const changeCurrency = (goals: Partial<SavingGoal>[]) => {
+        mockAccountRepository.findOne.mockResolvedValue({
+          id: 'account-1',
+          user_id: 'user-123',
+          currency: 'GBP',
+          type: AccountType.SAVINGS,
+        });
+        mockGoalRepository.find.mockResolvedValue(goals);
+        mockQuery.mockClear();
+        return service.update({
+          accountId: 'account-1',
+          userId: 'user-123',
+          dto: { currency: 'EUR' } as UpdateAccountRequest,
+        });
+      };
+
+      it('should update the goals with the account', async () => {
+        await changeCurrency([
+          { id: 'only', accounts: ['account-1'], currency: 'GBP' },
+          { id: 'not-linked', accounts: ['account-2'], currency: 'GBP' },
+          // It mixes currencies, and this account doesn't count towards it, so
+          // it doesn't refuse the change. It follows if the two now agree.
+          { id: 'older', accounts: ['account-1', 'other'], currency: 'EUR' },
+        ]);
+
+        expect(mockAccountRepository.save).toHaveBeenCalledOnce();
+        expect(mockQuery).toHaveBeenLastCalledWith(
+          expect.stringContaining('UPDATE "saving_goals"'),
+          [['only', 'older']],
+        );
+        expect(mockQuery).toHaveBeenCalledAfter(mockAccountRepository.save);
+      });
+
+      it.each([
+        ['is already in the new currency', [{ id: 'other', currency: 'EUR' }]],
+        ['was deleted', []],
+      ])('should allow it when the other account %s', async (_name, others) => {
+        mockAccountRepository.find.mockResolvedValue(others);
+        await changeCurrency([
+          { id: 'two', accounts: ['account-1', 'other'], currency: 'GBP' },
+        ]);
+
+        expect(mockAccountRepository.save).toHaveBeenCalledOnce();
+      });
+
+      it('should save nothing if a goal has other accounts too', async () => {
+        mockAccountRepository.find.mockResolvedValue([
+          { id: 'account-1', currency: 'GBP' },
+          { id: 'other', currency: 'GBP' },
+        ]);
+        await expect(
+          changeCurrency([
+            { id: 'only', accounts: ['account-1'], currency: 'GBP' },
+            { id: 'two', accounts: ['account-1', 'other'], currency: 'GBP' },
+          ]),
+        ).rejects.toMatchObject({
+          status: 409,
+          response: { code: 'account_in_shared_goal' },
+        });
+
+        expect(mockQuery).not.toHaveBeenCalled();
+        expect(mockAccountRepository.save).not.toHaveBeenCalled();
+      });
     });
 
     it('should not create adjustment transaction when balance difference is zero', async () => {

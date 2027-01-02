@@ -3,6 +3,8 @@ export type SavingGoalDto = {
   name: string;
   description?: string | null;
   targetAmount: number;
+  /** ISO 4217 code of the currency of every amount. */
+  currency: string;
   /** ISO 8601 date-time; JSON carries dates as strings. */
   targetDate?: string | null;
   accounts: string[];
@@ -21,6 +23,8 @@ export type CreateSavingGoalRequest = {
   name: string;
   description?: string;
   targetAmount: number;
+  /** The linked accounts must use it. Theirs by default. */
+  currency?: string;
   targetDate?: Date;
   accounts: string[];
   priority?: number;
@@ -30,6 +34,8 @@ export type UpdateSavingGoalRequest = {
   name?: string;
   description?: string;
   targetAmount?: number;
+  /** The linked accounts must use it. */
+  currency?: string;
   targetDate?: Date | null;
   accounts?: string[];
   priority?: number;
