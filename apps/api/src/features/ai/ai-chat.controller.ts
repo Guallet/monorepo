@@ -18,7 +18,8 @@ import {
   ApiBody,
   ApiParam,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from 'src/auth/user-throttler.guard';
 import { Response } from 'express';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
@@ -30,7 +31,7 @@ import { SendAiChatMessageDto } from './dto/send-ai-chat-message.dto';
 
 @Controller('ai/chat')
 @ApiTags('AI')
-@UseGuards(ThrottlerGuard)
+@UseGuards(UserThrottlerGuard)
 export class AiChatController {
   constructor(private readonly aiChatService: AiChatService) {}
 

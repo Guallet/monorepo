@@ -1492,6 +1492,7 @@
         "summary": {
           "error": {
             "invalid": "Nothing was imported, because the file or its mappings are not valid. {{reason}}",
+            "tooManyRequests": "Too many imports. Nothing was imported. Wait a minute and try again.",
             "message": "We could not confirm that the import started. Check your transactions before trying again.",
             "title": "Import error"
           },
@@ -1556,6 +1557,10 @@
       }
     },
     "dataExport": {
+      "error": {
+        "tooManyRequests": "Too many exports. Wait a minute and try again.",
+        "title": "Export Error"
+      },
       "modal": {
         "title": "Export Started Successfully!",
         "description": "Your data export is now being processed in the background.",
@@ -1565,9 +1570,6 @@
       },
       "title": "Export Transactions",
       "description": "Export your transactions and receive the file by email.",
-      "error": {
-        "title": "Export Error"
-      },
       "filters": {
         "title": "Filters (Optional)",
         "description": "By default, all your transactions will be exported. Use the filters below to export a specific subset.",
@@ -2807,10 +2809,10 @@
         "notifications": {
           "success": "{{name}} updated successfully.",
           "error": {
-            "title": "Could not update account",
+            "message": "A network or server error occurred. Please try again.",
             "linkedToProperty": "This mortgage is linked to a property. Unlink it there before you change its type or currency.",
             "linkedToSavingGoal": "This account shares a saving goal with other accounts. Unlink it from the goal before you change its currency.",
-            "message": "A network or server error occurred. Please try again."
+            "title": "Could not update account"
           }
         },
         "title": "Edit account",

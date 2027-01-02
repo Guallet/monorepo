@@ -1,4 +1,5 @@
 import { BaseScreen } from '@/components/Screens/BaseScreen';
+import { ApiError } from '@guallet/api-client';
 import { useAccounts, useDataExportMutation } from '@guallet/api-react';
 import { useTheme } from '@guallet/ui-react';
 import {
@@ -55,6 +56,15 @@ export function DataExportScreen() {
       setIsModalOpened(true);
     } catch (e) {
       console.error(e);
+      if (e instanceof ApiError && e.status === 429) {
+        setError(
+          t(
+            'screens.dataExport.error.tooManyRequests',
+            'Too many exports. Wait a minute and try again.',
+          ),
+        );
+        return;
+      }
       setError(`${e}`);
     }
   };
