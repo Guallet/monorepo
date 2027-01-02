@@ -44,7 +44,8 @@ export class SavingGoalsController {
     type: SavingGoalDto,
   })
   @ApiBadRequestResponse({
-    description: 'Invalid fields, or an account that is not yours',
+    description:
+      'Invalid fields, or an account that is not yours or uses another currency',
   })
   @HttpCode(HttpStatus.CREATED)
   @ApiScopes('budgets:write')
@@ -111,7 +112,8 @@ export class SavingGoalsController {
     type: SavingGoalDto,
   })
   @ApiBadRequestResponse({
-    description: 'Invalid fields, or an account that is not yours',
+    description:
+      'Invalid fields, or an account that is not yours or uses another currency',
   })
   @ApiBody({ type: UpdateSavingGoalDto })
   @ApiScopes('budgets:write')

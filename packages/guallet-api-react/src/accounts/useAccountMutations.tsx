@@ -10,12 +10,12 @@ import { refreshAfterAccountChange } from './refreshAfterAccountChange';
 import { useGualletClient } from './../GualletClientProvider';
 
 const ACCOUNTS_QUERY_KEY = 'accounts';
+const SAVING_GOALS_QUERY_KEY = 'savingGoals';
 // What an account's transactions and balance count towards.
 const DEPENDENT_QUERY_KEYS = [
   'transactions',
   'budgets',
   'reports',
-  'savingGoals',
   'openbanking',
 ];
 
@@ -28,6 +28,8 @@ export function useAccountMutations() {
       queryClient.invalidateQueries({ queryKey: [ACCOUNTS_QUERY_KEY] }),
       // A mortgage's balance changes the equity of its property.
       queryClient.invalidateQueries({ queryKey: [PROPERTIES_QUERY_KEY] }),
+      // Goals add up the balances, and follow the currency.
+      queryClient.invalidateQueries({ queryKey: [SAVING_GOALS_QUERY_KEY] }),
     ]);
   };
 
