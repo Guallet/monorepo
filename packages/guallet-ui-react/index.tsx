@@ -8,6 +8,7 @@ export * from './src/Rows';
 export * from './src/ResponsiveModal/ResponsiveModal';
 
 // hook exports
+export * from './src/hooks/getPressableProps';
 export * from './src/hooks/useIsMobile';
 export * from './src/hooks/useTheme';
 

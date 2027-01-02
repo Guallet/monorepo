@@ -236,7 +236,15 @@ export function InboxTransactionCard({
               <Tooltip
                 label={t('screens.transactions.inbox.card.editTooltip', 'Edit')}
               >
-                <ActionIcon variant="outline" size="lg" onClick={openEdit}>
+                <ActionIcon
+                  variant="outline"
+                  size="lg"
+                  aria-label={t(
+                    'screens.transactions.inbox.card.editTooltip',
+                    'Edit',
+                  )}
+                  onClick={openEdit}
+                >
                   <IconEdit size={18} strokeWidth={1.5} />
                 </ActionIcon>
               </Tooltip>

@@ -12,6 +12,8 @@ import {
 } from '@mantine/core';
 import { IconDots, IconEdit, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { getPressableProps } from '@guallet/ui-react';
 import { AppCategory } from '../../models/Category';
 import { CategoryIcon } from '@guallet/luna/icons';
 import { CategoryAvatar } from '@/components/Categories/CategoryAvatar';
@@ -31,6 +33,7 @@ function ItemHeader({
   onEdit,
   onDelete,
 }: HeaderProps) {
+  const { t } = useTranslation();
   const [menuOpened, setMenuOpened] = useState(false);
 
   return (
@@ -56,6 +59,11 @@ function ItemHeader({
             size="lg"
             variant="subtle"
             color="gray"
+            aria-label={t(
+              'screens.categories.list.menuButton',
+              'Options for {{name}}',
+              { name: title },
+            )}
             onClick={() => {
               setMenuOpened(!menuOpened);
             }}
@@ -98,7 +106,7 @@ function AddSubCategoryRowItem({ onRowClick }: AddSubCategoryRowItemProps) {
       style={() => ({
         cursor: 'pointer',
       })}
-      onClick={() => onRowClick()}
+      {...getPressableProps(onRowClick)}
     >
       <Group>
         <IconPlus size={16} color="grey" />
@@ -114,6 +122,7 @@ interface SubCategoryItemProps {
 }
 
 function SubCategoryItem({ category, onEdit, onDelete }: SubCategoryItemProps) {
+  const { t } = useTranslation();
   const [menuOpened, setMenuOpened] = useState(false);
 
   return (
@@ -133,6 +142,11 @@ function SubCategoryItem({ category, onEdit, onDelete }: SubCategoryItemProps) {
             size="lg"
             variant="subtle"
             color="gray"
+            aria-label={t(
+              'screens.categories.list.menuButton',
+              'Options for {{name}}',
+              { name: category.name },
+            )}
             onClick={() => {
               setMenuOpened(!menuOpened);
             }}

@@ -2,6 +2,7 @@ import { ActionIcon, Group } from '@mantine/core';
 import { MonthSelector } from './MonthSelector';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface MonthSelectorHeaderProps extends React.ComponentProps<typeof Group> {
   date: Date;
@@ -13,6 +14,7 @@ export function MonthSelectorHeader({
   onDateChanged,
   ...props
 }: Readonly<MonthSelectorHeaderProps>) {
+  const { t } = useTranslation();
   const selectedDate = useMemo(() => {
     return new Date(date.getFullYear(), date.getMonth() + 1, 0);
   }, [date]);
@@ -37,6 +39,10 @@ export function MonthSelectorHeader({
           const previousMonth = new Date(selectedYear, selectedMonth - 1, 1);
           onDateChanged(previousMonth);
         }}
+        aria-label={t(
+          'components.monthSelector.previousMonth',
+          'Previous month',
+        )}
         disabled={selectedDate <= minDate}
       >
         <IconChevronLeft />
@@ -57,6 +63,7 @@ export function MonthSelectorHeader({
           const nextMonth = new Date(selectedYear, selectedMonth + 1, 1);
           onDateChanged(nextMonth);
         }}
+        aria-label={t('components.monthSelector.nextMonth', 'Next month')}
         disabled={selectedDate >= maxDate}
       >
         <IconChevronRight />

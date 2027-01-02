@@ -152,6 +152,7 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
     <Stack>
       <Group wrap="nowrap" mb={mode === 'multiple' ? undefined : 'md'}>
         <SearchBoxInput
+          clearLabel={t('common.clearSearch', 'Clear search')}
           style={{ flexGrow: 1 }}
           placeholder={t(
             'components.categoryPicker.modal.searchBox.placeholder',
@@ -172,6 +173,10 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
             >
               <ActionIcon
                 variant="outline"
+                aria-label={t(
+                  'components.categoryPicker.modal.checkAllButton.label',
+                  'Check all',
+                )}
                 onClick={() => tree.checkAllNodes()}
               >
                 <IconSelectAll />
@@ -186,6 +191,10 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
             >
               <ActionIcon
                 variant="outline"
+                aria-label={t(
+                  'components.categoryPicker.modal.uncheckAllButton.label',
+                  'Uncheck all',
+                )}
                 onClick={() => tree.uncheckAllNodes()}
               >
                 <IconDeselect />
@@ -200,7 +209,14 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
             'Expand all',
           )}
         >
-          <ActionIcon variant="outline" onClick={() => tree.expandAllNodes()}>
+          <ActionIcon
+            variant="outline"
+            aria-label={t(
+              'components.categoryPicker.modal.expandAllButton.label',
+              'Expand all',
+            )}
+            onClick={() => tree.expandAllNodes()}
+          >
             <IconChevronsDown />
           </ActionIcon>
         </Tooltip>
@@ -211,7 +227,14 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
             'Collapse all',
           )}
         >
-          <ActionIcon variant="outline" onClick={() => tree.collapseAllNodes()}>
+          <ActionIcon
+            variant="outline"
+            aria-label={t(
+              'components.categoryPicker.modal.collapseAllButton.label',
+              'Collapse all',
+            )}
+            onClick={() => tree.collapseAllNodes()}
+          >
             <IconChevronsUp />
           </ActionIcon>
         </Tooltip>
@@ -244,6 +267,9 @@ export function CategoryPickerModal(props: Readonly<CategoryPickerModalProps>) {
         data={filteredData}
         levelOffset={23}
         expandOnClick={mode === 'multiple'}
+        // Space ticks a category here; the arrow keys open and close it.
+        checkOnSpace={mode === 'multiple'}
+        expandOnSpace={mode === 'single'}
         renderNode={
           mode === 'multiple'
             ? CategoryTreeNode

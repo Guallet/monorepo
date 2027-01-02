@@ -73,6 +73,7 @@ export function BudgetPreview({
         </Stack>
       </Group>
       <Progress
+        aria-label={name || t('screens.budgets.preview.noName', 'Budget name')}
         value={Math.min(percent, 100)}
         color={tint}
         size="sm"

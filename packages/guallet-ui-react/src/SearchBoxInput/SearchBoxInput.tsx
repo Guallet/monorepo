@@ -1,14 +1,19 @@
-import { TextInput } from '@mantine/core';
-import { useDebouncedState } from '@mantine/hooks';
-import { IconSearch, IconSquareRoundedXFilled } from '@tabler/icons-react';
-import { useEffect } from 'react';
+import { CloseButton, TextInput } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
+import { IconSearch } from '@tabler/icons-react';
+import { useEffect, useRef, useState } from 'react';
 
-interface SearchBoxInputProps extends React.ComponentProps<typeof TextInput> {
+interface SearchBoxInputProps extends Omit<
+  React.ComponentProps<typeof TextInput>,
+  'ref'
+> {
   label?: string;
   query: string;
   description?: string;
   placeholder?: string;
   debounceWait?: number;
+  /** Name of the button that empties the box. */
+  clearLabel?: string;
   onSearchQueryChanged?: (newSearchQuery: string) => void;
 }
 
@@ -19,9 +24,12 @@ export function SearchBoxInput({
   placeholder,
   onSearchQueryChanged,
   debounceWait = 200,
+  clearLabel = 'Clear search',
   ...props
 }: Readonly<SearchBoxInputProps>) {
-  const [filterValue, setFilterValue] = useDebouncedState(query, debounceWait);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [inputValue, setInputValue] = useState(query);
+  const [filterValue] = useDebouncedValue(inputValue, debounceWait);
 
   useEffect(() => {
     onSearchQueryChanged?.(filterValue);
@@ -29,23 +37,28 @@ export function SearchBoxInput({
 
   return (
     <TextInput
+      ref={inputRef}
       placeholder={placeholder ?? 'Search...'}
       label={label}
+      aria-label={label ? undefined : (placeholder ?? 'Search...')}
       description={description}
       leftSection={<IconSearch />}
+      rightSectionPointerEvents="all"
       rightSection={
-        filterValue !== '' && (
-          <IconSquareRoundedXFilled
+        inputValue !== '' && (
+          <CloseButton
+            aria-label={clearLabel}
             onClick={() => {
-              setFilterValue('');
+              setInputValue('');
+              // The button goes away, and the focus would go with it.
+              inputRef.current?.focus();
             }}
           />
         )
       }
-      defaultValue={query}
+      value={inputValue}
       onChange={(event) => {
-        const input = event.currentTarget.value;
-        setFilterValue(input);
+        setInputValue(event.currentTarget.value);
       }}
       {...props}
     />

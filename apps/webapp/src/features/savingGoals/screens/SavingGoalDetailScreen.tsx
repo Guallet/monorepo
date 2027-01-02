@@ -197,6 +197,7 @@ export function SavingGoalDetailScreen({
             </Group>
 
             <Progress
+              aria-label={t('screens.savingGoals.row.progress', 'Progress')}
               value={progressPercentage}
               size="xl"
               color={getProgressColor()}

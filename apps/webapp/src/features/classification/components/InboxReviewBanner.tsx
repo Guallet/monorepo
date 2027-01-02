@@ -211,6 +211,10 @@ export function InboxReviewBanner({
           <Stack gap={spacing.xs} role="status">
             {!result.complete && (
               <Progress
+                aria-label={t(
+                  'classification.banner.progressLabel',
+                  'Review progress',
+                )}
                 value={total ? (result.processed / total) * 100 : 0}
                 size="sm"
                 radius="xl"

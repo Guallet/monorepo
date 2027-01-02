@@ -43,6 +43,7 @@ export function SubscriptionFormFields({
     <FormCard>
       <FormSection>
         <SegmentedControl
+          aria-label={t('screens.subscriptions.form.typeLabel', 'Payment type')}
           value={values.type}
           onChange={(value) =>
             form.setFieldValue('type', value as RecurringPaymentType)
