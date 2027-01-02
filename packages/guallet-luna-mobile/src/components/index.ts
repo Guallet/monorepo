@@ -1,3 +1,4 @@
+export * from './amount';
 export * from './buttons';
 export * from './layout';
 export * from './inputs';

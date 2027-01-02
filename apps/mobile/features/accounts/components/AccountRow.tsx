@@ -1,7 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountDto } from '@guallet/api-client';
-import { useTheme } from '@guallet/luna-mobile';
+import { ISO4217Currencies } from '@guallet/money';
+import { AmountDisplay, useTheme } from '@guallet/luna-mobile';
 import { AccountImage } from '@/components/avatars';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import { UNKNOWN_CURRENCY_DECIMALS } from '@/utils/formatMoney';
 import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
 
 export function AccountRow({
@@ -9,12 +12,17 @@ export function AccountRow({
   onPress,
 }: Readonly<{ account: AccountDto; onPress: () => void }>) {
   const { colors, spacing, typography } = useTheme();
+  const { languageTag } = useMobileUserPreferences();
+  let maximumFractionDigits: number | undefined;
+  if (!ISO4217Currencies[account.currency]) {
+    maximumFractionDigits = UNKNOWN_CURRENCY_DECIMALS;
+  }
   const isNegative = account.balance.amount < 0;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${account.name}`}
+      accessibilityLabel={`Open ${account.name}, ${formatAccountCurrency(account.balance.amount, account.currency, { locale: languageTag })}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
@@ -53,18 +61,13 @@ export function AccountRow({
         </Text>
       </View>
       <View style={styles.amountColumn}>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.amount,
-            {
-              color: isNegative ? colors.status.error : colors.text.primary,
-              fontSize: typography.sizes.md,
-            },
-          ]}
-        >
-          {formatAccountCurrency(account.balance.amount, account.currency)}
-        </Text>
+        <AmountDisplay
+          amount={account.balance.amount}
+          currencyCode={account.currency}
+          locale={languageTag}
+          maximumFractionDigits={maximumFractionDigits}
+          style={[styles.amount, isNegative && { color: colors.status.error }]}
+        />
         <Text style={[styles.chevron, { color: colors.text.secondary }]}>
           ›
         </Text>
@@ -95,8 +98,7 @@ const styles = StyleSheet.create({
     maxWidth: '45%',
   },
   amount: {
-    fontVariant: ['tabular-nums'],
-    fontWeight: '700',
+    flexShrink: 1,
   },
   chevron: {
     fontSize: 25,
