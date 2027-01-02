@@ -51,6 +51,8 @@ Split it into smaller ones.
 The server receives the column names again in every row, so a 5 MB file with many
 columns can go over the last limit.
 
+You can start 10 imports per minute. After that, wait a minute and try again.
+
 ## Export
 
 Open **Settings → Export data**. Choose a date range and accounts, or leave both
@@ -72,3 +74,11 @@ Kuwaiti dinar.
 
 For regular exports, a script with a
 [personal token](../api/personal-tokens.md) is a better fit.
+
+You can ask for 5 exports per minute. After that, wait a minute and try again.
+
+## Limits for scripts
+
+The import and export limits are for each user. Over them, the API answers
+`429 Too Many Requests`, and the `Retry-After` header says how many seconds to
+wait.
