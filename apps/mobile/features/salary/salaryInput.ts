@@ -3,6 +3,8 @@ import { Currency, parseAmount } from '@guallet/money';
 
 const MAX_POUNDS = 1_000_000_000;
 const gbp = Currency.fromISOCode('GBP');
+/** What is left of "1,050,000" without the 1. */
+const LEADING_ZERO_GROUPS = /^0\d{0,2}(,\d{3})+$/;
 
 export const frequencyOptions: { value: IncomeFrequency; label: string }[] = [
   { value: 'annual', label: 'Annual' },
@@ -109,12 +111,15 @@ export function groupPounds(
     (edit?.isReplacement ||
       isSingleEdit(text, previous) ||
       isSameNumber(text, previous));
-  const isGrouped = /^0\d{0,2}(,\d{3})+$/.test(text);
+  const isGrouped = LEADING_ZERO_GROUPS.test(text);
   if (/,\d/.test(text) && !editing && !isGrouped) return text;
   const edited = edit?.isReplacement
     ? text
     : deleteBeforeSeparator(text, previous);
-  const digits = digitsOf(edited).replace(/^0+(?=\d)/, '');
+  let digits = digitsOf(edited);
+  // Without the 3, "30,000" keeps its zeros, so that a 4 can take its place.
+  const isDeletion = digits.length < digitsOf(previous).length;
+  if (!isDeletion) digits = digits.replace(/^0+(?=\d)/, '');
   const groups: string[] = [];
   for (let end = digits.length; end > 0; end -= 3) {
     groups.unshift(digits.slice(Math.max(0, end - 3), end));
@@ -127,7 +132,8 @@ export function parsePounds(text: string): number | null {
   // Elsewhere "35.000" is thirty-five thousand, not £35.
   if (/\.\d{3}/.test(text)) return null;
   try {
-    const pounds = parseAmount(text, { format: '1,234.56', currency: gbp });
+    const amount = LEADING_ZERO_GROUPS.test(text) ? digitsOf(text) : text;
+    const pounds = parseAmount(amount, { format: '1,234.56', currency: gbp });
     const isValid =
       Number.isInteger(pounds) && pounds >= 0 && pounds <= MAX_POUNDS;
     return isValid ? pounds : null;

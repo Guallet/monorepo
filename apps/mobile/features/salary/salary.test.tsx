@@ -224,7 +224,7 @@ it.each([
   // A selection deleted.
   ['35,', '35,000', '35'],
   ['1,2367', '1,234,567', '12,367'],
-  ['050,000', '1,050,000', '50,000'],
+  ['050,000', '1,050,000', '050,000'],
   ['035', '0', '35'],
   ['1,', '1,2', '1'],
   // Pasted over another number.
@@ -349,4 +349,19 @@ it('shows the pay in a light green in dark mode', () => {
     light,
     light,
   ]);
+});
+
+it.each([
+  ['30,000', '0,000', '40,000', 40_000],
+  ['1,050,000', ',050,000', '2050,000', 2_050_000],
+])('changes the first digit of %s', (previous, deleted, typed, expected) => {
+  const left = groupPounds(deleted, previous);
+  expect(left).toBe(deleted.replace(/^,/, ''));
+  expect(parsePounds(groupPounds(typed, left))).toBe(expected);
+});
+
+it('reads what is left of an amount', () => {
+  expect(parsePounds('050,000')).toBe(50_000);
+  expect(parsePounds('0,000')).toBe(0);
+  expect(parsePounds('0,50')).toBeNull();
 });
