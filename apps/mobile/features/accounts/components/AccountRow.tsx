@@ -1,8 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountDto } from '@guallet/api-client';
+import { ISO4217Currencies } from '@guallet/money';
 import { AmountDisplay, useTheme } from '@guallet/luna-mobile';
 import { AccountImage } from '@/components/avatars';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
+import { UNKNOWN_CURRENCY_DECIMALS } from '@/utils/formatMoney';
 import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
 
 export function AccountRow({
@@ -11,6 +13,10 @@ export function AccountRow({
 }: Readonly<{ account: AccountDto; onPress: () => void }>) {
   const { colors, spacing, typography } = useTheme();
   const { languageTag } = useMobileUserPreferences();
+  let maximumFractionDigits: number | undefined;
+  if (!ISO4217Currencies[account.currency]) {
+    maximumFractionDigits = UNKNOWN_CURRENCY_DECIMALS;
+  }
   const isNegative = account.balance.amount < 0;
 
   return (
@@ -59,6 +65,7 @@ export function AccountRow({
           amount={account.balance.amount}
           currencyCode={account.currency}
           locale={languageTag}
+          maximumFractionDigits={maximumFractionDigits}
           style={[styles.amount, isNegative && { color: colors.status.error }]}
         />
         <Text style={[styles.chevron, { color: colors.text.secondary }]}>

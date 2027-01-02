@@ -8,6 +8,11 @@ export interface AmountDisplayProps {
   currencyCode: string;
   /** BCP 47 tag from the user's settings. Defaults to `en-GB`. */
   locale?: string;
+  /**
+   * For a code outside ISO 4217, such as `BTC`, whose amounts would be rounded
+   * to two decimals. Others know their own.
+   */
+  maximumFractionDigits?: number;
   /** Overrides the default typography and colour. */
   style?: StyleProp<TextStyle>;
 }
@@ -17,6 +22,7 @@ export function AmountDisplay({
   amount,
   currencyCode,
   locale,
+  maximumFractionDigits,
   style,
 }: Readonly<AmountDisplayProps>) {
   const { colors, typography } = useTheme();
@@ -30,7 +36,7 @@ export function AmountDisplay({
         style,
       ]}
     >
-      {formatAmount(amount, currencyCode, locale)}
+      {formatAmount(amount, currencyCode, locale, maximumFractionDigits)}
     </Text>
   );
 }

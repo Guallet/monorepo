@@ -21,9 +21,17 @@ describe('formatAmount', () => {
     expect(format(12345.6, 'USD', 'en-US')).toBe('$12,345.60');
   });
 
+  it('groups four digits in every locale', () => {
+    expect(format(1234.5, 'EUR', 'es-ES')).toBe('1.234,50 €');
+  });
+
+  it('keeps two decimals for a known currency without a symbol', () => {
+    expect(format(1.23456, 'CHF')).toBe('CHF 1.23');
+  });
+
   it('shows the code of an unknown currency', () => {
     expect(format(-3.5, 'ZZZ')).toBe('-ZZZ 3.50');
-    expect(format(0.0015, 'BTC')).toBe('BTC 0.0015');
+    expect(format(0.0015, 'BTC', 'en-GB', 8)).toBe('BTC 0.0015');
     expect(format(-3.5, 'POINTS')).toBe('-3.5 POINTS');
   });
 });

@@ -3,22 +3,16 @@ export function formatAmount(
   amount: number,
   currencyCode: string,
   locale = 'en-GB',
+  maximumFractionDigits?: number,
 ): string {
   try {
-    const options: Intl.NumberFormatOptions = {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currencyCode,
       currencyDisplay: 'narrowSymbol',
-    };
-    const formatter = new Intl.NumberFormat(locale, options);
-    const text = formatter.format(amount);
-    if (!text.includes(currencyCode.toUpperCase())) return text;
-    // Without a symbol, Intl may not know the code. It then assumes two
-    // decimals, which would show 0.0015 BTC as nothing.
-    if (formatter.resolvedOptions().maximumFractionDigits !== 2) return text;
-    return new Intl.NumberFormat(locale, {
-      ...options,
-      maximumFractionDigits: 8,
+      maximumFractionDigits,
+      // Spanish leaves 1234 ungrouped by default, and totals do not.
+      useGrouping: true,
     }).format(amount);
   } catch (error) {
     // Intl refuses a code that is not three letters.
