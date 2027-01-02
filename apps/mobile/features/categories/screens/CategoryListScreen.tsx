@@ -11,6 +11,7 @@ import {
   useCategories,
   useSeedDefaultCategoriesMutation,
 } from '@guallet/api-react';
+import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { buildCategoryPickerTree } from '@/components/category-picker/categoryPicker.utils';
 import {
@@ -26,6 +27,7 @@ export default function CategoryListScreen() {
   const { categories, isLoading, isError, isRefetching, refetch, fetchStatus } =
     useCategories();
   const seedMutation = useSeedDefaultCategoriesMutation();
+  const [seedError, setSeedError] = useState<string>();
   const [query, setQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const tree = useMemo(
@@ -35,11 +37,17 @@ export default function CategoryListScreen() {
 
   let seedLabel = 'Create default categories';
   if (seedMutation.isPending) seedLabel = 'Creating…';
-  let seedError: string | undefined;
-  if (seedMutation.isError) {
-    seedError = 'Couldn’t create the categories. Try again.';
-  }
 
+  async function seed() {
+    setSeedError(undefined);
+    try {
+      await onlineOnly(() => seedMutation.mutateAsync());
+    } catch (error) {
+      setSeedError(
+        changeErrorMessage(error, 'Couldn’t create the categories. Try again.'),
+      );
+    }
+  }
   function edit(id: string) {
     router.push({
       pathname: '/(protected)/categories/[id]',
@@ -124,7 +132,7 @@ export default function CategoryListScreen() {
               title="No categories yet"
               body="Start with the default categories, or create your own."
               action={seedLabel}
-              onAction={() => seedMutation.mutate()}
+              onAction={() => void seed()}
               error={seedError}
               isPending={seedMutation.isPending}
             />

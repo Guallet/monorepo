@@ -1,3 +1,4 @@
+import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
 import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -25,6 +26,7 @@ import { CategoryIcon, DeleteIcon } from '@guallet/luna-mobile/icons';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { CategoryPicker } from '@/components/category-picker/CategoryPicker';
 import {
+  categoryChanges,
   categoryForm,
   categoryFormChanged,
   eligibleCategoryParents,
@@ -45,6 +47,21 @@ function categoryHasChildren(
 ) {
   if (!categoryId) return false;
   return categories.some((item) => item.parentId === categoryId);
+}
+
+function formLabels(isEdit: boolean, isPending: boolean, isDeleting: boolean) {
+  const labels = {
+    title: 'Create category',
+    save: 'Create category',
+    delete: 'Delete category',
+  };
+  if (isEdit) {
+    labels.title = 'Edit category';
+    labels.save = 'Save changes';
+  }
+  if (isPending) labels.save = 'Saving…';
+  if (isDeleting) labels.delete = 'Deleting…';
+  return labels;
 }
 
 export default function CategoryFormScreen({
@@ -103,22 +120,24 @@ export default function CategoryFormScreen({
       submission.current = true;
       Keyboard.dismiss();
       setSaveError(null);
-      const request = {
-        ...value,
-        name: value.name.trim(),
-        // null moves a subcategory back to the top level; undefined would
-        // leave its parent unchanged.
-        parentId: value.parentId ?? null,
-      };
       try {
-        if (categoryId) {
-          await updateCategoryMutation.mutateAsync({ id: categoryId, request });
-        } else {
-          await createCategoryMutation.mutateAsync({ request });
-        }
+        await onlineOnly(async () => {
+          if (categoryId) {
+            const request = categoryChanges(value, initialForm);
+            await updateCategoryMutation.mutateAsync({
+              id: categoryId,
+              request,
+            });
+          } else {
+            const request = { ...value, name: value.name.trim() };
+            await createCategoryMutation.mutateAsync({ request });
+          }
+        });
         setCompleted(true);
       } catch (error) {
-        setSaveError(categoryErrorMessage(error, 'save'));
+        setSaveError(
+          changeErrorMessage(error, categoryErrorMessage(error, 'save')),
+        );
       } finally {
         submission.current = false;
       }
@@ -127,15 +146,12 @@ export default function CategoryFormScreen({
   const values = useStore(form.store, (state) => state.values);
   const dirty = categoryFormChanged(values, initialForm);
   const ready = !isLoading && !isError && (!categoryId || Boolean(category));
-  let title = 'Create category';
-  let saveLabel = 'Create category';
-  if (categoryId) {
-    title = 'Edit category';
-    saveLabel = 'Save changes';
-  }
-  if (pending) saveLabel = 'Saving…';
-  let deleteLabel = 'Delete category';
-  if (deleteCategoryMutation.isPending) deleteLabel = 'Deleting…';
+  const labels = formLabels(
+    Boolean(categoryId),
+    pending,
+    deleteCategoryMutation.isPending,
+  );
+  const title = labels.title;
   let previewName = values.name.trim();
   if (!previewName) previewName = 'Category preview';
   let keyboardBehavior: 'padding' | 'height' = 'height';
@@ -159,12 +175,16 @@ export default function CategoryFormScreen({
     submission.current = true;
     setDeleteError(null);
     try {
-      await deleteCategoryMutation.mutateAsync({ id: categoryId });
+      await onlineOnly(() =>
+        deleteCategoryMutation.mutateAsync({ id: categoryId }),
+      );
       setShowDelete(false);
       setCompleted(true);
     } catch (error) {
       setShowDelete(true);
-      setDeleteError(categoryErrorMessage(error, 'delete'));
+      setDeleteError(
+        changeErrorMessage(error, categoryErrorMessage(error, 'delete')),
+      );
     } finally {
       submission.current = false;
     }
@@ -356,7 +376,7 @@ export default function CategoryFormScreen({
                   if (!form.state.isSubmitting) void form.handleSubmit();
                 }}
               >
-                {isSubmitting || pending ? 'Saving…' : saveLabel}
+                {isSubmitting ? 'Saving…' : labels.save}
               </Button>
             )}
           </form.Subscribe>
@@ -433,7 +453,7 @@ export default function CategoryFormScreen({
                 style={{ backgroundColor: colors.status.error }}
               >
                 <View accessibilityState={{ busy: pending }}>
-                  <DeleteButtonText label={deleteLabel} />
+                  <DeleteButtonText label={labels.delete} />
                 </View>
               </Button>
             </>

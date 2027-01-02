@@ -176,6 +176,27 @@ it('creates the default categories when there are none', async () => {
   expect(button('Create default categories')).toBeUndefined();
 });
 
+it.each(['list', 'form'])(
+  'does not wait for a connection to make a change: %s',
+  async (screen) => {
+    if (screen === 'list') {
+      api.categories.getAll.mockResolvedValue([]);
+      show(<CategoryListScreen />);
+      await until(() => expect(text()).toContain('No categories yet'));
+      onlineManager.setOnline(false);
+      await press('Create default categories');
+    } else {
+      await openForm('travel');
+      await type('Trips');
+      onlineManager.setOnline(false);
+      await press('Save changes');
+    }
+    await until(() => expect(text()).toContain('You’re offline. Connect'));
+    expect(api.categories.seedDefaults).not.toHaveBeenCalled();
+    expect(api.categories.update).not.toHaveBeenCalled();
+  },
+);
+
 it('shows subcategories under their parent, and finds them', async () => {
   show(<CategoryListScreen />);
   await until(() => expect(text()).toContain('Travel'));
@@ -220,12 +241,8 @@ it('edits a category, and keeps the form when it cannot be saved', async () => {
   await until(() => expect(mocks.back).toHaveBeenCalledOnce());
   expect(api.categories.update).toHaveBeenLastCalledWith({
     id: 'groceries',
-    dto: {
-      name: 'Supermarket',
-      parentId: 'food',
-      icon: 'IconTag',
-      colour: '#123456',
-    },
+    // Not the rest: it may have changed on another device.
+    dto: { name: 'Supermarket' },
   });
 });
 

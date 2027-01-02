@@ -38,8 +38,10 @@ vi.mock('@guallet/luna-mobile/icons', () => ({
 vi.mock('@guallet/api-react', () => {
   const accounts = [{ id: 'account', currency: 'GBP' }];
   const categories = [{ id: 'food', name: 'Food', parentId: null }];
+  const onlineManager = { isOnline: () => true };
   const query = { isError: false, isLoading: false, refetch: vi.fn() };
   return {
+    onlineManager,
     useAccounts: () => ({ accounts, ...query }),
     useCategories: () => ({ categories, ...query }),
     useBudgetMutations: () => ({
@@ -106,13 +108,29 @@ it('fills the form with a budget that loads later, and saves it', async () => {
   );
   expect(mocks.update).toHaveBeenCalledWith({
     id: 'budget',
-    request: expect.objectContaining({
-      name: 'Food',
-      amount: 250,
-      currency: 'USD',
-      categories: ['food'],
-    }),
+    // Not the rest: it may have changed on another device.
+    request: { name: 'Food' },
   });
+});
+
+it('fills a form that was already open with the budget', () => {
+  act(() => {
+    renderer = create(<BudgetFormScreen />);
+  });
+  expect(Object.values(currency())).toContain('GBP');
+  act(() => renderer.update(<BudgetFormScreen budget={budget} />));
+  expect(inputs().map(({ props }) => props.value)).toEqual(['Eating', '250']);
+  expect(Object.values(currency())).toContain('USD');
+});
+
+it('shows no form for a budget that cannot load without a connection', () => {
+  act(() => {
+    renderer = create(<BudgetFormScreen isOffline />);
+  });
+  expect(inputs()).toEqual([]);
+  expect(renderer.root.findByType(host('card')).props.title).toBe(
+    'You’re offline',
+  );
 });
 
 it('starts a new budget with the preferred currency', () => {
