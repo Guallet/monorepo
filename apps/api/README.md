@@ -168,6 +168,33 @@ The script reads DB credentials from `apps/api/.env` (`DATABASE_HOST`, `DATABASE
 
 ---
 
+## Uninitialized properties
+
+`strictPropertyInitialization` is off for the whole API. With it on, TypeScript
+reports about 700 properties, all of them in entities and DTOs. TypeORM and
+Nest fill those after the constructor has run, which TypeScript can't see. The
+usual way to tell TypeScript that a framework assigns a property later is a
+definite assignment assertion (`!`) on that property.
+
+So keep these rules instead:
+
+- In a class that you create with `new`, such as a service or a helper, set each
+  property in the constructor or give it a value.
+- When you build an entity or a DTO by hand, set every property that isn't
+  optional.
+- When a column is nullable, say so in its type and give the column type too:
+  `@Column({ type: 'text', nullable: true }) notes: string | null`. TypeORM
+  can't read the column type from `string | null`, and the API doesn't start
+  without it. An existing column must keep its type: a `string` without one is
+  `varchar`. A migration that changes the type drops the column with its data.
+
+To check that only entities and DTOs depend on the option, run this from
+`apps/api`:
+
+```bash
+pnpm typecheck --strictPropertyInitialization true
+```
+
 ## Troubleshooting / tips ⚠️
 
 - DB connection refused: ensure `docker-compose up -d` finished and env vars match.
