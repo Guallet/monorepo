@@ -19,7 +19,7 @@ export async function updateGoalCurrencies(
        FROM "saving_goals"
        JOIN "accounts" "account" ON "account"."user_id" = "saving_goals"."userId"
          AND "account"."deleted_at" IS NULL
-         AND "account"."id"::text = ANY(string_to_array(lower("saving_goals"."accounts"), ','))
+         AND "account"."id"::text = ANY(string_to_array("saving_goals"."accounts", ','))
        WHERE "saving_goals"."id" = ANY($1)
        GROUP BY "saving_goals"."id"
        HAVING count(DISTINCT upper("account"."currency")) = 1

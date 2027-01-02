@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { AddSavingGoalCurrency1798700000000 } from '../src/database/migrations/1798700000000-AddSavingGoalCurrency';
+import { AccountsService } from '../src/features/accounts/accounts.service';
+import { UpdateAccountRequest } from '../src/features/accounts/dto/update-account-request.dto';
 import { Account } from '../src/features/accounts/entities/account.entity';
 import { Property } from '../src/features/properties/entities/property.entity';
 import { PropertyValuation } from '../src/features/properties/entities/property-valuation.entity';
 import { Budget } from '../src/features/budgets/entities/budget.entity';
 import { Category } from '../src/features/categories/entities/category.entity';
 import { Institution } from '../src/features/institutions/entities/institution.entity';
+import type { InstitutionsService } from '../src/features/institutions/institutions.service';
+import { BankConnection } from '../src/features/openbanking/entities/bank-connection.entity';
+import { ConnectedAccount } from '../src/features/openbanking/entities/connected-account.entity';
 import { Transaction } from '../src/features/transactions/entities/transaction.entity';
 import { User } from '../src/features/users/entities/user.entity';
 import { updateSyncedAccount } from '../src/features/openbanking/providers/update-synced-account';
@@ -61,6 +66,8 @@ describe('Saving goals on PostgreSQL', () => {
       password: process.env.DATABASE_PASSWORD,
       entities: [
         Account,
+        BankConnection,
+        ConnectedAccount,
         Property,
         PropertyValuation,
         Budget,
@@ -426,6 +433,51 @@ describe('Saving goals on PostgreSQL', () => {
     } finally {
       await runner.rollbackTransaction();
       await runner.manager.delete(SavingGoal, orphan);
+      await runner.release();
+    }
+  });
+
+  it('finds the accounts of older goals with ids in upper case', async () => {
+    const migration = new AddSavingGoalCurrency1798700000000();
+    const accountId = await createAccount(userId, 100, 'EUR');
+    const runner = dataSource.createQueryRunner();
+    await runner.startTransaction();
+    try {
+      await migration.down(runner);
+      const [{ id }]: { id: string }[] = await runner.query(
+        `INSERT INTO "saving_goals" ("name", "target_amount", "accounts", "userId")
+         VALUES ('Goal', 1000, $1, $2) RETURNING "id"`,
+        [accountId.toUpperCase(), userId],
+      );
+      await migration.up(runner);
+
+      const goals = runner.manager.getRepository(SavingGoal);
+      const goal = await goals.findOneByOrFail({ id });
+      expect(
+        SavingGoalDto.fromDomain(goal, await service.findUserAccounts(userId)),
+      ).toMatchObject({ currency: 'EUR', currentAmount: 100 });
+
+      const accounts = new AccountsService(
+        runner.manager.getRepository(Account),
+        {} as InstitutionsService,
+      );
+      await accounts.update({
+        accountId,
+        userId,
+        dto: { currency: 'USD' } as UpdateAccountRequest,
+      });
+      expect(await goals.findOneByOrFail({ id })).toMatchObject({
+        currency: 'USD',
+      });
+      await accounts.removeUserAccount({
+        user_id: userId,
+        account_id: accountId,
+      });
+      expect(await goals.findOneByOrFail({ id })).toMatchObject({
+        accounts: [],
+      });
+    } finally {
+      await runner.rollbackTransaction();
       await runner.release();
     }
   });

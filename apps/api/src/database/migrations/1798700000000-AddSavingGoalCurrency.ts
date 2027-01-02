@@ -13,12 +13,15 @@ export class AddSavingGoalCurrency1798700000000 implements MigrationInterface {
       `ALTER TABLE "saving_goals" ADD "currency" character varying`,
     );
     // The same order as in the list of accounts. Goals keep their account ids
-    // as text, separated by commas.
+    // as text, separated by commas. Older ones can have them in upper case,
+    // which the API would not find.
     //
     // One UPDATE: goals of users deleted long ago can remain, and PostgreSQL
     // checks their foreign key if a transaction changes the same row twice.
     await queryRunner.query(`
-      UPDATE "saving_goals" "goal" SET "currency" = coalesce((
+      UPDATE "saving_goals" "goal" SET
+      "accounts" = lower("goal"."accounts"),
+      "currency" = coalesce((
         SELECT upper("account"."currency") FROM "accounts" "account"
         WHERE "account"."user_id" = "goal"."userId"
           AND "account"."deleted_at" IS NULL

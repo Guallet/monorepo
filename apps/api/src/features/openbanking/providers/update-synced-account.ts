@@ -38,7 +38,7 @@ export async function updateSyncedAccount(
       const goals: { id: string }[] = await manager.query(
         `SELECT "id" FROM "saving_goals"
          WHERE "userId" = $1 AND "currency" <> $2
-           AND $3 = ANY(string_to_array(lower("accounts"), ','))
+           AND $3 = ANY(string_to_array("accounts", ','))
          ORDER BY "id" FOR UPDATE`,
         [account.user_id, values.currency, account.id],
       );
