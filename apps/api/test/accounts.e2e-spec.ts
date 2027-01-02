@@ -12,9 +12,11 @@ import { Institution } from '../src/features/institutions/entities/institution.e
 import type { InstitutionsService } from '../src/features/institutions/institutions.service';
 import { BankConnection } from '../src/features/openbanking/entities/bank-connection.entity';
 import { ConnectedAccount } from '../src/features/openbanking/entities/connected-account.entity';
+import { UpdateAccountRequest } from '../src/features/accounts/dto/update-account-request.dto';
 import { SavingGoal } from '../src/features/saving-goals/entities/saving-goal.entity';
 import { Transaction } from '../src/features/transactions/entities/transaction.entity';
 import { User } from '../src/features/users/entities/user.entity';
+import { whileUserIsLocked } from './while-user-is-locked';
 
 /** Needs a migrated database (`DATABASE_*` variables). */
 describe('Account balance updates on PostgreSQL', () => {
@@ -127,6 +129,7 @@ describe('Account balance updates on PostgreSQL', () => {
         userId,
         name: 'Goal',
         target_amount: 10,
+        currency: 'GBP',
         accounts: ids,
       })),
     );
@@ -154,6 +157,117 @@ describe('Account balance updates on PostgreSQL', () => {
     expect((await goals.findOneByOrFail({ id: single.id })).accounts).toEqual(
       [],
     );
+  });
+
+  it('keeps saving goals in the currency of their accounts', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const goals = dataSource.getRepository(SavingGoal);
+    const service = new AccountsService(accounts, {} as InstitutionsService);
+    const [pounds, euros, single] = await accounts.save(
+      ['GBP', 'EUR', 'GBP'].map((currency) => ({
+        type: AccountType.SAVINGS,
+        currency,
+        user_id: userId,
+        name: currency,
+        balance: 0,
+      })),
+    );
+    const [mixed, only] = await goals.save(
+      [
+        [pounds.id, euros.id],
+        [single.id, randomUUID()],
+      ].map((ids) => ({
+        userId,
+        name: 'Goal',
+        target_amount: 10,
+        currency: 'GBP',
+        accounts: ids,
+      })),
+    );
+    const currencyOf = async ({ id }: SavingGoal) =>
+      (await goals.findOneByOrFail({ id })).currency;
+
+    await expect(
+      service.update({
+        accountId: pounds.id,
+        userId,
+        dto: { currency: 'USD' } as UpdateAccountRequest,
+      }),
+    ).rejects.toThrow('Unlink the account from the saving goals');
+
+    await service.update({
+      accountId: single.id,
+      userId,
+      dto: { currency: 'USD' } as UpdateAccountRequest,
+    });
+    expect(await currencyOf(only)).toBe('USD');
+
+    await service.removeUserAccount({
+      user_id: userId,
+      account_id: pounds.id,
+    });
+    expect(await currencyOf(mixed)).toBe('EUR');
+  });
+
+  it('moves a goal that no account counts towards once they agree', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const goals = dataSource.getRepository(SavingGoal);
+    const service = new AccountsService(accounts, {} as InstitutionsService);
+    const [dollars, euros] = await accounts.save(
+      ['USD', 'EUR'].map((currency) => ({
+        type: AccountType.SAVINGS,
+        currency,
+        user_id: userId,
+        name: currency,
+        balance: 0,
+      })),
+    );
+    // Bank syncs can leave a goal like this.
+    const { id } = await goals.save({
+      userId,
+      name: 'Goal',
+      target_amount: 10,
+      currency: 'GBP',
+      accounts: [dollars.id, euros.id],
+    });
+
+    await service.update({
+      accountId: euros.id,
+      userId,
+      dto: { currency: 'USD' } as UpdateAccountRequest,
+    });
+
+    expect((await goals.findOneByOrFail({ id })).currency).toBe('USD');
+  });
+
+  it('waits for the deletion of the user before it locks the account', async () => {
+    const accounts = dataSource.getRepository(Account);
+    const service = new AccountsService(accounts, {} as InstitutionsService);
+    const [pounds, euros] = await accounts.save(
+      ['GBP', 'EUR'].map((currency) => ({
+        type: AccountType.SAVINGS,
+        currency,
+        user_id: userId,
+        name: currency,
+        balance: 0,
+      })),
+    );
+    // Without the first account, the goal changes its currency.
+    await dataSource.getRepository(SavingGoal).save({
+      userId,
+      name: 'Goal',
+      target_amount: 10,
+      currency: 'GBP',
+      accounts: [pounds.id, euros.id],
+    });
+
+    await whileUserIsLocked(dataSource, userId, {
+      accountId: pounds.id,
+      run: () =>
+        service.removeUserAccount({ user_id: userId, account_id: pounds.id }),
+    });
+
+    expect(await accounts.existsBy({ id: pounds.id })).toBe(false);
   });
 
   it('waits for a bank sync before it locks the account', async () => {

@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import type { SavingGoalDto } from '@guallet/api-client';
+import { goalCurrency, type SavingGoalDto } from '@guallet/api-client';
 import { useAccounts, useSavingGoalMutations } from '@guallet/api-react';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { GoalAccountsSheet } from './GoalAccountsSheet';
@@ -82,14 +82,15 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
               targetDate: z.date().nullable(),
             })
             .superRefine((value, context) => {
-              const selected = accounts.find((account) =>
-                value.accountIds.includes(account.id),
+              const validIds = availableGoalAccountIds(
+                value.accountIds,
+                accounts,
               );
               const result = validateGoal({
                 name: value.name,
                 targetAmount: value.targetAmount,
-                accountIds: availableGoalAccountIds(value.accountIds, accounts),
-                currency: selected?.currency ?? null,
+                accountIds: validIds,
+                ...goalCurrency(goal, validIds, accounts),
                 targetDate: value.targetDate,
               });
               for (const [key, message] of Object.entries(result.errors)) {
@@ -102,19 +103,18 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
                 });
               }
             }),
-        [accounts],
+        [accounts, goal],
       ),
     },
     onSubmit: async ({ value }) => {
       const validIds = availableGoalAccountIds(value.accountIds, accounts);
-      const selected = accounts.find((account) =>
-        validIds.includes(account.id),
-      );
+      const { currency, isMixed } = goalCurrency(goal, validIds, accounts);
       const result = validateGoal({
         name: value.name,
         targetAmount: value.targetAmount,
         accountIds: validIds,
-        currency: selected?.currency ?? null,
+        currency,
+        isMixed,
         targetDate: value.targetDate,
       });
       if (!result.valid) return;
@@ -122,6 +122,7 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
       const request = {
         name: value.name.trim(),
         targetAmount: result.amount,
+        currency: currency ?? undefined,
         accounts: validIds,
       };
       try {
@@ -163,7 +164,7 @@ export function GoalForm({ goal, onSaved }: Readonly<Props>) {
   const selectedAccounts = accounts.filter((account) =>
     availableAccountIds.includes(account.id),
   );
-  const currency = selectedAccounts[0]?.currency ?? null;
+  const { currency } = goalCurrency(goal, availableAccountIds, accounts);
   const accountSummary = selectedAccounts
     .map((account) => account.name)
     .join(', ');
