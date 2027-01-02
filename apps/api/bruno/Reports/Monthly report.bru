@@ -1,0 +1,27 @@
+meta {
+  name: Monthly report
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/reports/monthly?year=2026&month=11
+  body: none
+  auth: none
+}
+
+params:query {
+  year: 2026
+  month: 11
+  ~accounts: {{accountId}}
+  ~categories: 
+}
+
+docs {
+  Income, expenses and net per currency for one UTC calendar month, with a
+  row per category plus an Untagged row. year is 1900-9999 and month is
+  1-12. Optional filters: accounts and categories, each a comma-separated
+  list of up to 100 ids. A parent category includes its subcategories.
+  Transactions in unsupported currencies are left out and reported in
+  excludedTransactionCount and excludedCurrencies.
+}

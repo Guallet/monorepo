@@ -62,8 +62,8 @@ the Swagger UI rather than replacing it.
 ## Follow-up tasks
 
 1. Add a staging/hosted environment file once a stable URL exists.
-2. Extend coverage to budgets and reports as they stabilise. Open banking
-   flows are covered in the **Open Banking** folder, saving goals in
-   **Saving Goals**.
+2. Extend coverage to budgets and the remaining reports as they stabilise.
+   Open banking flows are covered in the **Open Banking** folder, saving goals
+   in **Saving Goals**, and the monthly report in **Reports**.
 3. Either issue real bearer tokens for API clients or drop `addBearerAuth()`
    from the Swagger setup so the documented auth matches reality.
