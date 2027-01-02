@@ -185,7 +185,8 @@ So keep these rules instead:
 - When a column is nullable, say so in its type and give the column type too:
   `@Column({ type: 'text', nullable: true }) notes: string | null`. TypeORM
   can't read the column type from `string | null`, and the API doesn't start
-  without it.
+  without it. An existing column must keep its type: a `string` without one is
+  `varchar`. A migration that changes the type drops the column with its data.
 
 To check that only entities and DTOs depend on the option, run this from
 `apps/api`:
