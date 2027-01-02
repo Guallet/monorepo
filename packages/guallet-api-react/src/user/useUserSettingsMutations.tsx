@@ -1,17 +1,22 @@
 import { useUserScopedMutation } from '../userScopedMutation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type NetworkMode } from '@tanstack/react-query';
 import { useGualletClient } from './../GualletClientProvider';
 import type { UpdateUserSettingsRequest } from '@guallet/api-client';
 
 const USER_QUERY_KEY = 'user';
 
-export function useUserSettingsMutations() {
+/**
+ * @param options.networkMode - By default, a change made offline fails at once,
+ * so the settings can say so. `online` waits for the connection instead
+ */
+export function useUserSettingsMutations({
+  networkMode = 'always',
+}: { networkMode?: NetworkMode } = {}) {
   const gualletClient = useGualletClient();
   const queryClient = useQueryClient();
 
   const updateUserSettingsMutation = useUserScopedMutation({
-    // Fail at once when offline, so the settings can say so.
-    networkMode: 'always',
+    networkMode,
     mutationFn: async (request: UpdateUserSettingsRequest) => {
       return await gualletClient.user.updateUserSettings(request);
     },
