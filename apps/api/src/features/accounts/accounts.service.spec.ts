@@ -12,6 +12,7 @@ import { UpdateAccountRequest } from './dto/update-account-request.dto';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
 import { ConnectedAccount } from '../openbanking/entities/connected-account.entity';
 import { SavingGoal } from '../saving-goals/entities/saving-goal.entity';
+import { User } from '../users/entities/user.entity';
 import { InstitutionsService } from '../institutions/institutions.service';
 
 describe('AccountsService', () => {
@@ -34,6 +35,7 @@ describe('AccountsService', () => {
               [ConnectedAccount, mockLinkRepository],
               [BankConnection, mockConnectionRepository],
               [SavingGoal, mockGoalRepository],
+              [User, { findOne: vi.fn() }],
             ]).get(entity),
         }),
     },
@@ -710,18 +712,19 @@ describe('AccountsService', () => {
         });
       };
 
-      it('should change the goals that only have the account', async () => {
+      it('should update the goals with the account', async () => {
         await changeCurrency([
           { id: 'only', accounts: ['account-1'], currency: 'GBP' },
           { id: 'not-linked', accounts: ['account-2'], currency: 'GBP' },
-          // It mixes currencies, and this account doesn't count towards it.
+          // It mixes currencies, and this account doesn't count towards it, so
+          // it doesn't refuse the change. It follows if the two now agree.
           { id: 'older', accounts: ['account-1', 'other'], currency: 'EUR' },
         ]);
 
         expect(mockAccountRepository.save).toHaveBeenCalledOnce();
         expect(mockQuery).toHaveBeenLastCalledWith(
           expect.stringContaining('UPDATE "saving_goals"'),
-          [['only']],
+          [['only', 'older']],
         );
         expect(mockQuery).toHaveBeenCalledAfter(mockAccountRepository.save);
       });

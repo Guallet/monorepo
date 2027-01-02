@@ -11,7 +11,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Any, Repository } from 'typeorm';
 import { ACCOUNT_ORDER } from 'src/features/accounts/accounts.service';
 import { Account } from 'src/features/accounts/entities/account.entity';
-import { User } from 'src/features/users/entities/user.entity';
+import { lockUser } from 'src/features/users/lock-user';
 import { removeEntity } from 'src/database/remove-entity';
 
 /** Balances in other currencies can't be added without an exchange rate. */
@@ -51,15 +51,12 @@ export class SavingGoalsService {
     userId: string,
     accountIds: string[],
     accounts: Repository<Account>,
-    lock = true,
   ): Promise<{ ids: string[]; currencies: string[] }> {
     // UUIDs can be sent in upper case, but goals compare them as text.
     const ids = [...new Set(accountIds.map((id) => id.toLowerCase()))];
     const owned = await accounts.find({
-      ...(lock && {
-        order: { id: 'ASC' as const },
-        lock: { mode: 'pessimistic_read' as const },
-      }),
+      order: { id: 'ASC' },
+      lock: { mode: 'pessimistic_read' },
       select: { id: true, currency: true },
       // One parameter: In() has one per id, and PostgreSQL takes 65,535.
       where: { id: Any(ids), user_id: userId },
@@ -81,15 +78,9 @@ export class SavingGoalsService {
     userId: string;
     request: CreateSavingGoalDto;
   }): Promise<SavingGoal> {
-    return this.repository.manager.transaction(async (manager) => {
+    return await this.repository.manager.transaction(async (manager) => {
       const goals = manager.getRepository(SavingGoal);
-      // The insert needs this lock for its foreign key. Deleting the user locks
-      // the user before the accounts, so the same order avoids a deadlock.
-      await manager.getRepository(User).findOne({
-        select: { id: true },
-        where: { id: userId },
-        lock: { mode: 'for_key_share' },
-      });
+      await lockUser(manager, userId);
       const { ids: accounts, currencies } = await this.getOwnedAccounts(
         userId,
         request.accounts,
@@ -157,16 +148,14 @@ export class SavingGoalsService {
     savingGoalId: string;
     request: UpdateSavingGoalDto;
   }): Promise<SavingGoal> {
-    return this.repository.manager.transaction(async (manager) => {
+    return await this.repository.manager.transaction(async (manager) => {
       const goals = manager.getRepository(SavingGoal);
       const accountRepository = manager.getRepository(Account);
+      const { targetAmount, targetDate, accounts, ...fields } = request;
+      if (accounts) await lockUser(manager, userId);
       // Account edits lock accounts before goals. Keep that order for new links.
-      const linked = request.accounts
-        ? await this.getOwnedAccounts(
-            userId,
-            request.accounts,
-            accountRepository,
-          )
+      const linked = accounts
+        ? await this.getOwnedAccounts(userId, accounts, accountRepository)
         : undefined;
       const goal = await goals.findOne({
         where: { id: savingGoalId, userId },
@@ -176,29 +165,30 @@ export class SavingGoalsService {
         throw new NotFoundException('Saving goal not found');
       }
 
-      const { targetAmount, targetDate, accounts, ...fields } = request;
       const currency = request.currency ?? goal.currency;
       let accountIds = goal.accounts;
-      if (accounts || currency !== goal.currency) {
-        // Existing links are protected by the goal lock. Do not take an
-        // account lock after it, as an account edit could be waiting for us.
-        const owned =
-          linked ??
-          (await this.getOwnedAccounts(
-            userId,
-            accountIds,
-            accountRepository,
-            false,
-          ));
-        // Older goals can mix currencies: those can still change the rest, and
-        // unlink accounts.
+      if (linked) {
+        // Goals can mix currencies, after a bank sync for example: those can
+        // still change the rest, and unlink accounts.
         const keepsCurrency =
           currency === goal.currency &&
-          owned.ids.every((id) => goal.accounts.includes(id)) &&
-          (owned.ids.length === goal.accounts.length ||
-            owned.currencies.includes(currency));
-        if (!keepsCurrency) assertSameCurrency(owned.currencies, currency);
-        accountIds = owned.ids;
+          linked.ids.every((id) => goal.accounts.includes(id)) &&
+          (linked.ids.length === goal.accounts.length ||
+            linked.currencies.includes(currency));
+        if (!keepsCurrency) assertSameCurrency(linked.currencies, currency);
+        accountIds = linked.ids;
+      } else if (currency !== goal.currency) {
+        // The goal lock protects existing links. Do not take an account lock
+        // after it, as an account edit could be waiting for us. Goals can keep
+        // the ids of accounts deleted long ago.
+        const existing = await accountRepository.find({
+          select: { id: true, currency: true },
+          where: { id: Any(accountIds), user_id: userId },
+        });
+        assertSameCurrency(
+          existing.map((account) => account.currency.toUpperCase()),
+          currency,
+        );
       }
       goals.merge(goal, fields);
       goal.accounts = accountIds;

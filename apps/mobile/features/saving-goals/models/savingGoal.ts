@@ -34,32 +34,6 @@ export function availableGoalAccountIds(
   return selectedIds.filter((id) => availableIds.has(id));
 }
 
-/**
- * The currency of a goal with these accounts. Older goals can mix currencies,
- * and keep their own while their accounts stay the same.
- */
-export function goalCurrency(
-  goal: Pick<SavingGoalDto, 'accounts' | 'currency'> | null | undefined,
-  accountIds: string[],
-  accounts: { id: string; currency: string }[],
-): { currency: string | null; isMixed: boolean } {
-  const currencies = new Set(
-    accounts
-      .filter(({ id }) => accountIds.includes(id))
-      .map(({ currency }) => currency.toUpperCase()),
-  );
-  const [first = null] = currencies;
-  if (currencies.size === 1) return { currency: first, isMixed: false };
-  const linked = availableGoalAccountIds(goal?.accounts ?? [], accounts);
-  const isUnchanged =
-    linked.length === accountIds.length &&
-    linked.every((id) => accountIds.includes(id));
-  return {
-    currency: goal?.currency ?? first,
-    isMixed: currencies.size > 1 && !isUnchanged,
-  };
-}
-
 export function validateGoal(values: GoalFormValues) {
   const errors: {
     name?: string;

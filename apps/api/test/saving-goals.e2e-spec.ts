@@ -13,6 +13,7 @@ import { updateSyncedAccount } from '../src/features/openbanking/providers/updat
 import { SavingGoalDto } from '../src/features/saving-goals/dto/saving-goal.dto';
 import { SavingGoal } from '../src/features/saving-goals/entities/saving-goal.entity';
 import { SavingGoalsService } from '../src/features/saving-goals/saving-goals.service';
+import { whileUserIsLocked } from './while-user-is-locked';
 
 /** Needs a migrated database (`DATABASE_*` variables). */
 describe('Saving goals on PostgreSQL', () => {
@@ -184,6 +185,38 @@ describe('Saving goals on PostgreSQL', () => {
       currency: 'GBP',
       currentAmount: 100,
     });
+  });
+
+  it('can change its currency while it names a deleted account', async () => {
+    const { id } = await create(1000);
+    await dataSource
+      .getRepository(SavingGoal)
+      .update({ id }, { accounts: [randomUUID()] });
+
+    await service.update({
+      savingGoalId: id,
+      userId,
+      request: { currency: 'EUR' },
+    });
+
+    expect(await read(id)).toMatchObject({ currency: 'EUR' });
+  });
+
+  it('waits for the deletion of the user before it locks accounts', async () => {
+    const accountId = await createAccount(userId, 100);
+    const { id } = await create(1000);
+
+    await whileUserIsLocked(dataSource, userId, {
+      accountId,
+      run: () =>
+        service.update({
+          savingGoalId: id,
+          userId,
+          request: { accounts: [accountId] },
+        }),
+    });
+
+    expect(await read(id)).toMatchObject({ accounts: [accountId] });
   });
 
   it('follows its only account when a bank sync changes the currency', async () => {

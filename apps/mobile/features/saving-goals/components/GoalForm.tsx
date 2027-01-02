@@ -11,16 +11,12 @@ import {
   View,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import type { SavingGoalDto } from '@guallet/api-client';
+import { goalCurrency, type SavingGoalDto } from '@guallet/api-client';
 import { useAccounts, useSavingGoalMutations } from '@guallet/api-react';
 import { Button, useTheme } from '@guallet/luna-mobile';
 import { GoalAccountsSheet } from './GoalAccountsSheet';
 import { editedGoalFields, goalDeadline } from '../models/goalUpdate';
-import {
-  availableGoalAccountIds,
-  goalCurrency,
-  validateGoal,
-} from '../models/savingGoal';
+import { availableGoalAccountIds, validateGoal } from '../models/savingGoal';
 import {
   formatPreferenceDate,
   parsePreferenceDate,

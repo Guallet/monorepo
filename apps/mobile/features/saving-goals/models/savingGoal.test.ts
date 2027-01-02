@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { SavingGoalDto } from '@guallet/api-client';
 import {
   availableGoalAccountIds,
-  goalCurrency,
   goalProgress,
   goalStatus,
   validateGoal,
@@ -20,21 +19,6 @@ describe('saving goal view model', () => {
     expect(goalProgress({ ...goal, progressPercentage: -20 })).toBe(0);
     expect(goalStatus({ ...goal, isCompleted: true })).toBe('Complete');
     expect(goalStatus({ ...goal, isOverdue: true })).toBe('Overdue');
-  });
-
-  it.each([
-    ['the currency of the accounts', ['a'], 'EUR', false],
-    ['its own while the mixed accounts are the same', ['b', 'a'], 'GBP', false],
-    ['mixed for other accounts', ['a', 'b', 'c'], 'GBP', true],
-    ['its own without accounts', [], 'GBP', false],
-  ])('gives a goal %s', (_name, ids, currency, isMixed) => {
-    const accounts = [
-      { id: 'a', currency: 'EUR' },
-      { id: 'b', currency: 'GBP' },
-      { id: 'c', currency: 'GBP' },
-    ];
-    const older = { accounts: ['a', 'b', 'deleted'], currency: 'GBP' };
-    expect(goalCurrency(older, ids, accounts)).toEqual({ currency, isMixed });
   });
 
   it('rejects missing goal fields and accepts a complete goal', () => {

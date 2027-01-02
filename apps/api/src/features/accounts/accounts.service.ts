@@ -16,6 +16,7 @@ import { Transaction } from '../transactions/entities/transaction.entity';
 import { BankConnection } from '../openbanking/entities/bank-connection.entity';
 import { ConnectedAccount } from '../openbanking/entities/connected-account.entity';
 import { SavingGoal } from '../saving-goals/entities/saving-goal.entity';
+import { lockUser } from '../users/lock-user';
 import { updateGoalCurrencies } from '../saving-goals/update-goal-currencies';
 import { InstitutionsService } from '../institutions/institutions.service';
 import { balanceAdjustment } from './balance-adjustment';
@@ -249,6 +250,7 @@ export class AccountsService {
   }): Promise<Account> {
     return this.repository.manager.transaction(async (manager) => {
       await this.waitForBankJobs(manager, args);
+      await lockUser(manager, args.user_id);
       const accounts = manager.getRepository(Account);
       // Locked, so nobody adds transactions to it in the meantime.
       const account = await accounts.findOne({
@@ -295,6 +297,7 @@ export class AccountsService {
    * A goal uses the currency of its accounts, and follows them when they all
    * have another one.
    *
+   * @returns the ids of every goal with the account
    * @throws ConflictException if an account would stop counting towards a goal
    */
   private async lockGoalsThatFollow(
@@ -302,10 +305,13 @@ export class AccountsService {
     account: Account,
     currency: string,
   ): Promise<string[]> {
-    const goals = (await this.lockLinkedSavingGoals(manager, account)).filter(
+    const linked = await this.lockLinkedSavingGoals(manager, account);
+    const goalIds = linked.map(({ id }) => id);
+    // The account already doesn't count towards the others.
+    const goals = linked.filter(
       (goal) => goal.currency === account.currency.toUpperCase(),
     );
-    if (goals.length === 0) return [];
+    if (goals.length === 0) return goalIds;
     // Goals can keep the ids of accounts deleted long ago.
     const others = await manager.getRepository(Account).find({
       select: { id: true, currency: true },
@@ -328,7 +334,7 @@ export class AccountsService {
           'Unlink the account from the saving goals it shares with other accounts before you change its currency',
       });
     }
-    return goals.map(({ id }) => id);
+    return goalIds;
   }
 
   /** Goals keep a plain list of account ids, so no foreign key does this. */

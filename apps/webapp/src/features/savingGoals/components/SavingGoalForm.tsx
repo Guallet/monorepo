@@ -1,4 +1,7 @@
-import { SavingGoalDto } from '@guallet/api-client/src/savingGoals';
+import {
+  goalCurrency,
+  SavingGoalDto,
+} from '@guallet/api-client/src/savingGoals';
 import { useAccounts, useSavingGoalMutations } from '@guallet/api-react';
 import { Currency, Money } from '@guallet/money';
 import { Group, Text, Textarea, TextInput } from '@mantine/core';
@@ -83,9 +86,11 @@ export function SavingGoalForm({
             'Target amount must be greater than 0',
           );
         }
-        const code = accounts.find((account) =>
-          values.accounts.includes(account.id),
-        )?.currency;
+        const code = goalCurrency(
+          savingGoal,
+          values.accounts,
+          accounts,
+        ).currency;
         if (!code) return null;
         try {
           const currency = Currency.fromISOCode(code);
@@ -115,7 +120,7 @@ export function SavingGoalForm({
             'Select at least one available account.',
           );
         }
-        if (new Set(selected.map((account) => account.currency)).size !== 1) {
+        if (goalCurrency(savingGoal, ids, accounts).isMixed) {
           return t(
             'screens.savingGoals.form.fields.accounts.currency',
             'Linked accounts must use the same currency.',
@@ -142,11 +147,12 @@ export function SavingGoalForm({
     },
   });
 
-  const selectedCurrency = accounts.find((account) =>
-    form.values.accounts.includes(account.id),
-  )?.currency;
-  const currencyCode =
-    selectedCurrency ?? savingGoal?.currency ?? defaultCurrency;
+  const selectedCurrency = goalCurrency(
+    savingGoal,
+    form.values.accounts,
+    accounts,
+  ).currency;
+  const currencyCode = selectedCurrency ?? defaultCurrency;
   // Either code can be unsupported (settings accept any three letters), so
   // fall back step by step; validation explains it before submission.
   const currency =
@@ -154,13 +160,13 @@ export function SavingGoalForm({
     parseCurrency(defaultCurrency) ??
     Currency.fromISOCode('GBP');
 
-  // Older goals can have accounts in other currencies, which can't be added
-  // without conversion. Validation asks to remove them before saving.
+  // Goals can have accounts in other currencies, after a bank sync for example,
+  // which can't be added without conversion.
   const linkedTotal = accounts
     .filter(
       (account) =>
         form.values.accounts.includes(account.id) &&
-        account.currency === currencyCode,
+        account.currency.toUpperCase() === currencyCode,
     )
     .reduce((total, account) => total + Number(account.balance.amount), 0);
   const target = Number(form.values.target_amount) || 0;
@@ -188,7 +194,7 @@ export function SavingGoalForm({
               form.getInitialValues().description,
             ),
             targetAmount: values.target_amount,
-            currency: selectedCurrency,
+            currency: selectedCurrency ?? undefined,
             ...targetDateUpdate(
               values.target_date,
               form.getInitialValues().target_date,
@@ -209,7 +215,7 @@ export function SavingGoalForm({
             name: values.name,
             description: values.description || undefined,
             targetAmount: values.target_amount,
-            currency: selectedCurrency,
+            currency: selectedCurrency ?? undefined,
             targetDate: values.target_date
               ? dayjs(values.target_date).toDate()
               : undefined,
