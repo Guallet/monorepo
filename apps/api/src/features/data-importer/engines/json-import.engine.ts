@@ -1,6 +1,6 @@
-import { type AmountFormat, Currency } from 'src/utils/Money';
+import { Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { Transaction } from '../../transactions/entities/transaction.entity';
 import { AccountsService } from '../../accounts/accounts.service';
 import { UsersService } from '../../users/users.service';
@@ -61,29 +61,13 @@ export class JsonImportEngine implements ImportEngine {
       );
     }
 
-    // All or nothing: a failure leaves no new account behind.
-    return this.dataSource.transaction((manager) =>
-      this.importTransactions(manager, userId, parsed, dto.amountFormat),
-    );
-  }
-
-  private async importTransactions(
-    manager: EntityManager,
-    userId: string,
-    transactions: JsonTransaction[],
-    amountFormat: AmountFormat | undefined,
-  ): Promise<ImportEngineResult> {
     const defaultCurrency = await this.getUserDefaultCurrency(userId);
-    const account = await this.resolveDefaultAccount(
-      manager,
-      userId,
-      defaultCurrency,
-    );
+    const account = await this.resolveDefaultAccount(userId, defaultCurrency);
 
     const rejected = new RejectedRows();
     const validEntities: Partial<Transaction>[] = [];
 
-    for (const tx of transactions) {
+    for (const tx of parsed) {
       const date = new Date(tx.date);
       if (Number.isNaN(date.getTime())) {
         rejected.add('invalid_date');
@@ -96,7 +80,7 @@ export class JsonImportEngine implements ImportEngine {
         currency = Currency.fromISOCode(
           String(tx.currency || account.currency),
         );
-        amount = parseImportAmount(tx.amount, currency, amountFormat);
+        amount = parseImportAmount(tx.amount, currency, dto.amountFormat);
       } catch (error) {
         rejected.addAmountError(error);
         continue;
@@ -118,7 +102,7 @@ export class JsonImportEngine implements ImportEngine {
     }
 
     if (validEntities.length > 0) {
-      const repository = manager.getRepository(Transaction);
+      const repository = this.dataSource.getRepository(Transaction);
       await repository.save(validEntities);
     }
 
@@ -126,7 +110,6 @@ export class JsonImportEngine implements ImportEngine {
   }
 
   private async resolveDefaultAccount(
-    manager: EntityManager,
     userId: string,
     defaultCurrency: string,
   ): Promise<{ id: string; currency: string }> {
@@ -142,7 +125,6 @@ export class JsonImportEngine implements ImportEngine {
     }
 
     const account = await this.accountsService.create({
-      manager,
       user_id: userId,
       dto: {
         name: accountName,

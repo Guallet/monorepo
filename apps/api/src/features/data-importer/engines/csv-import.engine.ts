@@ -72,40 +72,49 @@ export class CsvImportEngine implements ImportEngine {
       categoryMappings ?? {},
     );
 
-    // All or nothing: a failure leaves no accounts or categories behind. A new
-    // category keeps the user's other category changes waiting until the end.
-    return this.dataSource.transaction(async (manager) => {
-      await this.createAccounts(
-        manager,
-        userId,
-        accountMappings,
-        defaultCurrency,
-        accounts,
-      );
+    const newCategoryIds: string[] = [];
+    try {
+      // Not in the transaction below: until it ends, which can take minutes,
+      // new categories would block the user's other changes.
       await this.createCategories(
-        manager,
         userId,
         categoryMappings ?? {},
         categoryIds,
+        newCategoryIds,
       );
 
-      const { preparedTransactions, failedCount } = this.prepareTransactions(
-        csvData,
-        fieldMappings,
-        accounts,
-        categoryIds,
-        defaultCurrency,
-        dto.amountFormat,
-      );
-      preparedTransactions.sort((a, b) => b.date.getTime() - a.date.getTime());
-      await this.insertTransactionsInBatches(
-        manager,
-        preparedTransactions,
-        onProgress,
-      );
+      return await this.dataSource.transaction(async (manager) => {
+        await this.createAccounts(
+          manager,
+          userId,
+          accountMappings,
+          defaultCurrency,
+          accounts,
+        );
 
-      return { processed: preparedTransactions.length, failed: failedCount };
-    });
+        const { preparedTransactions, failedCount } = this.prepareTransactions(
+          csvData,
+          fieldMappings,
+          accounts,
+          categoryIds,
+          defaultCurrency,
+          dto.amountFormat,
+        );
+        preparedTransactions.sort(
+          (a, b) => b.date.getTime() - a.date.getTime(),
+        );
+        await this.insertTransactionsInBatches(
+          manager,
+          preparedTransactions,
+          onProgress,
+        );
+
+        return { processed: preparedTransactions.length, failed: failedCount };
+      });
+    } catch (error) {
+      await this.removeCategories(userId, newCategoryIds);
+      throw error;
+    }
   }
 
   // ── private helpers (extracted from CsvImportProcessor) ──────────────
@@ -308,16 +317,15 @@ export class CsvImportEngine implements ImportEngine {
 
   /** Adds the categories that don't exist yet to `categoryIds`. */
   private async createCategories(
-    manager: EntityManager,
     userId: string,
     categoryMappings: Record<string, CategoryMapping>,
     categoryIds: Map<string, string>,
+    newCategoryIds: string[],
   ): Promise<void> {
     for (const [key, mapping] of Object.entries(categoryMappings)) {
       if (mapping.id || !mapping.shouldCreate) continue;
       try {
         const category = await this.categoriesService.create({
-          manager,
           user_id: userId,
           dto: {
             name: mapping.name,
@@ -327,11 +335,32 @@ export class CsvImportEngine implements ImportEngine {
           },
         });
         categoryIds.set(key, category.id);
+        newCategoryIds.push(category.id);
       } catch (error) {
         // A refused name, for example, and not a failure of the database.
         if (!(error instanceof HttpException)) throw error;
         throw new Error(
           `Category mapping for "${key}" could not be created: ${error.message}`,
+        );
+      }
+    }
+  }
+
+  /** Removes what a failed import created, unless it is in use by now. */
+  private async removeCategories(
+    userId: string,
+    categoryIds: string[],
+  ): Promise<void> {
+    for (const category_id of categoryIds) {
+      try {
+        await this.categoriesService.removeUserCategory({
+          user_id: userId,
+          category_id,
+        });
+      } catch (error) {
+        this.logger.warn(
+          `Could not remove category ${category_id} of a failed import`,
+          error,
         );
       }
     }

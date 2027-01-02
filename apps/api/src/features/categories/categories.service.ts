@@ -27,29 +27,22 @@ export class CategoriesService {
   async create({
     user_id,
     dto,
-    manager,
   }: {
     user_id: string;
     dto: CreateCategoryDto;
-    /** Of the caller's transaction, to create the category as a part of it. */
-    manager?: EntityManager;
   }): Promise<Category> {
-    return this.withUserMutation(
-      user_id,
-      async (_transaction, repository) => {
-        await this.validateParent(repository, user_id, dto.parentId);
-        const entity = repository.create({
-          user_id,
-          name: this.categoryName(dto.name),
-          icon: dto.icon,
-          colour: dto.colour,
-          parentId: dto.parentId ?? null,
-          parent: dto.parentId ? { id: dto.parentId } : null,
-        });
-        return repository.save(entity);
-      },
-      manager,
-    );
+    return this.withUserMutation(user_id, async (manager, repository) => {
+      await this.validateParent(repository, user_id, dto.parentId);
+      const entity = repository.create({
+        user_id,
+        name: this.categoryName(dto.name),
+        icon: dto.icon,
+        colour: dto.colour,
+        parentId: dto.parentId ?? null,
+        parent: dto.parentId ? { id: dto.parentId } : null,
+      });
+      return repository.save(entity);
+    });
   }
 
   async createDefaultCategoriesForUser(userId: string): Promise<Category[]> {
@@ -256,12 +249,11 @@ export class CategoriesService {
       manager: EntityManager,
       repository: Repository<Category>,
     ) => Promise<T>,
-    manager: EntityManager = this.categoryRepository.manager,
   ): Promise<T> {
-    return manager.transaction(async (transaction) => {
+    return this.categoryRepository.manager.transaction(async (manager) => {
       // Serialize hierarchy edits and reference checks for this user.
-      await lockUserCategories(transaction, user_id);
-      return operation(transaction, transaction.getRepository(Category));
+      await lockUserCategories(manager, user_id);
+      return operation(manager, manager.getRepository(Category));
     });
   }
 }

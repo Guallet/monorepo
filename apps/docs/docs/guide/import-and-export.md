@@ -23,8 +23,7 @@ The import runs on the server. You can leave the page, and you get an email and 
 notification when it ends.
 
 Rows that can't be read are left out, and the email and the notification say how
-many. If saving fails, nothing is imported, and no new accounts or categories
-stay behind: you can import the same file again.
+many. If saving fails, nothing is imported, and you can import the file again.
 
 ### Amounts
 

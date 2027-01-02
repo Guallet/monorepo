@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { DataSource } from 'typeorm';
 import type { AccountsService } from '../../accounts/accounts.service';
 import type { CategoriesService } from '../../categories/categories.service';
@@ -59,7 +63,12 @@ function setup() {
       currency: 'EUR',
     })),
   };
-  const categories = { create: vi.fn() };
+  const categories = {
+    create: vi.fn(async ({ dto }: { dto: { name: string } }) => ({
+      id: `category-${dto.name}`,
+    })),
+    removeUserCategory: vi.fn(),
+  };
 
   const engine = new CsvImportEngine(
     { transaction } as unknown as DataSource,
@@ -205,6 +214,30 @@ describe('CsvImportEngine', () => {
     expect(events).toEqual(['start', 'save:150', 'progress:99', 'rollback']);
   });
 
+  it('removes the new categories of a failed import', async () => {
+    const { categories, run, save } = setup();
+    save.mockRejectedValue(new Error('Insert failed'));
+    // In use by now: the others go anyway.
+    categories.removeUserCategory.mockRejectedValueOnce(
+      new ConflictException('In use'),
+    );
+
+    await expect(
+      run({
+        csvData: rows(1),
+        categoryMappings: {
+          Food: { name: 'Food', shouldCreate: true },
+          Ignored: { name: 'Ignored', shouldCreate: false },
+          Travel: { name: 'Travel', shouldCreate: true },
+        },
+      }),
+    ).rejects.toThrow('Insert failed');
+    expect(categories.removeUserCategory.mock.calls).toEqual([
+      [{ user_id: 'user-1', category_id: 'category-Food' }],
+      [{ user_id: 'user-1', category_id: 'category-Travel' }],
+    ]);
+  });
+
   it('rolls back and fails when a progress update fails', async () => {
     const { events, onProgress, run } = setup();
     onProgress.mockRejectedValueOnce(new Error('Queue unavailable'));
@@ -247,23 +280,23 @@ describe('CsvImportEngine', () => {
 
     expect(result).toEqual({ processed: 2, failed: 0 });
     expect(events).toEqual([
+      'category:start:Food',
+      'category:end:Food',
+      'category:start:Travel',
+      'category:end:Travel',
       'start',
       'account:start:Checking',
       'account:end:Checking',
       'account:start:Savings',
       'account:end:Savings',
-      'category:start:Food',
-      'category:end:Food',
-      'category:start:Travel',
-      'category:end:Travel',
       'save:2',
       'progress:100',
       'commit',
     ]);
-    for (const { create } of [accounts, categories]) {
-      expect(create).toHaveBeenCalledTimes(2);
-      expect(create).toHaveBeenCalledWith(expect.objectContaining({ manager }));
-    }
+    expect(accounts.create).toHaveBeenCalledWith(
+      expect.objectContaining({ manager }),
+    );
+    expect(categories.removeUserCategory).not.toHaveBeenCalled();
     const [saved] = save.mock.calls[0];
     expect(saved.map(({ categoryId }) => categoryId)).toEqual([
       'category-Food',

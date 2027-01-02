@@ -1,6 +1,6 @@
 import { Currency } from 'src/utils/Money';
 import { Injectable, Logger } from '@nestjs/common';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { AccountsService } from '../../accounts/accounts.service';
 import { UsersService } from '../../users/users.service';
 import { Transaction } from '../../transactions/entities/transaction.entity';
@@ -41,18 +41,7 @@ export class OfeImportEngine implements ImportEngine {
       throw new Error('OFE import requires ofeContent');
     }
 
-    // All or nothing: a failure leaves no new account behind.
-    return this.dataSource.transaction((manager) =>
-      this.importTransactions(manager, userId, ofeContent),
-    );
-  }
-
-  private async importTransactions(
-    manager: EntityManager,
-    userId: string,
-    ofeContent: string,
-  ): Promise<ImportEngineResult> {
-    const account = await this.resolveAccount(manager, userId, ofeContent);
+    const account = await this.resolveAccount(userId, ofeContent);
     const currency = Currency.fromISOCode(account.currency);
     const rejected = new RejectedRows();
     const validTransactions = this.parseOfeTransactions(
@@ -66,7 +55,7 @@ export class OfeImportEngine implements ImportEngine {
     }
 
     if (validTransactions.length > 0) {
-      const repository = manager.getRepository(Transaction);
+      const repository = this.dataSource.getRepository(Transaction);
       await repository.save(
         validTransactions.map((tx) => ({
           accountId: account.id,
@@ -143,7 +132,6 @@ export class OfeImportEngine implements ImportEngine {
 
   /** The account of the file and its currency, created if it doesn't exist. */
   private async resolveAccount(
-    manager: EntityManager,
     userId: string,
     ofeContent: string,
   ): Promise<{ id: string; currency: string }> {
@@ -169,7 +157,6 @@ export class OfeImportEngine implements ImportEngine {
     const currency = await this.getUserDefaultCurrency(userId);
 
     const account = await this.accountsService.create({
-      manager,
       user_id: userId,
       dto: {
         name: accountName,

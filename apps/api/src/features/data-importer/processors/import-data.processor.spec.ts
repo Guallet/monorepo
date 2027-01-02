@@ -376,10 +376,14 @@ describe('ImportDataProcessor', () => {
       );
     });
 
+    const withCode = (code: string) =>
+      Object.assign(new Error('SECRET'), { code });
+
     it.each([
-      new QueryFailedError('INSERT SECRET', [], new Error('SECRET')),
-      Object.assign(new Error('connect SECRET'), { code: 'ECONNREFUSED' }),
-    ])('does not send the user an internal error', async (error) => {
+      [new QueryFailedError('SECRET', [], withCode('22021')), 'check the file'],
+      [new QueryFailedError('SECRET', [], withCode('40P01')), 'try again'],
+      [withCode('ECONNREFUSED'), 'try again'],
+    ])('does not send the user an internal error', async (error, advice) => {
       csvEngine.execute.mockRejectedValue(error);
 
       await expect(
@@ -391,7 +395,9 @@ describe('ImportDataProcessor', () => {
 
       expect(emailService.sendImportErrorEmail).toHaveBeenCalledWith(
         expect.objectContaining({
-          errorMessage: expect.stringContaining('nothing was imported'),
+          errorMessage: expect.stringMatching(
+            new RegExp(`^(?!.*SECRET).*nothing was imported. Please ${advice}`),
+          ),
         }),
       );
       expect(emailService.sendImportCompletionEmail).not.toHaveBeenCalled();
