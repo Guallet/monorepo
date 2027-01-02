@@ -1,5 +1,8 @@
 ## Guallet Mobile app
 
+The app runs on iOS and Android only. In a browser, use the web app in
+[`apps/webapp`](../webapp).
+
 ## How to build and run the app
 
 From the `apps/mobile` directory, run
