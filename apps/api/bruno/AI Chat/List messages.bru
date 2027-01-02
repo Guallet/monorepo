@@ -1,0 +1,11 @@
+meta {
+  name: List messages
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/ai/chat/sessions/{{chatSessionId}}/messages
+  body: none
+  auth: none
+}

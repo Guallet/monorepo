@@ -6,6 +6,8 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   Res,
   UseGuards,
@@ -13,6 +15,7 @@ import {
 import {
   ApiTags,
   ApiOperation,
+  ApiBadGatewayResponse,
   ApiOkResponse,
   ApiCreatedResponse,
   ApiBody,
@@ -24,10 +27,12 @@ import { Response } from 'express';
 import { RequestUser } from 'src/auth/request-user.decorator';
 import { UserPrincipal } from 'src/auth/user-principal';
 import { AiChatService } from './ai-chat.service';
+import { pipeReplyToResponse } from './pipe-reply-to-response';
 import { AiChatMessageDto } from './dto/ai-chat-message.dto';
 import { AiChatSessionDto } from './dto/ai-chat-session.dto';
 import { CreateAiChatSessionDto } from './dto/create-ai-chat-session.dto';
 import { SendAiChatMessageDto } from './dto/send-ai-chat-message.dto';
+import { UpdateAiChatSessionDto } from './dto/update-ai-chat-session.dto';
 
 @Controller('ai/chat')
 @ApiTags('AI')
@@ -56,6 +61,23 @@ export class AiChatController {
     return await this.aiChatService.createSession({
       userId: user.id,
       agentId: dto.agentId,
+    });
+  }
+
+  @ApiOperation({ summary: 'renameSession' })
+  @ApiOkResponse({ type: () => AiChatSessionDto })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ type: () => UpdateAiChatSessionDto })
+  @Patch('sessions/:id')
+  async renameSession(
+    @RequestUser() user: UserPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAiChatSessionDto,
+  ): Promise<AiChatSessionDto> {
+    return await this.aiChatService.renameSession({
+      userId: user.id,
+      sessionId: id,
+      title: dto.title,
     });
   }
 
@@ -91,13 +113,15 @@ export class AiChatController {
   // outbound request to the user's AI provider, hence the stricter limit.
   @ApiOperation({ summary: 'sendMessage' })
   @ApiOkResponse({
-    description: 'Streamed assistant response',
+    description:
+      'Streamed assistant response. The connection is cut if the reply fails.',
     content: {
       'text/plain': {
         schema: { type: 'string' },
       },
     },
   })
+  @ApiBadGatewayResponse({ description: 'The AI provider did not reply.' })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: () => SendAiChatMessageDto })
   @Post('sessions/:id/messages')
@@ -108,12 +132,17 @@ export class AiChatController {
     @Body() dto: SendAiChatMessageDto,
     @Res() response: Response,
   ): Promise<void> {
-    const result = await this.aiChatService.streamReply({
+    // Nobody reads the reply of a closed connection, and the user pays for it.
+    const abortController = new AbortController();
+    response.once('close', () => abortController.abort());
+
+    const { stream } = await this.aiChatService.streamReply({
       userId: user.id,
       sessionId: id,
       content: dto.content,
+      abortSignal: abortController.signal,
     });
 
-    void result.pipeTextStreamToResponse(response);
+    await pipeReplyToResponse({ stream, response });
   }
 }

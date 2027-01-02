@@ -2,6 +2,10 @@ import { EmptyState } from '@/components/EmptyState/EmptyState';
 import { BaseScreen } from '@/components/Screens/BaseScreen';
 import { useTheme } from '@guallet/ui-react';
 import {
+  addTurn,
+  finishTurn,
+  getUnsavedMessages,
+  type AiChatTurn,
   useAiAgents,
   useAiChatMessages,
   useAiChatMutations,
@@ -43,15 +47,13 @@ export function AiAssistantScreen() {
 
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
-  const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(
-    null,
-  );
+  const [pendingTurns, setPendingTurns] = useState<AiChatTurn[]>([]);
   const { messages } = useAiChatMessages(activeSessionId ?? undefined);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, streamingReply, pendingUserMessage]);
+  }, [messages.length, streamingReply, pendingTurns]);
 
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) ?? null;
@@ -63,12 +65,12 @@ export function AiAssistantScreen() {
   const effectiveAgentId =
     selectedAgentId ?? (agents.length > 0 ? agents[0].id : null);
 
-  const showPendingUserMessage =
-    pendingUserMessage !== null &&
-    !messages.some(
-      (message) =>
-        message.role === 'user' && message.content === pendingUserMessage,
-    );
+  const unsavedMessages = getUnsavedMessages({
+    messages,
+    turns: pendingTurns,
+    sessionId: activeSessionId,
+    streamingReply,
+  });
 
   const handleSend = async (content: string) => {
     try {
@@ -81,8 +83,13 @@ export function AiAssistantScreen() {
         sessionId = session.id;
         setActiveSessionId(sessionId);
       }
-      setPendingUserMessage(content);
-      await sendMessage({ sessionId, content });
+      const turns = addTurn(pendingTurns, messages, {
+        sessionId,
+        question: content,
+      });
+      setPendingTurns(turns);
+      const result = await sendMessage({ sessionId, content });
+      setPendingTurns(finishTurn(turns, result));
     } catch (sendError) {
       console.error('Failed to send chat message:', sendError);
       notifications.show({
@@ -93,8 +100,6 @@ export function AiAssistantScreen() {
         ),
         color: 'error',
       });
-    } finally {
-      setPendingUserMessage(null);
     }
   };
 
@@ -239,19 +244,17 @@ export function AiAssistantScreen() {
 
             <ScrollArea style={{ flex: 1 }} p={spacing.md}>
               <Stack gap={spacing.sm}>
-                {!activeSession &&
-                  !showPendingUserMessage &&
-                  streamingReply === '' && (
-                    <Stack align="center" gap={spacing.xs} py={spacing.xxl}>
-                      <IconMessageCircle size={40} strokeWidth={1.5} />
-                      <Text c="dimmed" size="sm" ta="center" maw={420}>
-                        {t(
-                          'screens.assistant.newChat.hint',
-                          'Ask anything about your finances — for example, "Which category did I spend the most on last year?"',
-                        )}
-                      </Text>
-                    </Stack>
-                  )}
+                {!activeSession && unsavedMessages.length === 0 && (
+                  <Stack align="center" gap={spacing.xs} py={spacing.xxl}>
+                    <IconMessageCircle size={40} strokeWidth={1.5} />
+                    <Text c="dimmed" size="sm" ta="center" maw={420}>
+                      {t(
+                        'screens.assistant.newChat.hint',
+                        'Ask anything about your finances — for example, "Which category did I spend the most on last year?"',
+                      )}
+                    </Text>
+                  </Stack>
+                )}
                 {messages.map((message) => (
                   <ChatMessageBubble
                     key={message.id}
@@ -259,15 +262,13 @@ export function AiAssistantScreen() {
                     content={message.content}
                   />
                 ))}
-                {showPendingUserMessage && (
-                  <ChatMessageBubble role="user" content={pendingUserMessage} />
-                )}
-                {streamingReply !== '' && (
+                {unsavedMessages.map((message, position) => (
                   <ChatMessageBubble
-                    role="assistant"
-                    content={streamingReply}
+                    key={`unsaved-${messages.length + position}`}
+                    role={message.role}
+                    content={message.content}
                   />
-                )}
+                ))}
                 {error && (
                   <Text size="xs" c="error">
                     {t(

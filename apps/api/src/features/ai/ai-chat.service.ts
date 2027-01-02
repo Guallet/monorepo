@@ -21,6 +21,7 @@ const PROVIDER_BASE_URLS: Record<AiProvider, string> = {
 const HISTORY_MESSAGE_LIMIT = 20;
 const MAX_OUTPUT_TOKENS = 1500;
 const SESSION_TITLE_MAX_LENGTH = 60;
+const DEFAULT_SESSION_TITLE = 'New chat';
 
 // Guardrail layer 1: server-owned policy that always precedes any
 // user-controlled text. The agent's custom prompt and the financial data
@@ -76,11 +77,31 @@ export class AiChatService {
       user_id: userId,
       agent_id: agent.id,
       agent,
-      title: 'New chat',
+      title: DEFAULT_SESSION_TITLE,
     });
 
     return AiChatSessionDto.fromDomain(
       await this.sessionRepository.save(session),
+    );
+  }
+
+  async renameSession({
+    userId,
+    sessionId,
+    title,
+  }: {
+    userId: string;
+    sessionId: string;
+    title: string;
+  }): Promise<AiChatSessionDto> {
+    // Chats are sorted, and deleted, by the date of their last message. The
+    // column keeps its own value, as a reply can be saved at the same time.
+    await this.sessionRepository.update(
+      { id: sessionId, user_id: userId },
+      { title, updated_at: () => '"updated_at"' },
+    );
+    return AiChatSessionDto.fromDomain(
+      await this.findSessionForUser({ userId, sessionId }),
     );
   }
 
@@ -120,16 +141,19 @@ export class AiChatService {
 
   /**
    * Persists the user message and returns a streaming completion. The
-   * assistant reply is persisted only when the stream finishes successfully.
+   * assistant reply is persisted only when the stream finishes successfully,
+   * and never once `abortSignal` stops it.
    */
   async streamReply({
     userId,
     sessionId,
     content,
+    abortSignal,
   }: {
     userId: string;
     sessionId: string;
     content: string;
+    abortSignal?: AbortSignal;
   }): Promise<StreamTextResult<ToolSet, never, never>> {
     const session = await this.sessionRepository.findOne({
       relations: { agent: { connection: true } },
@@ -140,24 +164,39 @@ export class AiChatService {
       throw new NotFoundException('AI chat session not found');
     }
 
-    const isFirstMessage =
-      (await this.messageRepository.count({
-        where: { user_id: userId, session_id: sessionId },
-      })) === 0;
+    const lastMessage = await this.messageRepository.findOne({
+      where: { user_id: userId, session_id: sessionId },
+      order: { created_at: 'DESC' },
+    });
 
-    await this.messageRepository.save(
-      this.messageRepository.create({
-        user_id: userId,
-        session_id: sessionId,
-        role: 'user',
-        content,
-      }),
-    );
-
-    if (isFirstMessage) {
-      session.title = this.createSessionTitle(content);
+    // Sending a message again that got no reply is a retry, not a new message.
+    const isRetry =
+      lastMessage?.role === 'user' && lastMessage.content === content;
+    let question = lastMessage;
+    if (!question || !isRetry) {
+      question = await this.messageRepository.save(
+        this.messageRepository.create({
+          user_id: userId,
+          session_id: sessionId,
+          role: 'user',
+          content,
+        }),
+      );
+      // A chat with a question but no reply yet is also in use.
+      await this.sessionRepository.update(
+        { id: sessionId, user_id: userId },
+        { updated_at: new Date() },
+      );
     }
-    await this.sessionRepository.save(session);
+    const questionId = question.id;
+
+    if (!lastMessage) {
+      // Only if the user hasn't named the chat, also since it was read.
+      await this.sessionRepository.update(
+        { id: sessionId, user_id: userId, title: DEFAULT_SESSION_TITLE },
+        { title: this.createSessionTitle(content) },
+      );
+    }
 
     const [summary, history] = await Promise.all([
       this.financialContext.buildSummary(userId),
@@ -189,19 +228,55 @@ export class AiChatService {
       })),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       // Guardrail: no `tools` are ever passed — the model cannot act.
-      onFinish: async ({ text }) => {
-        await this.messageRepository.save(
-          this.messageRepository.create({
-            user_id: userId,
-            session_id: sessionId,
-            role: 'assistant',
-            content: text,
-          }),
-        );
-        await this.sessionRepository.update(sessionId, {
-          updated_at: new Date(),
-        });
+      abortSignal,
+      onFinish: async ({ text, finishReason }) => {
+        // Half a reply, or none, leaves the message free to be sent again.
+        if (finishReason === 'error' || !text.trim()) return;
+        await this.saveReply({ userId, sessionId, questionId, content: text });
       },
+    });
+  }
+
+  /**
+   * Stores the reply to a question, unless it has one: the same question can be
+   * sent again while its first reply is still being written.
+   */
+  private async saveReply({
+    userId,
+    sessionId,
+    questionId,
+    content,
+  }: {
+    userId: string;
+    sessionId: string;
+    questionId: string;
+    content: string;
+  }): Promise<void> {
+    await this.sessionRepository.manager.transaction(async (manager) => {
+      // Two replies to one question wait here for each other.
+      const session = await manager.findOne(AiChatSession, {
+        where: { id: sessionId, user_id: userId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!session) return;
+      const lastMessage = await manager.findOne(AiChatMessage, {
+        where: { user_id: userId, session_id: sessionId },
+        order: { created_at: 'DESC' },
+      });
+      if (lastMessage?.id !== questionId) return;
+      await manager.save(
+        manager.create(AiChatMessage, {
+          user_id: userId,
+          session_id: sessionId,
+          role: 'assistant',
+          content,
+        }),
+      );
+      await manager.update(
+        AiChatSession,
+        { id: sessionId, user_id: userId },
+        { updated_at: new Date() },
+      );
     });
   }
 
@@ -250,7 +325,7 @@ export class AiChatService {
   private createSessionTitle(content: string): string {
     const collapsed = content.replace(/\s+/g, ' ').trim();
     if (collapsed.length <= SESSION_TITLE_MAX_LENGTH) {
-      return collapsed || 'New chat';
+      return collapsed || DEFAULT_SESSION_TITLE;
     }
     return `${collapsed.slice(0, SESSION_TITLE_MAX_LENGTH - 1)}…`;
   }

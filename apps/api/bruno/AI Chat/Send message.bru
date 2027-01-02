@@ -1,0 +1,22 @@
+meta {
+  name: Send message
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/ai/chat/sessions/{{chatSessionId}}/messages
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "content": "Which category did I spend the most on last year?"
+  }
+}
+
+docs {
+  Streams the reply as plain text. An empty reply means that the provider
+  failed. Sending the same message again then retries it.
+}

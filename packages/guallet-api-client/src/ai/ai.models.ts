@@ -89,6 +89,10 @@ export type CreateAiChatSessionRequest = {
   agentId: string;
 };
 
+export type UpdateAiChatSessionRequest = {
+  title: string;
+};
+
 export type SendAiChatMessageRequest = {
   content: string;
 };
