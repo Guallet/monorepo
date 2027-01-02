@@ -356,6 +356,7 @@ export class CsvImportEngine implements ImportEngine {
         await this.categoriesService.removeUserCategory({
           user_id: userId,
           category_id,
+          keepIfAssigned: true,
         });
       } catch (error) {
         this.logger.warn(

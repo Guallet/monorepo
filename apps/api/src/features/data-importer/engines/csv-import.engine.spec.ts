@@ -232,9 +232,10 @@ describe('CsvImportEngine', () => {
         },
       }),
     ).rejects.toThrow('Insert failed');
+    const options = { user_id: 'user-1', keepIfAssigned: true };
     expect(categories.removeUserCategory.mock.calls).toEqual([
-      [{ user_id: 'user-1', category_id: 'category-Food' }],
-      [{ user_id: 'user-1', category_id: 'category-Travel' }],
+      [{ ...options, category_id: 'category-Food' }],
+      [{ ...options, category_id: 'category-Travel' }],
     ]);
   });
 

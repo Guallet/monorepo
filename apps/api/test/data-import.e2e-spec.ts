@@ -76,4 +76,44 @@ describe('Data import (e2e)', () => {
       transactions: before.transactions + 2,
     });
   });
+
+  it('keeps a new category that the user gave to a transaction meanwhile', async () => {
+    const categories = app.get<Repository<Category>>(
+      getRepositoryToken(Category),
+    );
+    const transactions = app.get<Repository<Transaction>>(
+      getRepositoryToken(Transaction),
+    );
+    const { id } = await transactions.findOneByOrFail({
+      account: { user_id: user.id },
+    });
+    const byName = (name: string) => ({ user_id: user.id, name });
+
+    await expect(
+      app.get(CsvImportEngine).execute(
+        user.id,
+        {
+          ...csv('Coffee'),
+          categoryMappings: {
+            Hotels: { name: 'Hotels', shouldCreate: true },
+            Trains: { name: 'Trains', shouldCreate: true },
+          },
+        },
+        async () => {
+          const { id: categoryId } = await categories.findOneByOrFail(
+            byName('Hotels'),
+          );
+          await transactions.update(id, { categoryId });
+          throw new Error('Too late');
+        },
+      ),
+    ).rejects.toThrow('Too late');
+
+    const kept = await categories.findOneBy(byName('Hotels'));
+    expect(kept).not.toBeNull();
+    expect(await transactions.findOneBy({ id })).toMatchObject({
+      categoryId: kept?.id,
+    });
+    expect(await categories.findOneBy(byName('Trains'))).toBeNull();
+  });
 });
