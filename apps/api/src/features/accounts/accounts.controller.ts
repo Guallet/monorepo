@@ -169,7 +169,7 @@ export class AccountsController {
     type: String,
     required: false,
     description:
-      'Last day (UTC) or time to include, in ISO 8601. Now by default',
+      'Last day (UTC) or time to include, in ISO 8601. By default, today, also in the time zones ahead of UTC',
     example: '2026-10-31',
   })
   @ApiScopes('accounts:read', 'transactions:read')

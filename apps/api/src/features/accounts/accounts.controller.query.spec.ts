@@ -130,16 +130,29 @@ describe('account HTTP query validation', () => {
         '2026-08-31T08:30:00.000Z',
       ]);
     });
+    it('reads a time without an offset in UTC', async () => {
+      vi.stubEnv('TZ', 'America/New_York');
+      await get({
+        startDate: '2026-08-01T00:00',
+        endDate: '2026-08-31T23:59:30.5',
+      }).expect(200);
+      vi.unstubAllEnvs();
+      expect(requestedRange()).toEqual([
+        '2026-08-01T00:00:00.000Z',
+        '2026-08-31T23:59:30.500Z',
+      ]);
+    });
     it('returns the current month by default', async () => {
       await get().expect(200);
       expect(requestedRange()).toEqual([
         '2026-10-01T00:00:00.000Z',
-        '2026-10-15T10:00:00.000Z',
+        // Already the 16th in Auckland.
+        '2026-10-16T00:00:00.000Z',
       ]);
     });
     it('uses the default of the bound left out', async () => {
       await get({ startDate: '2026-08-01' }).expect(200);
-      expect(requestedRange()[1]).toBe('2026-10-15T10:00:00.000Z');
+      expect(requestedRange()[1]).toBe('2026-10-16T00:00:00.000Z');
       transactions.getAccountTransactions.mockClear();
       await get({ endDate: '2026-10-20', startDate: '' }).expect(200);
       expect(requestedRange()).toEqual([
@@ -152,7 +165,7 @@ describe('account HTTP query validation', () => {
       await get({ startDate: '2026-10-16' }).expect(200);
       expect(requestedRange()).toEqual([
         '2026-10-16T00:00:00.000Z',
-        '2026-10-16T23:59:59.999Z',
+        '2026-10-16T00:00:00.000Z',
       ]);
       transactions.getAccountTransactions.mockClear();
       // Still September in New York when October starts in UTC.
@@ -166,6 +179,8 @@ describe('account HTTP query validation', () => {
       'startDate=not-a-date',
       'startDate=2026-02-31',
       'endDate=1',
+      // The end is not moved for a start in the future.
+      'startDate=2026-12-01',
       'startDate=2026-11-07&endDate=2026-10-01',
       'startDate=2026-08&endDate=2026-08',
       'endDate=2026',

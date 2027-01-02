@@ -6,13 +6,14 @@ const MAX_DAYS = 366;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_AND_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const OFFSET = /(Z|[+-]\d{2}(:?\d{2})?)$/i;
 
 const isoDate = z.string().refine(
   (value) =>
     // Not a month or a year alone, whose last day would be left out.
     (DAY.test(value) || DAY_AND_TIME.test(value)) &&
     isISO8601(value, { strict: true }) &&
-    !Number.isNaN(Date.parse(value)),
+    !Number.isNaN(parse(value).getTime()),
   { message: 'Must be an ISO 8601 date, with or without a time' },
 );
 const emptyAsMissing = (value: unknown) => (value === '' ? undefined : value);
@@ -36,11 +37,15 @@ function defaultStart(end: Date): Date {
   return startOfMonth(end < now ? end : now);
 }
 
-/** Now, unless the start is already the next day: the user is ahead of UTC. */
-function defaultEnd(start: Date | undefined): Date {
-  const now = new Date();
-  return start && start > now ? endOfDay(start) : now;
-}
+/**
+ * Today everywhere: clocks are up to 14 hours ahead of UTC, and the day of a
+ * transaction is stored as its midnight in UTC.
+ */
+const defaultEnd = () => new Date(Date.now() + 14 * 60 * 60 * 1000);
+
+/** Without an offset, JavaScript would use the time zone of the server. */
+const parse = (value: string) =>
+  new Date(DAY.test(value) || OFFSET.test(value) ? value : `${value}Z`);
 
 export const accountTransactionsQuerySchema = z
   .object({
@@ -48,8 +53,8 @@ export const accountTransactionsQuerySchema = z
     endDate: z.preprocess(emptyAsMissing, isoDate.optional()),
   })
   .transform((query) => {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    let endDate = query.endDate ? new Date(query.endDate) : defaultEnd(start);
+    const start = query.startDate ? parse(query.startDate) : undefined;
+    let endDate = query.endDate ? parse(query.endDate) : defaultEnd();
     // The last day is included.
     if (query.endDate && DAY.test(query.endDate)) endDate = endOfDay(endDate);
     return { startDate: start ?? defaultStart(endDate), endDate };

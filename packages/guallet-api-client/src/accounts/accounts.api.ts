@@ -78,7 +78,7 @@ export class AccountsApi {
   /**
    * Gets the transactions of an account, newest first. Both days are included.
    * The range can have up to 366 days.
-   * The API uses the start of the current month and now for the ones left out.
+   * The API uses the start of the current month and today for the ones left out.
    */
   async getAccountTransactions(
     accountId: string,
