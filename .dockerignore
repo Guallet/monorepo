@@ -8,7 +8,7 @@
 **/.expo
 **/.env
 **/.env.*
-*.env
+**/*.env
 **/*.pem
 # No image uses these
 apps/docs
