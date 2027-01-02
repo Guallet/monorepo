@@ -1,3 +1,5 @@
+import { changeErrorMessage, onlineOnly } from '@/utils/onlineOnly';
+import { withSentFields } from '@/utils/sentFields';
 import { useDiscardPrompt } from '@/utils/useDiscardPrompt';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -25,6 +27,7 @@ import { CategoryIcon, DeleteIcon } from '@guallet/luna-mobile/icons';
 import { AppScreen } from '@/components/layout/AppScreen';
 import { CategoryPicker } from '@/components/category-picker/CategoryPicker';
 import {
+  categoryChanges,
   categoryForm,
   categoryFormChanged,
   eligibleCategoryParents,
@@ -47,6 +50,21 @@ function categoryHasChildren(
   return categories.some((item) => item.parentId === categoryId);
 }
 
+function formLabels(isEdit: boolean, isPending: boolean, isDeleting: boolean) {
+  const labels = {
+    title: 'Create category',
+    save: 'Create category',
+    delete: 'Delete category',
+  };
+  if (isEdit) {
+    labels.title = 'Edit category';
+    labels.save = 'Save changes';
+  }
+  if (isPending) labels.save = 'Saving…';
+  if (isDeleting) labels.delete = 'Deleting…';
+  return labels;
+}
+
 export default function CategoryFormScreen({
   categoryId,
   initialParentId,
@@ -61,15 +79,21 @@ export default function CategoryFormScreen({
     deleteCategoryMutation,
   } = useCategoryMutations();
   const category = categories.find((item) => item.id === categoryId);
-  const defaults: CategoryForm = {
+  // The form keeps what it loaded first: a later refetch must not change it.
+  const [loadedCategory, setLoadedCategory] = useState(category);
+  if (category && category.id !== loadedCategory?.id) {
+    setLoadedCategory(category);
+  }
+  let initialForm: CategoryForm = {
     name: '',
     parentId: initialParentId ?? null,
     icon: 'IconTag',
     colour: colors.accent.primary,
   };
-  const [initialForm, setInitialForm] = useState(defaults);
-  const [initializedId, setInitializedId] = useState<string | null>(null);
+  if (loadedCategory) initialForm = categoryForm(loadedCategory);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // What a failed save sent: it may still have been stored.
+  const [sentFields, setSentFields] = useState<(keyof CategoryForm)[]>([]);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -89,7 +113,8 @@ export default function CategoryFormScreen({
     colour: categoryId ? z.string() : z.string().min(1, 'Select a colour.'),
   });
   const form = useForm({
-    defaultValues: defaults,
+    // Unlike form.reset(), these stay after the next render.
+    defaultValues: initialForm,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     listeners: { onChange: () => setSaveError(null) },
@@ -98,22 +123,32 @@ export default function CategoryFormScreen({
       submission.current = true;
       Keyboard.dismiss();
       setSaveError(null);
-      const request = {
-        ...value,
-        name: value.name.trim(),
-        // null moves a subcategory back to the top level; undefined would
-        // leave its parent unchanged.
-        parentId: value.parentId ?? null,
-      };
+      const category = { ...value, name: value.name.trim() };
+      let changes: Partial<CategoryForm> = {};
+      if (categoryId) {
+        changes = withSentFields(
+          categoryChanges(value, initialForm),
+          category,
+          sentFields,
+        );
+      }
       try {
-        if (categoryId) {
-          await updateCategoryMutation.mutateAsync({ id: categoryId, request });
-        } else {
-          await createCategoryMutation.mutateAsync({ request });
-        }
+        await onlineOnly(async () => {
+          if (categoryId) {
+            await updateCategoryMutation.mutateAsync({
+              id: categoryId,
+              request: changes,
+            });
+          } else {
+            await createCategoryMutation.mutateAsync({ request: category });
+          }
+        });
         setCompleted(true);
       } catch (error) {
-        setSaveError(categoryErrorMessage(error, 'save'));
+        setSentFields(Object.keys(changes) as typeof sentFields);
+        setSaveError(
+          changeErrorMessage(error, categoryErrorMessage(error, 'save')),
+        );
       } finally {
         submission.current = false;
       }
@@ -121,32 +156,18 @@ export default function CategoryFormScreen({
   });
   const values = useStore(form.store, (state) => state.values);
   const dirty = categoryFormChanged(values, initialForm);
-  const ready =
-    !isLoading &&
-    !isError &&
-    (!categoryId || Boolean(category)) &&
-    (!categoryId || initializedId === categoryId);
-  let title = 'Create category';
-  let saveLabel = 'Create category';
-  if (categoryId) {
-    title = 'Edit category';
-    saveLabel = 'Save changes';
-  }
-  if (pending) saveLabel = 'Saving…';
-  let deleteLabel = 'Delete category';
-  if (deleteCategoryMutation.isPending) deleteLabel = 'Deleting…';
+  const canSave = !categoryId || dirty || sentFields.length > 0;
+  const ready = !isLoading && !isError && (!categoryId || Boolean(category));
+  const labels = formLabels(
+    Boolean(categoryId),
+    pending,
+    deleteCategoryMutation.isPending,
+  );
+  const title = labels.title;
   let previewName = values.name.trim();
   if (!previewName) previewName = 'Category preview';
   let keyboardBehavior: 'padding' | 'height' = 'height';
   if (Platform.OS === 'ios') keyboardBehavior = 'padding';
-
-  useEffect(() => {
-    if (!category || initializedId === category.id) return;
-    setInitializedId(category.id);
-    const values = categoryForm(category);
-    setInitialForm(values);
-    form.reset(values);
-  }, [category, initializedId, form]);
 
   useDiscardPrompt({
     isDirty: !completed && dirty,
@@ -166,12 +187,16 @@ export default function CategoryFormScreen({
     submission.current = true;
     setDeleteError(null);
     try {
-      await deleteCategoryMutation.mutateAsync({ id: categoryId });
+      await onlineOnly(() =>
+        deleteCategoryMutation.mutateAsync({ id: categoryId }),
+      );
       setShowDelete(false);
       setCompleted(true);
     } catch (error) {
       setShowDelete(true);
-      setDeleteError(categoryErrorMessage(error, 'delete'));
+      setDeleteError(
+        changeErrorMessage(error, categoryErrorMessage(error, 'delete')),
+      );
     } finally {
       submission.current = false;
     }
@@ -353,17 +378,13 @@ export default function CategoryFormScreen({
             {([canSubmit, isSubmitting]) => (
               <Button
                 disabled={
-                  !canSubmit ||
-                  !ready ||
-                  (Boolean(categoryId) && !dirty) ||
-                  isSubmitting ||
-                  pending
+                  !canSubmit || !ready || !canSave || isSubmitting || pending
                 }
                 onClick={() => {
                   if (!form.state.isSubmitting) void form.handleSubmit();
                 }}
               >
-                {isSubmitting || pending ? 'Saving…' : saveLabel}
+                {isSubmitting ? 'Saving…' : labels.save}
               </Button>
             )}
           </form.Subscribe>
@@ -440,7 +461,7 @@ export default function CategoryFormScreen({
                 style={{ backgroundColor: colors.status.error }}
               >
                 <View accessibilityState={{ busy: pending }}>
-                  <DeleteButtonText label={deleteLabel} />
+                  <DeleteButtonText label={labels.delete} />
                 </View>
               </Button>
             </>

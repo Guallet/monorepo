@@ -20,6 +20,7 @@ import { useOwnedPropertyValues } from '@/features/properties/useOwnedPropertyVa
 import { AccountRow } from '../components/AccountRow';
 import { AccountsSummary } from '../components/AccountsSummary';
 import { AccountTypeIcon } from '../components/AccountTypeIcon';
+import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
 import {
   ACCOUNT_TYPE_ORDER,
   formatAccountCurrency,
@@ -331,6 +332,7 @@ function AccountGroup({
   onAccountPress,
 }: Readonly<{ group: AccountGroup; onAccountPress: (id: string) => void }>) {
   const { colors, borderRadius, spacing, typography } = useTheme();
+  const { languageTag: locale } = useMobileUserPreferences();
   const totals = new Map<string, number>();
   for (const account of group.accounts) {
     totals.set(
@@ -405,7 +407,7 @@ function AccountGroup({
                 },
               ]}
             >
-              {formatAccountCurrency(amount, currency)}
+              {formatAccountCurrency(amount, currency, { locale })}
             </Text>
           ))}
         </View>
