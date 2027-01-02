@@ -113,6 +113,7 @@ describe('rows and cards that open something', () => {
         savingGoal={{
           id: 'goal',
           name: 'Holiday',
+          currency: 'GBP',
           targetAmount: 100,
           accounts: [],
           priority: null,
@@ -216,6 +217,18 @@ describe('controls that show only an icon', () => {
     await waitFor(() =>
       expect(onSearchQueryChanged).toHaveBeenLastCalledWith(''),
     );
+
+    await user.type(box, 'joint');
+    const clear = screen.getByRole('button', { name: 'Clear search' });
+    // The section around it lets clicks through to the input by default. Tests
+    // don't load the stylesheet that reads this.
+    expect(
+      clear
+        .closest<HTMLElement>('.mantine-Input-wrapper')!
+        .style.getPropertyValue('--input-right-section-pointer-events'),
+    ).toBe('all');
+    await user.click(clear);
+    expect(box.value).toBe('');
   });
 });
 

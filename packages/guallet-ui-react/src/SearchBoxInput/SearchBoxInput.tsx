@@ -43,6 +43,7 @@ export function SearchBoxInput({
       aria-label={label ? undefined : (placeholder ?? 'Search...')}
       description={description}
       leftSection={<IconSearch />}
+      rightSectionPointerEvents="all"
       rightSection={
         inputValue !== '' && (
           <CloseButton
