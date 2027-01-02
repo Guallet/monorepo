@@ -333,6 +333,46 @@ it.each([
   },
 );
 
+it.each([
+  ['backspace', '35000', '35,000', [3], '3,000'],
+  [
+    'backspace, with the cursor reported first',
+    '35000',
+    '35,000',
+    [3, 2],
+    '3,000',
+  ],
+  ['forward delete', '35000', '35,000', [2], '3,500'],
+  [
+    'forward delete, with the cursor reported first',
+    '35000',
+    '35,000',
+    [2, 2],
+    '3,500',
+  ],
+  [
+    'forward delete after moving the cursor',
+    '35000',
+    '35,000',
+    [6, 2],
+    '3,500',
+  ],
+  [
+    'backspace on the second separator',
+    '1,234567',
+    '1,234,567',
+    [6],
+    '123,567',
+  ],
+  ['forward delete on the second one', '1,234567', '1,234,567', [5], '123,467'],
+])(
+  'deletes the digit next to a separator with %s',
+  (_key, text, previous, cursors, expected) => {
+    const selections = cursors.map((start) => ({ start, end: start }));
+    expect(groupPounds(text, previous, selections)).toBe(expected);
+  },
+);
+
 it('shows the pay in a light green in dark mode', () => {
   appearance.mode = 'dark';
   type('Gross income in pounds', '50000');
