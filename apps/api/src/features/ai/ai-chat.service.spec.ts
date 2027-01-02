@@ -196,9 +196,12 @@ describe('AiChatService', () => {
         session_id: session.id,
       }),
     );
-    expect(mockSessionRepository.save).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'What did I spend on groceries?' }),
+    // A chat that the user named meanwhile has another title.
+    expect(mockSessionRepository.update).toHaveBeenCalledExactlyOnceWith(
+      { id: session.id, user_id: userId, title: 'New chat' },
+      { title: 'What did I spend on groceries?' },
     );
+    expect(mockSessionRepository.save).not.toHaveBeenCalled();
     expect(mockUserCredentialsService.decrypt).toHaveBeenCalledWith(
       'encrypted:token',
     );
@@ -276,30 +279,35 @@ describe('AiChatService', () => {
   });
 
   it('renames a chat of the user without changing its date', async () => {
-    mockSessionRepository.findOne.mockResolvedValue({ ...session });
-
-    await expect(
-      service.renameSession({ userId, sessionId: session.id, title: 'Food' }),
-    ).resolves.toMatchObject({ title: 'Food', updatedAt: now.toISOString() });
-    expect(mockSessionRepository.update).toHaveBeenCalledWith(
-      { id: session.id, user_id: userId },
-      { title: 'Food', updated_at: now },
-    );
-
-    mockSessionRepository.update.mockClear();
-    mockSessionRepository.findOne.mockResolvedValue(null);
-    await expect(
-      service.renameSession({ userId, sessionId: 'foreign', title: 'Food' }),
-    ).rejects.toThrow(NotFoundException);
-    expect(mockSessionRepository.update).not.toHaveBeenCalled();
-  });
-
-  it('keeps the name that the user gave to a chat before writing in it', async () => {
     mockSessionRepository.findOne.mockResolvedValue({
       ...session,
       title: 'Food',
     });
-    mockMessageRepository.findOne.mockResolvedValue(null);
+
+    await expect(
+      service.renameSession({ userId, sessionId: session.id, title: 'Food' }),
+    ).resolves.toMatchObject({ title: 'Food', updatedAt: now.toISOString() });
+    const [where, values] = mockSessionRepository.update.mock.calls[0];
+    expect(where).toEqual({ id: session.id, user_id: userId });
+    expect(values.title).toBe('Food');
+    expect(values.updated_at()).toBe('"updated_at"');
+
+    mockSessionRepository.findOne.mockResolvedValue(null);
+    await expect(
+      service.renameSession({ userId, sessionId: 'foreign', title: 'Food' }),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockSessionRepository.update).toHaveBeenLastCalledWith(
+      { id: 'foreign', user_id: userId },
+      expect.anything(),
+    );
+  });
+
+  it('does not write a chat with messages, as it can be renamed meanwhile', async () => {
+    mockSessionRepository.findOne.mockResolvedValue({ ...session });
+    mockMessageRepository.findOne.mockResolvedValue({
+      role: 'assistant',
+      content: 'Hi',
+    });
     mockMessageRepository.find.mockResolvedValue([]);
     (streamText as Mock).mockReturnValue({});
 
@@ -309,8 +317,7 @@ describe('AiChatService', () => {
       content: 'What did I spend on groceries?',
     });
 
-    expect(mockSessionRepository.save).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Food' }),
-    );
+    expect(mockSessionRepository.save).not.toHaveBeenCalled();
+    expect(mockSessionRepository.update).not.toHaveBeenCalled();
   });
 });

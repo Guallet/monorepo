@@ -4,6 +4,7 @@ import {
   AI_CHAT_NEXT_TEXT_TIMEOUT_MS,
   GualletClientProvider,
   onlineManager,
+  useAiChatStream,
 } from '@guallet/api-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ElementType, ReactElement, ReactNode } from 'react';
@@ -69,7 +70,6 @@ vi.mock('expo-router', () => {
   return { useRouter: () => router };
 });
 vi.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: vi.fn() }),
   usePreventRemove: mocks.preventRemove,
 }));
 vi.mock('@guallet/luna-mobile', async () => {
@@ -106,8 +106,9 @@ const chat = {
   agentId: 'coach',
   agentName: 'Coach',
   title: 'Food spending',
-  createdAt: '2026-12-30T12:00:00.000Z',
-  updatedAt: '2026-12-30T12:00:00.000Z',
+  // Noon on the phone, as the list shows its day.
+  createdAt: new Date(2026, 11, 30, 12).toISOString(),
+  updatedAt: new Date(2026, 11, 30, 12).toISOString(),
 };
 const agents = [
   { id: 'coach', name: 'Coach' },
@@ -375,6 +376,90 @@ it('gives back a message that the server did not store', async () => {
   );
 });
 
+it('keeps a question that the server can have', async () => {
+  const reply = openReply();
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write('Hello');
+  await press('Send');
+  vi.useFakeTimers();
+  act(() => onlineManager.setOnline(false));
+  await reply.fail();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5_000);
+  });
+  expect(bubbles()).toEqual(['You: Hello']);
+  expect(text()).toContain('The assistant couldn’t reply.');
+  expect(button('Try again')).toBeDefined();
+  expect(input().props.value).toBe('');
+});
+
+it('does not send or cut text over the limit', async () => {
+  const question = 'a'.repeat(4000);
+  let refuse = (_error: Error) => {};
+  api.ai.streamChatMessage.mockReturnValueOnce(
+    new Promise((_resolve, reject) => (refuse = reject)),
+  );
+  show(<ChatScreen chatId="chat" />);
+  await untilText('Ask about your finances');
+  await write(question);
+  await press('Send');
+  await write('Next');
+  await act(async () => refuse(new ApiError('', 429)));
+  await until(() => expect(input().props.value).toBe(`${question}\n\nNext`));
+  expect(input().props).toMatchObject({
+    error: 'Use up to 4,000 characters.',
+    maxLength: undefined,
+  });
+  expect(button('Send').props.disabled).toBe(true);
+  await write(question);
+  expect(input().props).toMatchObject({ error: null, maxLength: 4000 });
+  expect(button('Send').props.disabled).toBe(false);
+});
+
+it('keeps the reply to a second message when the first one ends', async () => {
+  const seen = vi.fn<(stream: ReturnType<typeof useAiChatStream>) => void>();
+  const stream = () => seen.mock.lastCall![0];
+  function Probe() {
+    seen(useAiChatStream());
+    return null;
+  }
+  // The messages of the first chat take longer to load than the second reply.
+  let load = (_messages: unknown[]) => {};
+  show(<Probe />);
+  const original = queryClient.invalidateQueries.bind(queryClient);
+  vi.spyOn(queryClient, 'invalidateQueries').mockImplementation(
+    (filters, options) =>
+      filters?.queryKey?.[1] === 'first'
+        ? new Promise((resolve) => (load = () => resolve()))
+        : original(filters, options),
+  );
+  const first = openReply();
+  const second = openReply();
+  let firstEnd!: Promise<unknown>;
+  act(() => {
+    firstEnd = stream().sendMessage({ sessionId: 'first', content: 'A' });
+  });
+  await first.write('Reply A');
+  await first.close();
+  // Busy, but with nothing to stop.
+  expect(stream()).toMatchObject({ isStreaming: true, canAbort: false });
+
+  act(() => {
+    void stream().sendMessage({ sessionId: 'second', content: 'B' });
+  });
+  await second.write('Reply B');
+  await act(async () => {
+    load([]);
+    await firstEnd;
+  });
+  expect(stream()).toMatchObject({
+    streamingReply: 'Reply B',
+    isStreaming: true,
+    canAbort: true,
+  });
+});
+
 it('loads a reply that was saved instead of asking for it again', async () => {
   api.ai.getChatMessages.mockResolvedValue([message('user', 'Hello')]);
   show(<ChatScreen chatId="chat" />);
@@ -444,7 +529,7 @@ it('keeps what was written if the chat could not be made', async () => {
 });
 
 it('sends a message once when the button is pressed twice', async () => {
-  openReply();
+  const reply = openReply();
   show(<ChatScreen chatId="chat" />);
   await untilText('Ask about your finances');
   await write('Hello');
@@ -453,6 +538,15 @@ it('sends a message once when the button is pressed twice', async () => {
     onClick();
     onClick();
   });
+  expect(input().props.value).toBe('');
+  await reply.write('Hi');
+  api.ai.getChatMessages.mockResolvedValue([
+    message('user', 'Hello'),
+    message('assistant', 'Hi'),
+  ]);
+  await reply.close();
+  await until(() => expect(button('Send')).toBeDefined());
+  expect(input().props.value).toBe('');
   expect(api.ai.streamChatMessage).toHaveBeenCalledOnce();
 });
 
@@ -471,7 +565,13 @@ it('renames a chat', async () => {
   await press('Save name');
   expect(text()).toContain('Enter a name.');
   await write(' Groceries ');
+  let save = (_chat: unknown) => {};
+  api.ai.updateChatSession.mockReturnValue(
+    new Promise((resolve) => (save = resolve)),
+  );
   await press('Save name');
+  await until(() => expect(input().props.disabled).toBe(true));
+  await act(async () => save(chat));
   expect(api.ai.updateChatSession).toHaveBeenCalledWith({
     id: 'chat',
     request: { title: 'Groceries' },

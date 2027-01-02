@@ -1,5 +1,5 @@
 import { Button, TextInput, useTheme } from '@guallet/luna-mobile';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 const MAX_MESSAGE_LENGTH = 4000;
@@ -20,12 +20,24 @@ export function ChatComposer({
 }: Readonly<ChatComposerProps>) {
   const { colors, spacing } = useTheme();
   const [draft, setDraft] = useState('');
+  // For a second press before the next render.
+  const isLocked = useRef(false);
   const content = draft.trim();
+  // A message that comes back joins what was written since.
+  const isTooLong = draft.length > MAX_MESSAGE_LENGTH;
+  let error: string | null = null;
+  if (isTooLong) error = 'Use up to 4,000 characters.';
+  // The phone would cut the text that is already over the limit.
+  let maxLength: number | undefined = MAX_MESSAGE_LENGTH;
+  if (isTooLong) maxLength = undefined;
 
   async function send() {
-    if (!content || isDisabled || isReplying) return;
+    if (isLocked.current) return;
+    if (!content || isTooLong || isDisabled || isReplying) return;
+    isLocked.current = true;
     setDraft('');
     const isAccepted = await onSend(content);
+    isLocked.current = false;
     if (!isAccepted) {
       setDraft((current) => [content, current].filter(Boolean).join('\n\n'));
     }
@@ -47,7 +59,8 @@ export function ChatComposer({
         <TextInput
           accessibilityLabel="Message"
           disabled={isDisabled}
-          maxLength={MAX_MESSAGE_LENGTH}
+          error={error}
+          maxLength={maxLength}
           multiline
           onChangeText={setDraft}
           placeholder="Ask about your finances"
@@ -65,7 +78,10 @@ export function ChatComposer({
         </Button>
       )}
       {!isReplying && (
-        <Button disabled={isDisabled || !content} onClick={() => void send()}>
+        <Button
+          disabled={isDisabled || isTooLong || !content}
+          onClick={() => void send()}
+        >
           Send
         </Button>
       )}

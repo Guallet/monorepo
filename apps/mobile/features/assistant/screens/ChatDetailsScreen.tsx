@@ -180,6 +180,7 @@ function ChatForm({ chat }: Readonly<{ chat: AiChatSessionDto }>) {
           {(field) => (
             <TextInput
               accessibilityHint={field.state.meta.errors[0]?.message}
+              disabled={isSubmitting || isDeleting}
               error={field.state.meta.errors[0]?.message}
               label="Name"
               maxLength={MAX_NAME_LENGTH}

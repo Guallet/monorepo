@@ -22,6 +22,8 @@ export class AiChatTimeoutError extends Error {
 export type AiChatReplyResult = {
   status: 'replied' | 'stopped' | 'failed';
   error: Error | null;
+  /** The saved messages loaded again after the reply ended. */
+  isHistoryFresh: boolean;
 };
 
 /**
@@ -34,6 +36,7 @@ export function useAiChatStream() {
   const queryClient = useQueryClient();
   const [streamingReply, setStreamingReply] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
+  const [canAbort, setCanAbort] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -47,10 +50,13 @@ export function useAiChatStream() {
     }): Promise<AiChatReplyResult> => {
       setError(null);
       setIsStreaming(true);
+      setCanAbort(true);
       setStreamingReply('');
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
+      // Another message can be sent before this one ends.
+      const isCurrent = () => abortControllerRef.current === abortController;
       let hasTimedOut = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const waitForText = (limit: number) => {
@@ -61,7 +67,10 @@ export function useAiChatStream() {
         }, limit);
       };
       let hasText = false;
-      let result: AiChatReplyResult = { status: 'replied', error: null };
+      let result: Omit<AiChatReplyResult, 'isHistoryFresh'> = {
+        status: 'replied',
+        error: null,
+      };
 
       try {
         waitForText(AI_CHAT_FIRST_TEXT_TIMEOUT_MS);
@@ -106,16 +115,19 @@ export function useAiChatStream() {
       }
 
       clearTimeout(timer);
-      abortControllerRef.current = null;
-      setError(result.error);
-      setIsStreaming(false);
+      if (isCurrent()) {
+        setError(result.error);
+        setCanAbort(false);
+      }
 
+      const messagesKey = [AI_CHAT_MESSAGES_QUERY_KEY, sessionId];
+      const countUpdates = () =>
+        queryClient.getQueryState(messagesKey)?.dataUpdateCount ?? 0;
+      const updatesBefore = countUpdates();
       // Without a connection the messages wait for it, but the chat shouldn't.
       await Promise.race([
         Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: [AI_CHAT_MESSAGES_QUERY_KEY, sessionId],
-          }),
+          queryClient.invalidateQueries({ queryKey: messagesKey }),
           queryClient.invalidateQueries({
             queryKey: [AI_CHAT_SESSIONS_QUERY_KEY],
           }),
@@ -124,9 +136,12 @@ export function useAiChatStream() {
           setTimeout(resolve, REFRESH_LIMIT_MS);
         }),
       ]);
-      // Another message can have been sent meanwhile.
-      if (!abortControllerRef.current) setStreamingReply('');
-      return result;
+      if (isCurrent()) {
+        abortControllerRef.current = null;
+        setStreamingReply('');
+        setIsStreaming(false);
+      }
+      return { ...result, isHistoryFresh: countUpdates() > updatesBefore };
     },
     [gualletClient, queryClient],
   );
@@ -135,5 +150,14 @@ export function useAiChatStream() {
     abortControllerRef.current?.abort();
   }, []);
 
-  return { sendMessage, abort, streamingReply, isStreaming, error };
+  return {
+    sendMessage,
+    abort,
+    /** The reply is still arriving. */
+    canAbort,
+    streamingReply,
+    /** Until the saved messages replace the reply. */
+    isStreaming,
+    error,
+  };
 }

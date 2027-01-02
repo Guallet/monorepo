@@ -94,14 +94,15 @@ export class AiChatService {
     sessionId: string;
     title: string;
   }): Promise<AiChatSessionDto> {
-    const session = await this.findSessionForUser({ userId, sessionId });
-    // Chats are sorted, and deleted, by the date of their last message.
+    // Chats are sorted, and deleted, by the date of their last message. The
+    // column keeps its own value, as a reply can be saved at the same time.
     await this.sessionRepository.update(
       { id: sessionId, user_id: userId },
-      { title, updated_at: session.updated_at },
+      { title, updated_at: () => '"updated_at"' },
     );
-    session.title = title;
-    return AiChatSessionDto.fromDomain(session);
+    return AiChatSessionDto.fromDomain(
+      await this.findSessionForUser({ userId, sessionId }),
+    );
   }
 
   async deleteSession({
@@ -182,10 +183,13 @@ export class AiChatService {
       );
     }
 
-    if (!lastMessage && session.title === DEFAULT_SESSION_TITLE) {
-      session.title = this.createSessionTitle(content);
+    if (!lastMessage) {
+      // Only if the user hasn't named the chat, also since it was read.
+      await this.sessionRepository.update(
+        { id: sessionId, user_id: userId, title: DEFAULT_SESSION_TITLE },
+        { title: this.createSessionTitle(content) },
+      );
     }
-    await this.sessionRepository.save(session);
 
     const [summary, history] = await Promise.all([
       this.financialContext.buildSummary(userId),

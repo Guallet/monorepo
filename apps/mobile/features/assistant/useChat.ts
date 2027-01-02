@@ -52,7 +52,7 @@ export function useChat(initialChatId?: string) {
   const isOpen = useRef(true);
   const query = useAiChatMessages(chatId);
   const { createChatSessionMutation } = useAiChatMutations();
-  const { sendMessage, abort, streamingReply, isStreaming } = useAiChatStream();
+  const { sendMessage, abort, streamingReply, canAbort } = useAiChatStream();
   const { messages } = query;
 
   // A reply that goes on after leaving would look missing on the way back, and
@@ -135,6 +135,10 @@ export function useChat(initialChatId?: string) {
       if (reply.status === 'replied' || (saved?.length ?? 0) > index) {
         return true;
       }
+      const isRefused =
+        reply.error instanceof ApiError && reply.error.status < 500;
+      // The server can have it: it stays on screen, where it can be retried.
+      if (!isRefused && !reply.isHistoryFresh) return true;
       // It didn't reach the server.
       setSent(null);
       setResult(null);
@@ -177,7 +181,7 @@ export function useChat(initialChatId?: string) {
     isSending,
     isWaiting,
     problem,
-    canStop: isStreaming,
+    canStop: canAbort,
     stop: abort,
     send,
     retry: () => void retry(),

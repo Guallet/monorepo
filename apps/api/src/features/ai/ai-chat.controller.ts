@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Res,
@@ -68,7 +69,7 @@ export class AiChatController {
   @Patch('sessions/:id')
   async renameSession(
     @RequestUser() user: UserPrincipal,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAiChatSessionDto,
   ): Promise<AiChatSessionDto> {
     return await this.aiChatService.renameSession({
