@@ -1,16 +1,16 @@
-import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError } from '@guallet/api-client';
 import {
   useAccount,
-  useAccountCharts,
   useAccountMutations,
   useAccountTransactions,
 } from '@guallet/api-react';
 import { Button, useAlert, useTheme } from '@guallet/luna-mobile';
 import { AppScreen } from '@/components/layout/AppScreen';
-import { InstitutionAvatar } from '../components/InstitutionAvatar';
+import { AccountImage } from '@/components/avatars';
+import { AccountPropertiesCard } from '../components/AccountPropertiesCard';
+import { AccountTrends } from '../components/AccountTrends';
 import { AccountTypeIcon } from '../components/AccountTypeIcon';
 import { formatAccountCurrency, getAccountTypeLabel } from '../models/account';
 import { useMobileUserPreferences } from '@/features/settings/useMobileUserPreferences';
@@ -28,18 +28,9 @@ export default function AccountDetailsScreen() {
   const showAlert = useAlert();
   const { dateFormat } = useMobileUserPreferences();
   const { account, error, isError, isLoading, refetch } = useAccount(id);
-  const { data: chartData, isLoading: isChartLoading } = useAccountCharts(id);
   const { transactions } = useAccountTransactions(id);
   const { deleteAccountMutation } = useAccountMutations();
 
-  const history = useMemo(
-    () => (chartData?.balanceHistory ?? []).slice(-6),
-    [chartData],
-  );
-  const maxBalance = Math.max(
-    ...history.map((point) => Math.abs(point.balance)),
-    1,
-  );
   const recentTransactions = transactions.slice(0, 5);
 
   function confirmDelete() {
@@ -166,8 +157,8 @@ export default function AccountDetailsScreen() {
             ]}
           >
             <View style={styles.heroHeader}>
-              <InstitutionAvatar
-                fallbackName={account.name}
+              <AccountImage
+                name={account.name}
                 institutionId={account.institutionId}
                 size={58}
               />
@@ -248,101 +239,8 @@ export default function AccountDetailsScreen() {
             </Text>
           </View>
 
-          <View
-            style={[
-              styles.sectionCard,
-              {
-                backgroundColor: colors.surface.background.primary,
-                borderColor: colors.surface.border.primary,
-                borderRadius: borderRadius.lg,
-                padding: spacing.md,
-              },
-            ]}
-          >
-            <View style={styles.sectionHeader}>
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: colors.text.primary, fontSize: typography.sizes.lg },
-                ]}
-              >
-                Balance history
-              </Text>
-              <Text
-                style={[
-                  styles.sectionMeta,
-                  {
-                    color: colors.text.secondary,
-                    fontSize: typography.sizes.xs,
-                  },
-                ]}
-              >
-                Current month
-              </Text>
-            </View>
-            {isChartLoading ? (
-              <View
-                style={[
-                  styles.chartLoading,
-                  {
-                    backgroundColor: colors.surface.background.secondary,
-                    borderRadius: borderRadius.sm,
-                  },
-                ]}
-              />
-            ) : history.length === 0 ? (
-              <Text
-                style={[
-                  styles.emptyText,
-                  {
-                    color: colors.text.secondary,
-                    fontSize: typography.sizes.sm,
-                  },
-                ]}
-              >
-                No balance history yet.
-              </Text>
-            ) : (
-              <View style={styles.chart}>
-                {history.map((point) => (
-                  <View key={point.date} style={styles.barColumn}>
-                    <View
-                      style={[
-                        styles.barTrack,
-                        {
-                          backgroundColor: colors.surface.background.secondary,
-                        },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.bar,
-                          {
-                            backgroundColor: colors.accent.primary,
-                            height: `${Math.max(8, (Math.abs(point.balance) / maxBalance) * 100)}%`,
-                          },
-                        ]}
-                      />
-                    </View>
-                    <Text
-                      style={[
-                        styles.chartLabel,
-                        {
-                          color: colors.text.secondary,
-                          fontSize: typography.sizes.xs,
-                        },
-                      ]}
-                    >
-                      {formatPreferenceDate(
-                        `${point.date}T12:00:00`,
-                        dateFormat,
-                      )}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
+          <AccountTrends accountId={id} currency={account.currency} />
+          <AccountPropertiesCard account={account} />
 
           <View
             style={[
@@ -518,25 +416,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontWeight: '700' },
   sectionMeta: {},
-  chartLoading: { height: 150 },
   emptyText: { paddingVertical: 8 },
-  chart: { alignItems: 'flex-end', flexDirection: 'row', gap: 8, height: 150 },
-  barColumn: {
-    alignItems: 'center',
-    flex: 1,
-    gap: 7,
-    height: '100%',
-    justifyContent: 'flex-end',
-  },
-  barTrack: {
-    alignItems: 'center',
-    height: 116,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-    width: '100%',
-  },
-  bar: { borderRadius: 3, minHeight: 8, width: '100%' },
-  chartLabel: { fontWeight: '500' },
   transaction: {
     alignItems: 'center',
     borderTopWidth: StyleSheet.hairlineWidth,

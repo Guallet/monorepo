@@ -24,5 +24,12 @@ The mobile app uses the same account and data as the web.
 | Bank connections                     | Yes | No, set them up on the web |
 | API tokens, developer apps           | Yes | No                         |
 
+## Accounts
+
+You can add, edit and delete accounts in the app. The account screen shows the
+month-end balance and the money in and out of the last 6 months. You can also
+keep the details of the account there, such as the account number, the credit
+limit or the interest rate. The fields depend on the account type.
+
 Developers can build the app themselves. See
 [Mobile architecture](../architecture/mobile.md).
