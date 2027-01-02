@@ -19,6 +19,7 @@ body:json {
 
 docs {
   Changes only the fields you send. Send targetDate as null to remove the
-  date. accounts replaces the linked accounts; one that isn't yours returns
-  400.
+  date. accounts replaces the linked accounts; one that isn't yours, or
+  doesn't use the goal's currency, returns 400. To move the goal to accounts in
+  another currency, send currency with them.
 }

@@ -110,7 +110,12 @@ describe('AiFinancialContextService', () => {
       },
     ]);
     mockSavingGoalRepository.find.mockResolvedValue([
-      { name: 'Holiday', target_amount: 1500, target_date: null },
+      {
+        name: 'Holiday',
+        target_amount: 1500,
+        currency: 'GBP',
+        target_date: null,
+      },
     ]);
     mockRegularPaymentRepository.find.mockResolvedValue([
       {
@@ -137,7 +142,12 @@ describe('AiFinancialContextService', () => {
       { name: 'Food', amount: 400, currency: 'GBP', categories: ['Groceries'] },
     ]);
     expect(summary.savingGoals).toEqual([
-      { name: 'Holiday', targetAmount: 1500, targetDate: null },
+      {
+        name: 'Holiday',
+        targetAmount: 1500,
+        currency: 'GBP',
+        targetDate: null,
+      },
     ]);
     expect(summary.regularPayments).toEqual([
       {

@@ -9,6 +9,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   owner: 'guallet',
   slug: 'guallet',
   version: '0.3.0',
+  // Listed, as Expo adds web when it finds the react-dom of the other apps.
+  platforms: ['ios', 'android'],
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'guallet',
@@ -34,10 +36,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(GOOGLE_SERVICES_FILE
       ? { googleServicesFile: GOOGLE_SERVICES_FILE }
       : {}),
-  },
-  web: {
-    output: 'static',
-    favicon: './assets/images/favicon.png',
   },
   plugins: [
     'expo-router',

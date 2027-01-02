@@ -69,6 +69,7 @@ vi.mock('expo-router', () => {
   const router = { replace: () => {} };
   const navigation = { isReady: () => true, addListener: () => () => {} };
   return {
+    useGlobalSearchParams: () => ({}),
     useNavigationContainerRef: () => navigation,
     usePathname: () => '/',
     useRouter: () => router,

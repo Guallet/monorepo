@@ -14,6 +14,7 @@ body:json {
   {
     "name": "Emergency fund",
     "targetAmount": 5000,
+    "currency": "GBP",
     "targetDate": "2027-12-31",
     "priority": 1,
     "accounts": ["{{accountId}}"]
@@ -28,6 +29,7 @@ docs {
   name, targetAmount and accounts are required; accounts holds the ids of
   your accounts that fund the goal. description, targetDate (ISO 8601) and
   priority (lower number means higher priority) are optional. The
-  returned id is stored in the savingGoalId variable. An account that isn't
-  yours returns 400.
+  returned id is stored in the savingGoalId variable. currency is the ISO
+  4217 code of the goal; the currency of the accounts by default. An account
+  that isn't yours, or uses another currency, returns 400.
 }
