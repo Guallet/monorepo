@@ -9,6 +9,7 @@ function makeGoal(overrides: Partial<SavingGoal> = {}): SavingGoal {
     name: 'Test Goal',
     description: undefined,
     target_amount: 1000,
+    currency: 'GBP',
     target_date: undefined,
     accounts: [],
     priority: undefined,
@@ -108,6 +109,10 @@ describe('SavingGoalDto.fromDomain', () => {
     it('does not add different currencies together', () => {
       const dto = toDto(goal, [account('a', 100), account('b', 500, 'EUR')]);
       expect(dto.currentAmount).toBe(100);
+      const inEuros = makeGoal({ accounts: ['a', 'b'], currency: 'EUR' });
+      expect(
+        toDto(inEuros, [account('a', 100), account('b', 500, 'EUR')]),
+      ).toMatchObject({ currentAmount: 500, currency: 'EUR' });
     });
   });
 

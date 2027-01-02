@@ -4,6 +4,12 @@ export interface User {
   profile_src: string;
 }
 
+/** The email address changes through Better Auth, which verifies it first. */
+export type UpdateUserRequest = {
+  name?: string;
+  profile_src?: string;
+};
+
 export type CreateUserRequest = {
   name: string;
   email: string;

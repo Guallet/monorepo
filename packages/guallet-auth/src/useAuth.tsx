@@ -126,11 +126,13 @@ export function AuthProvider({
     async (
       provider: ExternalAuthProvider,
       redirectUrl: string,
+      errorRedirectUrl?: string,
     ): Promise<AuthResult> => {
       try {
         const { data, error } = await authClient.signIn.social({
           provider: provider,
           callbackURL: redirectUrl,
+          errorCallbackURL: errorRedirectUrl,
         });
         if (error) {
           return {
