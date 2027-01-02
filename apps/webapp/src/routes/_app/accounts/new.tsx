@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_app/accounts/new')({
   component: AddAccountPage,
 });
 
-export function AddAccountPage() {
+function AddAccountPage() {
   const { provider } = Route.useSearch();
   return <AddAccountScreen key={provider} initialProvider={provider} />;
 }

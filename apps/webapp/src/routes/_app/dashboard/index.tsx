@@ -5,6 +5,6 @@ export const Route = createFileRoute('/_app/dashboard/')({
   component: DashboardPage,
 });
 
-export function DashboardPage() {
+function DashboardPage() {
   return <DashboardScreen />;
 }

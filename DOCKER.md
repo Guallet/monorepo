@@ -169,7 +169,8 @@ are not required as server environment variables.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`: The SMTP server for emails
 - `EMAIL_FROM`: Email sender address
 - `VITE_SENTRY_ENABLED`: Enable Sentry error tracking (true/false)
-- `VITE_SENTRY_DSN`: Sentry DSN
+- `VITE_SENTRY_DSN`: Sentry DSN. Errors show minified code, because the image
+  has no source maps
 - `SENTRY_DSN` (in `api.env`): Sentry DSN of the API's error reports
 - `SENTRY_TRACES_SAMPLE_RATE` (in `api.env`): Share of requests to trace, from 0 to 1
 

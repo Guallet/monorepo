@@ -30,7 +30,7 @@ export const Route = createFileRoute('/_app/reports/cashflow')({
   validateSearch: pageSearchSchema,
 });
 
-export function CashFlowPage() {
+function CashFlowPage() {
   const { t } = useTranslation();
   const {
     year,
