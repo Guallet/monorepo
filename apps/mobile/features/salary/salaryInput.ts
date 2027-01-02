@@ -20,15 +20,33 @@ function isSingleEdit(text: string, previous: string): boolean {
   return typed || text.slice(start) === previous.slice(start + 1);
 }
 
+const digitsOf = (text: string) => text.replaceAll(',', '');
+
+/** Whether one piece of the previous number was added or removed. */
+function isSameNumber(text: string, previous: string): boolean {
+  const after = digitsOf(text);
+  const before = digitsOf(previous);
+  const [short, long] =
+    after.length < before.length ? [after, before] : [before, after];
+  if (short.length === long.length) return false;
+  let start = 0;
+  while (start < short.length && short[start] === long[start]) start += 1;
+  // What is left with one or two digits at the end looks like a pasted decimal.
+  if (after === short && /,\d{1,2}$/.test(text)) return false;
+  return long.endsWith(short.slice(start));
+}
+
 /** Writes the thousands separators of whole pounds: "35000" is "35,000". */
 export function groupPounds(text: string, previous = ''): string {
   if (!/^[\d,]*$/.test(text)) return text;
-  // Only regroup existing separators during a single edit, anywhere in the text.
-  // A pasted decimal comma must never turn into a larger salary.
+  // Only regroup existing separators while the same number is being edited. A
+  // pasted decimal comma must never turn into a larger salary.
   const editing =
-    /^\d{1,3}(,\d{3})+$/.test(previous) && isSingleEdit(text, previous);
-  if (text.includes(',') && !editing) return text;
-  const digits = text.replaceAll(',', '');
+    /^\d{1,3}(,\d{3})+$/.test(previous) &&
+    (isSingleEdit(text, previous) || isSameNumber(text, previous));
+  const isGrouped = /^0\d{0,2}(,\d{3})+$/.test(text);
+  if (/,\d/.test(text) && !editing && !isGrouped) return text;
+  const digits = digitsOf(text).replace(/^0+(?=\d)/, '');
   const groups: string[] = [];
   for (let end = digits.length; end > 0; end -= 3) {
     groups.unshift(digits.slice(Math.max(0, end - 3), end));
@@ -38,6 +56,8 @@ export function groupPounds(text: string, previous = ''): string {
 
 /** Reads whole pounds, up to one billion. */
 export function parsePounds(text: string): number | null {
+  // Elsewhere "35.000" is thirty-five thousand, not £35.
+  if (/\.\d{3}/.test(text)) return null;
   try {
     const pounds = parseAmount(text, { format: '1,234.56', currency: gbp });
     const isValid =

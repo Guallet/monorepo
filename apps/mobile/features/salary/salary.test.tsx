@@ -208,3 +208,24 @@ it('groups the thousands while typing', () => {
     ['', '5', '1234', '12,3456', '1.5'].map((text) => groupPounds(text)),
   ).toEqual(['', '5', '1,234', '12,3456', '1.5']);
 });
+
+it.each([
+  // Typed faster than the separators are written.
+  ['1,23456', '12,345', '123,456'],
+  ['12,345678', '12,345', '12,345,678'],
+  // A selection deleted.
+  ['35,', '35,000', '35'],
+  ['1,2367', '1,234,567', '12,367'],
+  ['050,000', '1,050,000', '50,000'],
+  ['035', '0', '35'],
+  ['1,', '1,2', '1'],
+  // Pasted over another number.
+  ['12,50', '125,000', '12,50'],
+])('writes %s after %s as %s', (text, previous, expected) => {
+  expect(groupPounds(text, previous)).toBe(expected);
+});
+
+it('does not read a dot for thousands as a decimal', () => {
+  expect(parsePounds('35.000')).toBeNull();
+  expect(parsePounds('35000.00')).toBe(35_000);
+});
